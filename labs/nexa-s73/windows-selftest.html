@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXA S7.3 — autoteste desktop (SINTÉTICO)</title>
+<style>
+body{font:15px/1.45 system-ui,Segoe UI,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1b1f23}
+h1{font-size:20px}h2{font-size:16px;margin-top:24px}.warn{background:#fff4ce;border:1px solid #e0b400;padding:8px 12px;border-radius:6px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:5px 8px;text-align:left;vertical-align:top}
+.PASS{color:#0a7d2c;font-weight:600}.FAIL{color:#b00020;font-weight:600}.NOT_RUN{color:#666}.INFO{color:#005a9e}
+button{font:inherit;padding:7px 14px;margin:4px 6px 4px 0;cursor:pointer}pre{background:#f4f4f4;padding:8px;overflow:auto;max-height:240px}
+.meter{height:10px;background:#ddd;border-radius:5px;overflow:hidden;width:260px;display:inline-block;vertical-align:middle}.meter i{display:block;height:100%;width:0;background:#0a7d2c}
+</style></head><body>
+<h1>NEXA S7.3 — autoteste desktop (Windows Chrome / Edge)</h1>
+<p class="warn"><b>Somente dados sintéticos.</b> Nenhum paciente, nenhuma conta real, nenhuma rede além deste computador. O áudio dos testes automáticos é um tom gerado pelo navegador. Nos passos manuais, fale apenas a frase fictícia indicada. Nada é enviado à internet.</p>
+<div><button id="run">Executar testes automáticos</button><button id="dl">Baixar resultado (JSON)</button><span id="state"></span></div>
+<h2>Automáticos</h2><table id="auto"><thead><tr><th>ID</th><th>Teste</th><th>Resultado</th><th>Evidência</th></tr></thead><tbody></tbody></table>
+<h2>Manuais (precisam de uma pessoa)</h2>
+<p><b>M01 Microfone real.</b> Clique, permita o microfone e diga: <i>“teste fictício, um, dois, três”</i> por 5 s. <button id="m01">Gravar 5 s</button> <span class="meter"><i id="lvl"></i></span>
+<button id="m01play" disabled>Ouvir gravação</button> <label><input type="checkbox" id="m01heard"> Ouvi a minha frase com clareza</label></p>
+<p><b>M02 Bloqueio de tela / suspensão (manual, opcional — o executor já faz isso sozinho).</b> Clique, e durante os 40 s bloqueie o PC (Win+L) por pelo menos 10 s e desbloqueie. <button id="m02">Iniciar 40 s</button> <span id="m02s"></span></p>
+<p><b>M03 Conexão instável (opcional: o vault não usa rede).</b> Clique, e durante os 30 s desligue e religue o Wi-Fi/cabo (ou use o modo avião). <button id="m03">Iniciar 30 s</button> <span id="m03s"></span></p>
+<p><b>M04 Encerramento abrupto (manual, opcional — o executor já faz isso sozinho).</b> Clique em “Iniciar gravação”, aguarde 8 s e feche a janela pelo botão X ou encerre o navegador no Gerenciador de Tarefas. Reabra o mesmo endereço com <code>?resume=1</code> (o executor faz isso por você). <button id="m04">Iniciar gravação</button> <span id="m04s"></span></p>
+<h2>Resultado</h2><pre id="out">—</pre>
+<script src="/nexa-audio-checkpoint-p0.js"></script>
+<script>
+'use strict';
+const Q=new URLSearchParams(location.search),AUTO=Q.get('auto')==='1',RESUME=Q.get('resume')==='1';
+const A='aaaaaaaa-0000-4000-8000-00000000a001',B='bbbbbbbb-0000-4000-8000-00000000b001';
+const uuid=()=>crypto.randomUUID();const V=window.nexaAudioCheckpointP0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hex=async buf=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
+const R={suite:'nexa-s73-desktop-selftest',version:1,synthetic:true,startedAt:null,meta:{},tests:{}};
+const rows=document.querySelector('#auto tbody');
+function rec(id,title,status,detail){R.tests[id]={title,status,detail:String(detail??'').slice(0,600),at:new Date().toISOString()};
+  if(/^M/.test(id))post('manual');
+  let tr=document.getElementById('r-'+id);if(!tr){tr=document.createElement('tr');tr.id='r-'+id;rows.appendChild(tr)}
+  tr.innerHTML='<td>'+id+'</td><td>'+title+'</td><td class="'+status+'">'+status+'</td><td>'+String(detail??'').slice(0,200).replace(/</g,'&lt;')+'</td>';save()}
+function save(){try{localStorage.setItem('nexa-s73-results',JSON.stringify(R))}catch{}
+  document.getElementById('out').textContent=JSON.stringify({summary:summary(),meta:R.meta},null,1)}
+function summary(){const s={PASS:0,FAIL:0,NOT_RUN:0,INFO:0};for(const t of Object.values(R.tests))s[t.status]=(s[t.status]||0)+1;return s}
+async function post(phase,progress){try{await fetch('/__report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phase,progress:progress||null,results:R})})}catch{}}
+async function guard(id,title,fn){try{const d=await fn();rec(id,title,d&&d.status||'PASS',d&&d.detail||'ok')}catch(e){rec(id,title,'FAIL',(e&&e.message)||e)}}
+function pickMime(){for(const m of['audio/webm;codecs=opus','audio/webm','audio/mp4'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return''}
+function synthStream(){const ac=new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),d=ac.createMediaStreamDestination();
+  o.frequency.value=300+Math.floor(Math.random()*600);g.gain.value=.2;o.connect(g);g.connect(d);o.start();return{stream:d.stream,stop:()=>{try{o.stop();ac.close()}catch{}}}}
+// records `ms` milliseconds into the vault; returns {hashes[], blobs} (independent hashes of exactly what the recorder emitted)
+async function recordInto(stream,ownerId,enc,ses,ms,{finalize=true,onChunk}={}){
+  const mime=pickMime()||'audio/webm';await V.begin({ownerId,encounterId:enc,sessionId:ses,mime:mime.split(';')[0]});
+  const hashes=[];let seq=0,chain=Promise.resolve(),err=null;
+  const rec_=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  rec_.ondataavailable=e=>{if(!e.data||!e.data.size)return;const s=seq++;chain=chain.then(async()=>{const h=await hex(await e.data.arrayBuffer());hashes[s]=h;
+    const r=await V.append({ownerId,encounterId:enc,sessionId:ses,sequence:s,blob:e.data});if(r.sha256&&r.sha256!==h)throw Error('HASH_MISMATCH_'+s);if(onChunk)onChunk(s)}).catch(x=>{err=x})};
+  const stopped=new Promise(r=>rec_.onstop=r);rec_.start(1000);await sleep(ms);rec_.stop();await stopped;await chain;
+  if(err)throw err;
+  if(finalize)await V.finalize({ownerId,encounterId:enc,sessionId:ses,expectedChunkCount:hashes.length});
+  return{hashes,mime:mime.split(';')[0]};
+}
+async function verifyAgainst(ownerId,enc,ses,hashes,finalized){
+  const r=await V.chunkBuffers({ownerId,encounterId:enc,sessionId:ses});
+  const bufs=r.buffers||[];if(r.finalized!==finalized)throw Error('FINALIZED_FLAG_'+r.finalized);
+  if(bufs.length<hashes.length&&finalized)throw Error('MISSING_CHUNKS '+bufs.length+'/'+hashes.length);
+  for(let i=0;i<Math.min(bufs.length,hashes.length);i++)if(await hex(bufs[i])!==hashes[i])throw Error('CHUNK_HASH_DIFF_'+i);
+  return bufs.length}
+async function meta(){const m=R.meta;m.ua=navigator.userAgent;m.platform=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform;
+  m.brands=navigator.userAgentData?navigator.userAgentData.brands.map(b=>b.brand+' '+b.version):null;m.secureContext=isSecureContext;m.origin=location.origin;m.cores=navigator.hardwareConcurrency;m.deviceMemoryGB=navigator.deviceMemory||null;
+  m.language=navigator.language;m.mime=pickMime();m.visibility=document.visibilityState;
+  try{const e=await navigator.storage.estimate();m.storageQuotaMB=Math.round(e.quota/1048576);m.storageUsageMB=Math.round(e.usage/1048576)}catch{}
+  try{m.persisted=await navigator.storage.persisted()}catch{}}
+async function runAuto(){
+  document.getElementById('state').textContent=' executando…';R.startedAt=new Date().toISOString();await meta();
+  await guard('A01','Contexto seguro, IndexedDB, WebCrypto, MediaRecorder, mime',async()=>{
+    const miss=[];if(!isSecureContext)miss.push('secureContext');if(!window.indexedDB)miss.push('indexedDB');if(!crypto.subtle)miss.push('crypto.subtle');if(!window.MediaRecorder)miss.push('MediaRecorder');if(!pickMime())miss.push('mime');if(!V)miss.push('vault');
+    if(miss.length)throw Error('faltando: '+miss.join(','));return{detail:'mime='+pickMime()}});
+  const s1=synthStream();const encA=uuid(),sesA=uuid();let h1;
+  await guard('A02','Gravar 8 s (tom sintético), cifrar, finalizar e comparar hash trecho a trecho',async()=>{
+    const r=await recordInto(s1.stream,A,encA,sesA,8000);h1=r.hashes;const chromiumBased=/Chrom(e|ium)|Edge|Microsoft Edge/i.test((R.meta.brands||[]).join(' ')+navigator.userAgent);if(h1.length<6&&chromiumBased)throw Error('poucos trechos '+h1.length+' (Chrome/Edge devem entregar ~1/s)');
+    const n=await verifyAgainst(A,encA,sesA,h1,true);return{detail:n+' trechos idênticos, mime '+r.mime+(h1.length<6?' — AVISO: granularidade baixa ('+h1.length+' trecho(s)); um encerramento abrupto perde até o último intervalo inteiro':'')}});
+  await guard('A03','Idempotência: mesmo trecho repetido é aceito; payload diferente na mesma sequência é recusado; sessão finalizada não reabre',async()=>{
+    const e=uuid(),se=uuid(),b1=new Blob([new Uint8Array(2000).map((_,i)=>i&255)]),b2=new Blob([new Uint8Array(2000).map((_,i)=>(i+7)&255)]);
+    await V.begin({ownerId:A,encounterId:e,sessionId:se,mime:'audio/webm'});const r1=await V.append({ownerId:A,encounterId:e,sessionId:se,sequence:0,blob:b1});
+    const r2=await V.append({ownerId:A,encounterId:e,sessionId:se,sequence:0,blob:b1});if(r2.duplicate!==true)throw Error('repetição não marcada como duplicata');
+    let c;try{await V.append({ownerId:A,encounterId:e,sessionId:se,sequence:0,blob:b2})}catch(x){c=x.message}if(c!=='AUDIO_SEQUENCE_CONFLICT')throw Error('payload diferente aceito: '+c);
+    let f;try{await V.begin({ownerId:A,encounterId:encA,sessionId:sesA,mime:'audio/webm'})}catch(x){f=x.message}if(f!=='AUDIO_SESSION_ALREADY_FINALIZED')throw Error('sessão finalizada reabriu: '+f);
+    return{detail:'duplicata aceita sem novo registro, conflito recusado, sessão finalizada recusa begin'}});
+  await guard('A04','Isolamento entre usuários A/B (listar, recuperar, anexar)',async()=>{
+    const out=[];const lb=await V.listOwned(B);if(lb.some(x=>x.sessionId===sesA))throw Error('B lista sessão de A');out.push('lista');
+    for(const [n,f] of [['recover',()=>V.recover({ownerId:B,encounterId:encA,sessionId:sesA})],['append',()=>V.append({ownerId:B,encounterId:encA,sessionId:sesA,sequence:99,blob:new Blob([new Uint8Array(10)])})],['begin',()=>V.begin({ownerId:B,encounterId:encA,sessionId:sesA,mime:'audio/webm'})]]){
+      let ok=false;try{await f()}catch{ok=true}if(!ok)throw Error('B conseguiu '+n);out.push(n)}
+    return{detail:'B negado em: '+out.join(', ')}});
+  const encB=uuid(),sesB=uuid();
+  await guard('A05','Segunda consulta seguida: sessão separada, sem contaminação',async()=>{
+    const s2=synthStream();const r=await recordInto(s2.stream,A,encB,sesB,4000);s2.stop();await verifyAgainst(A,encB,sesB,r.hashes,true);
+    const l=await V.listOwned(A);const ids=l.map(x=>x.sessionId);if(!ids.includes(sesA)||!ids.includes(sesB))throw Error('sessões ausentes');
+    const n1=await verifyAgainst(A,encA,sesA,h1,true);if(n1!==h1.length)throw Error('primeira consulta mudou: '+n1+' vs '+h1.length);const c2=(await V.chunkBuffers({ownerId:A,encounterId:encB,sessionId:sesB})).buffers.length;if(c2!==r.hashes.length)throw Error('segunda consulta com trechos estranhos '+c2+' vs '+r.hashes.length);return{detail:'duas sessões distintas e intactas: '+n1+' + '+c2+' trechos, cada uma só com os próprios'}});
+  await guard('A06','Conexão instável simulada: falhas de rede não afetam a gravação local',async()=>{
+    const s3=synthStream(),e=uuid(),se=uuid();let fails=0;const t=setInterval(()=>{fetch('http://127.0.0.1:9/x',{mode:'no-cors'}).catch(()=>fails++)},300);
+    try{const r=await recordInto(s3.stream,A,e,se,4000);await verifyAgainst(A,e,se,r.hashes,true);return{detail:fails+' falhas de rede simuladas; '+r.hashes.length+' trechos íntegros (simulação; rede real = M03)'}}finally{clearInterval(t);s3.stop()}});
+  await guard('A07','Armazenamento: estimativa de cota e persistência',async()=>{
+    const e=await navigator.storage.estimate();let p=null;try{p=await navigator.storage.persist()}catch{}const u=await V.usage();
+    const mbq=Math.round(e.quota/1048576);return{status:'PASS',detail:'cota '+mbq+' MB, uso '+Math.round(e.usage/1048576)+' MB, persist='+p+(mbq<1024?' — ATENÇÃO cota < 1 GB':'')+'; ~57 MB/h de gravação a 128 kbps (medido no Chromium)'}});
+  s1.stop();
+  await guard('A08','Encerramento por recarga: prefixo confirmado sobrevive (sessão parcial, nunca “completa”)',async()=>{
+    const s4=synthStream(),e=uuid(),se=uuid();const r=await recordInto(s4.stream,A,e,se,3000,{finalize:false});s4.stop();
+    sessionStorage.setItem('nexa-s73-reload',JSON.stringify({e,se,hashes:r.hashes}));save();await post('before-reload');location.reload();await sleep(60000)});
+}
+async function afterReload(){const m=JSON.parse(sessionStorage.getItem('nexa-s73-reload')||'null');if(!m)return false;sessionStorage.removeItem('nexa-s73-reload');
+  try{const prev=JSON.parse(localStorage.getItem('nexa-s73-results')||'null');if(prev)Object.assign(R,prev)}catch{}
+  await meta();
+  await guard('A08','Encerramento por recarga: prefixo confirmado sobrevive (sessão parcial, nunca “completa”)',async()=>{
+    const n=await verifyAgainst(A,m.e,m.se,m.hashes,false);if(n<m.hashes.length)throw Error('perdeu trechos '+n+'/'+m.hashes.length);return{detail:n+'/'+m.hashes.length+' trechos recuperados, finalized=false (parcial)'}});
+  rec('A09','Computador compartilhado: dados ficam no perfil do navegador deste usuário do Windows','INFO','O vault vive no IndexedDB do perfil. Cifrado com chave não extraível guardada no mesmo perfil: quem usa o mesmo perfil do navegador acessa a mesma origem. Executor usa perfil temporário apagável. Políticas institucionais (limpar dados ao sair, bloqueio de microfone) devem ser verificadas no relatório do executor.');
+  document.getElementById('state').textContent=' automáticos concluídos';await post('auto-complete');return true}
+document.getElementById('run').onclick=()=>runAuto().catch(e=>rec('A00','Execução','FAIL',e.message));
+document.getElementById('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(R,null,1)],{type:'application/json'}));a.download='nexa-s73-result.json';a.click()};
+// ---- manual
+let lastBlob=null;
+async function realMic(ms,onLevel){const st=await navigator.mediaDevices.getUserMedia({audio:true});const ac=new AudioContext(),src=ac.createMediaStreamSource(st),an=ac.createAnalyser();src.connect(an);const buf=new Float32Array(an.fftSize);let peak=0,run=true;
+  const tick=()=>{if(!run)return;an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length);peak=Math.max(peak,rms);if(onLevel)onLevel(rms);requestAnimationFrame(tick)};tick();
+  return{st,stop:()=>{run=false;st.getTracks().forEach(t=>t.stop());ac.close()},peak:()=>peak,label:(st.getAudioTracks()[0]||{}).label||''}}
+document.getElementById('m01').onclick=async()=>{try{const m=await realMic(5000,r=>document.getElementById('lvl').style.width=Math.min(100,r*400)+'%');const chunks=[];const mr=new MediaRecorder(m.st,pickMime()?{mimeType:pickMime()}:undefined);mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.start(1000);await sleep(5000);const done=new Promise(r=>mr.onstop=r);mr.stop();await done;m.stop();lastBlob=new Blob(chunks);
+  document.getElementById('m01play').disabled=false;const peak=m.peak();rec('M01','Microfone real: permissão, sinal presente e gravação',peak>0.01?'PASS':'FAIL','pico RMS '+peak.toFixed(3)+', '+chunks.length+' trechos, dispositivo: '+(m.label||'(sem rótulo)')+'. Audibilidade só vale com a confirmação humana abaixo.')}catch(e){rec('M01','Microfone real: permissão, sinal presente e gravação','FAIL',e.name+': '+e.message)}};
+document.getElementById('m01play').onclick=()=>{if(lastBlob)new Audio(URL.createObjectURL(lastBlob)).play()};
+document.getElementById('m01heard').onchange=e=>rec('M01H','Audibilidade confirmada por escuta humana',e.target.checked?'PASS':'NOT_RUN',e.target.checked?'confirmado pela pessoa que operou':'não confirmado');
+async function timedReal(id,title,ms,statusEl,extra){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const e=uuid(),se=uuid();const stamps=[];let off=0,on=0;const f1=()=>off++,f2=()=>on++;addEventListener('offline',f1);addEventListener('online',f2);let vis=0;const fv=()=>{if(document.visibilityState!=='visible')vis++};document.addEventListener('visibilitychange',fv);
+  const t0=Date.now();const r=await recordInto(st,A,e,se,ms,{finalize:false,onChunk:()=>{stamps.push(Date.now()-t0);document.getElementById(statusEl).textContent=' '+stamps.length+' trechos…'}});st.getTracks().forEach(t=>t.stop());
+  removeEventListener('offline',f1);removeEventListener('online',f2);document.removeEventListener('visibilitychange',fv);
+  let gap=0;for(let i=1;i<stamps.length;i++)gap=Math.max(gap,stamps[i]-stamps[i-1]);const n=await verifyAgainst(A,e,se,r.hashes,false);
+  const d=extra({gap,offline:off,online:on,vis,n,total:r.hashes.length,expected:Math.round(ms/1000)});rec(id,title,d.status,d.detail);document.getElementById(statusEl).textContent=' concluído'}catch(e){rec(id,title,'FAIL',e.name+': '+e.message)}}
+document.getElementById('m02').onclick=()=>timedReal('M02','Bloqueio de tela: comportamento real do SO durante gravação',40000,'m02s',x=>({status:x.vis>0?'INFO':'NOT_RUN',detail:(x.vis>0?'página ficou oculta '+x.vis+'× ; ':'bloqueio NÃO observado (a página nunca ficou oculta) ; ')+'maior intervalo entre trechos '+x.gap+' ms ; '+x.n+'/'+x.total+' trechos íntegros. '+(x.gap>3000?'Houve interrupção/estrangulamento da gravação durante o bloqueio.':'Sem lacuna relevante nos trechos (continuidade SONORA ainda exige escuta humana).')}));
+document.getElementById('m03').onclick=()=>timedReal('M03','Rede real caiu e voltou durante gravação',30000,'m03s',x=>({status:x.offline>0?'PASS':'NOT_RUN',detail:x.offline>0?'eventos offline='+x.offline+' online='+x.online+' ; '+x.n+'/'+x.total+' trechos íntegros ; maior intervalo '+x.gap+' ms':'nenhum evento offline observado — teste NÃO executado de fato'}));
+document.getElementById('m04').onclick=async()=>{try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const e=uuid(),se=uuid();localStorage.setItem('nexa-s73-m04',JSON.stringify({e,se,at:Date.now()}));document.getElementById('m04s').textContent=' gravando… feche a janela agora (após 8 s)';
+  await V.begin({ownerId:A,encounterId:e,sessionId:se,mime:'audio/webm'});let seq=0,chain=Promise.resolve();const hs=[];const mr=new MediaRecorder(st,pickMime()?{mimeType:pickMime()}:undefined);mr.ondataavailable=ev=>{if(!ev.data.size)return;const s=seq++;chain=chain.then(async()=>{hs[s]=await hex(await ev.data.arrayBuffer());await V.append({ownerId:A,encounterId:e,sessionId:se,sequence:s,blob:ev.data});localStorage.setItem('nexa-s73-m04',JSON.stringify({e,se,at:Date.now(),acked:s+1,hashes:hs.slice()}));await post('kill-progress',{acked:s+1,e,se,hashes:hs.slice(0,s+1)})})};mr.start(1000)}catch(e){rec('M04','Encerramento abrupto (fechar janela) e recuperação','FAIL',e.message)}};
+async function resumeM04(){let m=null;try{const r=await fetch('/__expected');if(r.ok){const x=await r.json();if(x&&x.e){m={e:x.e,se:x.se,acked:x.acked,hashes:[].concat(x.hashes).filter(Boolean)}}}}catch{}
+  if(!m)m=JSON.parse(localStorage.getItem('nexa-s73-m04')||'null');try{const prev=JSON.parse(localStorage.getItem('nexa-s73-results')||'null');if(prev)Object.assign(R,prev)}catch{}await meta();
+  if(!m||!m.acked){rec('M04','Encerramento abrupto (fechar janela) e recuperação','NOT_RUN','nenhuma gravação interrompida encontrada');return}
+  await guard('M04','Encerramento abrupto (fechar janela) e recuperação',async()=>{const n=await verifyAgainst(A,m.e,m.se,[].concat(m.hashes).filter(Boolean),false);if(n<m.acked)throw Error('recuperou '+n+' de '+m.acked+' confirmados (perda de trecho confirmado)');
+    return{detail:'confirmados antes do fechamento: '+m.acked+' ; recuperados íntegros: '+n+' ; sessão parcial (finalized=false)'}});document.getElementById('state').textContent=' M04 verificado';await post('m04')}
+// ---- automated abrupt-kill and lock phases (driven by Run-NEXA-S73.ps1; synthetic tone, no microphone)
+async function autoKill(){await meta();const st=synthStream();const e=uuid(),se=uuid();await V.begin({ownerId:A,encounterId:e,sessionId:se,mime:'audio/webm'});
+  let seq=0,chain=Promise.resolve();const hs=[];const mr=new MediaRecorder(st.stream,pickMime()?{mimeType:pickMime()}:undefined);
+  mr.ondataavailable=ev=>{if(!ev.data.size)return;const q=seq++;chain=chain.then(async()=>{hs[q]=await hex(await ev.data.arrayBuffer());await V.append({ownerId:A,encounterId:e,sessionId:se,sequence:q,blob:ev.data});
+    localStorage.setItem('nexa-s73-m04',JSON.stringify({e,se,at:Date.now(),acked:q+1,hashes:hs.slice(0,q+1)}));document.getElementById('state').textContent=' gravando para o teste de encerramento: '+(q+1)+' trechos';await post('kill-progress',{acked:q+1,e,se,hashes:hs.slice(0,q+1)})})};mr.start(1000)}
+async function autoLock(){await meta();const st=synthStream();const e=uuid(),se=uuid();const stamps=[];let vis=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')vis++});
+  try{const r=await recordInto(st.stream,A,e,se,120000,{finalize:false,onChunk:()=>{stamps.push(Date.now());document.getElementById('state').textContent=' gravando: '+stamps.length+' trechos';if(stamps.length===3)post('lock-ready')}});st.stop();
+    const n=await verifyAgainst(A,e,se,r.hashes,false);let gap=0;for(let i=1;i<stamps.length;i++)gap=Math.max(gap,stamps[i]-stamps[i-1]);
+    rec('M02','Bloqueio de tela solicitado pelo executor: continuidade da gravação (tom sintético)','INFO','página oculta '+vis+'×; maior intervalo entre trechos '+gap+' ms; '+n+'/'+r.hashes.length+' trechos íntegros. O executor cruza com o horário do bloqueio (lockEvaluation). Tom sintético: não prova captação real do microfone durante o bloqueio.');R.tests.M02.stamps=stamps;save()}
+  catch(x){rec('M02','Bloqueio de tela solicitado pelo executor','FAIL',x.message)}await post('m02')}
+addEventListener('load',async()=>{try{if(Q.get('phase')==='kill'){await autoKill();return}if(Q.get('phase')==='lock'){await autoLock();return}if(RESUME){await resumeM04();return}if(await afterReload())return;if(AUTO)document.getElementById('run').click()}catch(e){rec('A00','Inicialização','FAIL',e.message)}});
+</script></body></html>
