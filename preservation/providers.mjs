@@ -70,6 +70,7 @@ export class FaultyProvider {
   }
   #hidden(key) { const v = this.visibleAt.get(key); if (v !== undefined && this.clock.now() < v) { this.faults.hidden++; return true; } return false; }
   async put(key, bytes, o = {}) {
+    if (!(bytes instanceof Uint8Array)) throw new PresError('BAD_BYTES'); // found by the S8.0 contract suite: the wrapper used to coerce strings
     this.#pre(); const b = Buffer.from(bytes);
     const known = this.visibleAt.has(key) || (await this.inner.head(key));
     if (this.corruptOnWrite) { const c = Buffer.from(b); c[c.length >> 1] ^= 0xff; this.faults.corruptWrite++; const r = await this.inner.put(key, c, { overwrite: true }); if (!known && this.consistencyDelayMs) this.visibleAt.set(key, this.clock.now() + this.consistencyDelayMs); return r; }
