@@ -1,0 +1,10 @@
+{
+  "schema_version": "nexa-core-training-config-v1",
+  "method": "lora",
+  "task": "medicacoes",
+  "model": { "id": "REPLACE_WITH_REGISTRY_ID" },
+  "dataset": { "dir": "REPLACE_WITH_DATASET_DIR", "format": "chat", "train_split": "train", "eval_split": "validation" },
+  "hyperparameters": { "lora_r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "target_modules": ["q_proj", "v_proj"], "learning_rate": 0.0002, "epochs": 3, "per_device_batch_size": 4, "gradient_accumulation_steps": 4, "max_seq_len": 2048, "seed": 1234 },
+  "quantization": null,
+  "output_dir": "REPLACE_WITH_OUTPUT_DIR"
+}
