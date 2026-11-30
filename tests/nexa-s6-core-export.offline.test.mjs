@@ -79,7 +79,7 @@ test('S6 revoked rights emit nothing and conflicting or incomplete provenance ca
     assert.equal(plan.records[0].provenance, null);
   }
   const app = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(app, /nexaCapture\('provenance',\{[^\n]*model_version:payload\.model_version\|\|'unreported'/);
+  assert.match(app, /nexaCapture\('provenance',\{[^\n]*model_version:payload\.model_version\|\|payload\.model\|\|'unreported'/);   // S7.5: production (main) falls back to payload.model before 'unreported'
 });
 
 test('S6 a capture changed after planning cannot change the exported bytes', () => {
