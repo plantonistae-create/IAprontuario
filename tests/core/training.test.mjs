@@ -17,8 +17,8 @@ const cfg = (o = {}) => ({ ...tpl('lora-sft.template.json'), model: { id: 'test-
 
 test('shipped registry: NO model approved; templates validate; gate refuses every shipped model', () => {
   const reg = loadRegistry(DEFAULT_REGISTRY_PATH); assert.equal(validateRegistry(reg).ok, true); assert.ok(reg.models.length >= 1);
-  for (const m of reg.models) { assert.equal(m.license_reviewed, false, m.id); assert.equal(m.commercial_use, false); assert.equal(m.fine_tuning_allowed, false); assert.equal(m.redistribution_allowed, false); assert.equal(m.reviewed_by, null); assert.equal(m.license_id, 'UNVERIFIED');
-    const r = checkLicense({ ...tpl('lora-sft.template.json'), model: { id: m.id } }, reg); assert.equal(r.ok, false); for (const c of ['LICENSE_NOT_REVIEWED', 'COMMERCIAL_USE_NOT_APPROVED', 'FINE_TUNING_NOT_APPROVED', 'REDISTRIBUTION_NOT_APPROVED', 'NO_NAMED_HUMAN_REVIEWER', 'LICENSE_ID_UNVERIFIED']) assert.ok(r.reasons.includes(c), `${m.id} ${c}`); }
+  for (const m of reg.models) { assert.equal(m.license_reviewed, false, m.id); assert.equal(m.commercial_use, false); assert.equal(m.fine_tuning_allowed, false); assert.equal(m.redistribution_allowed, false); assert.equal(m.reviewed_by, null); 
+    const r = checkLicense({ ...tpl('lora-sft.template.json'), model: { id: m.id } }, reg); assert.equal(r.ok, false); for (const c of ['LICENSE_NOT_REVIEWED', 'COMMERCIAL_USE_NOT_APPROVED', 'FINE_TUNING_NOT_APPROVED', 'REDISTRIBUTION_NOT_APPROVED', 'NO_NAMED_HUMAN_REVIEWER', ...(m.license_id === 'UNVERIFIED' ? ['LICENSE_ID_UNVERIFIED'] : [])]) assert.ok(r.reasons.includes(c), `${m.id} ${c}`); }
   for (const t of ['lora-sft.template.json', 'qlora-sft.template.json']) assert.equal(validateTrainingConfig(tpl(t)).ok, true, t);
   assert.equal(checkLicense(tpl('lora-sft.template.json'), reg).reasons.includes('MODEL_NOT_IN_REGISTRY'), true, 'template placeholder id is not a registry model');
 });

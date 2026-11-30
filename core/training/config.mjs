@@ -23,9 +23,16 @@ export const TrainingConfigSchema = defineSchema({
 export const validateTrainingConfig = (o) => validate(TrainingConfigSchema, o);
 
 const FLAG = { type: 'boolean' };
+const TRI = { type: 'enum', values: ['yes', 'conditional', 'no', 'UNVERIFIED'] };
+const T200 = { type: 'string', minLength: 1, maxLength: 1200 };
+/** What an OFFICIAL source showed (inputs to a human license review; never approvals). */
+export const LicenseFactsSchema = defineSchema({ nested: true, name: 'license-facts', version: 'nexa-core-license-facts-v1',
+  fields: { license_name: T200, spdx: { type: 'string', maxLength: 60, nullable: true }, commercial_use: TRI, finetune_allowed: TRI, redistribution_of_derivatives: TRI, gated_access: TRI, acceptable_use_policy_notes: T200, rights_basis: T200 } });
 export const ModelEntrySchema = defineSchema({
   nested: true, name: 'model-entry', version: 'nexa-core-model-entry-v1',
-  fields: { id: { type: 'string', minLength: 3, maxLength: 120 }, family: { type: 'string', maxLength: 60 }, task_family: { type: 'string', maxLength: 60 }, license_id: { type: 'string', minLength: 1, maxLength: 120 },
+  fields: { license_facts: { type: 'schema', schema: LicenseFactsSchema, required: false }, source_url: { type: 'string', maxLength: 300, nullable: true, required: false }, retrieved_at: { type: 'iso', nullable: true, required: false },
+    verification_status: { type: 'enum', values: ['VERIFIED_OFFICIAL', 'UNVERIFIED'], required: false }, params_b: { type: 'number', min: 0, nullable: true, required: false }, params_basis: { type: 'string', maxLength: 60, nullable: true, required: false },
+    quantized_4bit_gb_estimate: { type: 'number', min: 0, nullable: true, required: false }, notes: { type: 'string', maxLength: 1200, required: false }, id: { type: 'string', minLength: 3, maxLength: 120 }, family: { type: 'string', maxLength: 60 }, task_family: { type: 'string', maxLength: 60 }, license_id: { type: 'string', minLength: 1, maxLength: 120 },
     license_reviewed: FLAG, commercial_use: FLAG, fine_tuning_allowed: FLAG, redistribution_allowed: FLAG,
     reviewed_by: { type: 'string', minLength: 3, maxLength: 200, nullable: true }, reviewed_at: { type: 'iso', nullable: true }, license_evidence_ref: { type: 'string', minLength: 3, maxLength: 500, nullable: true } },
 });
