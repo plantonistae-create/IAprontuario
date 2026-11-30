@@ -1,0 +1,285 @@
+{
+ "schema_version": "nexa-core-component-spec-v1",
+ "banner": "SYNTHETIC — NOT CLINICALLY VALIDATED",
+ "clinical_status": "NOT_CLINICALLY_VALIDATED",
+ "component": "source_fidelity_verification",
+ "title": "Source-fidelity verification",
+ "current_provider": "none (new)",
+ "scope": "every generated or extracted statement must be entailed by the source spans it cites; unsupported or contradicted statements are flagged.",
+ "readiness": {
+  "verdict": "NOT_READY",
+  "max_possible_on_synthetic_evidence": "SHADOW_ONLY",
+  "reasons": [
+   "SYNTHETIC_ONLY_EVIDENCE",
+   "NO_REAL_AUTHORIZED_DATA",
+   "NO_NAMED_CLINICAL_SIGN_OFF",
+   "NO_MODEL_LICENSE_APPROVED"
+  ]
+ },
+ "candidates": [
+  {
+   "kind": "implemented_in_repo",
+   "role": "implemented_baseline",
+   "approach": "lexicon-aware span entailment: span-in-source, entity, dose/unit, numeric value, polarity (hedge/negation/third-party)",
+   "module": "core/components/v2/verifier.mjs",
+   "license": "own code (no third-party model)",
+   "approved": false
+  },
+  {
+   "registry_id": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+   "role": "open_weight_candidate",
+   "approach": "multilingual NLI entailment (pt in training languages per card; machine-translated data; unevaluated on clinical text)",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+   "retrieved_at": "2026-11-30",
+   "license_id": "mit",
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT standard reading; no clinical clause on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "training_data_unaudited"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT per card; NLI training-set licenses not stated on the card"
+   },
+   "hardware": {
+    "params_b": 0.3,
+    "fp16_gb_estimate": 0.7,
+    "int4_gb_estimate": 1.2,
+    "basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs"
+   },
+   "ptbr_evidence": {
+    "summary": "Portuguese among training languages per card (verified this phase); machine-translated data; no clinical evaluation",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  },
+  {
+   "registry_id": "Qwen/Qwen3-8B",
+   "role": "open_weight_candidate",
+   "approach": "LLM-as-judge (discouraged: same failure modes as the generator) via constrained-JSON prompting + schema validation, 4-bit local runtime (llama.cpp class); fine-tuning only on authorized data after license approval",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+   "retrieved_at": "2026-11-29",
+   "license_id": "apache-2.0",
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 (raw text header read); commercial use and fine-tuning permitted per the license; no clinical clause stated on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "raw LICENSE read via WebFetch: Apache License, Version 2.0"
+   },
+   "hardware": {
+    "params_b": 8.2,
+    "fp16_gb_estimate": 18,
+    "int4_gb_estimate": 5.5,
+    "basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs"
+   },
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED for pt-BR clinical text",
+    "status": "UNVERIFIED"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  },
+  {
+   "registry_id": "Qwen/Qwen3-14B",
+   "role": "open_weight_candidate",
+   "approach": "LLM-as-judge (discouraged: same failure modes as the generator) via constrained-JSON prompting + schema validation, 4-bit local runtime (llama.cpp class); fine-tuning only on authorized data after license approval",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/Qwen/Qwen3-14B",
+   "retrieved_at": "2026-11-29",
+   "license_id": "apache-2.0",
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card"
+   },
+   "hardware": {
+    "params_b": 14.8,
+    "fp16_gb_estimate": 32.6,
+    "int4_gb_estimate": 9.1,
+    "basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs"
+   },
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED for pt-BR clinical text",
+    "status": "UNVERIFIED"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  }
+ ],
+ "benchmark": {
+  "split_seed": "nexa-s79-diverse-split-v1",
+  "bootstrap": {
+   "method": "percentile bootstrap resampling RECORDS, 1000 iterations, 95% CI",
+   "seed_prefix": "nexa-s80-critical-ci"
+  },
+  "dataset_slice": "diverse synthetic set (320 records): TRAIN (212) for development/calibration, VALIDATION (37) for reported metrics, modes clean / noisy_low / noisy_high (ASR-style noise, scored against the CLEAN reference); the 71-record frozen test split is touched only by the single-run frozen evaluation script (core/frozen)",
+  "command": "node core/bench/run.mjs --adapter <id> --split validation --mode <mode> --out <abs dir>",
+  "primary_metrics": [
+   "detection rate of injected faults (fabricated entity, altered dose, negated/hedged asserted as current, wrong vital value) with Wilson 95% CI",
+   "false-alarm rate on correct statements"
+  ],
+  "secondary_metrics": [],
+  "status_today": "rule verifier measured with synthetic fault injection (injected faults are generated from the same lexicon: optimistic).",
+  "needs": "faults that real generators actually make"
+ },
+ "abstention": {
+  "criteria": [
+   "verifier cannot parse the span (e.g. unknown unit) -> UNSUPPORTED, never ENTAILED"
+  ],
+  "calibration": "isotonic (PAV) on TRAIN confidences; threshold chosen on TRAIN for a target item risk of 2%; coverage/risk curve reported on VALIDATION (core/components/v2/abstain.mjs)",
+  "escalation": "abstained items go to the physician (review is never removed) or fall back to the current API adapter via the managed router"
+ },
+ "safe_fallback": "block publication of the statement; physician sees the cited span",
+ "measurement_method": {
+  "latency": "ms per statement",
+  "memory": "RSS"
+ },
+ "implemented_baseline": "core/components/v2/verifier.mjs",
+ "measured_on_validation": {
+  "injected_fault_detection": {
+   "fabricated_entity": {
+    "detected": 55,
+    "injected": 55,
+    "wilson95": [
+     0.935,
+     1
+    ]
+   },
+   "altered_dose": {
+    "detected": 51,
+    "injected": 51,
+    "wilson95": [
+     0.93,
+     1
+    ]
+   },
+   "negated_asserted_as_current": {
+    "detected": 18,
+    "injected": 18,
+    "wilson95": [
+     0.824,
+     1
+    ]
+   },
+   "hedged_asserted_as_current": {
+    "detected": 7,
+    "injected": 7,
+    "wilson95": [
+     0.646,
+     1
+    ]
+   },
+   "wrong_numeric_exam_value": {
+    "detected": 28,
+    "injected": 28,
+    "wilson95": [
+     0.879,
+     1
+    ]
+   }
+  },
+  "false_alarm_on_correct": {
+   "rate": 0.039,
+   "wilson95": [
+    0.023,
+    0.065
+   ],
+   "n": 334
+  }
+ },
+ "registry_digest": "b6f2d91982a0b9647f3b531314e80d0fa46deda39352218a72c1ec7fda4e306d",
+ "approvals_all_false": true
+}
