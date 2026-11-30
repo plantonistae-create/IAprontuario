@@ -54,11 +54,11 @@ export function createRelease(previous, { version, records, byId, goldDigest, no
   const content = { train: splitDigest(records, byId.train), validation: splitDigest(records, byId.validation), test: splitDigest(records, byId.test), gold: goldDigest };
   if (previous) {
     if (cmp(version, previous.version) <= 0) throw new CoreError('RELEASE_VERSION_NOT_INCREASING', `${version} <= ${previous.version}`);
-    const [pM, pm, pp] = parseSemver(previous.version), [M, m, p] = parseSemver(version);
+    const [pM, pm] = parseSemver(previous.version), [M, m] = parseSemver(version);
     const testChanged = content.test !== previous.content.test, trainChanged = content.train !== previous.content.train || content.validation !== previous.content.validation;
     if (testChanged && M === pM) throw new CoreError('RELEASE_FROZEN_TEST_CHANGED_WITHOUT_MAJOR', 'frozen test set changed: a MAJOR bump is required');
     if (!testChanged && trainChanged && M === pM && m === pm) throw new CoreError('RELEASE_TRAIN_CHANGED_WITHOUT_MINOR', 'train/validation changed: at least a MINOR bump is required');
-    if (!testChanged && !trainChanged && content.gold === previous.content.gold && pp === p && m === pm && M === pM) throw new CoreError('RELEASE_NO_CHANGE', 'identical content');
+    if (!testChanged && !trainChanged && content.gold === previous.content.gold) throw new CoreError('RELEASE_NO_CHANGE', 'identical content');
   }
   const rel = { schema_version: 'nexa-core-dataset-release-v1', version, parent_release_digest: previous ? previous.release_digest : GENESIS, counts: { train: byId.train.length, validation: byId.validation.length, test: byId.test.length }, content, test_set_frozen: true, notes, generated_at: generatedAt };
   return { ...rel, release_digest: releaseDigest(rel) };
