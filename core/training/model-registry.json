@@ -654,7 +654,7 @@
     "acceptable_use_policy_notes": "API-only per the research note; weights openness not verified",
     "rights_basis": "no official page read"
    },
-   "source_url": "https://huggingface.co/maritaca/sabia-3",
+   "source_url": null,
    "retrieved_at": null,
    "verification_status": "UNVERIFIED",
    "params_b": null,
@@ -684,7 +684,7 @@
     "acceptable_use_policy_notes": "placeholder entry from S7.8",
     "rights_basis": "none"
    },
-   "source_url": "https://huggingface.co/open-llm-7b-candidate",
+   "source_url": null,
    "retrieved_at": null,
    "verification_status": "UNVERIFIED",
    "params_b": null,
@@ -714,7 +714,7 @@
     "acceptable_use_policy_notes": "placeholder entry from S7.8",
     "rights_basis": "none"
    },
-   "source_url": "https://huggingface.co/open-llm-8b-candidate",
+   "source_url": null,
    "retrieved_at": null,
    "verification_status": "UNVERIFIED",
    "params_b": null,
@@ -744,7 +744,7 @@
     "acceptable_use_policy_notes": "placeholder entry from S7.8",
     "rights_basis": "none"
    },
-   "source_url": "https://huggingface.co/open-asr-candidate",
+   "source_url": null,
    "retrieved_at": null,
    "verification_status": "UNVERIFIED",
    "params_b": null,
