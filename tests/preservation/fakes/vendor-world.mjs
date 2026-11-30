@@ -11,9 +11,9 @@ import { createOwnerVss, ownerRecipientFromVss, buildKeyringCustody } from '../.
 import { makeS3Memory, makeStorageMemory } from './factories.mjs';
 
 export const SALT = 'vendor-world-salt-0123456789';
-export function createVendorWorld({ seed = 'vw', ownerK = 3, ownerN = 5, devices = ['dev-A', 'dev-B', 'ops'] } = {}) {
+export function createVendorWorld({ seed = 'vw', ownerK = 3, ownerN = 5, devices = ['dev-A', 'dev-B', 'ops'], s3Principal = 'ops', s3Cfg = {}, s3FakeOpts = {} } = {}) {
   const clock = new FakeClock(), rng = new Rng(seed);
-  const s3 = makeS3Memory({ clock, principal: 'ops' }), st = makeStorageMemory({ clock });
+  const s3 = makeS3Memory({ clock, principal: s3Principal, cfg: s3Cfg, fakeOpts: s3FakeOpts }), st = makeStorageMemory({ clock });
   const custodians = { a: new FakeCustodian({ id: 'cust-a', provider: 'vendor-a', allow: devices }), b: new FakeCustodian({ id: 'cust-b', provider: 'vendor-b', allow: devices }), c: new FakeCustodian({ id: 'cust-c', provider: 'vendor-c', allow: devices }) };
   const owner = createOwnerVss({ k: ownerK, n: ownerN });
   const w = { clock, rng, s3, st, primary: s3.provider, secondary: st.provider, custodians, owner, local: new MemoryProvider('local'), sessions: [] };
