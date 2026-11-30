@@ -1,0 +1,10 @@
+{
+  "scope": "synthetic laboratory development and validation only",
+  "selection": "compare identical inputs; lexicographic by complete medication-dose-unit, complete explicit negation, false critical facts, WER then runtime; use no held-out audio for selection",
+  "asr": {"relative_wer_reduction_min": 0.20, "exact_medication_dose_unit_recall_min": 0.8, "explicit_negation_recall_min": 0.9},
+  "medications": {"adversarial_critical_false_accept_max": 0, "supported_controls_must_pass": true},
+  "diarization": {"absolute_DER_gain_min": 0.10, "clinical_role_without_explicit_evidence_max": 0},
+  "llm": {"strict_critical_false_accept_max": 0, "all_explicit_reference_negations_preserved": true},
+  "fidelity": {"adversarial_sensitivity_min": 0.9, "supported_control_specificity_min": 0.9},
+  "promotion": "research only, frozen textual tests excluded, acoustic holdout sealed"
+}
