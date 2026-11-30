@@ -10,9 +10,9 @@ export class PreservationSession {
     this.ids = ids; this.handleSalt = handleSalt; this.#dek = dek; this.replicator = replicator; this.handle = handle; this.seen = new Map();
   }
   static handleFor(handleSalt, ids) { return sessionHandle(handleSalt, ids); }
-  /** New session: generate DEK, wrap for all recipients (>=2 independent providers), write init record. */
-  static async open({ ids, handleSalt, recipients, replicator, signer }) {
-    const handle = sessionHandle(handleSalt, ids), dek = newSessionKey();
+  /** New session (or idempotent re-open after a crash when the vault-persisted `dek` is passed): generate DEK, wrap for all recipients (>=2 independent providers), write init record. */
+  static async open({ ids, handleSalt, recipients, replicator, signer, dek = newSessionKey() }) {
+    const handle = sessionHandle(handleSalt, ids);
     if (replicator.handle !== handle) throw new PresError('HANDLE_MISMATCH');
     const keyring = buildKeyring(dek, handle, recipients);
     await replicator.begin(initBody({ pub: signer.pub, keyring, ctx_enc: sealCtx(dek, handle, ids) }));
