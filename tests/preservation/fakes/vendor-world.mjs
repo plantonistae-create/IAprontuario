@@ -19,9 +19,9 @@ export function createVendorWorld({ seed = 'vw', ownerK = 3, ownerN = 5, devices
   const w = { clock, rng, s3, st, primary: s3.provider, secondary: st.provider, custodians, owner, local: new MemoryProvider('local'), sessions: [] };
   w.custodianList = () => Object.values(custodians);
   /** Open a session on a given device. Distinct session ids => distinct handles => no key collisions between devices. */
-  w.open = async (device, sessionId, { nChunks = 0, journal = null, local = w.local, remotes = { primary: w.primary, secondary: w.secondary } } = {}) => {
-    const ids = { owner: 'own-vw', encounter: `enc-${sessionId}`, session: sessionId }, handle = PreservationSession.handleFor(SALT, ids), signer = new ManifestSigner(), dek = newSessionKey();
-    const replicator = new Replicator({ handle, local, remotes, signer, clock, rng: rng.fork(`rep/${sessionId}`), journal, backoff: { baseMs: 200, capMs: 5000, jitter: 0.2 } });
+  w.open = async (device, sessionId, { nChunks = 0, journal = null, local = w.local, remotes = { primary: w.primary, secondary: w.secondary }, resume = null, hook = null } = {}) => {
+    const ids = { owner: 'own-vw', encounter: `enc-${sessionId}`, session: sessionId }, handle = PreservationSession.handleFor(SALT, ids), signer = resume?.signer ?? new ManifestSigner(), dek = resume?.dek ?? newSessionKey();
+    const replicator = new Replicator({ handle, local, remotes, signer, clock, rng: rng.fork(`rep/${sessionId}/${w.sessions.length}`), journal, hook, backoff: { baseMs: 200, capMs: 5000, jitter: 0.2 } });
     const keyring = buildKeyringCustody({ dek, handle, custodians: w.custodianList(), owner: owner.publicRecipient });
     const session = await PreservationSession.open({ ids, handleSalt: SALT, keyring, replicator, signer, dek });
     const s = { device, ids, handle, signer, dek, replicator, session, plain: new Map() }; w.sessions.push(s); return s;

@@ -35,4 +35,13 @@ export class AuditLog {
     }
     return { ok: true, length: entries.length };
   }
+  /** Chain check PLUS external anchor (witness head): detects wholesale tail truncation/replacement that the chain alone cannot. */
+  static verifyAnchored(entries, anchor) {
+    const v = AuditLog.verify(entries); if (!v.ok) return v;
+    if (!anchor) return { ...v, anchored: false };
+    if (entries.length <= anchor.index) return { ok: false, code: 'TRUNCATED_BEFORE_ANCHOR', at: entries.length };
+    if (entries[anchor.index].hash !== anchor.hash) return { ok: false, code: 'REPLACED_BEFORE_ANCHOR', at: anchor.index };
+    return { ...v, anchored: true };
+  }
+  head() { return this.entries.length ? { index: this.entries.length - 1, hash: this.entries[this.entries.length - 1].hash } : null; }
 }
