@@ -51,7 +51,7 @@ test('target is Windows PowerShell 5.1: no PowerShell-7-only syntax', () => {
   }
 });
 test('no tampering with registry, antivirus, policies, elevation or network exposure', () => {
-  for (const [re, why] of [[/Set-ItemProperty|New-ItemProperty|Remove-ItemProperty|reg\s+(add|delete|import)/i, 'registry write'], [/Add-MpPreference|Set-MpPreference|Disable-|Set-ExecutionPolicy|Set-NetFirewall|netsh|New-NetFirewall/i, 'AV/firewall/policy'], [/-Verb\s+RunAs|runas\b/i, 'elevation'], [/0\.0\.0\.0|\+:\d|http:\/\/\*|\[::\]/, 'non-loopback listener'], [/Invoke-WebRequest|Invoke-RestMethod|Net\.WebClient|curl\b|wget\b|Start-BitsTransfer/i, 'outbound network'], [/Register-ScheduledTask|schtasks|New-Service|sc\.exe/i, 'persistence']]) {
+  for (const [re, why] of [[/Set-ItemProperty|New-ItemProperty|Remove-ItemProperty|reg\s+(add|delete|import)/i, 'registry write'], [/Add-MpPreference|Set-MpPreference|Disable-|Set-ExecutionPolicy|Set-NetFirewall|netsh|New-NetFirewall/i, 'AV/firewall/policy'], [/-Verb\s+RunAs|runas\b/i, 'elevation'], [/0\.0\.0\.0|\+:\d|http:\/\/\*|\[::\]/, 'non-loopback listener'], [/Invoke-WebRequest|Invoke-RestMethod|Net\.WebClient|curl\b|wget\b|Start-BitsTransfer/i, 'outbound network'], [/Register-ScheduledTask|schtasks|New-Service|sc\.exe|RunOnce|New-ScheduledTask|Set-Service/i, 'persistence'], [/Restart-Computer|Stop-Computer|shutdown(\.exe)?\s|SetSuspendState|powercfg/i, 'power-state change (sleep/reboot is done by the HUMAN)'], [/Add-Type|\[Reflection\.Assembly\]|Invoke-Expression|\biex\b|DownloadString|-EncodedCommand/i, 'dynamic code / native interop'], [/Set-Content[^\n]*HK|New-Item[^\n]*HK[LC]/i, 'registry write via provider']]) {
     assert.ok(!re.test(code), 'forbidden: ' + why);
   }
   assert.match(ps, /\$listener\.Prefixes\.Add\("http:\/\/127\.0\.0\.1:\$Port\/"\)/);
@@ -84,4 +84,34 @@ test('negative control: the lexer detects an unterminated string and unbalanced 
   assert.notDeepEqual(skeleton('Write-Host "abc').err, []);
   const s = skeleton('if($x){ Write-Host 1 ').out;
   assert.notEqual((s.match(/\{/g) || []).length, (s.match(/\}/g) || []).length);
+});
+
+test('S7.9: new code stays PS 5.1 compatible and ASCII-only', () => {
+  assert.ok(!/[^\x00-\x7F]/.test(ps), 'ASCII only: Windows PowerShell 5.1 reads BOM-less files as ANSI');
+  assert.ok(!/\bForEach-Object\s+-Parallel|\bclean\s*\{|\busing\s+namespace\b|\bclass\s+\w+\s*\{/i.test(code));
+  assert.ok(!/\$\w+\s*\?\s*\$?\w+\s*:\s*\$?\w+/.test(code), 'no ternary operator');
+});
+test('S7.9: every function is defined before its first call site (PowerShell has no hoisting)', () => {
+  const defs = [...ps.matchAll(/^function ([\w-]+)/gm)].map((m) => [m[1], m.index]);
+  assert.ok(defs.length >= 14, 'function count ' + defs.length);
+  for (const [name, at] of defs) {
+    const re = new RegExp('(?<![\\w-])' + name.replace(/-/g, '\\-') + '(?![\\w-])', 'g'); let m;
+    while ((m = re.exec(ps))) { if (m.index === at + 'function '.length) continue; assert.ok(m.index > at, name + ' used before definition'); }
+  }
+});
+test('S7.9: listener endpoints, body caps and idempotent queue', () => {
+  for (const r of ["'/__expected'", "'/__attest'", "'/__queue'", "'/__final-input'", "'/__final-output'", "'/__report'", "'/report-tools.js'"]) assert.ok(ps.includes(r), r);
+  assert.match(ps, /ReadBody \$req 65536/); assert.match(ps, /ReadBody \$req 524288/); assert.match(ps, /ReadBody \$req 4194304/);
+  assert.match(ps, /\$dup=\$script:queue\[\$id\]\.ContainsKey\(\$k\)/);
+});
+test('S7.9: only the allowed Start-Process targets (browser, rundll32 LockWorkStation) and temp-only recursive deletes', () => {
+  const sp = ps.split('\n').filter((l) => /Start-Process/.test(l)).map((l) => l.trim());
+  assert.equal(sp.length, 2); assert.ok(sp.some((l) => /-FilePath \$path -ArgumentList \$args_/.test(l))); assert.ok(sp.some((l) => /rundll32\.exe' -ArgumentList 'user32\.dll,LockWorkStation'/.test(l)));
+  for (const l of ps.split('\n').filter((x) => /Remove-Item/.test(x) && /-Recurse/.test(x))) assert.match(l, /\$prof|\$rprof|\$sprof|\$st\.profile/, 'recursive delete only of temporary profiles: ' + l.trim().slice(0, 80));
+});
+test('S7.9: negative controls - forbidden constructs are detectable in mutated copies', () => {
+  const forbidden = /Restart-Computer|Set-ItemProperty|schtasks|0\.0\.0\.0/;
+  for (const mut of [ps + '\nRestart-Computer -Force', ps + '\nSet-ItemProperty -Path HKCU:\\x -Name a -Value 1', ps + '\nschtasks /create', ps.replace('127.0.0.1:$Port', '0.0.0.0:$Port')]) assert.ok(forbidden.test(skeleton(mut).out) || forbidden.test(mut));
+  assert.ok(!forbidden.test(code), 'the real script is clean');
+  assert.notDeepEqual(skeleton(ps + '\n$x = "unterminated').err, []);
 });
