@@ -22,3 +22,12 @@ Tamanho total praticamente igual entre estratégias (diferença <0,2 % no Chromi
 
 ## Recomendação (não aplicada ao `index.html`)
 Tornar o timeslice configurável (`APP_CONFIG.vaultTimesliceMs`, padrão 10 000 ⇒ comportamento idêntico) e, após a sessão física Windows (mic real, CPU/memória em máquina modesta), propor 2 000 ms. Patch preparado em `docs/patches/S78-vault-timeslice-config.PROPOSED.patch` (não aplicado; exige e2e de vault + autorização por tocar arquivo servido).
+
+## Custo do `append` no cofre (1 h modelada a 128 kbps, bytes aleatórios; `labs/nexa-s78/vault-append-bench.cjs`)
+| Motor (emulado) | Cadência | Appends | p50 / p95 / máx | Tempo ocupado em 1 h |
+|---|---|---|---|---|
+| Chromium | 10 s (360 × 160 KB) | 360 | 1,2 / 1,4 / 13,6 ms | 0,012 % |
+| Chromium | 2 s (1800 × 32 KB) | 1800 | 1,1 / 1,3 / 13,3 ms | 0,058 % |
+| WebKit | 10 s | 360 | 5 / 7 / 8 ms | 0,052 % |
+| WebKit | 2 s | 1800 | 5 / 6 / 8 ms | 0,231 % |
+Todos os appends concluídos sem erro. Isso foi num Mac moderno: **computador modesto Windows NÃO medido**; o executor/sessão física deve repetir (CPU e memória). Pelo que foi medido, o custo de 2 s é desprezível.
