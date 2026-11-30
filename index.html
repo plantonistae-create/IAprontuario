@@ -2615,7 +2615,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 (async function(){
 const SUPABASE_URL='https://fmkrcieubrlltiggyauc.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZta3JjaWV1YnJsbHRpZ2d5YXVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUwMTQzNjQsImV4cCI6MjEwMDU5MDM2NH0.lueZ5Czs3oHGXmQKNhw1egzuSBUOaMWpm3VoZucvIR4';
-const APP_CONFIG={assistAuthority:false,remotePreservation:false,vaultPilot:{enabled:false,ownerIdHashes:[]},vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
+const APP_CONFIG={assistAuthority:false,remotePreservation:false,radarChunkBackoff:false,vaultPilot:{enabled:false,ownerIdHashes:[]},vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
 function $(id){return document.getElementById(id)}
 function setBanner(container,msg,error=false){container.replaceChildren();if(!msg)return;const d=document.createElement('div');d.className='banner'+(error?' error':'');d.textContent=msg;container.appendChild(d)}
 async function ensureSupabase(){if(window.supabase?.createClient)return;for(const src of ['https://unpkg.com/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js']){try{await new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});if(window.supabase?.createClient)return}catch(e){}}throw new Error('Não foi possível carregar a autenticação Supabase.')}
@@ -3768,6 +3768,8 @@ async function radarAnalyze(force=false){window.nexaRadar?.recalculate({remote:t
 // Same microphone stream as the recorder. Complete utterances only enter clinical analysis.
 const radarTranscriptBuffer=NexaRadarController.createTranscriptBuffer();
 let radarTransportRevision=0,radarTransportAbort=null,radarConnectTimeout=null,radarChunkSequence=0,radarChunkQueue=[],radarChunkSending=false;
+/* S80: consecutive chunk failures; used only when APP_CONFIG.radarChunkBackoff===true (default OFF = identical 8 s cadence). Bounded: 3 free failures, then 16/32/60 s pauses of Radar chunk capture; the main recording is untouched. */
+let radarChunkFails=0;const radarChunkBackoffMs=()=>APP_CONFIG.radarChunkBackoff===true&&radarChunkFails>=3?Math.min(60000,8000*2**(radarChunkFails-2)):0;
 function radarTransportStatus(status){window.nexaRadar?.setTranscriptStatus(status);}
 function handleRealtimeEvent(evt,revision=radarTransportRevision){
   if(revision!==radarTransportRevision||!recording)return;
@@ -3806,10 +3808,10 @@ async function drainRadarChunks(revision){
         if(revision!==radarTransportRevision)return;
         const fd=new FormData();fd.append('audio',blob,blob.type.includes('mp4')?'radar.mp4':'radar.webm');fd.append('mode','chunk');
         const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeCallPath,{method:'POST',signal:timeout.signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY,...nexaEncounterHeader()},body:fd});
-        const d=await r.json();if(!r.ok)throw new Error('RADAR_CHUNK_FAILED');
+        const d=await r.json();if(!r.ok)throw new Error('RADAR_CHUNK_FAILED');radarChunkFails=0;
         if(revision!==radarTransportRevision||!recording)return;
         handleRealtimeEvent({data:JSON.stringify({type:'conversation.item.input_audio_transcription.completed',item_id:id,transcript:String(d.text||'')})},revision);
-      }catch{if(revision===radarTransportRevision)radarTransportStatus('unavailable');}
+      }catch{if(revision===radarTransportRevision){radarChunkFails++;radarTransportStatus('unavailable');}}
       finally{clearTimeout(deadline);radarTransportAbort?.signal.removeEventListener('abort',abort);}
     }
   }finally{if(revision===radarTransportRevision)radarChunkSending=false;}
@@ -3817,12 +3819,13 @@ async function drainRadarChunks(revision){
 function radarAudioMime(){return ['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(type=>MediaRecorder.isTypeSupported(type))||'';}
 function startRadarChunkFallback(mediaStream,revision=radarTransportRevision){
   if(radarFallbackActive||!recording||revision!==radarTransportRevision)return;
-  radarFallbackActive=true;clearTimeout(radarConnectTimeout);
+  radarFallbackActive=true;radarChunkFails=0;clearTimeout(radarConnectTimeout);
   if(realtimeDc){realtimeDc.onmessage=null;realtimeDc.onclose=null;}try{realtimeDc?.close();realtimePc?.close();}catch{}realtimeDc=null;realtimePc=null;
   radarTransportStatus(sessionPaused?'paused':'connecting');
-  const loop=()=>{
+  const loop=(afterWait=false)=>{
     if(!recording||!radarFallbackActive||revision!==radarTransportRevision)return;
-    if(sessionPaused){radarChunkStopper=setTimeout(loop,500);return;}
+    if(sessionPaused){radarChunkStopper=setTimeout(()=>loop(),500);return;}
+    if(!afterWait){const wait=radarChunkBackoffMs();if(wait>0){radarChunkStopper=setTimeout(()=>loop(true),wait);return;}}
     try{
       const mime=radarAudioMime(),parts=[],rec=new MediaRecorder(mediaStream,mime?{mimeType:mime}:{});radarChunkRecorder=rec;
       rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
@@ -3830,7 +3833,7 @@ function startRadarChunkFallback(mediaStream,revision=radarTransportRevision){
         if(revision!==radarTransportRevision||!radarFallbackActive||!recording)return;
         radarChunkRecorder=null;const blob=new Blob(parts,{type:rec.mimeType||mime});
         if(blob.size){if(radarChunkQueue.length<4){radarChunkQueue.push({blob,id:'chunk:'+revision+':'+(++radarChunkSequence)});void drainRadarChunks(revision);}else radarTransportStatus('stale');}
-        radarChunkStopper=setTimeout(loop,40);
+        radarChunkStopper=setTimeout(()=>loop(),40);
       };
       rec.start();radarChunkStopper=setTimeout(()=>{if(rec.state!=='inactive')rec.stop();},8000);
 

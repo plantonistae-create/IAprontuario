@@ -87,17 +87,18 @@ async function runOne(kind, name, port) {
   } finally { await ctx.close(); }
 }
 (async () => {
-  const { server, port } = await H.startServer();
+  const BACKOFF = process.argv.includes('--backoff');
+  const { server, port } = await H.startServer(BACKOFF ? html => html.toString().replace('radarChunkBackoff:false', 'radarChunkBackoff:true') : null);
   const results = [];
   try {
     for (const kind of which === 'both' ? ['chromium', 'webkit'] : [which]) {
       for (const name of Object.keys(scenarios)) {
         if (only !== 'all' && only !== name) continue;
         const r = await runOne(kind, name, port).catch(e => ({ kind, name, error: String(e && e.message || e).slice(0, 300) }));
-        results.push(r); console.log(JSON.stringify(r));
+        r.flagBackoff = BACKOFF; results.push(r); console.log(JSON.stringify(r));
       }
     }
-    if (DOASSERT) require('./helpers/s80-expect.cjs').check(results, assert);
+    if (DOASSERT) require('./helpers/s80-expect.cjs').check(results, assert, BACKOFF);
     console.log('S80_ACCOUNTING_DONE');
   } catch (e) { console.error(e && e.stack || e); process.exit(1); } finally { server.close(); }
 })();
