@@ -11,10 +11,10 @@ export class PreservationSession {
   }
   static handleFor(handleSalt, ids) { return sessionHandle(handleSalt, ids); }
   /** New session (or idempotent re-open after a crash when the vault-persisted `dek` is passed): generate DEK, wrap for all recipients (>=2 independent providers), write init record. */
-  static async open({ ids, handleSalt, recipients, replicator, signer, dek = newSessionKey() }) {
+  static async open({ ids, handleSalt, recipients, keyring: prebuilt = null, replicator, signer, dek = newSessionKey() }) {
     const handle = sessionHandle(handleSalt, ids);
     if (replicator.handle !== handle) throw new PresError('HANDLE_MISMATCH');
-    const keyring = buildKeyring(dek, handle, recipients);
+    const keyring = prebuilt ?? buildKeyring(dek, handle, recipients); // `keyring` lets the S8.0 custody service supply async/ECIES custodian entries
     await replicator.begin(initBody({ pub: signer.pub, keyring, ctx_enc: sealCtx(dek, handle, ids) }));
     return new PreservationSession({ ids, handleSalt, dek, replicator, handle });
   }
