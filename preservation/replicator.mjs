@@ -18,7 +18,7 @@ export class Replicator {
     Object.assign(this, { handle: o.handle, local: o.local, remotes: o.remotes, signer: o.signer, clock: o.clock, rng: o.rng, journalPath: o.journalPath ?? null, hookFn: o.hook ?? null, onConfirm: o.onConfirm ?? null });
     this.policy = { preservedMinRemotes: 1, redundantMinRemotes: 2, ...(o.policy ?? {}) };
     this.backoff = { baseMs: 500, capMs: 60_000, jitter: 0.25, ...(o.backoff ?? {}) };
-    this.records = []; this.chunks = new Map(); this.mpushed = { primary: 0, secondary: 0 }; this.confirmed = new Map(); this.sealed = false;
+    this.records = []; this.order = []; this.chunks = new Map(); this.mpushed = { primary: 0, secondary: 0 }; this.confirmed = new Map(); this.sealed = false;
     this.rb = { primary: { attempts: 0, nextAt: 0 }, secondary: { attempts: 0, nextAt: 0 } }; this.cb = new Map();
     this.counters = { retries: 0, readbackMismatch: 0, overwrites: 0, repairs: 0, tornJournalLines: 0 };
     this.mem = []; this.lock = Promise.resolve(); this.wake = Infinity;
@@ -37,7 +37,7 @@ export class Replicator {
   #log(ev) { this.#apply(ev); const line = JSON.stringify(ev); if (this.journalPath) appendFileSync(this.journalPath, `${line}\n`); else this.mem.push(line); }
   #apply(ev) {
     switch (ev.t) {
-      case 'rec': this.records.push(ev.rec); if (ev.rec.type === 'seal') this.sealed = true; if (ev.rec.type === 'chunk') this.chunks.set(ev.rec.body.seq, { seq: ev.rec.body.seq, digest: ev.rec.body.digest, size: ev.rec.body.size, mindex: ev.rec.index, localOk: true, lost: false, r: { primary: false, secondary: false } }); break;
+      case 'rec': this.records.push(ev.rec); if (ev.rec.type === 'seal') this.sealed = true; if (ev.rec.type === 'chunk') { const c = { seq: ev.rec.body.seq, digest: ev.rec.body.digest, size: ev.rec.body.size, mindex: ev.rec.index, localOk: true, lost: false, r: { primary: false, secondary: false } }; this.chunks.set(c.seq, c); this.order.push(c); } break;
       case 'cv': { const c = this.chunks.get(ev.seq); if (c) c.r[ev.r] = true; break; }
       case 'cx': { const c = this.chunks.get(ev.seq); if (c) c.r[ev.r] = false; break; }
       case 'mp': this.mpushed[ev.r] = ev.n; break;
@@ -122,9 +122,9 @@ export class Replicator {
     const n = REMOTES.filter((R) => c.r[R] && this.mpushed[R] > c.mindex).length;
     return n >= this.policy.redundantMinRemotes ? 'redundant' : n >= this.policy.preservedMinRemotes ? 'preserved' : null;
   }
+  #needsConfirm(c) { const lv = this.#level(c), prev = this.confirmed.get(c.seq); return !!lv && prev !== lv && prev !== 'redundant'; }
   async #checkConfirm(c) {
-    const lv = this.#level(c), prev = this.confirmed.get(c.seq);
-    if (!lv || prev === lv || (prev === 'redundant')) return;
+    if (!this.#needsConfirm(c)) return; const lv = this.#level(c);
     const ev = { seq: c.seq, level: lv, localVerified: c.localOk, remotes: REMOTES.filter((R) => c.r[R] && this.mpushed[R] > c.mindex) };
     this.#log({ t: 'conf', seq: c.seq, level: lv });
     if (this.onConfirm) await this.onConfirm(ev);
@@ -145,8 +145,8 @@ export class Replicator {
             await this.#hook(`${R}:manifest:logged`);
           }
           // 2. chunks
-          for (const c of [...this.chunks.values()].sort((a, b) => a.mindex - b.mindex)) {
-            if (c.r[R] || c.lost) { await this.#checkConfirm(c); continue; }
+          for (const c of this.order) {
+            if (c.r[R] || c.lost) { if (this.#needsConfirm(c)) await this.#checkConfirm(c); continue; }
             const cs = `${R}:c${c.seq}`, b = this.cb.get(cs); if (b && this.#blocked(b)) continue;
             const src = await this.#source(c);
             if (!src) { if (!REMOTES.some((x) => c.r[x])) { c.localOk = false; this.#log({ t: 'lost', seq: c.seq }); } continue; }
@@ -155,7 +155,7 @@ export class Replicator {
             this.#log({ t: 'cv', r: R, seq: c.seq }); this.cb.delete(cs); this.rb[R].attempts = 0;
             await this.#hook(`${R}:chunk:logged`); await this.#checkConfirm(c);
           }
-          for (const c of this.chunks.values()) await this.#checkConfirm(c);
+          for (const c of this.order) if (this.#needsConfirm(c)) await this.#checkConfirm(c);
         } catch (e) {
           if (e instanceof CrashError) throw e;
           if (REMOTE_WIDE.has(e.code) || e.code === 'READBACK_MISMATCH' || e.code === 'PARTIAL_WRITE') this.#fail('remote', e, R); else throw e;
