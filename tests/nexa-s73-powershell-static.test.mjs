@@ -115,3 +115,12 @@ test('S7.9: negative controls - forbidden constructs are detectable in mutated c
   assert.ok(!forbidden.test(code), 'the real script is clean');
   assert.notDeepEqual(skeleton(ps + '\n$x = "unterminated').err, []);
 });
+
+test('output preflight never overwrites or deletes a user file to test writability', () => {
+  const block = ps.slice(ps.indexOf('try{ New-Item -ItemType Directory'), ps.indexOf('# ---- 2. loopback listener'));
+  assert.ok(block.length > 0);
+  assert.doesNotMatch(block, /Set-Content|['"]\.w['"]/);
+  assert.match(block, /\[Guid\]::NewGuid\(\)/);
+  assert.match(block, /\[IO\.FileMode\]::CreateNew/);
+  assert.ok(block.indexOf('::CreateNew') < block.indexOf('Remove-Item -LiteralPath $probe'), 'delete only after exclusive creation');
+});

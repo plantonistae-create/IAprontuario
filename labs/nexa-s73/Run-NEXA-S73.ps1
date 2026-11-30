@@ -33,7 +33,12 @@ $packageHash=(Get-FileHash -Algorithm SHA256 -LiteralPath $manifestPath).Hash.To
 Write-Host ('Todos os arquivos do pacote verificados (SHA-256). Pacote '+$packageHash.Substring(0,16)) -ForegroundColor Green
 $served=@{'/'='windows-selftest.html';'/nexa-audio-checkpoint-p0.js'='nexa-audio-checkpoint-p0.js';'/report-tools.js'='report-tools.js'}
 $mime=@{'/'='text/html; charset=utf-8';'/nexa-audio-checkpoint-p0.js'='text/javascript; charset=utf-8';'/report-tools.js'='text/javascript; charset=utf-8'}
-try{ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null; $probe=Join-Path $OutDir '.w'; Set-Content -LiteralPath $probe -Value 'x'; Remove-Item -LiteralPath $probe -Force }
+try{ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+  $probe=Join-Path $OutDir ('.nexa-s73-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+  $stream=[IO.File]::Open($probe,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+  $stream.Dispose()
+  Remove-Item -LiteralPath $probe -Force
+}
 catch{ $OutDir=Join-Path $env:TEMP 'S73-RESULT'; New-Item -ItemType Directory -Force -Path $OutDir | Out-Null; Write-Host 'Pasta do executor sem permissao de escrita; resultado sera gravado na pasta temporaria do usuario.' -ForegroundColor Yellow }
 # ---- 2. loopback listener
 $csp="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; connect-src 'self' http://127.0.0.1:9; base-uri 'none'; form-action 'none'"
