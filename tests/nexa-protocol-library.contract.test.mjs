@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const migration=fs.readFileSync(new URL('../supabase/migrations/20260925183000_protocol_library_v18101.sql',import.meta.url),'utf8');
+const migration=fs.readFileSync(new URL('../supabase/migrations/20260925200732_protocol_library_v18101.sql',import.meta.url),'utf8');
 const admin=fs.readFileSync(new URL('../supabase/functions/admin-protocols/index.ts',import.meta.url),'utf8');
 const library=fs.readFileSync(new URL('../supabase/functions/protocol-library/index.ts',import.meta.url),'utf8');
 const ui=fs.readFileSync(new URL('../nexa-protocol-library-v18.10.1.js',import.meta.url),'utf8');

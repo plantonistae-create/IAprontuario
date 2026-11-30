@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const read=p=>fs.readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 const html=read('index.html');
 const flow=read('nexa-continuous-soap-v18.11.js');
-const migration=read('supabase/migrations/20261003033000_conduct_library_defaults_order.sql');
+const migration=read('supabase/migrations/20261003124425_conduct_library_defaults_order.sql');
 
 for(const token of [
   "sb.rpc('ensure_default_conduct_templates')",
