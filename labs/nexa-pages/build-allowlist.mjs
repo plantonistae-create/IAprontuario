@@ -1,6 +1,6 @@
 // LAB (not wired to any workflow): builds a Pages artifact containing ONLY the allowlisted files, with a SHA-256 manifest.
 // Usage: node labs/nexa-pages/build-allowlist.mjs [--out <dir>] [--allowlist <file>] [--verify]
-// allowlist.txt = minimal runtime closure (66 files); allowlist.conservative.txt = every root asset (104 files).
+// default = allowlist.phase1-conservative.txt (104 root assets); allowlist.phase2-minimal.txt = runtime closure (66 files, only after observed compatibility).
 // The allowlist is the set of root files the app actually loads (index.html references only ./files at the repository root).
 // NOTE: restricting what Pages serves does NOT make files in a PUBLIC repository private.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync, statSync } from 'node:fs';
@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, '../.
 const args = process.argv.slice(2);
 const out = resolve(args.includes('--out') ? args[args.indexOf('--out') + 1] : join(root, 'dist-pages'));
 const alIdx = args.indexOf('--allowlist');
-const alFile = alIdx >= 0 ? resolve(args[alIdx + 1]) : join(here, 'allowlist.txt');
+const alFile = alIdx >= 0 ? resolve(args[alIdx + 1]) : join(here, 'allowlist.phase1-conservative.txt');
 const list = readFileSync(alFile, 'utf8').split('\n').map((s) => s.trim()).filter(Boolean);
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const bad = list.filter((f) => f.includes('/') || f.includes('..') || f.startsWith('.') || /\.(sql|ps1|cmd|cjs|mjs)$/.test(f));
