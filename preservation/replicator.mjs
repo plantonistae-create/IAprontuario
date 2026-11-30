@@ -47,6 +47,15 @@ export class Replicator {
       default: throw new PresError('JOURNAL_CORRUPT', ev.t);
     }
   }
+  /** Journal compaction: replace the event history by the minimal snapshot that replays to the same state (needs an injected FramedJournal). */
+  compactJournal() {
+    if (!this.journal?.compact) throw new PresError('NO_COMPACTABLE_JOURNAL');
+    const lines = this.records.map((rec) => JSON.stringify({ t: 'rec', rec }));
+    for (const c of this.order) { for (const R of REMOTES) if (c.r[R]) lines.push(JSON.stringify({ t: 'cv', r: R, seq: c.seq })); if (c.lost) lines.push(JSON.stringify({ t: 'lost', seq: c.seq })); }
+    for (const R of REMOTES) if (this.mpushed[R]) lines.push(JSON.stringify({ t: 'mp', r: R, n: this.mpushed[R] }));
+    for (const [seq, level] of this.confirmed) lines.push(JSON.stringify({ t: 'conf', seq, level }));
+    this.journal.compact(lines); return lines.length;
+  }
   async #hook(name) { if (this.hookFn) await this.hookFn(name); }
   #serial(fn) { const p = this.lock.then(fn, fn); this.lock = p.catch(() => {}); return p; }
 

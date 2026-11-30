@@ -1,6 +1,7 @@
 // Producer-side session: owns the DEK, encrypts chunks, hands encrypted objects to the Replicator.
 // NOTE (honest limit): the DEK must be persisted by the host app inside its local encrypted vault to survive a device crash; `exportKey()` is that hook.
-import { sha256, PresError } from './util.mjs';
+import { randomBytes } from 'node:crypto';
+import { sha256, PresError, assertId } from './util.mjs';
 import { newSessionKey, sealChunk, sealCtx, buildKeyring, sessionHandle } from './envelope.mjs';
 import { initBody } from './manifest.mjs';
 
@@ -30,3 +31,6 @@ export class PreservationSession {
   }
   seal(expected) { return this.replicator.seal(expected); }
 }
+
+/** Collision-proof session ids for several devices of one owner: device id + 64 random bits. Two devices can never address the same manifest/chunk keys by accident. */
+export const newSessionId = (deviceId, rand = randomBytes) => `${assertId('device', deviceId)}-${Buffer.from(rand(8)).toString('hex')}`;
