@@ -1,0 +1,8 @@
+// Mac-side proof of the automated abrupt-kill + resume phases (same page, same logic the Windows executor drives): real SIGKILL of the browser process, then reopen the same profile and verify the vault prefix.
+const {chromium}=require('playwright');const {start}=require('./serve-selftest.cjs');const {execSync}=require('child_process');const fs=require('fs'),os=require('os'),path=require('path');
+(async()=>{const exe=process.env.NEXA_CHROMIUM_EXE;const prof=fs.mkdtempSync(path.join(os.tmpdir(),'nexa-s73-kill-'));let acked=0;const srv=await start({onReport:j=>{if(j.progress)acked=j.progress.acked}});const base='http://127.0.0.1:'+srv.address().port+'/';
+ const opts={headless:true,...(exe?{executablePath:exe}:{}),args:['--autoplay-policy=no-user-gesture-required']};
+ let ctx=await chromium.launchPersistentContext(prof,opts);let p=await ctx.newPage();await p.goto(base+'?phase=kill');const t0=Date.now();while(acked<4&&Date.now()-t0<60000)await new Promise(r=>setTimeout(r,200));
+ const at=acked;try{execSync('pkill -9 -f '+JSON.stringify(prof).replace(/"/g,"'"))}catch{}await new Promise(r=>setTimeout(r,1500));try{await ctx.close()}catch{}
+ ctx=await chromium.launchPersistentContext(prof,opts);p=await ctx.newPage();await p.goto(base+'?resume=1');await p.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('nexa-s73-results')||'{}').tests.M04}catch{return false}},null,{timeout:60000});
+ const m=await p.evaluate(()=>JSON.parse(localStorage.getItem('nexa-s73-results')).tests.M04);console.log('killedAtAcked',at,'|',m.status,m.detail);await ctx.close();srv.close();fs.rmSync(prof,{recursive:true,force:true});process.exit(m.status==='PASS'&&at>=4?0:1)})().catch(e=>{console.log('ERR',e.message.split('\n')[0]);process.exit(2)});
