@@ -35,7 +35,7 @@ Pacote `NEXA-S73-WINDOWS-EXECUTOR.zip` (README_PT.txt dentro). Uma pessoa: extra
 - **Extensões/antivírus** que interceptam MediaRecorder/IndexedDB: o executor desabilita extensões do perfil temporário, então NÃO as detecta; repetir no perfil real do médico (pendência).
 
 ## 6. Prontidão da custódia remota (sem ativar)
-Pronto e provado em dados sintéticos (S4): KMS AWS us-east-2, envelope v2, handler com janela, K1-A 12/12, K1-B 19/19, E1 52/52, interruptor desligado (503). **Falta**: aplicar M4 (autorização própria); decisão sobre conta própria/plano pago (plano grátis vence 2027-05-27; SCP e raiz sem MFA); parecer jurídico para região EUA (não assumido); orçamento/alerta; latência KMS Ohio×Montreal; política de retenção; ligar `remotePreservation`/`assistAuthority`. O piloto desktop **não depende** da custódia remota: opera com vault local (risco: perda do computador/perfil = perda do áudio local).
+Pronto e provado em dados sintéticos (S4): KMS AWS (região atual: registro privado), envelope v2, handler com janela, K1-A 12/12, K1-B 19/19, E1 52/52, interruptor desligado (503). **Falta**: aplicar M4 (autorização própria); decisão sobre conta própria/plano pago (detalhes de plano, governança e autenticação da conta no registro privado); parecer jurídico sobre a região do tratamento (não assumido); orçamento/alerta; latência KMS Ohio×Montreal; política de retenção; ligar `remotePreservation`/`assistAuthority`. O piloto desktop **não depende** da custódia remota: opera com vault local (risco: perda do computador/perfil = perda do áudio local).
 
 ## 7. Critérios objetivos — piloto assistencial individual desktop
 Todos obrigatórios; qualquer FAIL/NOT_RUN bloqueia:
