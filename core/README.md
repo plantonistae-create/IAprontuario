@@ -69,6 +69,10 @@ Capture is not eligibility; provider output is never a training label; a physici
 
 See `docs/NEXA_S79_CORE_PHASE2_REPORT.md` (real counts and honest limits) and `docs/NEXA_S79_CORE_ROADMAP.md`. `node core/cli/eval-diverse.mjs` reproduces every reported number. The rule-based baselines score ~1.0 on the 48 template fixtures and ~0.35 micro-F1 on the 320 diverse ones: the template scores were an artifact.
 
+## S8.0 (phase 3)
+
+Experimental evaluation of components that might progressively replace the OpenAI API: `docs/NEXA_S80_CORE_PHASE3_REPORT.md` (validation + the single frozen-test run), `docs/NEXA_S80_CORE_COMPONENTS.md` + `core/components/specs/*.json` (11 component specs: candidates with license/AUP/hardware/pt-BR facts, benchmark definitions, abstention, fallback, measurement method). `core/components/v2/` holds the rule/statistical baselines (extractors, cue diarizer, attribution, verifier, abstention, record+radar); `core/eval/critical-errors.mjs` scores critical-error rates (critical omission, hallucination, medication error, negation inversion, wrong speaker) with bootstrap CIs as PRIMARY metrics; `core/bench/run.mjs` benchmarks any adapter (a user-provided local command is supported but DISABLED by default, `shell:false`, synthetic data only); `core/dev/dev-data.mjs` exposes only train+validation; `core/frozen/run-frozen-once.mjs` is the only module that reads the frozen test split and refuses to run twice without `--unfreeze-reason`. Registry: 33 entries, 27 VERIFIED_OFFICIAL / 6 UNVERIFIED, none approved, `license_risk` incl. AUP-medical flag. All 11 components remain NOT_READY.
+
 ## Limits
 
 PII detection is a conservative heuristic, **not** proof of de-identification. `--authorized-manifest` is validated structurally and fail-closed (digest binding, expiry, revocation, purposes, task, de-id attestation) but offline code cannot prove authority; real data additionally needs legal review (DPO), explicit grants, and the S6.2 signed-envelope worker, none of which exist here. No model is license-approved.
