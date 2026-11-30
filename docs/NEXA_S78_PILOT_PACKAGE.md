@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 1 | Fluxo assistencial existente (produção atual) | nenhum novo; sem mudança | em produção |
 | 2 | Piloto com preservação **local** (vault) | (a) executor Windows PASS no navegador-alvo (Chrome/Edge) com mic real + abrupto + bloqueio; (b) computador apto (`NEXA_S78_SHARED_COMPUTER_SECURITY` §3, E01–E15); (c) lista `vaultPilot.ownerIdHashes` com 1 médico, 1 dispositivo; (d) aceite escrito do risco "perda do perfil = perda do áudio" **ou** preservação remota ativa; (e) rollback testado | NOT_RUN físico |
-| 3 | Preservação remota | parecer jurídico/DPO sobre região; custódia AWS definitiva (plano pago/conta própria, MFA root, alerta de orçamento com e-mail); decisão de retenção; restauração testada a partir de chave de recuperação; E1 repetido após qualquer mudança | bloqueado |
+| 3 | Preservação remota | parecer jurídico/DPO sobre região; custódia AWS definitiva (plano pago/conta própria, autenticação forte na conta raiz, alerta de orçamento com e-mail); decisão de retenção; restauração testada a partir de chave de recuperação; E1 repetido após qualquer mudança | bloqueado |
 | 4 | Coleta prospectiva (captura M2) | base legal e consentimento definidos; captura separada de elegibilidade | bloqueado |
 | 5 | Revisão médica | revisor nomeado; revisão vinculada ao digest do registro; resultado ≠ direito de treino | proposta |
 | 6 | Uso em treinamento | direito por tupla (dono, atendimento, tarefa, finalidade, modalidade), desidentificação verificada por humano, licença do modelo revisada, finalidade `training` explícita | bloqueado |
