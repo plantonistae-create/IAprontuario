@@ -70,5 +70,7 @@ export class S3LikeProvider {
     if (r.status === 403) throw new PresError('FORBIDDEN', `purge ${key}@${versionId}: ${JSON.parse(r.body.toString() || '{}').reason ?? 'denied'}`);
     if (r.status !== 204) throw statusError(r, 'purge'); return true;
   }
+  /** Emergency brake (needs the 'freeze' permission; lifting needs 'unfreeze'). While frozen the server refuses PUT/DELETE from principals without 'bypass-freeze'. */
+  async setFrozen(on) { const r = await this.#req('PUT', null, { query: `freeze=${on ? 'on' : 'off'}` }); if (r.status !== 200) throw statusError(r, 'freeze'); return on; }
   disable() { this.gate.disable(); }
 }

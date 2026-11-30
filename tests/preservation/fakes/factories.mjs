@@ -13,9 +13,10 @@ import { startLoopback, loopbackTransport } from './loopback.mjs';
 
 export const PRINCIPALS = {
   app: ['put', 'get', 'list', 'delete'],                                   // the compromised-able client: no delete-version, no bypass
-  ops: ['put', 'get', 'list', 'delete', 'delete-version', 'legal-hold', 'retention', 'bucket-admin'],
+  ops: ['put', 'get', 'list', 'delete', 'delete-version', 'legal-hold', 'retention', 'bucket-admin', 'unfreeze', 'bypass-freeze'],
   root: ['put', 'get', 'list', 'delete', 'delete-version', 'bypass-governance', 'legal-hold', 'retention', 'bucket-admin'],
   reader: ['get', 'list'],
+  sentinel: ['get', 'list', 'freeze'],                                       // can observe and pull the emergency brake, nothing else
 };
 export const TOKENS = { 'tok-client': 'client', 'tok-service': 'service' };
 
