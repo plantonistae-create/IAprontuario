@@ -66,7 +66,7 @@ Por linha JSONL:
 
 ## 5. Publicação coordenada
 
-1. Executar migration `20261017140000_nexa_core_commercial_dataset_rights_gate.sql` no **staging**, validando RLS, permissões e RPCs antes de aplicar em produção.
+1. Executar migration `20261017190119_nexa_core_commercial_dataset_rights_gate.sql` no **staging**, validando RLS, permissões e RPCs antes de aplicar em produção.
 2. Configurar nas Edge Functions (somente segredo backend): `OPENAI_API_KEY`, `NEXA_DIARIZATION_MODEL` e `NEXA_DATASET_HMAC_SECRET` gerado aleatoriamente. Não colocar segredos no frontend nem versioná-los.
 3. Publicar `consultation-speakers`, `process-consultation`, `submit-audit-case` e `core-dataset-export` juntos, **primeiro em staging**.
 4. Homologar em áudio sintético: 2–4 vozes, mudanças de locutor, sobreposição, ruído, falas de familiares, relatos conflitantes, SIC e cronologia. Verificar notas geradas manualmente; não confiar só em teste automatizado.

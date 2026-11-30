@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const src=fs.readFileSync(new URL('../nexa-password-onboarding-v1.js',import.meta.url),'utf8');
 const page=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const guard=fs.readFileSync(new URL('../nexa-admin-users-slots-functional-guard-v18.9.18.js',import.meta.url),'utf8');
-const sql=fs.readFileSync(new URL('../supabase/migrations/20261019121500_nexa_password_setup_required.sql',import.meta.url),'utf8');
+const sql=fs.readFileSync(new URL('../supabase/migrations/20261019163705_nexa_password_setup_required.sql',import.meta.url),'utf8');
 
 function setup(hash=''){
   const window={};

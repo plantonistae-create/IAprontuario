@@ -2,7 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const A=require("../nexa-core-audit-learning-v2.js");
-const sql=fs.readFileSync("supabase/migrations/20261017173000_nexa_core_audit_learning_v2.sql","utf8");
+const sql=fs.readFileSync("supabase/migrations/20261017210715_nexa_core_audit_learning_v2.sql","utf8");
 const html=fs.readFileSync("index.html","utf8");
 const auditor=fs.readFileSync("nexa-auditor-exact-v18.9.js","utf8");
 
