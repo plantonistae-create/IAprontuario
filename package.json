@@ -36,7 +36,9 @@
     "test:capture-inventory": "node tests/nexa-capture-inventory.e2e.cjs",
     "test:storage-risk": "node tests/nexa-storage-risk.e2e.cjs",
     "test:pilot-gate": "node tests/nexa-pilot-gate.e2e.cjs",
-    "test:desktop-s73": "node --test tests/nexa-s73-desktop-executor.test.mjs && node labs/nexa-s73/run-mac-playwright.cjs && node labs/nexa-s73/run-mac-kill.cjs"
+    "test:desktop-s73": "node --test tests/nexa-s73-desktop-executor.test.mjs && node labs/nexa-s73/run-mac-playwright.cjs && node labs/nexa-s73/run-mac-kill.cjs",
+    "test:offline": "bash scripts/test-offline.sh",
+    "test:pg-lab": "bash scripts/test-pg-lab.sh"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.49.8",
