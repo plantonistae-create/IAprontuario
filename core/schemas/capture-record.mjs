@@ -1,7 +1,7 @@
 import { defineSchema, validate, ID, NONEMPTY } from './engine.mjs';
 import { ProvenanceSchema } from './provenance.mjs';
 
-export const SPEAKERS = ['medico', 'paciente', 'acompanhante', 'desconhecido'];
+export const SPEAKERS = ['medico', 'paciente', 'acompanhante', 'enfermeiro', 'desconhecido'];
 export const MODALITIES = ['text', 'transcript'];
 export const SOURCE_POLICIES = ['synthetic', 'physician_authorized', 'licensed'];
 export const LABEL_STATUSES = ['synthetic_ground_truth', 'physician_corrected', 'machine_generated', 'human_core_reviewed'];
