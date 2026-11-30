@@ -7,7 +7,7 @@ Escopo: documento de arquitetura e requisitos. Não aplica SQL, não cria funç�
 | Etapa | O que existe hoje | Estado |
 |---|---|---|
 | Coleta local do áudio | Vault no navegador (`nexa-audio-checkpoint-p0.js`): AES-GCM por proprietário, chave não extraível no IndexedDB, AAD = dono\|atendimento\|sessão\|seq\|mime; piloto fechado por `APP_CONFIG.vaultPilot` (desligado) | em produção como código, **piloto desligado**; Windows/dispositivo físico NOT_RUN |
-| Preservação remota do áudio | M3 `nexa_audio_backup` + Edge `audio-backup` v2, envelope por sessão, KMS (us-east-2); `NEXA_AUDIO_BACKUP` ausente ⇒ 503 `AUDIO_BACKUP_DISABLED` | aplicado e implantado; **desligado**; dependências jurídicas/AWS abertas |
+| Preservação remota do áudio | M3 `nexa_audio_backup` + Edge `audio-backup` v2, envelope por sessão, KMS (região atual: registro privado); `NEXA_AUDIO_BACKUP` ausente ⇒ 503 `AUDIO_BACKUP_DISABLED` | aplicado e implantado; **desligado**; dependências jurídicas/AWS abertas |
 | Captura do registro assistencial | M2 `nexa_capture.records`: append-only, encadeada por digest (payload, parent, record); RLS forçada, sem SELECT para `authenticated`/`service_role` | aplicado; fronteira a preservar |
 | Autoridade/acesso | M1 `assist_authority` (`get_my_capabilities`), M4 resumo admin só agregados e só admin ativo | aplicado |
 | Revisão médica | A correção do médico é evidência do que ele aprovou (`physician_corrected`); **não** é revisão Core nem direito de uso | regra vigente no planejador offline |
@@ -46,4 +46,4 @@ Nada abaixo foi implementado. Cada item é critério de aceite antes de trocar o
 - Revisão de segurança dos contratos antes de qualquer candidato hospedado.
 
 ## 5. Bloqueios (não dependem de código)
-Parecer jurídico/DPO e direitos de dados, voz e fontes; custódia AWS definitiva (plano gratuito expira em 2027-05-27, SCP por terceiro, root sem MFA); homologação física Windows; decisões de retenção e perfil por médico; Gate C NO-GO 0/19.
+Parecer jurídico/DPO e direitos de dados, voz e fontes; custódia definitiva das chaves na nuvem (governança, plano e autenticação da conta — detalhes em registro privado); homologação física Windows; decisões de retenção e perfil por médico; Gate C NO-GO 0/19.
