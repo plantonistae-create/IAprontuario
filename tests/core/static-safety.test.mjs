@@ -18,7 +18,7 @@ test('core has zero dependencies: only node: built-ins and relative imports', ()
   for (const f of files) assert.ok(!/\bimport\s*\(/.test(src(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), `${rel(f)} uses dynamic import`);
 });
 test('filesystem writes exist only in the explicit writers (dataset pipeline, report writer, fixture generator)', () => {
-  const allowed = new Set(['dataset/pipeline.mjs', 'eval/report.mjs', 'fixtures/generate.mjs', 'fixtures/diverse/generate-diverse.mjs', 'fixtures/diverse/build-manifest.mjs', 'training/sft-builder.mjs']);
+  const allowed = new Set(['dataset/pipeline.mjs', 'eval/report.mjs', 'fixtures/generate.mjs', 'fixtures/diverse/generate-diverse.mjs', 'fixtures/diverse/build-manifest.mjs']);
   for (const f of files) if (/\b(?:writeFileSync|mkdirSync|appendFileSync|rmSync|unlinkSync|renameSync|createWriteStream|copyFileSync)\b/.test(src(f))) assert.ok(allowed.has(rel(f)), `${rel(f)} writes to disk`);
 });
 test('core never references served files or CI configuration', () => {
