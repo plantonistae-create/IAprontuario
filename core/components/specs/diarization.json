@@ -1,0 +1,319 @@
+{
+ "schema_version": "nexa-core-component-spec-v1",
+ "banner": "SYNTHETIC — NOT CLINICALLY VALIDATED",
+ "clinical_status": "NOT_CLINICALLY_VALIDATED",
+ "component": "diarization",
+ "title": "Speaker diarization",
+ "current_provider": "api_chatgpt.diarization / heuristic",
+ "scope": "who spoke when: roles medico / paciente / acompanhante / enfermeiro; interruptions and overlap.",
+ "readiness": {
+  "verdict": "NOT_READY",
+  "max_possible_on_synthetic_evidence": "SHADOW_ONLY",
+  "reasons": [
+   "SYNTHETIC_ONLY_EVIDENCE",
+   "NO_REAL_AUTHORIZED_DATA",
+   "NO_NAMED_CLINICAL_SIGN_OFF",
+   "NO_MODEL_LICENSE_APPROVED"
+  ]
+ },
+ "candidates": [
+  {
+   "kind": "implemented_in_repo",
+   "role": "implemented_baseline",
+   "approach": "cue-based text diarizer: questions, prescribing/requesting phrases, first- vs third-person, triage prefixes, chart readings, backchannels, interruption continuations (NOT acoustic)",
+   "module": "core/components/v2/diarize.mjs",
+   "license": "own code (no third-party model)",
+   "approved": false
+  },
+  {
+   "registry_id": "pyannote/speaker-diarization-community-1",
+   "role": "open_weight_candidate",
+   "approach": "acoustic diarization pipeline (CC-BY-4.0, gated)",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/pyannote/speaker-diarization-community-1",
+   "retrieved_at": "2026-11-29",
+   "license_id": "cc-by-4.0",
+   "weights_license": {
+    "id": "cc-by-4.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "pyannote.audio",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    },
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "CC-BY-4.0 with gated access; internal mirroring under the conditions NOT verified.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "gated",
+     "attribution_required"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "CC-BY-4.0, gated: HF login + contact-info agreement"
+   },
+   "hardware": {
+    "params_b": null,
+    "fp16_gb_estimate": null,
+    "int4_gb_estimate": null,
+    "basis": "params unknown: no estimate"
+   },
+   "ptbr_evidence": {
+    "summary": "Language-agnostic acoustic diarization; no pt-BR clinical DER measured: UNVERIFIED",
+    "status": "UNVERIFIED"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  },
+  {
+   "registry_id": "pyannote/speaker-diarization-3.1",
+   "role": "open_weight_candidate",
+   "approach": "acoustic diarization pipeline (MIT, gated; needs segmentation-3.0 conditions)",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/pyannote/speaker-diarization-3.1",
+   "retrieved_at": "2026-11-29",
+   "license_id": "mit",
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "pyannote.audio",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    },
+    {
+     "name": "pyannote/segmentation-3.0",
+     "license": "MIT gated (conditions must be accepted)",
+     "status": "VERIFIED_OFFICIAL"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT with gated access conditions; a human must read the conditions before any use.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "gated"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT, gated; also requires the conditions of segmentation-3.0"
+   },
+   "hardware": {
+    "params_b": null,
+    "fp16_gb_estimate": null,
+    "int4_gb_estimate": null,
+    "basis": "params unknown: no estimate"
+   },
+   "ptbr_evidence": {
+    "summary": "Language-agnostic; no pt-BR clinical DER measured: UNVERIFIED",
+    "status": "UNVERIFIED"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  },
+  {
+   "registry_id": "pyannote/pyannote-audio",
+   "role": "runtime",
+   "approach": "toolkit (MIT code)",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE",
+   "retrieved_at": "2026-11-30",
+   "license_id": "mit",
+   "weights_license": {
+    "id": "n/a (code only)",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Code: MIT.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "code license only"
+   },
+   "hardware": {
+    "params_b": null,
+    "fp16_gb_estimate": null,
+    "int4_gb_estimate": null,
+    "basis": "params unknown: no estimate"
+   },
+   "ptbr_evidence": {
+    "summary": "n/a (code)",
+    "status": "UNVERIFIED"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  },
+  {
+   "registry_id": "m-bain/whisperX",
+   "role": "runtime",
+   "approach": "ASR+alignment+diarization glue (BSD-2 code)",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://raw.githubusercontent.com/m-bain/whisperX/main/LICENSE",
+   "retrieved_at": "2026-11-30",
+   "license_id": "bsd-2-clause",
+   "weights_license": {
+    "id": "n/a (code only)",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "bsd-2-clause",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/m-bain/whisperX/main/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "pyannote.audio",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    },
+    {
+     "name": "faster-whisper",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Code: BSD-2-Clause; model licenses separate.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "gated"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "code BSD-2; the diarization step downloads gated pyannote models"
+   },
+   "hardware": {
+    "params_b": null,
+    "fp16_gb_estimate": null,
+    "int4_gb_estimate": null,
+    "basis": "params unknown: no estimate"
+   },
+   "ptbr_evidence": {
+    "summary": "n/a (code)",
+    "status": "UNVERIFIED"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  }
+ ],
+ "benchmark": {
+  "split_seed": "nexa-s79-diverse-split-v1",
+  "bootstrap": {
+   "method": "percentile bootstrap resampling RECORDS, 1000 iterations, 95% CI",
+   "seed_prefix": "nexa-s80-critical-ci"
+  },
+  "dataset_slice": "diverse synthetic set (320 records): TRAIN (212) for development/calibration, VALIDATION (37) for reported metrics, modes clean / noisy_low / noisy_high (ASR-style noise, scored against the CLEAN reference); the 71-record frozen test split is touched only by the single-run frozen evaluation script (core/frozen)",
+  "command": "node core/bench/run.mjs --adapter <id> --split validation --mode <mode> --out <abs dir>",
+  "primary_metrics": [
+   "sentence-level speaker accuracy",
+   "speaker-count recovery",
+   "per-role recall incl. acompanhante and enfermeiro",
+   "DER/JER on audio (not measurable today)"
+  ],
+  "secondary_metrics": [
+   "confusion pairs"
+  ],
+  "status_today": "text-level cue diarizer measured on validation; acoustic candidates NOT run (no audio, no model).",
+  "needs": "multi-speaker clinical audio with turn-level labels incl. companion and nurse"
+ },
+ "abstention": {
+  "criteria": [
+   "per-sentence confidence < calibrated threshold (default-propagation and backchannel labels carry 0.5-0.6)",
+   "predicted speaker count disagrees with an independent cue (companion greeting without companion turns)",
+   "speaker labels for a fact differ across two engines"
+  ],
+  "calibration": "isotonic (PAV) on TRAIN confidences; threshold chosen on TRAIN for a target item risk of 2%; coverage/risk curve reported on VALIDATION (core/components/v2/abstain.mjs)",
+  "escalation": "abstained items go to the physician (review is never removed) or fall back to the current API adapter via the managed router"
+ },
+ "safe_fallback": "turn/channel heuristic or current API; unlabeled facts are attributed to nobody and routed to review",
+ "measurement_method": {
+  "latency": "ms per consultation, p50/p95; for acoustic models real-time factor",
+  "memory": "peak RSS via /usr/bin/time wrapper"
+ },
+ "implemented_baseline": "core/components/v2/diarize.mjs",
+ "measured_on_validation": {
+  "baseline_fake_double": {
+   "speaker_count_recovery": 0.486,
+   "sentence_speaker_accuracy": 0.679,
+   "per_role_recall": {
+    "medico": 0.575,
+    "paciente": 0.946,
+    "acompanhante": 0,
+    "enfermeiro": 0
+   }
+  },
+  "v2_cue_diarizer": {
+   "speaker_count_recovery": 0.892,
+   "sentence_speaker_accuracy": 0.979,
+   "per_role_recall": {
+    "medico": 0.995,
+    "paciente": 0.981,
+    "acompanhante": 0.88,
+    "enfermeiro": 0.857
+   }
+  },
+  "note": "text-level only; acoustic DER not measurable"
+ },
+ "registry_digest": "b6f2d91982a0b9647f3b531314e80d0fa46deda39352218a72c1ec7fda4e306d",
+ "approvals_all_false": true
+}
