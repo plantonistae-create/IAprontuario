@@ -54,7 +54,7 @@ const dur = (h) => normalizeText(h ?? '').match(/ha (\d+) (dia|dias|semana|seman
  * so facts that exist only because of ASR corruption count as unsupported/hallucinated).
  * With `diarize` (clean mode), the system sees PREDICTED speaker turns, so speaker-attribution errors measure end-to-end diarization -> attribution damage.
  */
-export function evaluateSections(records, goldById = null, { mode = 'clean', system = runBaseline, diarize = null } = {}) {
+export function evaluateSections(records, goldById = null, { mode = 'clean', system = runBaseline, diarize = null, supported = isSupported, returnPer = false } = {}) {
   const per = [], calibration = [];
   for (const rec of records) {
     const gold = goldById?.get(rec.record_id) ?? null, turns = mode === 'clean' ? rec.turns : gold?.noisy?.[mode.replace('noisy_', '')];
@@ -80,7 +80,7 @@ export function evaluateSections(records, goldById = null, { mode = 'clean', sys
         else if (sec === 'nao_usa') kind = (rec.labels.medicacoes ?? []).some((m) => m.nome === nm) ? 'polarity' : null;
         if (kind === 'polarity') cnt.polarity.push(`${sec}:${k}`);
         else if (gNames.has(nm)) cnt.attribute.push(`${sec}:${k}`);
-        else if (!isSupported(x, rec.text)) cnt.hallucination.push(`${sec}:${k}`);
+        else if (!supported(x, rec.text)) cnt.hallucination.push(`${sec}:${k}`);
         else cnt.false_positive.push(`${sec}:${k}`);
       }
       cnt.sec[sec] = { tp, fp: e.size - [...e.keys()].filter((k) => g.has(k)).length, fn: g.size - tp };
@@ -89,7 +89,8 @@ export function evaluateSections(records, goldById = null, { mode = 'clean', sys
     cnt.hda = { f1: tokF1(rec.labels.hda, out.hda.hda), dur_ok: dur(rec.labels.hda) !== null ? dur(rec.labels.hda) === dur(out.hda.hda) : null, queixa_ok: normalizeText(rec.labels.queixa_principal ?? '') === normalizeText(out.hda.queixa_principal ?? '') };
     per.push(cnt);
   }
-  return summarize(per, calibration);
+  const sum = summarize(per, calibration);
+  return returnPer ? { ...sum, per } : sum;
 }
 /** Heuristic confidence derived from structural completeness of an extracted fact (rule-based baselines emit none): documented, not model-provided. */
 export function confidence(sec, x) {
