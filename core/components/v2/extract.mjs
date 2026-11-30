@@ -139,14 +139,17 @@ export function extractAntecedentes(turns) {
     if (L.FAMILY_RE.test(s.norm)) { if (Object.values(L.ANTECEDENT_ANY).flat().some((t) => s.norm.includes(t))) flags.push({ code: 'FAMILY_HISTORY_NOT_ASSERTED', support: s.raw }); continue; }
     if (L.HEDGE_RE.test(s.norm)) { if (Object.values(L.ANTECEDENT_ANY).flat().some((t) => s.norm.includes(t))) flags.push({ code: 'ANTECEDENT_HEDGED', support: s.raw }); continue; }
     const clauses = s.raw.replace(FILL, ' ').split(/[,;]/).map((c) => cleanNorm(c)).filter(Boolean);
+    const shortNeg = (x) => x !== undefined && x.split(' ').length <= 3 && /^(?:nao|nunca|nego|nada)\b/.test(x);
     clauses.forEach((c, k) => {
-      for (const [canon, terms] of Object.entries(L.ANTECEDENT_AFFIRM)) {
-        if (!terms.some((t) => c.includes(t))) continue;
-        const shortNeg = (x) => x !== undefined && x.split(' ').length <= 3 && /^(?:nao|nunca|nego|nada)\b/.test(x);
-        const negated = L.NEG_WORD_RE.test(c) || shortNeg(clauses[k + 1]) || shortNeg(clauses[k - 1]);
-        if (negated || seen.has(canon)) continue; seen.add(canon);
-        out.push({ texto: canon, support: s.raw, speaker: s.speaker, confidence: 0.85 });
-      }
+      const subs = c.split(/ (?:e|mas) /);
+      subs.forEach((sc, j) => {
+        for (const [canon, terms] of Object.entries(L.ANTECEDENT_AFFIRM)) {
+          if (!terms.some((t) => sc.includes(t))) continue;
+          const negated = L.NEG_WORD_RE.test(sc) || (j === subs.length - 1 && shortNeg(clauses[k + 1])) || (j === 0 && shortNeg(clauses[k - 1]));
+          if (negated || seen.has(canon)) continue; seen.add(canon);
+          out.push({ texto: canon, support: s.raw, speaker: s.speaker, confidence: 0.85 });
+        }
+      });
     });
   }
   return { items: out, flags };
