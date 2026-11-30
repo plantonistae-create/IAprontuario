@@ -37,7 +37,8 @@ export function buildSftDataset({ records, goldById, manifest, goldDigest, tasks
         if (includeNoisy && split === 'train') { const g = goldById.get(id), nt = g?.noisy?.[noiseLevel]; if (nt) variants.push({ rec: { ...rec, turns: nt, text: nt.map((t) => t.text).join(' ') }, kind: `noisy_${noiseLevel}` }); }
         for (const v of variants) {
           const ex = formatExample({ split, record_digest: digestOf(rec), record: v.rec }, task, 'chat'); ex.metadata.variant = v.kind;
-          for (const s of strings(ex.messages.map((m) => m.content))) { rep.pii_rescan.scanned_strings++; if (detectPII(s).length) rep.pii_rescan.findings++; }
+          // scan the real content surfaces (each turn text + every string of the assistant target); the 'speaker: ' prefixes of the prompt are format, and 'paciente: Tenho' would trip the name heuristic
+          for (const s of [...(v.rec.turns ?? []).map((t) => t.text), ...strings(JSON.parse(ex.messages[2].content))]) { rep.pii_rescan.scanned_strings++; if (detectPII(s).length) rep.pii_rescan.findings++; }
           const sh = shingles(v.rec.text, 3);
           if (testSh.some((t) => jaccard(sh, t) >= leakThreshold)) throw new CoreError('SFT_TRAIN_TEST_NEAR_DUPLICATE', `${id} resembles a frozen test record`);
           if (v.kind !== 'clean') noisy++;
