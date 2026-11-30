@@ -1,0 +1,46 @@
+[
+ {
+  "kind": "chromium",
+  "requested": 10000,
+  "effectiveMs": 10000,
+  "killAtMs": 17063,
+  "durableChunksAtKill": 1,
+  "coveredSec": 10,
+  "unconfirmedSec": 7.1,
+  "bytes": 152588,
+  "emulated": true
+ },
+ {
+  "kind": "chromium",
+  "requested": 5000,
+  "effectiveMs": 5000,
+  "killAtMs": 17072,
+  "durableChunksAtKill": 3,
+  "coveredSec": 15,
+  "unconfirmedSec": 2.1,
+  "bytes": 234730,
+  "emulated": true
+ },
+ {
+  "kind": "chromium",
+  "requested": 2000,
+  "effectiveMs": 2000,
+  "killAtMs": 17062,
+  "durableChunksAtKill": 8,
+  "coveredSec": 16,
+  "unconfirmedSec": 1.1,
+  "bytes": 254130,
+  "emulated": true
+ },
+ {
+  "kind": "chromium",
+  "requested": 1000,
+  "effectiveMs": 1000,
+  "killAtMs": 17072,
+  "durableChunksAtKill": 16,
+  "coveredSec": 16,
+  "unconfirmedSec": 1.1,
+  "bytes": 254258,
+  "emulated": true
+ }
+]
