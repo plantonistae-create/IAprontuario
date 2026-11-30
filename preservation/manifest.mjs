@@ -1,6 +1,6 @@
 // Signed, append-only, versioned, hash-chained manifest. One provider object per record: m/<handle>/<index> (never rewritten).
 // Record = {v,handle,index,prev,type,body,ts,hash,sig}; hash = sha256(canonical(record w/o hash,sig)); sig = Ed25519(hash).
-// Types: init | chunk | seal | revoke. init pins purpose + rights: assistential only, NO training/export/evaluation rights.
+// Types: init | chunk | seal | revoke | rewrap (new keyring after custodian key rotation; allowed after seal; data is NOT re-encrypted). init pins purpose + rights: assistential only, NO training/export/evaluation rights.
 import { generateKeyPairSync, createPrivateKey, createPublicKey, sign as edSign, verify as edVerify } from 'node:crypto';
 import { PresError, sha256, canonical, b64, unb64, pad } from './util.mjs';
 
@@ -34,7 +34,7 @@ export const encodeRecord = (rec) => Buffer.from(canonical(rec));
  */
 export function verifyManifest(records, { handle, pinnedFingerprint = null, anchor = null } = {}) {
   const errors = [], warnings = [], chunks = new Map(), revoked = new Set(), prefix = [];
-  let init = null, sealed = false, expected = null, stop = false, pub = null;
+  const keyrings = []; let init = null, sealed = false, expected = null, stop = false, pub = null;
   const err = (code, index) => { errors.push({ code, index }); stop = true; };
   const seen = new Set();
   for (let i = 0; i < records.length && !stop; i++) {
@@ -51,11 +51,11 @@ export function verifyManifest(records, { handle, pinnedFingerprint = null, anch
       pub = b.pub;
       if (pinnedFingerprint && fingerprintOf(pub) !== pinnedFingerprint) { err('SIGNER_MISMATCH', i); break; }
       if (b.purpose !== PURPOSE || canonical(b.rights) !== canonical(NO_RIGHTS)) { err('RIGHTS_ESCALATION', i); break; }
-      init = b;
+      init = b; keyrings.push(b.keyring);
     } else if (r.prev !== prefix[i - 1].hash) { err('CHAIN_BROKEN', i); break; }
     let sigOk = false; try { sigOk = edVerify(null, Buffer.from(r.hash, 'hex'), pubKey(pub), unb64(r.sig)); } catch { sigOk = false; }
     if (!sigOk) { err('BAD_SIGNATURE', i); break; }
-    if (sealed && r.type !== 'revoke') { err('RECORD_AFTER_SEAL', i); break; }
+    if (sealed && r.type !== 'revoke' && r.type !== 'rewrap') { err('RECORD_AFTER_SEAL', i); break; }
     if (r.type === 'chunk') {
       const { seq, digest, size } = r.body ?? {};
       if (!Number.isInteger(seq) || seq < 0 || typeof digest !== 'string') { err('MALFORMED', i); break; }
@@ -69,6 +69,7 @@ export function verifyManifest(records, { handle, pinnedFingerprint = null, anch
       if (!stop && chunks.size !== expected) err('SEAL_COUNT_MISMATCH', i);
       if (stop) break;
     } else if (r.type === 'revoke') { if (typeof r.body?.recipient_id !== 'string') { err('MALFORMED', i); break; } revoked.add(r.body.recipient_id); }
+    else if (r.type === 'rewrap') { if (!Array.isArray(r.body?.keyring) || !r.body.keyring.length) { err('MALFORMED', i); break; } keyrings.push(r.body.keyring); }
     else if (r.type !== 'init') { err('UNKNOWN_TYPE', i); break; }
     prefix.push(r);
   }
@@ -77,7 +78,7 @@ export function verifyManifest(records, { handle, pinnedFingerprint = null, anch
     if (!head || head.index < anchor.index) err('TRUNCATED_OR_ROLLED_BACK', head ? head.index : -1);
     else if (prefix[anchor.index].hash !== anchor.hash) err('FORK', anchor.index);
   }
-  return { ok: errors.length === 0 && records.length > 0, errors, warnings, prefix, head, init, chunks, sealed, expected, revoked, length: records.length };
+  return { ok: errors.length === 0 && records.length > 0, errors, warnings, prefix, head, init, chunks, sealed, expected, revoked, keyrings, length: records.length };
 }
 
 /** Compare two manifest copies: identical, one strictly ahead, or forked (same index, different hash). */

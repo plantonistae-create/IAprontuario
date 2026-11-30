@@ -15,7 +15,7 @@ export class Replicator {
    *   policy?:{preservedMinRemotes:number, redundantMinRemotes:number}, backoff?:{baseMs:number,capMs:number,jitter:number}, hook?:(name:string)=>void|Promise<void>, onConfirm?:Function}} o
    */
   constructor(o) {
-    Object.assign(this, { handle: o.handle, local: o.local, remotes: o.remotes, signer: o.signer, clock: o.clock, rng: o.rng, journalPath: o.journalPath ?? null, hookFn: o.hook ?? null, onConfirm: o.onConfirm ?? null });
+    Object.assign(this, { handle: o.handle, local: o.local, remotes: o.remotes, signer: o.signer, clock: o.clock, rng: o.rng, journalPath: o.journalPath ?? null, journal: o.journal ?? null, hookFn: o.hook ?? null, onConfirm: o.onConfirm ?? null });
     this.policy = { preservedMinRemotes: 1, redundantMinRemotes: 2, ...(o.policy ?? {}) };
     this.backoff = { baseMs: 500, capMs: 60_000, jitter: 0.25, ...(o.backoff ?? {}) };
     this.records = []; this.order = []; this.chunks = new Map(); this.mpushed = { primary: 0, secondary: 0 }; this.confirmed = new Map(); this.sealed = false;
@@ -28,13 +28,14 @@ export class Replicator {
   // ---------- journal ----------
   #replay() {
     let lines = this.mem;
-    if (this.journalPath && existsSync(this.journalPath)) {
+    if (this.journal) { lines = this.journal.readAll(); this.counters.tornJournalLines += this.journal.tornRepaired ?? 0; }
+    else    if (this.journalPath && existsSync(this.journalPath)) {
       const txt = readFileSync(this.journalPath, 'utf8'), parts = txt.split('\n'), last = parts.pop(); // last = text after final \n (torn tail if non-empty)
       lines = parts; if (last) { this.counters.tornJournalLines++; writeFileSync(this.journalPath, parts.length ? `${parts.join('\n')}\n` : ''); }
     }
     for (const l of lines) { if (!l) continue; let ev; try { ev = JSON.parse(l); } catch { throw new PresError('JOURNAL_CORRUPT'); } this.#apply(ev); }
   }
-  #log(ev) { this.#apply(ev); const line = JSON.stringify(ev); if (this.journalPath) appendFileSync(this.journalPath, `${line}\n`); else this.mem.push(line); }
+  #log(ev) { this.#apply(ev); const line = JSON.stringify(ev); if (this.journal) this.journal.append(line); else if (this.journalPath) appendFileSync(this.journalPath, `${line}\n`); else this.mem.push(line); }
   #apply(ev) {
     switch (ev.t) {
       case 'rec': this.records.push(ev.rec); if (ev.rec.type === 'seal') this.sealed = true; if (ev.rec.type === 'chunk') { const c = { seq: ev.rec.body.seq, digest: ev.rec.body.digest, size: ev.rec.body.size, mindex: ev.rec.index, localOk: true, lost: false, r: { primary: false, secondary: false } }; this.chunks.set(c.seq, c); this.order.push(c); } break;
@@ -85,6 +86,8 @@ export class Replicator {
       await this.#appendMeta('seal', { expected_chunks: expected });
     });
   }
+  /** Append a signed meta record (rewrap after key rotation, etc.). Allowed after seal only for types the verifier permits. */
+  appendMeta(type, body) { return this.#serial(() => this.#appendMeta(type, body)); }
   revoke(recipientId, reasonCode = 'revoked') { return this.#serial(() => this.#appendMeta('revoke', { recipient_id: recipientId, reason_code: reasonCode })); }
   async #appendMeta(type, body) {
     const last = this.records[this.records.length - 1];

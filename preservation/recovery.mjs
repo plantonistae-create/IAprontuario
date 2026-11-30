@@ -38,7 +38,7 @@ export async function recoverSession({ providers, handle, recipients, pinnedFing
 
   // 2. key
   let dek = null;
-  try { const r = unwrapKeyring(best.init.keyring, handle, recipients, { revoked: best.revoked }); dek = r.dek; report.key = { status: 'OK', recipient: r.recipient_id }; ctx = openCtx(dek, handle, best.init.ctx_enc); }
+  try { const r = unwrapKeyring([...(best.keyrings ?? [best.init.keyring])].reverse().flat(), handle, recipients, { revoked: best.revoked }); dek = r.dek; report.key = { status: 'OK', recipient: r.recipient_id }; ctx = openCtx(dek, handle, best.init.ctx_enc); }
   catch (e) { report.key = { status: 'UNRECOVERABLE', reasons: e.reasons ?? { error: e.code } }; dek = null; }
 
   // 3. chunks: every provider checked, first verified copy wins

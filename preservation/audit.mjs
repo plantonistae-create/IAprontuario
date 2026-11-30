@@ -1,8 +1,8 @@
 // Append-only, hash-chained access audit log. No clinical content; actors/targets are salted hashes, never plaintext identifiers.
 import { PresError, hmacHex, sha256, canonical, iso } from './util.mjs';
 
-export const AUDIT_ACTIONS = new Set(['session_open', 'chunk_confirmed', 'recovery_attempt', 'recovery_done', 'key_unwrap', 'deletion_requested', 'deletion_authorized', 'deletion_cancelled', 'deletion_executed', 'deletion_refused', 'logout_noop', 'legal_hold_set', 'legal_hold_cleared', 'scrub']);
-const META_KEYS = new Set(['seq', 'count', 'remote', 'reason_code', 'level', 'recipient']);
+export const AUDIT_ACTIONS = new Set(['session_open', 'chunk_confirmed', 'recovery_attempt', 'recovery_done', 'key_unwrap', 'deletion_requested', 'deletion_authorized', 'deletion_cancelled', 'deletion_executed', 'deletion_refused', 'logout_noop', 'legal_hold_set', 'legal_hold_cleared', 'scrub', 'storage_access', 'storage_refused', 'freeze', 'unfreeze', 'anchor_published', 'anchor_mismatch', 'key_wrap', 'key_rewrap', 'key_revoke', 'key_destroy', 'export_made', 'export_refused', 'share_refresh', 'poison_quarantined']);
+const META_KEYS = new Set(['seq', 'count', 'remote', 'reason_code', 'level', 'recipient', 'op', 'gen']);
 const TOKEN = /^[a-z0-9_.:-]{1,48}$/;
 
 export class AuditLog {
