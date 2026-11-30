@@ -11,8 +11,8 @@ export const sessionHandle = (handleSalt, { owner, encounter, session }) => { as
 export const newSessionKey = () => randomBytes(32);
 export const chunkAad = ({ owner, encounter, session }, seq) => { assertId('owner', owner); assertId('encounter', encounter); assertId('session', session); if (!Number.isInteger(seq) || seq < 0) throw new PresError('BAD_SEQ'); return Buffer.from(`nexa-pres-aad-v1|${owner}|${encounter}|${session}|${seq}`); };
 
-function gcmSeal(key, aad, pt, iv = randomBytes(12)) { const c = createCipheriv('aes-256-gcm', key, iv); c.setAAD(aad); const ct = Buffer.concat([c.update(pt), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]); }
-function gcmOpen(key, aad, blob) {
+export function gcmSeal(key, aad, pt, iv = randomBytes(12)) { const c = createCipheriv('aes-256-gcm', key, iv); c.setAAD(aad); const ct = Buffer.concat([c.update(pt), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]); }
+export function gcmOpen(key, aad, blob) {
   if (blob.length < 28) throw new PresError('CIPHERTEXT_TRUNCATED');
   try { const d = createDecipheriv('aes-256-gcm', key, blob.subarray(0, 12)); d.setAAD(aad); d.setAuthTag(blob.subarray(12, 28)); return Buffer.concat([d.update(blob.subarray(28)), d.final()]); }
   catch { throw new PresError('AUTH_FAILED'); }
@@ -44,10 +44,10 @@ export class KmsLikeRecipient {
 }
 
 const X_PKCS8 = Buffer.from('302e020100300506032b656e04220420', 'hex'), X_SPKI = Buffer.from('302a300506032b656e032100', 'hex');
-const privFromRaw = (raw) => createPrivateKey({ key: Buffer.concat([X_PKCS8, raw]), format: 'der', type: 'pkcs8' });
-const pubFromRaw = (raw) => createPublicKey({ key: Buffer.concat([X_SPKI, raw]), format: 'der', type: 'spki' });
-const rawPub = (pub) => pub.export({ format: 'der', type: 'spki' }).subarray(-32);
-const kdf = (shared, handle) => Buffer.from(hkdfSync('sha256', shared, Buffer.from(handle), Buffer.from('nexa-pres-ecies-v1'), 32));
+export const privFromRaw = (raw) => createPrivateKey({ key: Buffer.concat([X_PKCS8, raw]), format: 'der', type: 'pkcs8' });
+export const pubFromRaw = (raw) => createPublicKey({ key: Buffer.concat([X_SPKI, raw]), format: 'der', type: 'spki' });
+export const rawPub = (pub) => pub.export({ format: 'der', type: 'spki' }).subarray(-32);
+export const kdf = (shared, handle) => Buffer.from(hkdfSync('sha256', shared, Buffer.from(handle), Buffer.from('nexa-pres-ecies-v1'), 32));
 
 /** Offline owner recovery recipient: public part wraps (online), private key exists ONLY as k-of-n Shamir shares. */
 export function createOwnerRecovery({ id = 'owner-recovery', k = 2, n = 3, rand } = {}) {

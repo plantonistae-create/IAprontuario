@@ -10,9 +10,9 @@ import { PresError, sha256 } from './util.mjs';
 const issued = new WeakSet();
 /** Only the retention module should call this (after tombstone + grace + second authorization). */
 export function issueDeleteGuard(info) { const g = Object.freeze({ kind: 'deletion-authorization', ...info }); issued.add(g); return g; }
-const checkGuard = (g) => { if (!g || !issued.has(g)) throw new PresError('DELETE_NOT_AUTHORIZED', 'delete requires a guard issued by the retention module'); };
-const KEY_RE = /^[A-Za-z0-9._\/-]{1,300}$/;
-const checkKey = (k) => { if (typeof k !== 'string' || !KEY_RE.test(k) || k.includes('..') || k.startsWith('/')) throw new PresError('BAD_KEY', String(k).slice(0, 40)); };
+export const assertDeleteGuard = (g) => { if (!g || !issued.has(g)) throw new PresError('DELETE_NOT_AUTHORIZED', 'delete requires a guard issued by the retention module'); };
+export const KEY_RE = /^[A-Za-z0-9._\/-]{1,300}$/;
+export const checkKey = (k) => { if (typeof k !== 'string' || !KEY_RE.test(k) || k.includes('..') || k.startsWith('/')) throw new PresError('BAD_KEY', String(k).slice(0, 40)); };
 const toBuf = (b) => { if (!(b instanceof Uint8Array)) throw new PresError('BAD_BYTES'); return Buffer.from(b); };
 
 export class MemoryProvider {
@@ -26,7 +26,7 @@ export class MemoryProvider {
   async get(key) { checkKey(key); this.stats.get++; const v = this._raw.get(key); return v ? Buffer.from(v) : null; }
   async head(key) { checkKey(key); this.stats.head++; const v = this._raw.get(key); return v ? { size: v.length, sha256: sha256(v) } : null; }
   async list(prefix = '') { this.stats.list++; return [...this._raw.keys()].filter((k) => k.startsWith(prefix)).sort(); }
-  async delete(key, guard) { checkGuard(guard); checkKey(key); this.stats.delete++; return this._raw.delete(key); }
+  async delete(key, guard) { assertDeleteGuard(guard); checkKey(key); this.stats.delete++; return this._raw.delete(key); }
 }
 
 export class FsProvider {
@@ -47,7 +47,7 @@ export class FsProvider {
     const walk = (rel) => { const d = join(this.dir, rel); if (!existsSync(d)) return; for (const e of readdirSync(d)) { const r = rel ? `${rel}/${e}` : e; if (statSync(join(this.dir, r)).isDirectory()) walk(r); else if (!e.includes('.tmp-') && r.startsWith(prefix)) out.push(r); } };
     walk(''); return out.sort();
   }
-  async delete(key, guard) { checkGuard(guard); const p = this.#p(key); this.stats.delete++; if (!existsSync(p)) return false; unlinkSync(p); return true; }
+  async delete(key, guard) { assertDeleteGuard(guard); const p = this.#p(key); this.stats.delete++; if (!existsSync(p)) return false; unlinkSync(p); return true; }
 }
 
 /**
