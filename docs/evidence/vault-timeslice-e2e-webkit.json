@@ -1,0 +1,46 @@
+[
+ {
+  "kind": "webkit",
+  "requested": 10000,
+  "effectiveMs": 10000,
+  "killAtMs": 17093,
+  "durableChunksAtKill": 1,
+  "coveredSec": 10,
+  "unconfirmedSec": 7.1,
+  "bytes": 256993,
+  "emulated": true
+ },
+ {
+  "kind": "webkit",
+  "requested": 5000,
+  "effectiveMs": 5000,
+  "killAtMs": 17111,
+  "durableChunksAtKill": 3,
+  "coveredSec": 15,
+  "unconfirmedSec": 2.1,
+  "bytes": 385796,
+  "emulated": true
+ },
+ {
+  "kind": "webkit",
+  "requested": 2000,
+  "effectiveMs": 2000,
+  "killAtMs": 17130,
+  "durableChunksAtKill": 8,
+  "coveredSec": 16,
+  "unconfirmedSec": 1.1,
+  "bytes": 410135,
+  "emulated": true
+ },
+ {
+  "kind": "webkit",
+  "requested": 1000,
+  "effectiveMs": 1000,
+  "killAtMs": 17141,
+  "durableChunksAtKill": 17,
+  "coveredSec": 17,
+  "unconfirmedSec": 0.1,
+  "bytes": 436072,
+  "emulated": true
+ }
+]
