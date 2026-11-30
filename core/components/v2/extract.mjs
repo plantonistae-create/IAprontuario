@@ -66,9 +66,11 @@ function segments(s, mentions) { return mentions.map((m, k) => ({ m, before: s.t
 const conf = (x) => Math.max(0.02, Math.min(0.99, x));
 
 /** Patient medications (affirmed current use) and drugs the patient does NOT use (negated / third-party). Hedged mentions are never asserted: flagged for review. */
-export function extractMedicacoes(turns) {
+export function extractMedicacoes(turns) { return extractMedicacoesPrepared(prepare(turns)); }
+
+function extractMedicacoesPrepared(sentences) {
   const items = [], negados = [], flags = [], seen = new Set(), seenNeg = new Set();
-  for (const s of prepare(turns)) {
+  for (const s of sentences) {
     if (s.question || /alerg/.test(s.norm) || L.PRESCRIBE_RE.test(s.norm)) continue;
     const mentions = findMentions(s.tokens); if (!mentions.length) continue;
     const family = L.FAMILY_RE.test(s.norm), hedge = L.HEDGE_RE.test(s.norm), chart = L.CHART_RE.test(s.norm), noCorr = s.norm.replace(/\bnao espera\b/g, ' ');
@@ -96,9 +98,11 @@ export function extractMedicacoes(turns) {
   return { items, negados, flags };
 }
 
-export function extractPrescricao(turns) {
+export function extractPrescricao(turns) { return extractPrescricaoPrepared(prepare(turns)); }
+
+function extractPrescricaoPrepared(sentences) {
   const out = [], flags = [], seen = new Set();
-  for (const s of prepare(turns)) {
+  for (const s of sentences) {
     if (s.question || !L.PRESCRIBE_RE.test(s.norm) || s.speaker === 'paciente') continue;
     const mentions = findMentions(s.tokens);
     if (!mentions.length) { flags.push({ code: 'PRESCRIPTION_WITHOUT_RESOLVABLE_NAME', support: s.raw }); continue; }
@@ -116,10 +120,12 @@ export function extractPrescricao(turns) {
 }
 
 // ---- allergies ----
-export function extractAlergias(turns) {
+export function extractAlergias(turns) { return extractAlergiasPrepared(prepare(turns)); }
+
+function extractAlergiasPrepared(sentences) {
   const items = [], flags = [], seen = new Set();
   const add = (substancia, status, s, c) => { const k = `${substancia}|${status}`; if (!seen.has(k)) { seen.add(k); items.push({ substancia, status, support: s.raw, speaker: s.speaker, confidence: conf(c) }); } };
-  for (const s of prepare(turns)) {
+  for (const s of sentences) {
     if (s.question || !/alerg/.test(s.norm) || s.speaker === 'medico' && !L.CHART_RE.test(s.norm)) continue;
     if (L.FAMILY_RE.test(s.norm)) { flags.push({ code: 'THIRD_PARTY_ALLERGY', support: s.raw }); continue; }
     if (L.HEDGE_RE.test(s.norm)) { flags.push({ code: 'ALLERGY_HEDGED', support: s.raw }); continue; }
@@ -132,9 +138,11 @@ export function extractAlergias(turns) {
 }
 
 // ---- antecedentes (comorbidities) ----
-export function extractAntecedentes(turns) {
+export function extractAntecedentes(turns) { return extractAntecedentesPrepared(prepare(turns)); }
+
+function extractAntecedentesPrepared(sentences) {
   const out = [], flags = [], seen = new Set();
-  for (const s of prepare(turns)) {
+  for (const s of sentences) {
     if (s.question || s.speaker === 'medico' || s.speaker === 'enfermeiro') continue;
     if (L.FAMILY_RE.test(s.norm)) { if (Object.values(L.ANTECEDENT_ANY).flat().some((t) => s.norm.includes(t))) flags.push({ code: 'FAMILY_HISTORY_NOT_ASSERTED', support: s.raw }); continue; }
     if (L.HEDGE_RE.test(s.norm)) { if (Object.values(L.ANTECEDENT_ANY).flat().some((t) => s.norm.includes(t))) flags.push({ code: 'ANTECEDENT_HEDGED', support: s.raw }); continue; }
@@ -162,8 +170,10 @@ export function parseDuration(tokens) {
   for (let i = 0; i < t.length - 1; i++) if (/^\d+$/.test(t[i]) && DUR_UNIT[t[i + 1]]) { const n = Number(t[i]); last = { n, unit: DUR_UNIT[t[i + 1]][n === 1 ? 0 : 1] }; }
   return last;
 }
-export function extractHda(turns) {
-  const ss = prepare(turns);
+export function extractHda(turns) { return extractHdaPrepared(prepare(turns)); }
+
+function extractHdaPrepared(sentences) {
+  const ss = sentences;
   for (const [idx, s] of ss.entries()) {
     if (s.speaker === 'medico' || s.speaker === 'enfermeiro' || s.question) continue;
     const flat = s.norm; let canon = null;
@@ -179,9 +189,11 @@ export function extractHda(turns) {
 
 // ---- vitals ----
 function numAfter(tokens, i, maxLen = 4) { const t = L.numbersToDigits(tokens.slice(i, i + maxLen)); return /^\d+(?:,\d+)?$/.test(t[0] ?? '') ? t : null; }
-export function extractExameFisico(turns) {
+export function extractExameFisico(turns) { return extractExameFisicoPrepared(prepare(turns)); }
+
+function extractExameFisicoPrepared(sentences) {
   const out = [], seen = new Set(), add = (sinal, valor, s) => { const k = `${sinal} ${valor}`; if (!seen.has(k)) { seen.add(k); out.push({ sinal, valor, support: s.raw, speaker: s.speaker, confidence: 0.85 }); } };
-  for (const s of prepare(turns)) {
+  for (const s of sentences) {
     if (s.question) continue;
     // last mention wins inside a sentence (spoken self-correction "pressão 120 por 70, não, 130 por 70")
     const toks = L.numbersToDigits(s.tokens);
@@ -197,9 +209,11 @@ export function extractExameFisico(turns) {
   return out;
 }
 
-export function extractExamesSolicitados(turns) {
+export function extractExamesSolicitados(turns) { return extractExamesSolicitadosPrepared(prepare(turns)); }
+
+function extractExamesSolicitadosPrepared(sentences) {
   const out = [], seen = new Set();
-  for (const s of prepare(turns)) {
+  for (const s of sentences) {
     if (s.question || s.speaker === 'paciente' || !L.REQUEST_RE.test(s.norm) || /\bnao precisa\b/.test(s.norm)) continue;
     let rest = ` ${s.norm} `;
     for (const [v, c] of L.EXAM_INDEX) { if (rest.includes(` ${v} `)) { rest = rest.replace(` ${v} `, ' '); if (!seen.has(c)) { seen.add(c); out.push({ nome: c, support: s.raw, speaker: s.speaker, confidence: 0.85 }); } } }
@@ -208,7 +222,8 @@ export function extractExamesSolicitados(turns) {
 }
 
 export function runV2(turns) {
-  const med = extractMedicacoes(turns), rx = extractPrescricao(turns), alg = extractAlergias(turns), ant = extractAntecedentes(turns);
-  return { medicacoes: med.items, nao_usa: med.negados, alergias: alg.items, antecedentes: ant.items, hda: extractHda(turns), exame_fisico: extractExameFisico(turns), prescricao: rx.items, exames_solicitados: extractExamesSolicitados(turns),
+  const sentences = prepare(turns);
+  const med = extractMedicacoesPrepared(sentences), rx = extractPrescricaoPrepared(sentences), alg = extractAlergiasPrepared(sentences), ant = extractAntecedentesPrepared(sentences);
+  return { medicacoes: med.items, nao_usa: med.negados, alergias: alg.items, antecedentes: ant.items, hda: extractHdaPrepared(sentences), exame_fisico: extractExameFisicoPrepared(sentences), prescricao: rx.items, exames_solicitados: extractExamesSolicitadosPrepared(sentences),
     review_flags: [...med.flags, ...rx.flags, ...alg.flags, ...ant.flags] };
 }

@@ -1,6 +1,6 @@
 // S8.0 template record generation with per-statement citations (no free text: each line is derived from ONE extracted fact and cites its source span) + pending-items radar.
 // Deterministic, offline, SYNTHETIC-ONLY, not clinical. Every statement can be checked with verifier.verifyFact against the source.
-import { verifyFact } from './verifier.mjs';
+import { createFactVerifier } from './verifier.mjs';
 
 const dose = (m) => [m.dose, m.unidade].filter(Boolean).join(' ') || 'dose nao informada';
 /** @returns {{statements:{section:string,text:string,cites:string[],fact:object}[], text:string}} */
@@ -18,7 +18,8 @@ export function generateRecord(out) {
 }
 /** Source-fidelity check of a generated record: every statement must be ENTAILED by its cited spans. */
 export function verifyRecord(rec, source) {
-  const rows = rec.statements.map((s) => ({ section: s.section, text: s.text, ...verifyFact(s.fact, s.cites, source) }));
+  const verify = createFactVerifier(source);
+  const rows = rec.statements.map((s) => ({ section: s.section, text: s.text, ...verify(s.fact, s.cites) }));
   return { rows, all_entailed: rows.every((r) => r.verdict === 'ENTAILED'), flagged: rows.filter((r) => r.verdict !== 'ENTAILED').length, total: rows.length };
 }
 /** Pending-items radar: what a clinician must still resolve. @returns {{kind:string,key:string}[]} */
