@@ -10,6 +10,9 @@
 #>
 param([string[]]$Browsers=@('edge','chrome'),[int]$Port=18473,[string]$OutDir=(Join-Path $PSScriptRoot 'S73-RESULT'),[int]$AutoTimeoutS=300,[switch]$SkipLock,[switch]$SkipMic,[switch]$KeepProfiles)
 $ErrorActionPreference='Stop'
+# ---- 0. preflight (read-only): fail early with a readable message instead of an obscure error later
+if($env:OS -ne 'Windows_NT'){ Write-Host 'Este executor e somente para Windows.' -ForegroundColor Red; exit 2 }
+if($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage'){ Write-Host ('PowerShell em modo restrito ('+$ExecutionContext.SessionState.LanguageMode+'): politica institucional impede este executor. Nao tente contornar. Alternativa sem PowerShell: abrir labs\nexa-s73\README_PT.txt (opcao Node) ou pedir ao TI.') -ForegroundColor Red; exit 3 }
 Write-Host 'NEXA S7.3 - homologacao desktop SINTETICA. Nenhum paciente real. Nada sai deste computador.' -ForegroundColor Yellow
 # ---- 1. integrity of the served files
 $manifest=Get-Content (Join-Path $PSScriptRoot 'S73-MANIFEST.json') -Raw | ConvertFrom-Json
@@ -20,7 +23,8 @@ foreach($f in $manifest.files.PSObject.Properties){
   if($h -ne $f.Value){ throw "Arquivo alterado ou corrompido: $($f.Name) (esperado $($f.Value), obtido $h). Nao executar." }
 }
 Write-Host 'Arquivos verificados (SHA-256).' -ForegroundColor Green
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+try{ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null; $probe=Join-Path $OutDir '.w'; Set-Content -LiteralPath $probe -Value 'x'; Remove-Item -LiteralPath $probe -Force }
+catch{ $OutDir=Join-Path $env:TEMP 'S73-RESULT'; New-Item -ItemType Directory -Force -Path $OutDir | Out-Null; Write-Host "Pasta do executor sem permissao de escrita; resultado em: $OutDir" -ForegroundColor Yellow }
 # ---- 2. loopback listener
 $csp="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; connect-src 'self' http://127.0.0.1:9; base-uri 'none'; form-action 'none'"
 $listener=New-Object System.Net.HttpListener
