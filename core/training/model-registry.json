@@ -1,0 +1,9 @@
+{
+  "schema_version": "nexa-core-model-registry-v1",
+  "note": "HUMAN-REVIEWED registry. No model is approved. Placeholder ids only: a human must replace each entry with the real model name AFTER reading the actual license text, then set the flags, reviewed_by, reviewed_at and license_evidence_ref. Nothing here is a legal opinion.",
+  "models": [
+    { "id": "open-llm-7b-candidate", "family": "decoder-llm", "task_family": "structuring", "license_id": "UNVERIFIED", "license_reviewed": false, "commercial_use": false, "fine_tuning_allowed": false, "redistribution_allowed": false, "reviewed_by": null, "reviewed_at": null, "license_evidence_ref": null },
+    { "id": "open-llm-8b-candidate", "family": "decoder-llm", "task_family": "structuring", "license_id": "UNVERIFIED", "license_reviewed": false, "commercial_use": false, "fine_tuning_allowed": false, "redistribution_allowed": false, "reviewed_by": null, "reviewed_at": null, "license_evidence_ref": null },
+    { "id": "open-asr-candidate", "family": "asr", "task_family": "asr", "license_id": "UNVERIFIED", "license_reviewed": false, "commercial_use": false, "fine_tuning_allowed": false, "redistribution_allowed": false, "reviewed_by": null, "reviewed_at": null, "license_evidence_ref": null }
+  ]
+}
