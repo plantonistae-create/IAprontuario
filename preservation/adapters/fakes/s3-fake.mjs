@@ -13,7 +13,7 @@ export const mfaCode = (secret, nowMs) => (parseInt(createHmac('sha256', secret)
 export function createS3Fake({ now, bucket = 'b', principals = {}, mfaDelete = false, mfaSecret = 'fake-mfa-secret', mfaSerial = 'mfa-1', defaultRetention = null, maxKeys = 1000 } = {}) {
   const store = new Map(); // key -> [{versionId, bytes|null (delete marker), sha, created, retention:{mode,until}|null, legalHold}]
   const log = []; let vseq = 0;
-  const cfg = { mfaDelete, defaultRetention, versioning: true };
+  const cfg = { mfaDelete, defaultRetention, versioning: true, frozen: false };
   const can = (p, perm) => !!principals[p]?.includes(perm);
   const who = (req) => { const t = req.headers['x-principal']; return t && principals[t] ? t : null; };
   const locked = (v) => {
@@ -44,9 +44,11 @@ export function createS3Fake({ now, bucket = 'b', principals = {}, mfaDelete = f
           const keys = [...store].filter(([k, vs]) => k.startsWith(prefix) && vs[vs.length - 1].bytes !== null && k > after).map(([k]) => k).sort();
           const page = keys.slice(0, max); return json(200, { keys: page, isTruncated: keys.length > max, nextContinuationToken: keys.length > max ? page[page.length - 1] : null });
         }
+        if (req.method === 'PUT' && q.has('freeze')) { const on = q.get('freeze') === 'on'; if (!can(p, on ? 'freeze' : 'unfreeze')) return json(403, { code: 'AccessDenied' }); cfg.frozen = on; return empty(200); }
         if (req.method === 'PUT' && q.has('object-lock')) { if (!can(p, 'bucket-admin')) return json(403, { code: 'AccessDenied' }); const b = JSON.parse(req.body.toString()); cfg.defaultRetention = b.mode ? { mode: b.mode, days: b.days } : null; return empty(200); }
         return json(400, { code: 'BadRequest' });
       }
+      if ((req.method === 'PUT' || req.method === 'DELETE') && cfg.frozen && !can(p, 'bypass-freeze')) return json(403, { code: 'AccessDenied', reason: 'FROZEN' });
       if (req.method === 'PUT') {
         if (q.has('legal-hold')) { if (!can(p, 'legal-hold')) return json(403, { code: 'AccessDenied' }); const v = q.has('versionId') ? store.get(key)?.find((x) => x.versionId === q.get('versionId')) : current(key); if (!v) return json(404, { code: 'NoSuchKey' }); v.legalHold = req.headers['x-amz-object-lock-legal-hold'] === 'ON'; return empty(200); }
         if (q.has('retention')) { if (!can(p, 'retention')) return json(403, { code: 'AccessDenied' }); const v = q.has('versionId') ? store.get(key)?.find((x) => x.versionId === q.get('versionId')) : current(key); if (!v) return json(404, { code: 'NoSuchKey' }); const until = Date.parse(req.headers['x-amz-object-lock-retain-until-date']); if (v.retention && until < v.retention.until && locked(v)) return json(403, { code: 'AccessDenied', reason: 'retention can only be extended' }); v.retention = { mode: req.headers['x-amz-object-lock-mode'], until }; return empty(200); }
