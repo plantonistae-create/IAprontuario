@@ -1,0 +1,65 @@
+{
+ "meta": {
+  "when": "2026-11-30T03:38:30.935Z",
+  "minutesModeled": 60,
+  "note": "random bytes; emulated engines"
+ },
+ "results": {
+  "chromium": {
+   "10s": {
+    "chunks": 360,
+    "chunkBytes": 160000,
+    "appends": 360,
+    "error": null,
+    "p50ms": 1.2,
+    "p95ms": 1.4,
+    "p99ms": 1.8,
+    "maxMs": 13.6,
+    "totalSec": 0.5,
+    "dutyPct": 0.012,
+    "heapDeltaMB": 0
+   },
+   "2s": {
+    "chunks": 1800,
+    "chunkBytes": 32000,
+    "appends": 1800,
+    "error": null,
+    "p50ms": 1.1,
+    "p95ms": 1.3,
+    "p99ms": 1.4,
+    "maxMs": 13.3,
+    "totalSec": 2.2,
+    "dutyPct": 0.058,
+    "heapDeltaMB": 0
+   }
+  },
+  "webkit": {
+   "10s": {
+    "chunks": 360,
+    "chunkBytes": 160000,
+    "appends": 360,
+    "error": null,
+    "p50ms": 5,
+    "p95ms": 7,
+    "p99ms": 7,
+    "maxMs": 8,
+    "totalSec": 2,
+    "dutyPct": 0.052,
+    "heapDeltaMB": null
+   },
+   "2s": {
+    "chunks": 1800,
+    "chunkBytes": 32000,
+    "appends": 1800,
+    "error": null,
+    "p50ms": 5,
+    "p95ms": 6,
+    "p99ms": 7,
+    "maxMs": 8,
+    "totalSec": 8.5,
+    "dutyPct": 0.231,
+    "heapDeltaMB": null
+   }
+  }
+ }
+}
