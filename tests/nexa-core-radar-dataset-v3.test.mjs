@@ -63,7 +63,7 @@ test("Signed-off metadata can be exported, operational clicks never become clini
  assert.equal(safety.patient_group_split_validated,false);
 });
 test("Atomic database reviewer workflow is granted only to authenticated reviewers and requires versions",()=>{
- const sql=read("supabase/migrations/20261025150000_nexa_core_radar_reviews_v3.sql");
+ const sql=read("supabase/migrations/20261025185629_nexa_core_radar_reviews_v3.sql");
  for(const token of ["submit_nexa_audit_review_v3","save_nexa_radar_review_v3",
   "get_nexa_radar_reviews_v3","get_nexa_radar_readiness_v3",
   "p_expected_revision","RADAR_REVIEW_REVISION_CONFLICT","RADAR_CLINICAL_REVIEW_REQUIRED",
@@ -177,7 +177,7 @@ test("Legacy question snapshots remain reviewable only as partial feedback",()=>
   [{question_id:"fever",verdict:"relevant",reason_code:"appropriate"}]),/INSUFFICIENT/);
 });
 test("Fine-grained Radar review history uses optimistic locking, authenticated-only atomic RPCs",()=>{
- const sql=read("supabase/migrations/20261025173000_nexa_core_radar_question_reviews_v4.sql");
+ const sql=read("supabase/migrations/20261025185644_nexa_core_radar_question_reviews_v4.sql");
  for(const token of ["save_nexa_radar_review_v4","submit_nexa_audit_review_v4",
   "get_nexa_radar_reviews_v4","p_expected_revision","RADAR_QUESTION_NOT_IN_SNAPSHOT",
   "RADAR_QUESTIONS_REQUIRE_FULL_REVIEW","question_reviews","missing_questions",

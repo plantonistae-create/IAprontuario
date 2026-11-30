@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { normalizeSnapshotVersion, safeCoreContext, validateDeidentifiedEnvelope } from '../supabase/functions/submit-audit-case/audit-contract.mjs';
 
-const migration=fs.readFileSync(new URL('../supabase/migrations/20260913034000_audit_pipeline_core_dataset_v18919.sql',import.meta.url),'utf8')+'\n'+fs.readFileSync(new URL('../supabase/migrations/20260925174500_audit_auto_queue_v18101.sql',import.meta.url),'utf8');
+const migration=fs.readFileSync(new URL('../supabase/legacy-unrecorded/20260913034000_audit_pipeline_core_dataset_v18919.sql',import.meta.url),'utf8')+'\n'+fs.readFileSync(new URL('../supabase/migrations/20260925200105_audit_auto_queue_v18101.sql',import.meta.url),'utf8');
 const edge=fs.readFileSync(new URL('../supabase/functions/submit-audit-case/index.ts',import.meta.url),'utf8');
 
 assert.equal(normalizeSnapshotVersion(undefined),'final-v1');
