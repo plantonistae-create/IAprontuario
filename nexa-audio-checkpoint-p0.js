@@ -213,7 +213,31 @@ async function purge(args){
  await done;
  return{sessionId:i.sessionId,purgedChunks:keys.length,reason:args.reason};
 }
-window.nexaAudioCheckpointP0=Object.freeze({begin,append,recover,finalize,listOwned,chunkBuffers,usage,requestPersistence,purge,
+/* S9.1 — minimal ADDITIVE record API on the SAME per-owner vault key (no second key store). Used by the local capture queue so clinical text is never persisted in plaintext.
+ * AAD = 'nexa-record-v1'|ownerId|queue|recordId|seq: a record moved to another owner, queue, id or seq fails authentication. The key stays non-extractable; nothing here exports it.
+ * encryptRecord creates the owner key if missing (same as begin()); decryptRecord never creates one (AUDIO_KEY_MISSING). Key custody caveats are those of the vault (see header). */
+const QUEUE_NAME=/^[a-z0-9._-]{1,48}$/;
+const recAad=(ownerId,queue,recordId,seq)=>{
+ valid(ownerId,'OWNER');
+ if(typeof queue!=='string'||!QUEUE_NAME.test(queue))throw Error('RECORD_QUEUE_INVALID');
+ if(typeof recordId!=='string'||!recordId||recordId.length>100||recordId.includes('|'))throw Error('RECORD_ID_INVALID');
+ if(!Number.isSafeInteger(seq)||seq<0)throw Error('RECORD_SEQ_INVALID');
+ return new TextEncoder().encode(['nexa-record-v1',ownerId,queue,recordId,String(seq)].join('|'));
+};
+async function encryptRecord({ownerId,queue,recordId,seq,plaintext}){
+ const additionalData=recAad(ownerId,queue,recordId,seq);
+ const data=typeof plaintext==='string'?new TextEncoder().encode(plaintext):new Uint8Array(plaintext);
+ const key=await ownerKey(ownerId,{create:true}),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,data);
+ return{v:1,iv,ct:new Uint8Array(ct)};
+}
+async function decryptRecord({ownerId,queue,recordId,seq,iv,ct}){
+ const additionalData=recAad(ownerId,queue,recordId,seq);
+ if(!iv||!ct)throw Error('RECORD_CIPHERTEXT_MISSING');
+ const key=await ownerKey(ownerId);
+ return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData},key,ct));
+}
+window.nexaAudioCheckpointP0=Object.freeze({encryptRecord,decryptRecord,begin,append,recover,finalize,listOwned,chunkBuffers,usage,requestPersistence,purge,
   mode:'encrypted_indexeddb_local_only',remoteBackupConfirmed:false,
   clinicalReleaseVerified:false});
 })();
