@@ -35,6 +35,7 @@
     "test:g16:offline": "node --test tests/nexa-g16-phase-a-hard-stop.test.mjs",
     "test:capture-inventory": "node tests/nexa-capture-inventory.e2e.cjs",
     "test:s94-localstorage-seal": "node tests/nexa-s94-localstorage-seal.e2e.cjs",
+    "test:s95-legacy-plaintext": "node tests/nexa-s95-legacy-plaintext.e2e.cjs",
     "test:s94-pagehide-capture": "node tests/nexa-s94-pagehide-capture.e2e.cjs",
     "test:storage-risk": "node tests/nexa-storage-risk.e2e.cjs",
     "test:pilot-gate": "node tests/nexa-pilot-gate.e2e.cjs",
