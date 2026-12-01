@@ -1,0 +1,10 @@
+{
+  "schema_version": "nexa-core-training-config-v1",
+  "method": "qlora",
+  "task": "structuring",
+  "model": { "id": "REPLACE_WITH_REGISTRY_ID" },
+  "dataset": { "dir": "REPLACE_WITH_SFT_OUTPUT_DIR", "format": "chat", "train_split": "train", "eval_split": "validation" },
+  "hyperparameters": { "lora_r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"], "learning_rate": 0.0002, "epochs": 2, "per_device_batch_size": 2, "gradient_accumulation_steps": 8, "max_seq_len": 3072, "seed": 1234 },
+  "quantization": { "bits": 4, "quant_type": "nf4", "double_quant": true },
+  "output_dir": "REPLACE_WITH_OUTPUT_DIR"
+}

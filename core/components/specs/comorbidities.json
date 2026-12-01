@@ -1,0 +1,381 @@
+{
+ "schema_version": "nexa-core-component-spec-v1",
+ "banner": "SYNTHETIC — NOT CLINICALLY VALIDATED",
+ "clinical_status": "NOT_CLINICALLY_VALIDATED",
+ "component": "comorbidities",
+ "title": "Comorbidities / antecedentes",
+ "current_provider": "api_chatgpt.antecedentes",
+ "scope": "personal history of chronic conditions, excluding family history, hedged and negated mentions.",
+ "readiness": {
+  "verdict": "NOT_READY",
+  "max_possible_on_synthetic_evidence": "SHADOW_ONLY",
+  "reasons": [
+   "SYNTHETIC_ONLY_EVIDENCE",
+   "NO_REAL_AUTHORIZED_DATA",
+   "NO_NAMED_CLINICAL_SIGN_OFF",
+   "NO_MODEL_LICENSE_APPROVED"
+  ]
+ },
+ "candidates": [
+  {
+   "kind": "implemented_in_repo",
+   "role": "implemented_baseline",
+   "approach": "condition lexicon with clause-level negation and family-history exclusion",
+   "module": "core/components/v2/extract.mjs (extractAntecedentes)",
+   "license": "own code (no third-party model)",
+   "approved": false
+  },
+  {
+   "registry_id": "neuralmind/bert-base-portuguese-cased",
+   "role": "open_weight_candidate",
+   "approach": "NER fine-tune (needs authorized labelled data)",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/neuralmind/bert-base-portuguese-cased",
+   "retrieved_at": "2026-11-30",
+   "license_id": "mit",
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT standard reading; no clinical clause on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "training_data_unaudited"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT per card; pre-training corpus licenses not audited"
+   },
+   "hardware": {
+    "params_b": 0.11,
+    "fp16_gb_estimate": 0.2,
+    "int4_gb_estimate": 1.1,
+    "basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs"
+   },
+   "ptbr_evidence": {
+    "summary": "Brazilian Portuguese per card (verified this phase); no clinical-domain evidence",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  },
+  {
+   "registry_id": "Qwen/Qwen3-8B",
+   "role": "open_weight_candidate",
+   "approach": "comorbidity extraction via constrained-JSON prompting + schema validation, 4-bit local runtime (llama.cpp class); fine-tuning only on authorized data after license approval",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+   "retrieved_at": "2026-11-29",
+   "license_id": "apache-2.0",
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 (raw text header read); commercial use and fine-tuning permitted per the license; no clinical clause stated on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "raw LICENSE read via WebFetch: Apache License, Version 2.0"
+   },
+   "hardware": {
+    "params_b": 8.2,
+    "fp16_gb_estimate": 18,
+    "int4_gb_estimate": 5.5,
+    "basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs"
+   },
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED for pt-BR clinical text",
+    "status": "UNVERIFIED"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  },
+  {
+   "registry_id": "Qwen/Qwen3-14B",
+   "role": "open_weight_candidate",
+   "approach": "comorbidity extraction via constrained-JSON prompting + schema validation, 4-bit local runtime (llama.cpp class); fine-tuning only on authorized data after license approval",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/Qwen/Qwen3-14B",
+   "retrieved_at": "2026-11-29",
+   "license_id": "apache-2.0",
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card"
+   },
+   "hardware": {
+    "params_b": 14.8,
+    "fp16_gb_estimate": 32.6,
+    "int4_gb_estimate": 9.1,
+    "basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs"
+   },
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED for pt-BR clinical text",
+    "status": "UNVERIFIED"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  },
+  {
+   "registry_id": "microsoft/Phi-4-mini-instruct",
+   "role": "open_weight_candidate",
+   "approach": "comorbidity extraction via constrained-JSON prompting + schema validation, 4-bit local runtime (llama.cpp class); fine-tuning only on authorized data after license approval",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "source_url": "https://huggingface.co/microsoft/Phi-4-mini-instruct",
+   "retrieved_at": "2026-11-29",
+   "license_id": "mit",
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT standard reading; no clinical clause stated on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT: raw LICENSE read (Copyright (c) Microsoft Corporation)"
+   },
+   "hardware": {
+    "params_b": 3.8,
+    "fp16_gb_estimate": 8.4,
+    "int4_gb_estimate": 3.1,
+    "basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs"
+   },
+   "ptbr_evidence": {
+    "summary": "Portuguese listed among languages on the card per earlier read; capability on pt-BR clinical text unmeasured",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "approved": false,
+   "approval_flags": {
+    "license_reviewed": false,
+    "commercial_use": false,
+    "fine_tuning_allowed": false,
+    "redistribution_allowed": false
+   }
+  }
+ ],
+ "benchmark": {
+  "split_seed": "nexa-s79-diverse-split-v1",
+  "bootstrap": {
+   "method": "percentile bootstrap resampling RECORDS, 1000 iterations, 95% CI",
+   "seed_prefix": "nexa-s80-critical-ci"
+  },
+  "dataset_slice": "diverse synthetic set (320 records): TRAIN (212) for development/calibration, VALIDATION (37) for reported metrics, modes clean / noisy_low / noisy_high (ASR-style noise, scored against the CLEAN reference); the 71-record frozen test split is touched only by the single-run frozen evaluation script (core/frozen)",
+  "command": "node core/bench/run.mjs --adapter <id> --split validation --mode <mode> --out <abs dir>",
+  "primary_metrics": [
+   "antecedente F1",
+   "negation inversion rate",
+   "family-history leakage"
+  ],
+  "secondary_metrics": [
+   "critical omission"
+  ],
+  "status_today": "rule baseline measured on 9 conditions only",
+  "needs": "real history-taking speech, wider condition inventory"
+ },
+ "abstention": {
+  "criteria": [
+   "family-history sentence mentioning a condition",
+   "hedge cue",
+   "condition inferred only from \"tireoide\"/\"colesterol\" without qualifier"
+  ],
+  "calibration": "isotonic (PAV) on TRAIN confidences; threshold chosen on TRAIN for a target item risk of 2%; coverage/risk curve reported on VALIDATION (core/components/v2/abstain.mjs)",
+  "escalation": "abstained items go to the physician (review is never removed) or fall back to the current API adapter via the managed router"
+ },
+ "safe_fallback": "omit + flag; current API",
+ "measurement_method": {
+  "latency": "ms per consultation",
+  "memory": "RSS"
+ },
+ "implemented_baseline": "core/components/v2/extract.mjs",
+ "measured_on_validation": {
+  "clean": {
+   "antecedentes": {
+    "baseline_phase2_f1": 0.526,
+    "v2_f1": 1,
+    "v2_f1_ci95": [
+     1,
+     1
+    ]
+   },
+   "negation_inversion": {
+    "baseline_phase2": {
+     "rate": 0.123,
+     "ci95": [
+      0.078,
+      0.177
+     ],
+     "n": "20/162"
+    },
+    "v2": {
+     "rate": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "n": "0/334"
+    }
+   }
+  },
+  "noisy_low": {
+   "antecedentes": {
+    "baseline_phase2_f1": 0.526,
+    "v2_f1": 1,
+    "v2_f1_ci95": [
+     1,
+     1
+    ]
+   },
+   "negation_inversion": {
+    "baseline_phase2": {
+     "rate": 0.123,
+     "ci95": [
+      0.078,
+      0.177
+     ],
+     "n": "19/154"
+    },
+    "v2": {
+     "rate": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "n": "0/323"
+    }
+   }
+  },
+  "noisy_high": {
+   "antecedentes": {
+    "baseline_phase2_f1": 0.481,
+    "v2_f1": 0.895,
+    "v2_f1_ci95": [
+     0.828,
+     0.947
+    ]
+   },
+   "negation_inversion": {
+    "baseline_phase2": {
+     "rate": 0.137,
+     "ci95": [
+      0.086,
+      0.201
+     ],
+     "n": "19/139"
+    },
+    "v2": {
+     "rate": 0.017,
+     "ci95": [
+      0.003,
+      0.031
+     ],
+     "n": "5/303"
+    }
+   }
+  }
+ },
+ "registry_digest": "b6f2d91982a0b9647f3b531314e80d0fa46deda39352218a72c1ec7fda4e306d",
+ "approvals_all_false": true
+}

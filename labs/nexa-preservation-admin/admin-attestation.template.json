@@ -1,0 +1,27 @@
+{
+  "schema": "nexa-preservation-admin-attestation-v1",
+  "NOTE": "Fill with YES/NO/dates and NAMES OF ROLES only. NEVER put passwords, keys, tokens, account numbers or recovery codes here.",
+  "prepared_on": "YYYY-MM-DD",
+  "mandatory": {
+    "account_owner_is_organization_or_owner_named": "TODO",
+    "root_mfa_enabled_hardware_or_authenticator": "TODO",
+    "root_not_used_for_daily_operations": "TODO",
+    "account_recovery_contacts_two_independent": "TODO",
+    "budget_alert_configured_with_monitored_email": "TODO",
+    "plan_status_confirmed_not_expiring_unnoticed": "TODO",
+    "region_and_data_residency_decision_recorded": "TODO",
+    "legal_or_dpo_opinion_obtained_reference": "TODO",
+    "retention_policy_approved_reference": "TODO",
+    "key_custody_two_independent_custodians_named": "TODO",
+    "owner_recovery_key_shares_ceremony_done_3_of_5": "TODO",
+    "secondary_provider_independent_account": "TODO",
+    "least_privilege_roles_no_shared_credentials": "TODO",
+    "disaster_recovery_drill_passed_synthetic_data": "TODO"
+  },
+  "optional": {
+    "object_lock_or_immutability_enabled": "TODO",
+    "cross_region_copy": "TODO",
+    "access_log_export_to_separate_account": "TODO",
+    "quarterly_recovery_drill_scheduled": "TODO"
+  }
+}

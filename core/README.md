@@ -13,10 +13,11 @@ Scope: the offline scaffolding that a future in-house NEXA Core (pt-BR clinical 
 | `core/schemas/` | versioned strict schemas (unknown fields rejected): capture record, provenance, rights grant, review history, QC flags, dataset/integrity manifest, authorization manifest |
 | `core/dataset/` | PII detection, dedupe, group-aware split, rights gate, pipeline + writer + verifier |
 | `core/cli/build-dataset.mjs` | CLI over the pipeline (tmpdir-only unless `--allow-path`; synthetic-only unless a valid `--authorized-manifest`) |
-| `core/components/` | 11 component contracts, registry, router (fallback, shadow-compare, provenance stamping), contract suite, adapters |
-| `core/eval/` | WER/CER, critical-token recall/precision, fidelity, bootstrap CI, non-inferiority rule, JSON+Markdown reports |
-| `core/fixtures/` | `generate.mjs` (seeded) + checked-in `synthetic-consultations.jsonl` (48 consultations) + digest |
-| `core/training/` | SFT formatters, config templates, license gate + registry (nothing approved), dry-run planner |
+| `core/components/` | 11 component contracts, registry, router (fallback, shadow-compare, provenance stamping), managed router (versioned config, breaker, timeout, API fallback), contract suite, adapters |
+| `core/eval/` | WER/CER, critical-token recall/precision, fidelity, bootstrap CI, non-inferiority rule, JSON+Markdown reports; S7.9: gold-based section F1 / omission / hallucination / polarity / speaker attribution (`diverse-eval`), diarization structure, template-diversity, calibration, critical-token NI with CI, shadow report, readiness scorecard |
+| `core/fixtures/` | `generate.mjs` (seeded) + checked-in `synthetic-consultations.jsonl` (48 TEMPLATE consultations) + digest; `diverse/` (S7.9): seeded generator, 320 diverse consultations + gold sidecar, digests, `splits-manifest.json` (frozen test digest + release chain) |
+| `core/export/` | S6.2 lab: Ed25519 signed export envelope (ephemeral key, SPKI-pinned trust store, nonce store), V5.23-compatible chain verification, export authorization with rights-gate recheck |
+| `core/training/` | SFT formatters, config templates, license gate + registry (25 candidates, 20 VERIFIED_OFFICIAL license ids, nothing approved), dry-run planners, SFT dataset builder over the diverse train split |
 | `tests/core/` | `node:test` suites; run with `core/run-tests.sh` |
 
 ## Data flow
@@ -63,6 +64,14 @@ Scope: the offline scaffolding that a future in-house NEXA Core (pt-BR clinical 
 ## Principles inherited from the V5.23 / S6.2 contracts (kept, not weakened)
 
 Capture is not eligibility; provider output is never a training label; a physician correction is not a Core review; identity is pseudonymized with a caller-supplied salt (>= 16 chars, never written); provenance must be complete (not `unreported`); rights are per-tuple, expiring, revocable (revocation is sticky), and training never implies evaluation. `experimental/nexa-core-capture-eligibility.V523.mjs` and `labs/` are untouched and their test still runs in `core/run-tests.sh`.
+
+## S7.9 (phase 2)
+
+See `docs/NEXA_S79_CORE_PHASE2_REPORT.md` (real counts and honest limits) and `docs/NEXA_S79_CORE_ROADMAP.md`. `node core/cli/eval-diverse.mjs` reproduces every reported number. The rule-based baselines score ~1.0 on the 48 template fixtures and ~0.35 micro-F1 on the 320 diverse ones: the template scores were an artifact.
+
+## S8.0 (phase 3)
+
+Experimental evaluation of components that might progressively replace the OpenAI API: `docs/NEXA_S80_CORE_PHASE3_REPORT.md` (validation + the single frozen-test run), `docs/NEXA_S80_CORE_COMPONENTS.md` + `core/components/specs/*.json` (11 component specs: candidates with license/AUP/hardware/pt-BR facts, benchmark definitions, abstention, fallback, measurement method). `core/components/v2/` holds the rule/statistical baselines (extractors, cue diarizer, attribution, verifier, abstention, record+radar); `core/eval/critical-errors.mjs` scores critical-error rates (critical omission, hallucination, medication error, negation inversion, wrong speaker) with bootstrap CIs as PRIMARY metrics; `core/bench/run.mjs` benchmarks any adapter (a user-provided local command is supported but DISABLED by default, `shell:false`, synthetic data only); `core/dev/dev-data.mjs` exposes only train+validation; `core/frozen/run-frozen-once.mjs` is the only module that reads the frozen test split and refuses to run twice without `--unfreeze-reason`. Registry: 33 entries, 27 VERIFIED_OFFICIAL / 6 UNVERIFIED, none approved, `license_risk` incl. AUP-medical flag. All 11 components remain NOT_READY.
 
 ## Limits
 

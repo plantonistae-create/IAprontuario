@@ -1,9 +1,2475 @@
 {
-  "schema_version": "nexa-core-model-registry-v1",
-  "note": "HUMAN-REVIEWED registry. No model is approved. Placeholder ids only: a human must replace each entry with the real model name AFTER reading the actual license text, then set the flags, reviewed_by, reviewed_at and license_evidence_ref. Nothing here is a legal opinion.",
-  "models": [
-    { "id": "open-llm-7b-candidate", "family": "decoder-llm", "task_family": "structuring", "license_id": "UNVERIFIED", "license_reviewed": false, "commercial_use": false, "fine_tuning_allowed": false, "redistribution_allowed": false, "reviewed_by": null, "reviewed_at": null, "license_evidence_ref": null },
-    { "id": "open-llm-8b-candidate", "family": "decoder-llm", "task_family": "structuring", "license_id": "UNVERIFIED", "license_reviewed": false, "commercial_use": false, "fine_tuning_allowed": false, "redistribution_allowed": false, "reviewed_by": null, "reviewed_at": null, "license_evidence_ref": null },
-    { "id": "open-asr-candidate", "family": "asr", "task_family": "asr", "license_id": "UNVERIFIED", "license_reviewed": false, "commercial_use": false, "fine_tuning_allowed": false, "redistribution_allowed": false, "reviewed_by": null, "reviewed_at": null, "license_evidence_ref": null }
-  ]
+ "schema_version": "nexa-core-model-registry-v1",
+ "note": "HUMAN-REVIEWED registry. NO model is approved: the top-level flags license_reviewed/commercial_use/fine_tuning_allowed/redistribution_allowed are APPROVAL flags and stay false until a named human reviews the actual license text. license_facts record what an official source (HF model card / official page) showed on 2026-11-29; they are inputs to that human review, not approvals and not legal opinions. verification_status VERIFIED_OFFICIAL means only that the license identifier (and where noted gating/terms) was read from an official page; anything else is UNVERIFIED. quantized_4bit_gb_estimate = params_b*0.55+1.0 (4-bit weights + overhead), an estimate not a measurement; no model was downloaded. S8.0: per-entry component_ids, license_risk, license/dependency/commercial facts, memory formulas, pt-BR evidence; 8 entries added. Flags stay false.",
+ "models": [
+  {
+   "id": "openai/whisper-large-v3",
+   "family": "asr",
+   "task_family": "asr",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/openai/whisper-large-v3",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 1.55,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 1.9,
+   "notes": "Official card says apache-2.0 (docs/research said MIT: conflict resolved in favor of the card). Quantized estimate formula is for LLM-style 4-bit weights; ASR runtime memory differs.",
+   "kind": "model",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card; no AUP on card"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/openai/whisper/main/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "openai-whisper (code)",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    },
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "ffmpeg",
+     "license": "LGPL/GPL depending on build (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading: commercial use and fine-tuning permitted with notice duties; no clinical-use clause stated on the card. Medical-device/clinical regulation is outside the license.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 3.4,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Multilingual model; Portuguese support asserted by the model family; no pt-BR clinical WER read this phase: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "openai/whisper-large-v3-turbo",
+   "family": "asr",
+   "task_family": "asr",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/openai/whisper-large-v3-turbo",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 0.809,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 1.4,
+   "notes": "Confirmed MIT on official card.",
+   "kind": "model",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT per card"
+   },
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/openai/whisper/main/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "openai-whisper (code)",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    },
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT standard reading: commercial use permitted; no clinical-use clause on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 1.8,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Multilingual; pt-BR WER on clinical speech NOT measured: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "zuazo/whisper-large-v3-pt",
+   "family": "asr",
+   "task_family": "asr",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "card front matter shows license apache-2.0 and base_model openai/whisper-large-v3; training-data licenses (not read) can still restrict use",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/zuazo/whisper-large-v3-pt",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 1.55,
+   "params_basis": "base_model_inherited",
+   "quantized_4bit_gb_estimate": 1.9,
+   "notes": "Third-party fine-tune; fine-tuning data provenance NOT audited.",
+   "kind": "model",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "training_data_unaudited"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 front matter; fine-tune training-data licenses not audited"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/openai/whisper/main/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 on the card; upstream training-data terms not read.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 3.4,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Portuguese fine-tune by name; dataset and pt-BR vs pt-PT mix not audited: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "freds0/distil-whisper-large-v3-ptbr",
+   "family": "asr",
+   "task_family": "asr",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "training-data licenses (not read) can still restrict use",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/freds0/distil-whisper-large-v3-ptbr",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Third-party distillation; parameter count not stated on the card; training data not audited.",
+   "kind": "model",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "training_data_unaudited"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "MIT per card; training data licenses not read"
+   },
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT id on card; data terms not read.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "pt-BR in the name; benchmark not read: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "nvidia/parakeet-tdt-0.6b-v3",
+   "family": "asr",
+   "task_family": "asr",
+   "license_id": "cc-by-4.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Creative Commons Attribution 4.0",
+    "spdx": "CC-BY-4.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "conditional",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "attribution required (CC-BY-4.0). The research note claimed a conflicting NVIDIA Open Model License on other NVIDIA pages: not checked here",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 0.6,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 1.3,
+   "notes": "Card front matter: cc-by-4.0, Portuguese (pt) listed. pt-BR vs pt-PT accuracy NOT verified.",
+   "kind": "model",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [
+     "attribution_required"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "CC-BY-4.0 on HF card; NGC/build.nvidia pages not re-read (earlier conflict note)"
+   },
+   "weights_license": {
+    "id": "cc-by-4.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "NVIDIA NeMo",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "CC-BY-4.0: commercial use permitted with attribution; no clinical clause on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 1.3,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Portuguese listed on the card; pt-BR vs pt-PT training share NOT confirmed",
+    "status": "VERIFIED_OFFICIAL"
+   }
+  },
+  {
+   "id": "nvidia/canary-1b-v2",
+   "family": "asr",
+   "task_family": "asr",
+   "license_id": "cc-by-4.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Creative Commons Attribution 4.0",
+    "spdx": "CC-BY-4.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "conditional",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "attribution required (CC-BY-4.0)",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/nvidia/canary-1b-v2",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 0.978,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 1.5,
+   "notes": "Card front matter: cc-by-4.0, pt listed.",
+   "kind": "model",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [
+     "attribution_required"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "CC-BY-4.0 per card"
+   },
+   "weights_license": {
+    "id": "cc-by-4.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "NVIDIA NeMo",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "CC-BY-4.0: commercial use with attribution; no clinical clause on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 2.2,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Portuguese listed on the card; pt-BR share NOT confirmed",
+    "status": "VERIFIED_OFFICIAL"
+   }
+  },
+  {
+   "id": "pyannote/speaker-diarization-community-1",
+   "family": "diarization",
+   "task_family": "diarization",
+   "license_id": "cc-by-4.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Creative Commons Attribution 4.0",
+    "spdx": "CC-BY-4.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "conditional",
+    "gated_access": "yes",
+    "acceptable_use_policy_notes": "gated: requires HF login and agreement to share contact info (pyannote may email about premium offers); page states released under CC-BY-4.0; attribution duty per CC-BY",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/pyannote/speaker-diarization-community-1",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Whether an internal mirror/cache is allowed by the access conditions: UNVERIFIED.",
+   "kind": "model",
+   "component_ids": [
+    "diarization"
+   ],
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "gated",
+     "attribution_required"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "CC-BY-4.0, gated: HF login + contact-info agreement"
+   },
+   "weights_license": {
+    "id": "cc-by-4.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "pyannote.audio",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    },
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "CC-BY-4.0 with gated access; internal mirroring under the conditions NOT verified.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "Language-agnostic acoustic diarization; no pt-BR clinical DER measured: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "pyannote/speaker-diarization-3.1",
+   "family": "diarization",
+   "task_family": "diarization",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "yes",
+    "acceptable_use_policy_notes": "gated: requires HF login, sharing contact info, accepting user conditions of pyannote/segmentation-3.0 and pyannote/speaker-diarization-3.1, and an access token",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/pyannote/speaker-diarization-3.1",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Depends on pyannote/segmentation-3.0 whose license was not read here.",
+   "kind": "model",
+   "component_ids": [
+    "diarization"
+   ],
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "gated"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT, gated; also requires the conditions of segmentation-3.0"
+   },
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "pyannote.audio",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    },
+    {
+     "name": "pyannote/segmentation-3.0",
+     "license": "MIT gated (conditions must be accepted)",
+     "status": "VERIFIED_OFFICIAL"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT with gated access conditions; a human must read the conditions before any use.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "Language-agnostic; no pt-BR clinical DER measured: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "Qwen/Qwen3-4B",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/Qwen/Qwen3-4B",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 4,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 3.2,
+   "notes": "",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card; raw Qwen3-8B LICENSE read = Apache License 2.0 (same family terms assumed for siblings, not read)"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading; no clinical clause on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 8.8,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Multilingual claim on the model family not verified for pt-BR clinical text: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "Qwen/Qwen3-8B",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 8.2,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 5.5,
+   "notes": "",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "raw LICENSE read via WebFetch: Apache License, Version 2.0"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 (raw text header read); commercial use and fine-tuning permitted per the license; no clinical clause stated on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 18,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED for pt-BR clinical text",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "Qwen/Qwen3-14B",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/Qwen/Qwen3-14B",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 14.8,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 9.1,
+   "notes": "",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 32.6,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED for pt-BR clinical text",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "google/gemma-4-E4B-it",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "UNVERIFIED",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/google/gemma-4-E4B-it",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 8,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 5.4,
+   "notes": "Card shows 8B params with embeddings (4.5B effective). Gating not stated on the fetched page.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [
+     "gating_unverified"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "Apache-2.0 per card page; gating and any prohibited-use policy NOT confirmed"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 per card (E4B only); whether Gemma 4 ships a separate use policy was not confirmed.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 17.6,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "google/gemma-3-4b-it",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "gemma",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Gemma Terms of Use (custom)",
+    "spdx": null,
+    "commercial_use": "UNVERIFIED",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "UNVERIFIED",
+    "gated_access": "yes",
+    "acceptable_use_policy_notes": "card links Google Gemma Terms of Use and Prohibited Use Policy; terms text was NOT read from an official page in this pass (official terms URL redirected to another host)",
+    "rights_basis": "only the license identifier and gating are confirmed from the official card"
+   },
+   "source_url": "https://huggingface.co/google/gemma-3-4b-it",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Use rights UNVERIFIED: read the Terms of Use directly before any decision.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "high",
+    "categories": [
+     "gated",
+     "custom_license",
+     "terms_not_read"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "Gemma Terms of Use + Prohibited Use Policy are linked from the card; the official policy URL redirected to a non-google host that was NOT followed, so any medical restriction is UNVERIFIED and must be read by a human"
+   },
+   "weights_license": {
+    "id": "gemma",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Custom terms not read: commercial/fine-tune/redistribution rights UNVERIFIED.",
+    "status": "UNVERIFIED"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "meta-llama/Llama-3.1-8B-Instruct",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "llama3.1",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Llama 3.1 Community License (custom)",
+    "spdx": null,
+    "commercial_use": "conditional",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "conditional",
+    "gated_access": "yes",
+    "acceptable_use_policy_notes": "official card: commercial use permitted; license needed from Meta above 700M monthly active users; must include license copy and display \"Built with Llama\"; models trained/improved with Llama outputs and distributed must start their name with \"Llama\"; a Notice file with Meta attribution; use must follow the Llama 3.1 Acceptable Use Policy",
+    "rights_basis": "summary of the terms visible on the official model page; full license text not read; fine-tuning permission not explicitly confirmed"
+   },
+   "source_url": "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 8,
+   "params_basis": "model_name",
+   "quantized_4bit_gb_estimate": 5.4,
+   "notes": "Gated. Distribution/naming conditions apply to derivatives.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "high",
+    "categories": [
+     "gated",
+     "custom_license",
+     "aup_medical_restriction",
+     "attribution_required",
+     "naming_requirement"
+    ],
+    "aup_restricts_medical": "yes",
+    "notes": "Official Llama 3.1 acceptable-use policy (read via the meta redirect chain llama.com -> developer.meta.com -> dev.meta.ai): prohibits unauthorized or unlicensed practice of any profession incl. medical/health, and inferring health information about individuals without required rights/consents. Using it for clinical documentation needs legal review of how it is deployed."
+   },
+   "weights_license": {
+    "id": "llama3.1",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Community license: commercial use allowed below 700M MAU, attribution/naming duties, AUP applies (medical-practice restriction). Full license text not read.",
+    "status": "UNVERIFIED"
+   },
+   "fp16_gb_estimate": 17.6,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Portuguese is listed among supported languages on the official card per earlier read; no pt-BR clinical evidence: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "mistralai/Mistral-Small-24B-Instruct-2501",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/mistralai/Mistral-Small-24B-Instruct-2501",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 24,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 14.2,
+   "notes": "",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading. 24B is heavy: see hardware estimate.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 52.8,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 24,
+   "params_basis": "model_name",
+   "quantized_4bit_gb_estimate": 14.2,
+   "notes": "",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 52.8,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "mistralai/Ministral-8B-Instruct-2410",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "mrl",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Mistral Research License",
+    "spdx": null,
+    "commercial_use": "no",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "UNVERIFIED",
+    "gated_access": "UNVERIFIED",
+    "acceptable_use_policy_notes": "card states research license and asks to contact Mistral for a commercial license: NOT usable commercially without a separate agreement",
+    "rights_basis": "from the official card page"
+   },
+   "source_url": "https://huggingface.co/mistralai/Ministral-8B-Instruct-2410",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 8.02,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 5.4,
+   "notes": "Listed to document an EXCLUDED candidate.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "blocked",
+    "categories": [
+     "research_only",
+     "custom_license"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "Official Mistral Research License text read (mistral.ai/licenses/MRL-0.1.md): research/non-commercial only; employee daily work, PoC for revenue and hosted/SaaS distribution are outside scope; derivatives and outputs stay research-only; a separate commercial license from Mistral is required."
+   },
+   "weights_license": {
+    "id": "mrl",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "NOT usable commercially or in a product; blocked unless a separate commercial license exists.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 17.6,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "microsoft/Phi-4-mini-instruct",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/microsoft/Phi-4-mini-instruct",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 3.8,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 3.1,
+   "notes": "Card says Portuguese among supported languages; pt-BR clinical quality unverified.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT: raw LICENSE read (Copyright (c) Microsoft Corporation)"
+   },
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT standard reading; no clinical clause stated on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 8.4,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Portuguese listed among languages on the card per earlier read; capability on pt-BR clinical text unmeasured",
+    "status": "VERIFIED_OFFICIAL"
+   }
+  },
+  {
+   "id": "TucanoBR/Tucano-2b4-Instruct",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/TucanoBR/Tucano-2b4-Instruct",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 2.44,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 2.3,
+   "notes": "pt-native small model; structured-extraction capability unverified.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [
+     "training_data_unaudited"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card; corpus licenses not audited"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 5.4,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Native Portuguese pre-training (name/card); extraction ability unmeasured: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "TucanoBR/Tucano-1b1-Instruct",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "apache-2.0",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Apache License 2.0",
+    "spdx": "Apache-2.0",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; attribution/notice duties of the license text still apply",
+    "rights_basis": "standard reading of the license identifier shown on the official card; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/TucanoBR/Tucano-1b1-Instruct",
+   "retrieved_at": "2026-11-29",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 1.1,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 1.6,
+   "notes": "",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [
+     "training_data_unaudited"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "Apache-2.0 per card"
+   },
+   "weights_license": {
+    "id": "apache-2.0",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Apache-2.0 standard reading.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 2.4,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Native Portuguese pre-training; extraction ability unmeasured: UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "recogna-nlp/bode-7b-alpaca-pt-br",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "UNVERIFIED",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "CONFLICT: card metadata says MIT; base model is Llama 2 (its community license is more restrictive)",
+    "spdx": null,
+    "commercial_use": "UNVERIFIED",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "UNVERIFIED",
+    "gated_access": "UNVERIFIED",
+    "acceptable_use_policy_notes": "card says use requires access authorization to Llama 2",
+    "rights_basis": "conflict unresolved; treat as Llama 2 license until clarified"
+   },
+   "source_url": "https://huggingface.co/recogna-nlp/bode-7b-alpaca-pt-br",
+   "retrieved_at": null,
+   "verification_status": "UNVERIFIED",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Conflict confirmed from the card page but unresolved.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "high",
+    "categories": [
+     "base_model_license_inheritance",
+     "gated",
+     "unverified"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "Card metadata MIT but base is Llama 2 (access authorization required): unresolved conflict; Llama-family AUP may apply (not read)"
+   },
+   "weights_license": {
+    "id": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Unresolved: do not assume MIT.",
+    "status": "UNVERIFIED"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "Portuguese fine-tune by name; UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "maritaca/sabia-3",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "UNVERIFIED",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "UNVERIFIED",
+    "spdx": null,
+    "commercial_use": "UNVERIFIED",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "UNVERIFIED",
+    "gated_access": "UNVERIFIED",
+    "acceptable_use_policy_notes": "API-only per the research note; weights openness not verified",
+    "rights_basis": "no official page read"
+   },
+   "source_url": null,
+   "retrieved_at": null,
+   "verification_status": "UNVERIFIED",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Not verified from an official source in this pass.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "high",
+    "categories": [
+     "api_only",
+     "unverified"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "API product per research note; no official page read; not a local/open-weight candidate"
+   },
+   "weights_license": {
+    "id": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [],
+   "commercial_clinical_terms": {
+    "summary": "UNVERIFIED.",
+    "status": "UNVERIFIED"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "Brazilian vendor; UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "open-llm-7b-candidate",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "UNVERIFIED",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "UNVERIFIED",
+    "spdx": null,
+    "commercial_use": "UNVERIFIED",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "UNVERIFIED",
+    "gated_access": "UNVERIFIED",
+    "acceptable_use_policy_notes": "placeholder entry from S7.8",
+    "rights_basis": "none"
+   },
+   "source_url": null,
+   "retrieved_at": null,
+   "verification_status": "UNVERIFIED",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "S7.8 placeholder.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "unknown",
+    "categories": [
+     "unverified"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "S7.8 placeholder"
+   },
+   "weights_license": {
+    "id": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [],
+   "commercial_clinical_terms": {
+    "summary": "Placeholder.",
+    "status": "UNVERIFIED"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "Placeholder",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "open-llm-8b-candidate",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "UNVERIFIED",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "UNVERIFIED",
+    "spdx": null,
+    "commercial_use": "UNVERIFIED",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "UNVERIFIED",
+    "gated_access": "UNVERIFIED",
+    "acceptable_use_policy_notes": "placeholder entry from S7.8",
+    "rights_basis": "none"
+   },
+   "source_url": null,
+   "retrieved_at": null,
+   "verification_status": "UNVERIFIED",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "S7.8 placeholder.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "unknown",
+    "categories": [
+     "unverified"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "S7.8 placeholder"
+   },
+   "weights_license": {
+    "id": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [],
+   "commercial_clinical_terms": {
+    "summary": "Placeholder.",
+    "status": "UNVERIFIED"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "Placeholder",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "open-asr-candidate",
+   "family": "asr",
+   "task_family": "asr",
+   "license_id": "UNVERIFIED",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "UNVERIFIED",
+    "spdx": null,
+    "commercial_use": "UNVERIFIED",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "UNVERIFIED",
+    "gated_access": "UNVERIFIED",
+    "acceptable_use_policy_notes": "placeholder entry from S7.8",
+    "rights_basis": "none"
+   },
+   "source_url": null,
+   "retrieved_at": null,
+   "verification_status": "UNVERIFIED",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "S7.8 placeholder.",
+   "kind": "model",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "unknown",
+    "categories": [
+     "unverified"
+    ],
+    "aup_restricts_medical": "UNVERIFIED",
+    "notes": "S7.8 placeholder"
+   },
+   "weights_license": {
+    "id": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [],
+   "commercial_clinical_terms": {
+    "summary": "Placeholder.",
+    "status": "UNVERIFIED"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "Placeholder",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "openai/whisper",
+   "family": "runtime",
+   "task_family": "asr",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License (code)",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "raw LICENSE read (Copyright (c) 2022 OpenAI); it covers the code repository, not model-weights terms of other checkpoints",
+    "rights_basis": "standard reading of the license identifier/raw LICENSE shown on the official page; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://raw.githubusercontent.com/openai/whisper/main/LICENSE",
+   "retrieved_at": "2026-11-30",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Reference implementation (code). Raw LICENSE text read via WebFetch (a summarizing fetcher); copyright line quoted by it.",
+   "kind": "runtime_library",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "code license only"
+   },
+   "weights_license": {
+    "id": "n/a (code only)",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/openai/whisper/main/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "tiktoken",
+     "license": "MIT (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Code: MIT.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "n/a (code)",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "SYSTRAN/faster-whisper",
+   "family": "runtime",
+   "task_family": "asr",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License (code)",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "raw LICENSE read (Copyright (c) 2023 SYSTRAN); depends on CTranslate2 and others whose licenses were NOT read",
+    "rights_basis": "standard reading of the license identifier/raw LICENSE shown on the official page; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/master/LICENSE",
+   "retrieved_at": "2026-11-30",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "CTranslate2-based Whisper runtime (code only; weights carry their own license).",
+   "kind": "runtime_library",
+   "component_ids": [
+    "asr"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "code license only"
+   },
+   "weights_license": {
+    "id": "n/a (code only)",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/master/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "CTranslate2",
+     "license": "MIT (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "onnxruntime",
+     "license": "MIT (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Code: MIT.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "n/a (code)",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "m-bain/whisperX",
+   "family": "runtime",
+   "task_family": "asr",
+   "license_id": "bsd-2-clause",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "BSD 2-Clause License (code)",
+    "spdx": "BSD-2-Clause",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "raw LICENSE read (Copyright (c) 2024, Max Bain); pipeline pulls pyannote models (gated) and alignment models whose licenses were NOT read",
+    "rights_basis": "standard reading of the license identifier/raw LICENSE shown on the official page; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://raw.githubusercontent.com/m-bain/whisperX/main/LICENSE",
+   "retrieved_at": "2026-11-30",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "ASR + alignment + diarization pipeline glue; model licenses are separate.",
+   "kind": "runtime_library",
+   "component_ids": [
+    "asr",
+    "diarization"
+   ],
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "gated"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "code BSD-2; the diarization step downloads gated pyannote models"
+   },
+   "weights_license": {
+    "id": "n/a (code only)",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "bsd-2-clause",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/m-bain/whisperX/main/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "pyannote.audio",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    },
+    {
+     "name": "faster-whisper",
+     "license": "MIT",
+     "status": "VERIFIED_OFFICIAL"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Code: BSD-2-Clause; model licenses separate.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "n/a (code)",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "pyannote/pyannote-audio",
+   "family": "runtime",
+   "task_family": "diarization",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License (code)",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "raw LICENSE read (Copyright (c) 2020 CNRS); the pretrained pipelines are separate gated artifacts with their own terms",
+    "rights_basis": "standard reading of the license identifier/raw LICENSE shown on the official page; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE",
+   "retrieved_at": "2026-11-30",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Toolkit code; pretrained pipelines are the registry entries pyannote/speaker-diarization-*.",
+   "kind": "runtime_library",
+   "component_ids": [
+    "diarization"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "code license only"
+   },
+   "weights_license": {
+    "id": "n/a (code only)",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE"
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Code: MIT.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "n/a (code)",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "ggml-org/llama.cpp",
+   "family": "runtime",
+   "task_family": "structuring",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License (code)",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "raw LICENSE read (copyright: The ggml authors); model weights run through it keep their own license",
+    "rights_basis": "standard reading of the license identifier/raw LICENSE shown on the official page; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/LICENSE",
+   "retrieved_at": "2026-11-30",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": null,
+   "params_basis": null,
+   "quantized_4bit_gb_estimate": null,
+   "notes": "Local GGUF inference runtime (4-bit quantization). Code license only.",
+   "kind": "runtime_library",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "low",
+    "categories": [],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "code license only"
+   },
+   "weights_license": {
+    "id": "n/a (code only)",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL",
+    "source_url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/LICENSE"
+   },
+   "dependency_licenses": [],
+   "commercial_clinical_terms": {
+    "summary": "Code: MIT; the loaded model keeps its own license.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": null,
+   "hardware_basis": "params unknown: no estimate",
+   "ptbr_evidence": {
+    "summary": "n/a (code)",
+    "status": "UNVERIFIED"
+   }
+  },
+  {
+   "id": "neuralmind/bert-base-portuguese-cased",
+   "family": "encoder",
+   "task_family": "token_classification",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated on the model card; pre-training corpus license not audited",
+    "rights_basis": "standard reading of the license identifier/raw LICENSE shown on the official page; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/neuralmind/bert-base-portuguese-cased",
+   "retrieved_at": "2026-11-30",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 0.11,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 1.1,
+   "notes": "BERTimbau Base: Brazilian Portuguese encoder (card). Needs fine-tuning on authorized labelled data for NER/classification; no clinical-domain evidence.",
+   "kind": "model",
+   "component_ids": [
+    "symptom_extraction",
+    "comorbidities",
+    "negation_temporality"
+   ],
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "training_data_unaudited"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT per card; pre-training corpus licenses not audited"
+   },
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT standard reading; no clinical clause on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 0.2,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Brazilian Portuguese per card (verified this phase); no clinical-domain evidence",
+    "status": "VERIFIED_OFFICIAL"
+   }
+  },
+  {
+   "id": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+   "family": "encoder",
+   "task_family": "nli",
+   "license_id": "mit",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "MIT License",
+    "spdx": "MIT",
+    "commercial_use": "yes",
+    "finetune_allowed": "yes",
+    "redistribution_of_derivatives": "yes",
+    "gated_access": "no",
+    "acceptable_use_policy_notes": "none stated; card does not state licenses of the NLI training datasets and says the translated data is machine-translated (lower quality)",
+    "rights_basis": "standard reading of the license identifier/raw LICENSE shown on the official page; NOT a legal opinion and NOT a human approval"
+   },
+   "source_url": "https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+   "retrieved_at": "2026-11-30",
+   "verification_status": "VERIFIED_OFFICIAL",
+   "params_b": 0.3,
+   "params_basis": "model_card",
+   "quantized_4bit_gb_estimate": 1.2,
+   "notes": "Multilingual NLI classifier (Portuguese among training languages per card): candidate entailment engine for source-fidelity checks. Not evaluated on clinical text.",
+   "kind": "model",
+   "component_ids": [
+    "negation_temporality",
+    "source_fidelity_verification"
+   ],
+   "license_risk": {
+    "level": "medium",
+    "categories": [
+     "training_data_unaudited"
+    ],
+    "aup_restricts_medical": "no_restriction_stated",
+    "notes": "MIT per card; NLI training-set licenses not stated on the card"
+   },
+   "weights_license": {
+    "id": "mit",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "MIT standard reading; no clinical clause on the card.",
+    "status": "VERIFIED_OFFICIAL"
+   },
+   "fp16_gb_estimate": 0.7,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "Portuguese among training languages per card (verified this phase); machine-translated data; no clinical evaluation",
+    "status": "VERIFIED_OFFICIAL"
+   }
+  },
+  {
+   "id": "google/medgemma-4b-it",
+   "family": "decoder-llm",
+   "task_family": "structuring",
+   "license_id": "health-ai-developer-foundations",
+   "license_reviewed": false,
+   "commercial_use": false,
+   "fine_tuning_allowed": false,
+   "redistribution_allowed": false,
+   "reviewed_by": null,
+   "reviewed_at": null,
+   "license_evidence_ref": null,
+   "license_facts": {
+    "license_name": "Health AI Developer Foundations terms (text NOT read)",
+    "spdx": null,
+    "commercial_use": "UNVERIFIED",
+    "finetune_allowed": "UNVERIFIED",
+    "redistribution_of_derivatives": "UNVERIFIED",
+    "gated_access": "yes",
+    "acceptable_use_policy_notes": "card says outputs are not intended to directly inform clinical diagnosis, patient management or treatment and need independent verification and downstream validation; the linked terms text was NOT read",
+    "rights_basis": "card page read via WebFetch; license id, gating and clinical-use caveat observed; terms content not read"
+   },
+   "source_url": "https://huggingface.co/google/medgemma-4b-it",
+   "retrieved_at": "2026-11-30",
+   "verification_status": "UNVERIFIED",
+   "params_b": 4,
+   "params_basis": "model_name",
+   "quantized_4bit_gb_estimate": 3.2,
+   "notes": "Medical-domain Gemma variant. Card-level clinical caveat; terms unread: UNVERIFIED overall.",
+   "kind": "model",
+   "component_ids": [
+    "clinical_structuring",
+    "symptom_extraction",
+    "negation_temporality",
+    "comorbidities",
+    "medications_allergies",
+    "speaker_attribution",
+    "pending_items_radar",
+    "record_generation"
+   ],
+   "license_risk": {
+    "level": "high",
+    "categories": [
+     "gated",
+     "custom_license",
+     "clinical_use_caveat_on_card",
+     "terms_not_read"
+    ],
+    "aup_restricts_medical": "card_caveat_only",
+    "notes": "Card states outputs are not intended to directly inform clinical diagnosis/patient management/treatment and require independent verification and downstream validation; the linked terms text was NOT read"
+   },
+   "weights_license": {
+    "id": "health-ai-developer-foundations",
+    "status": "UNVERIFIED"
+   },
+   "code_license": {
+    "id": null,
+    "status": "UNVERIFIED",
+    "source_url": null
+   },
+   "dependency_licenses": [
+    {
+     "name": "PyTorch",
+     "license": "BSD-3-Clause (not read this phase)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "name": "transformers",
+     "license": "Apache-2.0 (not read this phase)",
+     "status": "UNVERIFIED"
+    }
+   ],
+   "commercial_clinical_terms": {
+    "summary": "Terms unread: commercial/fine-tune rights UNVERIFIED; card-level clinical-use caveat.",
+    "status": "UNVERIFIED"
+   },
+   "fp16_gb_estimate": 8.8,
+   "hardware_basis": "fp16 = params*2 bytes*1.1; 4-bit = params*0.55+1.0 GB; FORMULA ESTIMATES, nothing measured; ASR/diarization/encoder runtime memory differs",
+   "ptbr_evidence": {
+    "summary": "UNVERIFIED",
+    "status": "UNVERIFIED"
+   }
+  }
+ ]
 }

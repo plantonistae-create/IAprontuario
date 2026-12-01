@@ -1,6 +1,13 @@
 {
-  "files": {
-    "windows-selftest.html": "15b0335d024674d44d83243556e99ffc5d1a61db719fe6889026384e66cac2af",
-    "nexa-audio-checkpoint-p0.js": "63411b671df47eb5f7a873e1e22159e4c8b8ced0c984f513b598e84a9ad82b2d"
-  }
+ "package": "NEXA-S79-WINDOWS-PACKAGE",
+ "schema": 2,
+ "files": {
+  "README_PT.txt": "ad1ab83a640f2f94f76164060e3ae1a21a63286ed5abff0b988417792e21b4b0",
+  "RUN-NEXA-S73.cmd": "48f99d7ebfb75d82509fd7b528ecb136cb521731a53e190d5d03b92797725444",
+  "Run-NEXA-S73.ps1": "0a06e1d62cf16892f70bc9400b2cbda3ef3fc32b1ac6ea3bc76c0c8f31f8465a",
+  "nexa-audio-checkpoint-p0.js": "63411b671df47eb5f7a873e1e22159e4c8b8ced0c984f513b598e84a9ad82b2d",
+  "report-tools.js": "a1a18b175082f643b8dd37063526be8ade5982d3106d8023b8325d27f03d9b33",
+  "serve-selftest.cjs": "217f17e5b7917ec261605a7e154a64de6c29261ab4e87b8beb7599b796567b27",
+  "windows-selftest.html": "c5d1f1fe0c15769e9cbb56a32d50477fcd78b018a221473aca7f9a0c4fad20b8"
+ }
 }

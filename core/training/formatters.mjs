@@ -3,9 +3,10 @@
 import { canonicalize, CoreError } from '../lib/util.mjs';
 
 export const TRAINABLE_LABEL_STATUSES = ['synthetic_ground_truth', 'human_core_reviewed'];
-export const SFT_TASKS = ['medicacoes', 'alergias', 'hda', 'antecedentes', 'exame_fisico'];
+export const SFT_TASKS = ['medicacoes', 'alergias', 'hda', 'antecedentes', 'exame_fisico', 'structuring'];
 const SYSTEM = 'Voce extrai informacoes de consultas em pt-BR e responde apenas JSON. Dados sinteticos; sem validade clinica.';
-const PICK = { medicacoes: (l) => ({ medicacoes: l.medicacoes ?? [], nao_usa: l.nao_usa ?? [] }), alergias: (l) => ({ alergias: l.alergias ?? [] }), hda: (l) => ({ queixa_principal: l.queixa_principal ?? '', hda: l.hda ?? '' }),
+const PICK = { structuring: (l) => ({ queixa_principal: l.queixa_principal ?? '', hda: l.hda ?? '', antecedentes: l.antecedentes ?? [], medicacoes: l.medicacoes ?? [], nao_usa: l.nao_usa ?? [], alergias: l.alergias ?? [], exame_fisico: l.exame_fisico ?? [], prescricao: l.prescricao ?? [], exames_solicitados: l.exames_solicitados ?? [] }),
+   medicacoes: (l) => ({ medicacoes: l.medicacoes ?? [], nao_usa: l.nao_usa ?? [] }), alergias: (l) => ({ alergias: l.alergias ?? [] }), hda: (l) => ({ queixa_principal: l.queixa_principal ?? '', hda: l.hda ?? '' }),
   antecedentes: (l) => ({ antecedentes: l.antecedentes ?? [] }), exame_fisico: (l) => ({ exame_fisico: l.exame_fisico ?? [] }) };
 
 /** @throws CoreError when the row may not be used for training */
