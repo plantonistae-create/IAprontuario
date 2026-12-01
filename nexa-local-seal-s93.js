@@ -10,7 +10,12 @@ if(window.nexaLocalSealS93)return;
 const te=new TextEncoder(),td=new TextDecoder();
 const err=(code,cause)=>Object.assign(new Error(code),{code,cause:cause?String(cause.name&&cause.name!=='Error'?cause.name:cause.message||cause):undefined});
 const config=()=>{try{return window.nexaClinicalRuntime18121?.appConfig||{}}catch{return{}}};
-const enabled=()=>config().localAtRestEncryption===true;
+/* Effective switch = flag AND the vault pilot is active for the signed-in owner (index.html defines window.nexaLocalAtRestActive; absent only in offline unit tests, where the flag alone decides).
+ * Non-pilot users keep the exact previous flow: nothing here creates a key or a database until this is true. */
+const enabled=ownerId=>{if(config().localAtRestEncryption!==true)return false;try{return typeof window.nexaLocalAtRestActive==='function'?window.nexaLocalAtRestActive(ownerId)===true:true}catch{return false}};
+/* READ-ONLY existence check (never creates a database): lets records sealed while the pilot was active stay readable after it was switched off. */
+const present=new Set();
+async function dbPresent(name){if(present.has(name))return true;let ok=false;try{const l=typeof indexedDB.databases==='function'?await indexedDB.databases():[];ok=!!l&&l.some(d=>d&&d.name===name)}catch{ok=false}if(ok)present.add(name);return ok}
 const vault=()=>{const v=window.nexaAudioCheckpointP0;if(!v||typeof v.encryptRecord!=='function'||typeof v.decryptRecord!=='function'||!globalThis.crypto?.subtle)throw err('LOCAL_AT_REST_UNAVAILABLE');return v};
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
 const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
@@ -35,7 +40,7 @@ async function openJson(a,env){if(!env||typeof env.iv!=='string'||typeof env.ct!
 /* ---- generic sealed keyed store (used by the audit outbox): legacy plaintext DB untouched, sealed rows in a NEW database, same rules as the autosave store ---- */
 function openAux(name,storeName,keyPath,indexes){return new Promise((resolve,reject)=>{
  const req=indexedDB.open(name,1);
- req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(storeName)){const s=db.createObjectStore(storeName,{keyPath});for(const i of indexes)s.createIndex(i,i,{unique:false})}};
+ req.onupgradeneeded=()=>{present.add(name);const db=req.result;if(!db.objectStoreNames.contains(storeName)){const s=db.createObjectStore(storeName,{keyPath});for(const i of indexes)s.createIndex(i,i,{unique:false})}};
  req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{try{db.close()}catch{}};resolve(db)};
  req.onerror=()=>reject(req.error||err('LOCAL_IDB_OPEN_FAILED'));req.onblocked=()=>reject(err('LOCAL_IDB_BLOCKED'));
 })}
@@ -80,9 +85,10 @@ function sealedStore(cfg){
   async put(item){const id=idOf(item),ex=await raw(id);
    if(ex){if(ex.owner_user_id!==String(item.owner_user_id||''))throw err('LOCAL_OWNER_MISMATCH');try{await openRow(ex)}catch(e){bad(id,e);throw err('LOCAL_RECORD_UNREADABLE',e)}}   // never overwrite what cannot be read back
    const row=await sealRow(item);await auxTx(enc,cfg.store,'readwrite',s=>s.put(row));return norm(item)},
-  async all(){const o=cfg.owner();if(!o)return[];await migrate().catch(()=>{});const out=[],seen=new Set();
+  async all(){const o=cfg.owner();if(!o)return[];if(enabled(o))await migrate().catch(()=>{});const out=[],seen=new Set();
    for(const r of (await auxTx(enc,cfg.store,'readonly',s=>s.getAll())||[])){if(r.owner_user_id!==o)continue;seen.add(idOf(r));try{out.push(await openRow(r));unreadable.delete(idOf(r))}catch(e){bad(idOf(r),e)}}
    for(const l of await legacy('readonly',s=>s.getAll())||[])if(l.owner_user_id===o&&!seen.has(idOf(l)))out.push(l);return out},
+  present:()=>dbPresent(cfg.encDb),hasRow:id=>raw(id),
   migrate:()=>migrate(true),
   async purgeLegacy(opts){if(!opts||opts.confirm!==true)throw err('PURGE_CONFIRM_REQUIRED');const o=cfg.owner();if(!o)throw err('PURGE_OWNER_REQUIRED');const res={deleted:0,kept:0},del=[];
    for(const l of await legacy('readonly',s=>s.getAll())||[]){if(l.owner_user_id!==o)continue;let safe=false;try{const row=await raw(idOf(l));if(row&&row.owner_user_id===o)safe=await same(await openRow(row),l)}catch{safe=false}if(safe)del.push(idOf(l));else res.kept++}
@@ -90,5 +96,5 @@ function sealedStore(cfg){
   integrity:()=>({unreadable:[...unreadable.keys()]}),release:()=>{unreadable.clear();done.clear()}
  };
 }
-window.nexaLocalSealS93=Object.freeze({version:1,enabled,seal,open,sealJson,openJson,stable,sha256,openAux,auxTx,sealedStore});
+window.nexaLocalSealS93=Object.freeze({version:1,enabled,dbPresent,seal,open,sealJson,openJson,stable,sha256,openAux,auxTx,sealedStore});
 })();

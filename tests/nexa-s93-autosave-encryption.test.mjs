@@ -248,3 +248,32 @@ test('preserve racing a sync ack: the ack (sync_version) survives, no spurious c
   assert.equal(final.sync_state, 'pending', 'revision 2 is pending, NOT conflict');
   assert.equal(rec2.sync_state, 'pending');
 });
+
+// V5.29 invariant: at-rest sealing applies ONLY while the vault pilot is active (window.nexaLocalAtRestActive). Non-pilot users: previous plaintext flow, no vault database/key, no new database.
+// Pilot lost later: rows already sealed stay readable and are updated sealed; nothing is deleted.
+test('pilot gate: inactive = previous flow (no vault DB, no sealed DB); active -> inactive keeps sealed rows readable', async () => {
+  let active = false;
+  const { fake, win, api } = await fresh();
+  win.nexaClinicalRuntime18121.appConfig = { localAtRestEncryption: true };
+  win.nexaLocalAtRestActive = () => active;
+  await api.put(rec(E1, 'plain ' + M1));
+  assert.equal(api.atRestEnabled(), false);
+  assert.ok(fake.dump(LEGACY_DB).includes(M1), 'non-pilot: legacy plaintext store, as before');
+  const names = async () => (await fake.databases()).map((d) => d.name);
+  assert.deepEqual((await names()).filter((n) => /s93|audio-checkpoint/.test(n)), [], 'no sealed DB and no vault DB/key were created');
+  assert.equal((await api.get(E1)).fields.hda, 'plain ' + M1);
+  assert.equal((await api.all()).length, 1);
+  assert.deepEqual((await names()).filter((n) => /s93|audio-checkpoint/.test(n)), [], 'reads create nothing either');
+  active = true;   // pilot becomes active: new writes and migration are sealed
+  await api.put(rec(E2, 'sealed ' + M3));
+  assert.ok(!dumpAll(fake).includes(M3), 'pilot: sealed');
+  assert.equal((await api.all()).length, 2);
+  active = false;  // pilot lost: sealed rows stay readable, legacy rows too, nothing deleted
+  const got = await api.get(E2); assert.equal(got.fields.hda, 'sealed ' + M3);
+  assert.deepEqual((await api.all()).map((r) => r.encounter_id).sort(), [E1, E2].sort());
+  const v2 = { ...got, local_revision: 2, last_client_saved_at: '2026-01-01T00:00:09.000Z', fields: { hda: 'v2 ' + M3 } };
+  assert.equal(await api.comparePut(got, v2), true);
+  assert.ok(!dumpAll(fake).includes('v2 ' + M3), 'an already-sealed record keeps being written sealed');
+  assert.equal((await api.get(E2)).local_revision, 2);
+  assert.ok(fake.dump(LEGACY_DB).includes(M1), 'legacy rows never deleted');
+});

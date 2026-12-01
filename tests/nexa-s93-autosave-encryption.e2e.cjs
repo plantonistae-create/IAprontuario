@@ -73,6 +73,16 @@ async function consultation(kind,pilot){
   const tag=kind+(pilot?' pilot':' non-pilot'),{srv,port}=await serve({pilot});const {browser,mk}=await launch(kind),N=NUM[tag]={};
   try{
     let p=await mk(port);await newCase(p);const E1=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
+    if(!pilot){   // V5.29 invariant: outside the vault pilot the flow is EXACTLY the previous one (plaintext legacy stores, no vault database/key, no sealed database)
+      assert.equal(await p.evaluate(()=>window.nexaEncounterAutosave18101.atRestEnabled()),false,tag+': at-rest sealing is NOT active outside the pilot');
+      await typeField(p,'hda','Dor torácica '+MK.H+' desde ontem, sem irradiação.');await typeField(p,'exame_fisico','Exame '+MK.E);await waitLocal(p,E1,MK.E);await sleep(900);
+      const names=await p.evaluate(async()=>(await indexedDB.databases()).map(d=>d.name));
+      assert.deepEqual(names.filter(n=>/s93|audio-checkpoint|nexa-audio/i.test(n)),[],tag+': no vault / sealed database created: '+names.join(','));
+      assert.equal(await p.evaluate(()=>localStorage.getItem('nexa.vault.used')),null);
+      const leg=await scanDb(p,LEG_DB);assert.ok(leg.hits.H>=1&&leg.hits.E>=1,tag+': the legacy plaintext store is used exactly as before '+JSON.stringify(leg.hits));
+      const ptr=await p.evaluate(()=>JSON.parse(localStorage.getItem('nexa-active-clinical-session-v370')));assert.equal('sealed' in ptr,false);
+      N.nonPilot={databases:names,legacyHits:leg.hits};console.log('PASS consultation',tag);return;
+    }
     assert.equal(await p.evaluate(()=>window.nexaEncounterAutosave18101.atRestEnabled()),true,tag+': at-rest encryption is active');
     assert.equal(await p.evaluate(()=>window.nexaClinicalRuntime18121.appConfig.vaultPilot.enabled),pilot===true);
     await typeField(p,'hda','Dor torácica '+MK.H+' desde ontem, sem irradiação.');await typeField(p,'exame_fisico','Exame '+MK.E);await waitLocal(p,E1,MK.E);
@@ -117,7 +127,7 @@ async function consultation(kind,pilot){
 }
 
 async function keyAndFailure(kind){
-  const tag=kind+' key/failure',{srv,port}=await serve({pilot:false});const {browser,mk}=await launch(kind),N=NUM[tag]={};
+  const tag=kind+' key/failure',{srv,port}=await serve({pilot:true});const {browser,mk}=await launch(kind),N=NUM[tag]={};
   try{
     let p=await mk(port);await newCase(p);const E1=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
     await typeField(p,'hda','Base '+MK.H);await waitLocal(p,E1,MK.H);
@@ -160,7 +170,7 @@ async function legacyMigration(kind){
     const leg0=await scanDb(p,LEG_DB);assert.ok(leg0.hits.L>=1,tag+': fixture really is plaintext (flag off)');assert.equal((await scanDb(p,SEAL_DB)).exists,false,tag+': flag off creates no encrypted DB');await p.close();
     s1.srv.close();await sleep(300);
     // 2) the same origin with the flag ON
-    const s2=await serve({pilot:false,flag:true,port});assert.equal(s2.port,port);
+    const s2=await serve({pilot:true,flag:true,port});assert.equal(s2.port,port);
     try{
       p=await mk(port);await p.waitForFunction(()=>document.getElementById('nexaRestoreBanner')&&!document.getElementById('nexaRestoreBanner').hidden);await p.locator('#nexaRestoreSessionBtn').click();
       await p.waitForFunction(m=>(document.querySelector('.field[data-key="hda"] textarea')?.value||'').includes(m),MK.L);
@@ -181,7 +191,7 @@ async function legacyMigration(kind){
 }
 
 async function snapshotFallback(kind){
-  const tag=kind+' snapshot',{srv,port}=await serve({pilot:false});const {browser,mk}=await launch(kind),N=NUM[tag]={};
+  const tag=kind+' snapshot',{srv,port}=await serve({pilot:true});const {browser,mk}=await launch(kind),N=NUM[tag]={};
   try{
     let p=await mk(port);await newCase(p);const E1=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
     await typeField(p,'hda','Sessão '+MK.S);await waitLocal(p,E1,MK.S);

@@ -143,7 +143,7 @@ async function idbComparePut(expected,item){
 }
 async function archiveConflictCopies(local,remote,choice){
  if(archiveAdapter)return archiveAdapter(clone(local),clone(remote),choice);
- if(flagOn())return archiveSealed(local,remote,choice);   // S9.3: both full copies are encrypted BEFORE they are persisted; failure rejects (the resolution is refused, nothing is mutated)
+ await pilotReady();if(flagOn(local?.owner_user_id))return archiveSealed(local,remote,choice);   // S9.3: both full copies are encrypted BEFORE they are persisted; failure rejects (the resolution is refused, nothing is mutated)
  const db=await new Promise((resolve,reject)=>{
    const req=indexedDB.open(ARCHIVE_DB,1);
    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(ARCHIVE_STORE))req.result.createObjectStore(ARCHIVE_STORE,{keyPath:'backup_id'})};
@@ -167,8 +167,14 @@ async function idbAll(){const db=await openDb();return new Promise((resolve,reje
  * IndexedDB transaction, exactly like before. Another owner's rows are never decrypted (opaque stub); undecryptable rows are flagged, never dropped and never overwritten. */
 const ENC_DB='nexa-encounter-autosave-s93',ENC_STORE='encounters',ARCHIVE_ENC_DB='nexa-encounter-conflict-archive-s93',Q_REC='autosave-v18101',Q_ARC='conflict-archive-v1';
 const E=(code,extra)=>Object.assign(new Error(code),{code},extra||{});
-const flagOn=()=>{try{return window.nexaClinicalRuntime18121?.appConfig?.localAtRestEncryption===true}catch{return false}};
-const atRest=()=>!storeAdapter&&flagOn();
+/* Effective switch = APP_CONFIG flag AND the vault pilot is active for the signed-in owner (window.nexaLocalAtRestActive, defined by index.html; absent only in offline unit tests). Everybody else keeps the exact
+ * previous plaintext flow: no vault key, no new database. Records ALREADY sealed stay readable/updatable when the pilot is switched off (routing below); nothing is ever deleted. */
+const flagOn=ownerId=>{try{if(window.nexaClinicalRuntime18121?.appConfig?.localAtRestEncryption!==true)return false;return typeof window.nexaLocalAtRestActive==='function'?window.nexaLocalAtRestActive(ownerId)===true:true}catch{return false}};
+let encDbKnown=false;
+async function encDbPresent(name=ENC_DB){if(encDbKnown&&name===ENC_DB)return true;let ok=false;try{ok=await window.nexaLocalSealS93?.dbPresent?.(name)}catch{}if(ok&&name===ENC_DB)encDbKnown=true;return !!ok}
+const pilotReady=async()=>{try{await window.nexaLocalAtRestReady?.()}catch{}};
+async function routeEnc(id,ownerId){await pilotReady();if(atRest(ownerId))return true;if(storeAdapter||!(await encDbPresent()))return false;try{return !!(await encRaw(id))}catch{return false}}
+const atRest=ownerId=>!storeAdapter&&flagOn(ownerId);
 const sealApi=()=>{const s=window.nexaLocalSealS93;if(!s)throw E('LOCAL_AT_REST_UNAVAILABLE');return s};
 const memoryDrafts=new Map(),unreadable=new Map(),migratedOwners=new Set();
 let migrating=null;
@@ -221,12 +227,12 @@ async function encGet(id){
  const legacy=await idbGet(id);
  if(!legacy)return null;
  if(!o||legacy.owner_user_id!==o)return stubOf(legacy);
- try{await migrateOne(legacy)}catch{}   // best effort and idempotent; the legacy row is still returned so a failed migration never blocks the clinician
+ if(atRest(o))try{await migrateOne(legacy)}catch{}   // best effort and idempotent; the legacy row is still returned so a failed migration never blocks the clinician
  return legacy;
 }
 async function encAll(){
  const o=owner();if(!o)return[];
- await migrateOwner(o).catch(()=>{});
+ if(atRest(o))await migrateOwner(o).catch(()=>{});
  const rows=(await auxTx(encOpen,ENC_STORE,'readonly',s=>s.getAll())||[]).filter(r=>r.owner_user_id===o),out=[],seen=new Set();
  for(const r of rows){seen.add(r.encounter_id);try{out.push(await openRecord(r));unreadable.delete(r.encounter_id)}catch(e){noteUnreadable(r.encounter_id,e)}}
  for(const l of await idbAll())if(l.owner_user_id===o&&!seen.has(l.encounter_id))out.push(l);   // legacy rows whose migration has not (yet) succeeded stay readable
@@ -248,7 +254,7 @@ async function encPut(item){
 async function encComparePut(expected,item){
  try{
   const em=meta(expected);
-  if(!(await encRaw(em.encounter_id))){const legacy=await idbGet(em.encounter_id);if(legacy&&legacy.owner_user_id===owner())await migrateOne(legacy).catch(()=>{})}
+  if(atRest(owner())&&!(await encRaw(em.encounter_id))){const legacy=await idbGet(em.encounter_id);if(legacy&&legacy.owner_user_id===owner())await migrateOne(legacy).catch(()=>{})}
   const row=await sealRecord(item),db=await encOpen();
   return await new Promise((resolve,reject)=>{
    const tx=db.transaction(ENC_STORE,'readwrite'),table=tx.objectStore(ENC_STORE),rq=table.get(em.encounter_id);let accepted=false;
@@ -358,7 +364,7 @@ async function archiveRows(ownerId){
  if(!o||want!==o)return{rows:[],unreadable:0};
  const legacy=(await legacyArchiveRaw()).filter(x=>x.owner_user_id===o),legacyIds=new Set(legacy.map(x=>x.backup_id)),rows=[...legacy];let bad=0;
  try{
-  for(const r of (await auxTx(arcOpen,ARCHIVE_STORE,'readonly',s=>s.getAll())||[])){
+  if(await encDbPresent(ARCHIVE_ENC_DB))for(const r of (await auxTx(arcOpen,ARCHIVE_STORE,'readonly',s=>s.getAll())||[])){
    if(r.owner_user_id!==o)continue;
    if(r.migrated_from&&legacyIds.has(r.migrated_from))continue;
    try{rows.push(await sealApi().open({ownerId:o,queue:Q_ARC,recordId:r.backup_id,seq:0,iv:r.iv,ct:r.ct}))}catch{bad++}
@@ -367,13 +373,13 @@ async function archiveRows(ownerId){
  return{rows,unreadable:bad};
 }
 const store={
- get:id=>storeAdapter?.get?storeAdapter.get(id):atRest()?encGet(id):idbGet(id),
- put:item=>storeAdapter?.put?storeAdapter.put(clone(item)):atRest()?encPut(item):idbPut(item),
- all:()=>storeAdapter?.all?storeAdapter.all():atRest()?encAll():idbAll(),
+ get:async id=>storeAdapter?.get?storeAdapter.get(id):(await routeEnc(id))?encGet(id):idbGet(id),
+ put:async item=>storeAdapter?.put?storeAdapter.put(clone(item)):(await routeEnc(item?.encounter_id,item?.owner_user_id))?encPut(item):idbPut(item),
+ all:async()=>storeAdapter?.all?storeAdapter.all():(await pilotReady(),atRest(owner())||(!storeAdapter&&await encDbPresent()))?encAll():idbAll(),
  comparePut:async(expected,item)=>{
    if(storeAdapter?.comparePut)return storeAdapter.comparePut(clone(expected),clone(item));
    if(storeAdapter?.put){const latest=await store.get(expected.encounter_id);if(!sameLocalRevision(latest,expected))return false;await store.put(item);return true}
-   if(atRest())return encComparePut(expected,item);
+   if(await routeEnc(expected?.encounter_id,item?.owner_user_id||expected?.owner_user_id))return encComparePut(expected,item);
    return idbComparePut(expected,item);
  }
 };

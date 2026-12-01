@@ -29,7 +29,7 @@
   let state=blank();
   // S9.3: with local at-rest encryption on, the free-text rationale (state.reason) is NOT written to localStorage (STATE_KEY / session pointer); it stays in memory and inside the ENCRYPTED autosave record
   // (processing_meta.encounter_autosave.destination), from where a restore recovers it. All other fields are non-textual codes.
-  const sealOn=()=>{try{return window.nexaClinicalRuntime18121?.appConfig?.localAtRestEncryption===true}catch{return false}};
+  const sealOn=()=>{try{return window.nexaLocalSealS93?.enabled?.()===true}catch{return false}};   // flag AND vault pilot active for the owner; otherwise the previous behavior
   const localSafe=()=>{const s={...state};if(sealOn())s.reason='';return s};
   async function recoverReason(snap){
     try{
