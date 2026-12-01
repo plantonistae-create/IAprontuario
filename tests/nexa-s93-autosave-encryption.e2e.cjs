@@ -196,14 +196,15 @@ async function snapshotFallback(kind){
     let p=await mk(port);await newCase(p);const E1=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
     await typeField(p,'hda','Sessão '+MK.S);await waitLocal(p,E1,MK.S);
     // autosave module "absent" at logout: the full-snapshot fallback must seal (or cancel), never write plaintext
-    await p.evaluate(()=>{const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k==='nexa-active-clinical-session-v370'){window.name='SNAP:'+v}return s.call(this,k,v)};window.nexaEncounterAutosave18101.preserve=undefined});
+    const fallbackKey=SESSION_KEY+':fallback:'+await p.evaluate(()=>window.currentProf.id);
+    await p.evaluate(key=>{const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===key){window.name='SNAP:'+v}return s.call(this,k,v)};window.nexaEncounterAutosave18101.preserve=undefined},fallbackKey);
     await p.locator('#logoutBtn').evaluate(el=>el.click());
     let written='';for(let i=0;i<100&&!/^SNAP:/.test(written);i++){await sleep(250);written=await p.evaluate(()=>window.name).catch(()=>'')}
     assert.ok(/^SNAP:/.test(written),tag+': the fallback snapshot was written');assert.ok(!written.includes(MK.S),tag+': the fallback snapshot written at logout contains NO plaintext');assert.ok(/"sealed":\{"v":1,"iv":"/.test(written),tag+': it is a sealed envelope');
     await p.waitForFunction(()=>window.nexaEncounterAutosave18101&&window.currentProf?.clinical_access&&document.getElementById('nexaRestoreBanner')&&!document.getElementById('nexaRestoreBanner').hidden,null,{timeout:30000});
     await assertNoPlaintext(p,tag,'after logout fallback + reload',['S']);
     const ob=await scanDb(p,'nexa-audit-outbox-s93');assert.ok(ob.rows>=1,tag+': the audit outbox safety-net snapshot was persisted SEALED (positive control)');assert.equal((await scanDb(p,'nexa-audit-outbox-v18919')).rows,0,tag+': nothing in the legacy plaintext outbox');
-    const pt=await p.evaluate(()=>JSON.parse(localStorage.getItem('nexa-active-clinical-session-v370')));assert.ok(pt.sealed&&!('fields' in pt),tag+': localStorage holds only the sealed envelope');
+    const pt=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),fallbackKey);assert.ok(pt.sealed&&!('fields' in pt),tag+': localStorage holds only the sealed envelope');
     await p.locator('#nexaRestoreSessionBtn').click();await p.waitForFunction(m=>(document.querySelector('.field[data-key="hda"] textarea')?.value||'').includes(m),MK.S,{timeout:20000});
     N.snapshotSealed=true;console.log('PASS snapshot fallback',tag);
   }finally{await browser.close().catch(()=>{});srv.close()}
