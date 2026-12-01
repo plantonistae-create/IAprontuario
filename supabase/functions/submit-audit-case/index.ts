@@ -2,10 +2,13 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 import { capabilityProviderFromEnv, executeCapability, withTechnicalExecutionHeaders } from "../_shared/nexa-ai-capability.mjs";
 import { isPlainObject, normalizeSnapshotVersion, safeCoreContext, validateDeidentifiedEnvelope } from "./audit-contract.mjs";
+import { canonicalDigest, clientClaimKeys, evaluateAck, evaluateConsent, sourceDrifted } from "./authority-contract.mjs";
 import { sanitizeRadarFeedback } from "../_shared/nexa-radar-feedback.mjs";
 import { sanitizeRadarCapture } from "../_shared/nexa-radar-capture-v3.mjs";
 
 const env=(name:string)=>Deno.env.get(name)||'';
+// S90 Gate C authority flags (default OFF = legacy behavior). Read per request. See docs/NEXA_S90_HANDLER_AUTHORITY.md.
+const flag=(name:string)=>['1','true','on'].includes(env(name).trim().toLowerCase());
 const SUPABASE_URL=env('SUPABASE_URL');
 const SUPABASE_ANON_KEY=env('SUPABASE_ANON_KEY');
 const SERVICE_KEY=env('SUPABASE_SERVICE_ROLE_KEY');
@@ -57,6 +60,9 @@ serve(async(req)=>{
   const sourceId=String(body?.source_consultation_id||'');
   const snapshotVersion=normalizeSnapshotVersion(body?.snapshot_version);
   if(!/^[0-9a-f-]{36}$/i.test(sourceId))return json({error:'INVALID_PAYLOAD'},400);
+  const strict=flag('NEXA_AUTHORITY_STRICT'),needConsent=flag('NEXA_REQUIRE_PREAI_CONSENT'),needAck=flag('NEXA_REQUIRE_FINAL_ACK');
+  // N01/N02: in strict mode the clinical payload comes ONLY from the persisted source; any client claim is a STOP.
+  if(strict&&clientClaimKeys(body).length)return json({error:'CLIENT_CLINICAL_CLAIM'},400);
 
   const {data:source,error:sourceError}=await userClient
     .from('consultation_history')
@@ -69,13 +75,17 @@ serve(async(req)=>{
     return json({error:'SOURCE_NOT_READY'},409);
   }
 
-  const fields=source?.fields??body?.fields;
+  // N01/N03: strict (or any producer-backed gate) requires a persisted source visible to, and owned by, the caller.
+  if((strict||needConsent||needAck)&&!source)return json({error:'SOURCE_NOT_FOUND'},404);
+  if(strict&&source.user_id!==user.id)return json({error:'OWNER_MISMATCH'},403);
+
+  const fields=strict?source.fields:(source?.fields??body?.fields);
   if(!isPlainObject(fields))return json({error:'INVALID_PAYLOAD'},400);
 
   const sourceSyncVersion=Math.max(0,Number(source?.sync_version||0));
-  const sourcePriority=Math.max(0,Math.min(2,Number(source?.audit_priority||body?.audit_priority||0)));
+  const sourcePriority=Math.max(0,Math.min(2,Number(source?.audit_priority||(strict?0:body?.audit_priority)||0)));
   const sourceUpdatedAt=source?.updated_at||null;
-  const coreContext=sourceCoreContext(body,source);
+  const coreContext=sourceCoreContext(strict?{}:body,source);
   const requireLearningLayers=isPlainObject(body?.core_context?.learning_layers);
 
   const admin=createClient(SUPABASE_URL,SERVICE_KEY,{auth:{persistSession:false}});
