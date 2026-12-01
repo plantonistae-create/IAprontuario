@@ -20,6 +20,7 @@ const rq=r=>new Promise((ok,bad)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ba
 const all=()=>tx('readonly',s=>rq(s.getAll()));
 function badge(state){const el=document.getElementById('nexaCaptureBadge');if(el){el.hidden=false;el.dataset.state=state;el.textContent=TEXT[state]}try{window.dispatchEvent(new CustomEvent('nexa:capture-state',{detail:{state,text:TEXT[state]}}))}catch{}}
 function configure(c){if(c===null){cfg=null;clearTimeout(timer);return}
+ if(c&&c.localOnly===true){if(typeof c.owner!=='function')throw new Error('CAPTURE_CONFIG_INVALID');cfg=c;return}   // S9.0: queue locally, never send (no transport). Replaced by a real configure() when remote preservation starts; queued events then flow in order.
  if(!c||['append','readChain','verifyChain'].some(k=>typeof c.transport?.[k]!=='function')||typeof c.owner!=='function')throw new Error('CAPTURE_CONFIG_INVALID');cfg=c}
 // Local, ordered, durable BEFORE any network attempt. Never throws into the caller's UI path.
 async function record(kind,payload,{encounterId}={}){
@@ -28,7 +29,7 @@ async function record(kind,payload,{encounterId}={}){
   const owner=cfg?cfg.owner():null;if(!owner||!UUID.test(String(owner)))return false;                        // no authenticated owner => nothing is queued under a guessed identity
   const body=JSON.stringify(payload);if(body.length>200000)return false;
   const ev={key:owner+'|'+encounterId.toLowerCase(),ownerId:owner,encounterId:encounterId.toLowerCase(),kind,payload:JSON.parse(body),queuedAt:Date.now(),attempts:0};
-  await tx('readwrite',s=>{s.add(ev)});dirty=true;badge(cfg?'sending':'local_only');schedule(0);return true;
+  await tx('readwrite',s=>{s.add(ev)});dirty=true;badge(cfg&&cfg.localOnly!==true?'sending':'local_only');schedule(0);return true;
  }catch{return false}
 }
 async function nextSeq(enc){const chain=await cfg.transport.readChain(enc);return {chain,next:chain.length+1}}
@@ -55,7 +56,7 @@ async function pump(){
 }
 async function pass(){
  {
-  if(!cfg)return;const owner=cfg.owner();if(!owner)return;
+  if(!cfg||cfg.localOnly===true)return;const owner=cfg.owner();if(!owner)return;
   const events=(await all()).filter(e=>e.ownerId===owner).sort((a,b)=>a.id-b.id);if(!events.length){badge('synced');return}
   const byEnc=new Map();for(const e of events){(byEnc.get(e.encounterId)||byEnc.set(e.encounterId,[]).get(e.encounterId)).push(e)}
   let failed=false;
@@ -76,6 +77,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const resume=async()=>{schedule(0);return(await all()).length};
 const pending=async()=>(await all()).map(e=>({kind:e.kind,encounterId:e.encounterId,attempts:e.attempts,lastError:e.lastError||null}));
 const digestFields=async f=>sha(stable(f));
-const configured=()=>!!cfg;
-window.nexaCaptureV516=Object.freeze({configure,configured,record,pump,resume,pending,digestFields,KINDS,TEXT,mode:'lab_validated_not_deployed',trainingAuthorized:false});
+const configured=()=>!!cfg&&cfg.localOnly!==true;   // 'configured' = a real transport exists (drives the transcript opt-in header); local-only does NOT
+const localOnly=owner=>{if(cfg)return false;configure({localOnly:true,owner});return true};   // S9.0: pilot-only, idempotent; never overrides a real configuration
+const events=async ownerId=>(await all()).filter(e=>e.ownerId===ownerId).sort((a,b)=>a.id-b.id).map(e=>({ownerId:e.ownerId,encounterId:e.encounterId,kind:e.kind,payload:e.payload,queuedAt:e.queuedAt}));   // S9.0: read-only, for the owner-initiated export
+window.nexaCaptureV516=Object.freeze({configure,configured,localOnly,events,record,pump,resume,pending,digestFields,KINDS,TEXT,mode:'lab_validated_not_deployed',trainingAuthorized:false});
 })();
