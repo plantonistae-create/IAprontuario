@@ -269,3 +269,18 @@ test('an unreadable local row or an empty queue is never advertised as a remote 
     assert.equal(rowsOf(fake).length,1);
   } finally { cap.configure(null); }
 });
+
+test('the capture banner identifies an oversized record that was not persisted', async () => {
+  const { fake, cap } = await fresh();
+  const el = { hidden: true, dataset: {} };
+  document.getElementById = () => el;
+  setOwner(A);
+  cap.localOnly(ownerFn);
+  try {
+    assert.equal(await cap.record('radar', { text: MARK }, { encounterId: E1 }), true);
+    assert.equal(await cap.record('transcript_final', { text: 'S'.repeat(200001) }, { encounterId: E1 }), false, 'the 200000-character limit is kept');
+    assert.equal(rowsOf(fake).length, 1, 'already-confirmed data is kept and nothing partial is written');
+    assert.equal(el.dataset.state, 'storage_failed', 'the refusal is surfaced, not left as local_only');
+    assert.equal(cap.state().reason, 'CAPTURE_RECORD_TOO_LARGE');
+  } finally { cap.configure(null); }
+});

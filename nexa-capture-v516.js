@@ -92,7 +92,7 @@ async function record(kind,payload,{encounterId}={}){
  try{
   if(!KINDS.includes(kind)||!payload||typeof payload!=='object'||Array.isArray(payload)||!UUID.test(String(encounterId||'')))return false;
   owner=cfg?cfg.owner():null;if(!owner||!UUID.test(String(owner)))return false;                        // no authenticated owner => nothing is queued under a guessed identity
-  const body=JSON.stringify(payload);if(body.length>200000)return false;
+  const body=JSON.stringify(payload);if(body.length>200000){unconfirmedWrites.add(owner);setFailed(new Error('CAPTURE_RECORD_TOO_LARGE'));badge('storage_failed',owner);return false}   // S9.3 (Codex 9295d74): the size limit is kept, but a refused record is surfaced instead of silently staying local_only
   const ev={ownerId:owner,encounterId:encounterId.toLowerCase(),kind,payload:JSON.parse(body),queuedAt:Date.now()};
   try{
    await ensureMigrated(owner);                       // legacy rows are copied first so ordering (seq) is preserved
