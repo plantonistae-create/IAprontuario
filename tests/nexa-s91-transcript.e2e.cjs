@@ -8,6 +8,8 @@ const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirn
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
 const syntheticMic=eval('('+tenSrc.match(/const syntheticMic=(\(\)=>\{[\s\S]*?\n)/)[1].replace(/;\s*$/,'')+')');
 const which=process.argv[2]||'both',sleep=ms=>new Promise(r=>setTimeout(r,ms)),A='aaaaaaaa-0000-4000-8000-0000000000a1',B='bbbbbbbb-0000-4000-8000-0000000000b1',C='cccccccc-0000-4000-8000-0000000000c1';
+/** S9.3: Playwright's page.waitForFunction does NOT await an async predicate (a returned Promise is truthy, so the wait resolves at once: verified on Playwright 1.62.1). Every wait whose condition needs IndexedDB/async reads polls from Node instead. */
+const waitAsync=async(p,fn,arg,{timeout=30000}={})=>{const end=Date.now()+timeout;for(;;){if(await p.evaluate(fn,arg))return;if(Date.now()>end)throw new Error('waitAsync timeout after '+timeout+' ms: '+String(fn).slice(0,160));await new Promise(r=>setTimeout(r,100))}};
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex'),TS=2000;   // test-only vault cadence (2 s) so an unfinished recording has a durable prefix quickly; the default 10 s is measured by tests/nexa-vault-timeslice.e2e.cjs
 const NUM={};   // real numbers reported at the end
 let tool,canonical;
@@ -35,7 +37,7 @@ const typeField=(p,key,v)=>p.locator('.field[data-key="'+key+'"] textarea').eval
 const start=async p=>{await consent(p);await p.locator('#nfStart').click();await p.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'))};
 const finishAndProcess=async p=>{await p.locator('#nfFinish').click();await p.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
   await p.locator('#nfProcess').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''))};
-const waitLocal=(p,enc,mark)=>p.waitForFunction(async([e,m])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)},[enc,mark],{timeout:30000});
+const waitLocal=(p,enc,mark)=>waitAsync(p,async([e,m])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)},[enc,mark],{timeout:30000});
 const durable=async(p,owner,min)=>{const t0=Date.now();let n=0;while(Date.now()-t0<30000&&n<min){n=await p.evaluate(async o=>{const V=window.nexaAudioCheckpointP0,l=await V.listOwned(o);let m=0;for(const s of l){try{m=Math.max(m,(await V.recover({ownerId:o,encounterId:s.encounterId,sessionId:s.sessionId})).chunks)}catch{}}return m},owner);if(n<min)await sleep(400)}return n};
 /** hashes read straight from the page's IndexedDB stores (independent of the export module) */
 const sourceHashes=(p,owner)=>p.evaluate(async o=>{
@@ -88,7 +90,7 @@ async function run(kind){
     // ---------- visit 2: processed, never reviewed
     await toConsult(p);await start(p);const E2=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());assert.notEqual(E1,E2);await sleep(2500);await finishAndProcess(p);await waitKind(p,A,E2,'transcript_final');await sleep(1500);
     assert.equal((await events(p,A)).filter(x=>x.encounterId===E2&&x.payload.physician_review===true).length,0,kind+': visit 2 never clicked review -> no review record');
-    await p.waitForFunction(async o=>(await window.nexaAudioCheckpointP0.listOwned(o)).every(s=>s.finalized),A,{timeout:30000});await toConsult(p);await sleep(5000);   // let the page's own post-save traffic (history/audit hooks of Salvar revisao) settle before the export's no-network assertion window
+    await waitAsync(p,async o=>(await window.nexaAudioCheckpointP0.listOwned(o)).every(s=>s.finalized),A,{timeout:30000});await toConsult(p);await sleep(5000);   // let the page's own post-save traffic (history/audit hooks of Salvar revisao) settle before the export's no-network assertion window
     // ---------- export -> independent verify/import
     const x=await uiExport(p,k.publicKey,dir);const v=verify(x.file,kf);assert.equal(v.integrity,'ok',JSON.stringify(v.errors));
     const body=JSON.parse(tool.decrypt(fs.readFileSync(x.file),{keyFile:kf}).plain[0]);const r1=body.records.find(r=>r.encounter_id===E1),r2=body.records.find(r=>r.encounter_id===E2);

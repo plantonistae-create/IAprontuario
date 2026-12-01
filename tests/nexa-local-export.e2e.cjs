@@ -8,6 +8,8 @@ const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirn
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
 const syntheticMic=eval('('+tenSrc.match(/const syntheticMic=(\(\)=>\{[\s\S]*?\n)/)[1].replace(/;\s*$/,'')+')');
 const which=process.argv[2]||'both',sleep=ms=>new Promise(r=>setTimeout(r,ms)),A='aaaaaaaa-0000-4000-8000-0000000000a1',B='bbbbbbbb-0000-4000-8000-0000000000b1',C='cccccccc-0000-4000-8000-0000000000c1';
+/** S9.3: Playwright's page.waitForFunction does NOT await an async predicate (a returned Promise is truthy, so the wait resolves at once: verified on Playwright 1.62.1). Every wait whose condition needs IndexedDB/async reads polls from Node instead. */
+const waitAsync=async(p,fn,arg,{timeout=30000}={})=>{const end=Date.now()+timeout;for(;;){if(await p.evaluate(fn,arg))return;if(Date.now()>end)throw new Error('waitAsync timeout after '+timeout+' ms: '+String(fn).slice(0,160));await new Promise(r=>setTimeout(r,100))}};
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex'),TS=2000;   // test-only vault cadence (2 s) so an unfinished recording has a durable prefix quickly; the default 10 s is measured by tests/nexa-vault-timeslice.e2e.cjs
 const NUM={};   // real numbers reported at the end
 let tool,canonical;
@@ -35,7 +37,7 @@ const typeField=(p,key,v)=>p.locator('.field[data-key="'+key+'"] textarea').eval
 const start=async p=>{await consent(p);await p.locator('#nfStart').click();await p.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'))};
 const finishAndProcess=async p=>{await p.locator('#nfFinish').click();await p.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
   await p.locator('#nfProcess').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''))};
-const waitLocal=(p,enc,mark)=>p.waitForFunction(async([e,m])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)},[enc,mark],{timeout:30000});
+const waitLocal=(p,enc,mark)=>waitAsync(p,async([e,m])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)},[enc,mark],{timeout:30000});
 const durable=async(p,owner,min)=>{const t0=Date.now();let n=0;while(Date.now()-t0<30000&&n<min){n=await p.evaluate(async o=>{const V=window.nexaAudioCheckpointP0,l=await V.listOwned(o);let m=0;for(const s of l){try{m=Math.max(m,(await V.recover({ownerId:o,encounterId:s.encounterId,sessionId:s.sessionId})).chunks)}catch{}}return m},owner);if(n<min)await sleep(400)}return n};
 /** hashes read straight from the page's IndexedDB stores (independent of the export module) */
 const sourceHashes=(p,owner)=>p.evaluate(async o=>{
@@ -77,7 +79,7 @@ async function run(kind){
     N.partialExportChunks=a0.included_chunks;N.partialExportIncompleteItems=v0.incomplete.length;
     // ---------- finish, process, edit, then reload BEFORE exporting
     await finishAndProcess(p);const M1b='SINT-EXP-01b-'+Date.now();await typeField(p,'exame_fisico','Exame '+M1b);await waitLocal(p,E1,M1b);
-    await p.waitForFunction(async o=>(await window.nexaAudioCheckpointP0.listOwned(o)).every(s=>s.finalized),A,{timeout:30000});await sleep(1500);
+    await waitAsync(p,async o=>(await window.nexaAudioCheckpointP0.listOwned(o)).every(s=>s.finalized),A,{timeout:30000});await sleep(1500);
     p.close({runBeforeUnload:false}).catch(()=>{});p=await mk(port);await p.waitForFunction(()=>!!document.getElementById('nexaVaultPilotControl')&&!!document.getElementById('nexaLocalExportBtn'),null,{timeout:30000});   // reload = a NEW page of the same profile
     const src1=await sourceHashes(p,A);const x1=await uiExport(p,k.publicKey,dir);const v1=verify(x1.file,kf);
     assert.equal(v1.integrity,'ok',JSON.stringify(v1.errors));const a1=v1.audio.find(a=>a.encounter===E1.slice(0,8));assert.ok(a1&&a1.status==='present'&&a1.finalized===true,kind+': finalized audio present after reload '+JSON.stringify(a1));
@@ -99,7 +101,7 @@ async function run(kind){
     await p.locator('#resetBtn').evaluate(el=>el.click());await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value,null,{timeout:30000}).catch(async()=>{for(let t=0;t<30;t++){await p.locator('#resetBtn').evaluate(el=>el.click());if(await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value,null,{timeout:700}).then(()=>true,()=>false))break}});
     const E2=await p.evaluate(()=>{window.nexaEncounterAutosave18101.currentEncounterId();return window.nexaEncounterAutosave18101.currentEncounterId()});
     const M2='SINT-EXP-02-'+Date.now();await start(p);await typeField(p,'sinais_vitais','PA 110x70 '+M2);const E2b=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());assert.notEqual(E2b,E1,kind+': second consultation has its own encounter');
-    await sleep(1500);await finishAndProcess(p);await typeField(p,'exame_fisico','Exame '+M2);await waitLocal(p,E2b,M2);await p.waitForFunction(async o=>(await window.nexaAudioCheckpointP0.listOwned(o)).every(s=>s.finalized),A,{timeout:30000});await sleep(1200);
+    await sleep(1500);await finishAndProcess(p);await typeField(p,'exame_fisico','Exame '+M2);await waitLocal(p,E2b,M2);await waitAsync(p,async o=>(await window.nexaAudioCheckpointP0.listOwned(o)).every(s=>s.finalized),A,{timeout:30000});await sleep(1200);
     await toConsult(p);   // the export control lives with the pilot control on the home/consult screen
     const src2=await sourceHashes(p,A);const x2=await uiExport(p,k.publicKey,dir);const v2=verify(x2.file,kf);assert.equal(v2.integrity,'ok',JSON.stringify(v2.errors));assert.equal(v2.counts.encounters,2);
     const body2=JSON.parse(tool.decrypt(fs.readFileSync(x2.file),{keyFile:kf}).plain[0]);assert.ok(JSON.stringify(body2.records.find(r=>r.encounter_id===E1)).includes(M1)&&!JSON.stringify(body2.records.find(r=>r.encounter_id===E1)).includes(M2),'no cross-contamination E1/E2');assert.ok(!JSON.stringify(body2.records.find(r=>r.encounter_id===E2b)).includes(M1));
@@ -113,7 +115,7 @@ async function run(kind){
     assert.equal(await p.locator('#nexaLocalExportBtn').count(),1,kind+': owner B is eligible for this synthetic test');
     {
       await newCase(p);const MB='SINT-EXP-B-'+Date.now();await typeField(p,'hda','HDA '+MB);const EB=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());await waitLocal(p,EB,MB);
-      await p.waitForFunction(async([e,m,b])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e&&x.owner_user_id===b);return !!r&&JSON.stringify(r.fields).includes(m)},[EB,MB,B],{timeout:30000});await sleep(1500);   // S9.2: the owner-B draft must be durable under B before exporting (autosave debounce)
+      await waitAsync(p,async([e,m,b])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e&&x.owner_user_id===b);return !!r&&JSON.stringify(r.fields).includes(m)},[EB,MB,B],{timeout:30000});await sleep(1500);   // S9.2: the owner-B draft must be durable under B before exporting (autosave debounce)
       await p.locator('#nexaLocalExportBtn').click();
       await p.locator('#nexaExportPub').waitFor({state:'visible'});
       assert.equal(await p.locator('#nexaExportPub').inputValue(),'',kind+': the previous owner recovery key must never be prefilled');

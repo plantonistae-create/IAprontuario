@@ -9,6 +9,8 @@ const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirn
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
 const syntheticMic=eval('('+tenSrc.match(/const syntheticMic=(\(\)=>\{[\s\S]*?\n)/)[1].replace(/;\s*$/,'')+')');
 const which=process.argv[2]||'both',sleep=ms=>new Promise(r=>setTimeout(r,ms)),A='aaaaaaaa-0000-4000-8000-0000000000a1',B='bbbbbbbb-0000-4000-8000-0000000000b1';
+/** S9.3: Playwright's page.waitForFunction does NOT await an async predicate (a returned Promise is truthy, so the wait resolves at once: verified on Playwright 1.62.1). Every wait whose condition needs IndexedDB/async reads polls from Node instead. */
+const waitAsync=async(p,fn,arg,{timeout=30000}={})=>{const end=Date.now()+timeout;for(;;){if(await p.evaluate(fn,arg))return;if(Date.now()>end)throw new Error('waitAsync timeout after '+timeout+' ms: '+String(fn).slice(0,160));await new Promise(r=>setTimeout(r,100))}};
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex'),TS=2000,QDB='nexa-capture-queue-v516';
 const NUM={};let tool,canonical;
 const stamp=Date.now().toString(36);
@@ -39,7 +41,7 @@ const typeField=(p,key,v)=>p.locator('.field[data-key="'+key+'"] textarea').eval
 const start=async p=>{await consent(p);await p.locator('#nfStart').click();await p.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'))};
 const finishAndProcess=async p=>{await p.locator('#nfFinish').click();await p.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
   await p.locator('#nfProcess').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''))};
-const waitLocal=(p,enc,mark)=>p.waitForFunction(async([e,m])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)},[enc,mark],{timeout:30000});
+const waitLocal=(p,enc,mark)=>waitAsync(p,async([e,m])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)},[enc,mark],{timeout:30000});
 const toConsult=async p=>{for(let t=0;t<30;t++){await p.locator('#resetBtn').evaluate(el=>el.click());if(await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value,null,{timeout:700}).then(()=>true,()=>false))break}await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult')};
 /** raw read of ONE IndexedDB database: every key, string and byte (typed arrays as latin1) is searched for the markers; returns hits + the clear field names of every row */
 const scanDb=(p,name)=>p.evaluate(async([name,marks])=>{
@@ -82,7 +84,7 @@ async function run(kind){
     await typeField(p,'exame_fisico','Exame '+MK.E);await waitLocal(p,E1,MK.E);
     await p.waitForFunction(()=>window.nexaAudioCheckpointP0.listOwned(window.currentProf.id).then(l=>l.every(s=>s.finalized)),null,{timeout:30000});
     const want=['transcript_final','clinical_fields','provenance','radar','physician_edit'];
-    await p.waitForFunction(async([w,r,e])=>{const ev=await window.nexaCaptureV516.events(window.currentProf.id),t=JSON.stringify(ev);return w.every(x=>ev.some(y=>y.kind===x))&&t.includes(r)&&t.includes(e)},[want,MK.R,MK.E],{timeout:30000});
+    await waitAsync(p,async([w,r,e])=>{const ev=await window.nexaCaptureV516.events(window.currentProf.id),t=JSON.stringify(ev);return w.every(x=>ev.some(y=>y.kind===x))&&t.includes(r)&&t.includes(e)},[want,MK.R,MK.E],{timeout:30000});
     const decrypted=await p.evaluate(async()=>(await window.nexaCaptureV516.events(window.currentProf.id)).map(e=>e.kind));N.queueRecords=decrypted.length;N.queueKinds=[...new Set(decrypted)].sort();
     const dec=await p.evaluate(async()=>JSON.stringify(await window.nexaCaptureV516.events(window.currentProf.id)));
     for(const m of ['H','T','R','E'])assert.ok(dec.includes(MK[m]),kind+': marker '+m+' is captured (visible through the decrypted API) '+JSON.stringify({kinds:decrypted,len:dec.length,st:await p.evaluate(()=>window.nexaCaptureV516.state())}));
