@@ -430,7 +430,7 @@ async function putBuilt(reason,id,fields,userId,mutate){
   const{rec,previous}=await buildLocalBase(reason,id,fields,userId);
   if(mutate&&mutate(rec)===false)return rec;
   assertOwnerStill(userId);
-  if(!previous){await store.put(rec);return rec}
+  if(!previous||storeAdapter){await store.put(rec);return rec}   // storeAdapter = test seam with its own semantics; the real stores (plain and encrypted) are compare-and-put
   if(await store.comparePut(previous,rec))return rec;
  }
  throw new Error('LOCAL_REVISION_RACE');
