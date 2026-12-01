@@ -247,3 +247,25 @@ test('static: no network from the module, no plaintext put path, vault key not e
   assert.doesNotMatch(v, /exportKey|extractable\s*[:=]\s*true/);
   assert.match(v, /generateKey\(\{name:'AES-GCM',length:256\},false,/, 'vault key stays non-extractable');
 });
+
+test('an unreadable local row or an empty queue is never advertised as a remote confirmation', async () => {
+  const { fake, cap } = await fresh();
+  const el = { hidden: true, dataset: {} };
+  document.getElementById = () => el;
+  let uploads = 0;
+  const transport = { append: async () => { uploads++; }, readChain: async () => [], verifyChain: async () => ({ valid: true }) };
+  setOwner(A);
+  cap.configure({ transport, owner: ownerFn });
+  try {
+    await cap.pump();
+    assert.notEqual(el.dataset.state,'synced');
+    assert.equal(await cap.record('transcript_final',{text:MARK},{encounterId:E1}),true);
+    const row = rowsOf(fake)[0];
+    row.ct[0] ^= 1;
+    await cap.pump();
+    assert.equal(el.dataset.state,'attention');
+    assert.equal(cap.state().unreadableRecords,1);
+    assert.equal(uploads,0);
+    assert.equal(rowsOf(fake).length,1);
+  } finally { cap.configure(null); }
+});

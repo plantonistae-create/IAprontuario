@@ -53,7 +53,7 @@ async function readOwner(owner){   // decrypted events of THIS owner only, in se
  await ensureMigrated(owner);
  const oh=await sha(owner),rows=(await tx(ENC,'readonly',s=>rq(s.index('by_owner').getAll(oh)))).sort((a,b)=>a.seq-b.seq),out=[];let bad=0;
  for(const r of rows){try{const o=await open(r,owner);out.push({rid:r.rid,seq:r.seq,ownerId:o.ownerId,encounterId:o.encounterId,kind:o.kind,payload:o.payload,queuedAt:o.queuedAt,attempts:r.attempts||0,lastError:r.lastError||null})}catch{bad++}}
- unreadable=bad;return out;
+ unreadable=bad;return {events:out,unreadable:bad};
 }
 /* ---- legacy plaintext migration (S9.0 pilot builds): copy -> verify decrypt==original hash -> mark 'migrated'. NEVER deletes. ---- */
 const legacyEv=l=>({ownerId:l.ownerId,encounterId:l.encounterId,kind:l.kind,payload:l.payload,queuedAt:l.queuedAt});
@@ -127,8 +127,9 @@ async function pump(){
 async function pass(){
  {
   if(!cfg||cfg.localOnly===true)return;const owner=cfg.owner();if(!owner)return;
-  let events;try{events=await readOwner(owner)}catch(e){setFailed(e);schedule(30000);return}
-  if(!events.length){badge('synced',owner);return}
+  let snapshot;try{snapshot=await readOwner(owner)}catch(e){setFailed(e);schedule(30000);return}
+  const {events,unreadable:unconfirmed}=snapshot;
+  if(!events.length){if(unconfirmed)badge('attention',owner);return}
   const byEnc=new Map();for(const e of events){(byEnc.get(e.encounterId)||byEnc.set(e.encounterId,[]).get(e.encounterId)).push(e)}
   let failedSend=false;
   for(const [enc,list] of byEnc){
@@ -141,7 +142,9 @@ async function pass(){
    }
    if(sent.length){try{await readback(enc,sent);await tx(ENC,'readwrite',s=>{for(const x of sent)s.delete(x.rid)})}catch(e){failedSend=true;badge('retry',owner)}}
   }
-  if(failedSend)schedule(Math.min(30000,2000)); else if(!dirty)badge('synced',owner);
+  if(failedSend)schedule(Math.min(30000,2000));
+  else if(unconfirmed)badge('attention',owner);
+  else if(!dirty)badge('synced',owner);
  }
 }
 function schedule(ms){clearTimeout(timer);timer=setTimeout(()=>{pump().catch(()=>{})},ms)}
@@ -149,7 +152,7 @@ window.addEventListener('online',()=>schedule(0));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule(0)});
 const countRows=async()=>(await tx(ENC,'readonly',s=>rq(s.count())))+(await tx(LEGACY,'readonly',s=>rq(s.getAll()))).filter(l=>!l.migrated).length;
 const resume=async()=>{schedule(0);return countRows()};
-const pending=async()=>{const owner=cfg?cfg.owner():null;if(!owner)return[];return(await readOwner(owner)).map(e=>({kind:e.kind,encounterId:e.encounterId,attempts:e.attempts,lastError:e.lastError}))};
+const pending=async()=>{const owner=cfg?cfg.owner():null;if(!owner)return[];return(await readOwner(owner)).events.map(e=>({kind:e.kind,encounterId:e.encounterId,attempts:e.attempts,lastError:e.lastError}))};
 const digestFields=async f=>sha(stable(f));
 const configured=()=>!!cfg&&cfg.localOnly!==true;   // 'configured' = a real transport exists (drives the transcript opt-in header); local-only does NOT
 const localOnlyActive=()=>!!cfg&&cfg.localOnly===true;   // S9.1: true only in the pilot's local-only mode (drives the transcript body-field opt-in)
@@ -157,7 +160,7 @@ const localOnly=owner=>{if(cfg)return false;configure({localOnly:true,owner});re
 /* read-only, for the owner-initiated export: decrypted through the vault, ONLY for the currently authenticated owner. Legacy rows that could not be migrated are still returned (they are already plaintext at rest). */
 async function events(ownerId){
  const owner=cfg?cfg.owner():null;if(!owner||String(owner).toLowerCase()!==String(ownerId).toLowerCase())throw new Error('CAPTURE_OWNER_NOT_ACTIVE');
- let enc=[];try{enc=await readOwner(owner)}catch(e){setFailed(e);throw e}
+ let enc=[];try{enc=(await readOwner(owner)).events}catch(e){setFailed(e);throw e}
  const legacy=(await tx(LEGACY,'readonly',s=>rq(s.getAll()))).filter(l=>l.ownerId===owner&&!l.migrated&&legacyValid(l)).sort((a,b)=>a.id-b.id).map(legacyEv);
  return[...legacy,...enc.map(e=>({ownerId:e.ownerId,encounterId:e.encounterId,kind:e.kind,payload:e.payload,queuedAt:e.queuedAt}))];
 }
