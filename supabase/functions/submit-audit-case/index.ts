@@ -129,6 +129,16 @@ serve(async(req)=>{
   };
   const withAuditExecution=(response:Response)=>withTechnicalExecutionHeaders(response,auditExecutionMetadata);
 
+  // N06: the AI call may already have run legitimately, but a source that changed meanwhile must not be committed.
+  if(strict){
+    const {data:reread,error:rereadError}=await userClient.from('consultation_history')
+      .select('id,encounter_id,user_id,fields,encounter_state,updated_at,sync_version').eq('encounter_id',sourceId).maybeSingle();
+    const drifted=rereadError||!reread||reread.user_id!==user.id||reread.encounter_state!=='ready_for_audit'||
+      sourceDrifted({sync_version:source.sync_version,updated_at:source.updated_at,digest:await canonicalDigest(source.fields)},
+        {sync_version:reread.sync_version,updated_at:reread.updated_at,digest:await canonicalDigest(reread.fields)});
+    if(drifted)return withAuditExecution(json({error:'SOURCE_CHANGED'},409));
+  }
+
   if(existing){
     const {data,error}=await admin.from('audit_cases').update({
       deidentified_fields:deidentifiedFields,
