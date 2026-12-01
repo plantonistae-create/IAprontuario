@@ -71,6 +71,21 @@ segment = iv(12) | AES-256-GCM ciphertext | tag(16);  AAD = "nexa-export-v1|" + 
 | Abrupt tab/browser death | Loss window = audio since the last durable chunk (see below); text since the last autosave debounce |
 | Storage cleared or evicted before an export was taken | Data is gone: that is why exports must be taken regularly |
 
-## 7. Tests (all offline, synthetic data)
+## 7. Measured loss window at abrupt close (default 10 s timeslice, unchanged)
+
+`tests/nexa-vault-timeslice.e2e.cjs <browser> 10000 <seconds>`, real page, synthetic microphone, tab killed without unload handlers, a new page recovers a contiguous prefix. Audio recorded but not yet durable at the kill ("unconfirmed"):
+
+| Browser | Recording length at kill | Durable chunks | Unconfirmed audio |
+|---|---|---|---|
+| Chromium | 12.1 s | 1 | 2.1 s |
+| Chromium | 19.1 s | 1 | 9.1 s |
+| Chromium | 25.2 s | 2 | 5.2 s |
+| Chromium | 29.2 s | 2 | 9.2 s |
+| WebKit | 19.1 s | 1 | 9.1 s |
+| WebKit | 25.2 s | 2 | 5.2 s |
+
+So the potential loss is up to about one timeslice (observed maximum 9.2 s, i.e. under 10 s) of audio, plus the text typed since the last autosave debounce. These are emulated browsers; Safari-app/iOS/Android behaviour (and an OS-level suspend) are not measured.
+
+## 8. Tests (all offline, synthetic data)
 
 `tests/nexa-export-tool.test.mjs` (node:test; runs the real browser module under Node WebCrypto against the Node tool), `tests/nexa-local-export.e2e.cjs` (real page, Chromium + WebKit, synthetic microphone). Numbers are in the S9.0 report. Browsers are emulated: **not** evidence for Safari-app, iOS or Android.
