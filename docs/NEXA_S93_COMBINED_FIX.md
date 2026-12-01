@@ -19,4 +19,17 @@ New revisions are written with compare-and-put against the record they were buil
 `tests/nexa-s93-autosave-encryption.test.mjs`: "preserve racing a sync ack" holds the seal of revision 2, completes the sync of revision 1, and expects `sync_version` 1, state `pending`, edit kept. Fails before the fix (`0 !== 1`), passes after.
 
 ## Results
-See the final report; counts are copied from the actual run logs.
+Run on the fixed tree (exit codes and counts from the run logs; emulated browsers + synthetic microphone, not Safari-app/iOS/Android evidence):
+
+| Check | Result |
+| --- | --- |
+| nexa-inline-syntax | PASS |
+| scripts/test-offline.sh | 1221 tests, 1221 pass, 0 fail |
+| node --test export-tool + s91-encrypted-queue + s93-autosave-encryption | 43 tests, 43 pass (incl. the new race test) |
+| e2e nexa-s93-autosave-encryption (chromium+webkit) | pass |
+| e2e nexa-s91-encrypted-queue, 6 consecutive runs each | chromium 6/6, webkit 6/6 |
+| e2e nexa-s91-transcript, nexa-local-export, nexa-audio-preservation.app, nexa-transcript-capture (both) | pass |
+| chromium: audio-vault-resilience, s90-bridge, cross-consultation-guard, history-audit-recovery, conflict-browser | pass |
+| nexa-ten-visits.main chromium 10 default nohdr | TEN_VISITS_PASS |
+
+Defaults unchanged: vaultPilot disabled, remotePreservation false, vaultTimesliceMs 10000, radarChunkBackoff false. `storeAdapter` (test seam) still uses plain put, so `nexa-encounter-autosave.contract.test.mjs` is unchanged.
