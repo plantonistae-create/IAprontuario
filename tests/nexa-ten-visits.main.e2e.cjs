@@ -30,6 +30,12 @@ async function run(kind,viewport,port){
     await page.evaluate(mode=>{window.__hdr=[];const f=window.fetch;window.fetch=function(i,init){try{if(String(i).includes('/functions/v1/'))window.__hdr.push({u:String(i),h:Object.assign({},init&&init.headers)})}catch{}return f.call(this,i,init)};
       if(mode==='enforce'&&window.nexaAssistAuthorityV514)window.nexaAssistAuthorityV514.configure(window.__qaAuthority)},MODE);   // enforce: the served page has assistAuthority:true + synthetic server issuer; default: production configuration (flag OFF, nothing configured)
     if(!NOHDR)assert.equal(await page.evaluate(()=>window.nexaAssistAuthorityV514.configured()),MODE==='enforce');
+    await page.evaluate(()=>{
+      window.__verifiedStructuredEncounters=new Set();
+      window.addEventListener('nexa:clinical-structured',event=>{
+        window.__verifiedStructuredEncounters.add(event.detail?.encounter_id);
+      });
+    });
     const marks=[],ids=[];
     for(let k=1;k<=VISITS;k++){
       const mark='SINT-'+String(k).padStart(2,'0')+'-'+(1000+k*7);marks.push(mark);
@@ -48,29 +54,46 @@ async function run(kind,viewport,port){
       await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
       // ---- structure
       await page.locator('#nfProcess').click();
-      await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
-      // physician edit AFTER structuring carries the visit marker
-      await page.locator('.field[data-key="exame_fisico"] textarea').evaluate((el,m)=>{el.value='Exame '+m;el.dispatchEvent(new Event('input',{bubbles:true}))},mark);
-      // server must hold THIS visit (marker present) before we leave it
-      await page.waitForFunction(([id,m])=>window.__qa.consultationRows.some(r=>String(r.encounter_id)===id&&JSON.stringify(r.fields).includes(m)),[vid,mark],{timeout:30000});
+      // Review UI can appear while the initial local checkpoint is still being verified.
+      await page.waitForFunction(id=>window.__verifiedStructuredEncounters.has(id)&&
+        document.body.dataset.nexaClinicalPhase==='review'&&document.body.dataset.nexaProcessing!=='1'&&
+        document.getElementById('recBtn')?.dataset.recordingState==='idle'&&
+        /cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''),vid);
+      const exam='Exame '+mark;
+      await page.locator('.field[data-key="exame_fisico"] textarea').evaluate((el,value)=>{
+        el.value=value;
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+      },exam);
+      // The marker is already in the vital signs. Require the exact exam in the correct encounter.
+      await page.waitForFunction(([id,value])=>window.__qa.consultationRows.some(r=>
+        String(r.encounter_id)===id&&r.fields?.exame_fisico===value),[vid,exam],{timeout:30000});
       // ---- next consultation (the last visit stays on screen)
       if(k<VISITS){
-        // V5.21 (F1 only): main refuses "Novo atendimento" while data-recording-state is still stale (<=1 s after structuring); a physician simply retries.
-        for(let t=0;t<30;t++){await page.locator('#resetBtn').evaluate(el=>el.click());if(await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value,null,{timeout:700}).then(()=>true,()=>false))break}
-        await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value);
+        await page.locator('#resetBtn').evaluate(el=>el.click());
+        await page.waitForFunction(id=>{
+          const next=window.nexaEncounterAutosave18101.currentEncounterId();
+          return Boolean(next)&&next!==id&&document.body.dataset.nexaClinicalPhase==='consult'&&
+            !document.querySelector('.field[data-key="hda"] textarea')?.value&&
+            !document.querySelector('.field[data-key="exame_fisico"] textarea')?.value;
+        },vid);
+        const previousExam=await page.evaluate(async id=>
+          (await window.nexaEncounterAutosave18101.get(id))?.fields?.exame_fisico,vid);
+        assert.equal(previousExam,exam,label+' visit '+k+': reset preserves the previous exam in its original encounter');
       }
     }
     // ---- final integrity
     await sleep(1500);
     const owner=await page.evaluate(()=>window.currentProf.id);
-    const out=await page.evaluate(async()=>{const all=await window.nexaEncounterAutosave18101.all();return{rpcNames:window.__qa.rpcNames||[],rows:window.__qa.consultationRows.map(r=>({enc:String(r.encounter_id),id:String(r.id),user:r.user_id,sv:r.sync_version,st:r.encounter_state,body:JSON.stringify(r.fields)+JSON.stringify(r.processing_meta||{})})),local:all.map(r=>({enc:r.encounter_id,st:r.sync_state,owner:r.owner_user_id,body:JSON.stringify(r.fields)})),audits:window.__qa.auditSubmissions.length,overlayOpen:!!document.querySelector('.nexa-c-overlay:not([hidden])'),outbox:(await window.nexaAuditOutbox18919.all()).map(x=>x.state),calls:window.__qaAuthority.calls.length,hdr:window.__hdr,reqs:window.__qa.requests.filter(r=>/process-consultation|realtime-radar/.test(r.url)).length,auditRows:window.__qa.auditSubmissions.map(x=>JSON.stringify(x))}});
+    const out=await page.evaluate(async()=>{const all=await window.nexaEncounterAutosave18101.all();return{rpcNames:window.__qa.rpcNames||[],rows:window.__qa.consultationRows.map(r=>({enc:String(r.encounter_id),id:String(r.id),user:r.user_id,sv:r.sync_version,st:r.encounter_state,exam:r.fields?.exame_fisico,body:JSON.stringify(r.fields)+JSON.stringify(r.processing_meta||{})})),local:all.map(r=>({enc:r.encounter_id,st:r.sync_state,owner:r.owner_user_id,exam:r.fields?.exame_fisico,body:JSON.stringify(r.fields)})),audits:window.__qa.auditSubmissions.length,overlayOpen:!!document.querySelector('.nexa-c-overlay:not([hidden])'),outbox:(await window.nexaAuditOutbox18919.all()).map(x=>x.state),calls:window.__qaAuthority.calls.length,hdr:window.__hdr,reqs:window.__qa.requests.filter(r=>/process-consultation|realtime-radar/.test(r.url)).length,auditRows:window.__qa.auditSubmissions.map(x=>JSON.stringify(x))}});
     assert.equal(out.rows.length,VISITS,label+': exactly one server row per visit');assert.equal(new Set(out.rows.map(r=>r.enc)).size,VISITS,label+': distinct encounter ids on the server');
     assert.equal(new Set(ids).size,VISITS);
     marks.forEach((m,i)=>{const r=out.rows.find(x=>x.enc===ids[i]);assert.ok(r,label+' row for visit '+(i+1));assert.ok(r.body.includes(m),label+' visit '+(i+1)+' keeps its own marker');
       marks.forEach((o,j)=>{if(j!==i)assert.ok(!r.body.includes(o),label+' visit '+(i+1)+' must NOT contain visit '+(j+1)+' marker')});
+      assert.equal(r.exam,'Exame '+m,label+' visit '+(i+1)+': final server readback keeps the exact exam');
       assert.equal(r.user,owner);assert.ok(Number(r.sv)>=1);assert.equal(r.st,'ready_for_audit')});
     assert.equal(out.local.length,VISITS,label+': one local record per visit');
     out.local.forEach(l=>{const i=ids.indexOf(l.enc);assert.ok(i>=0,label+' local record belongs to a known visit');assert.ok(['synced',undefined].includes(l.st),label+' local record synced, got '+l.st);if(l.owner!==undefined)assert.equal(l.owner,owner);
+      assert.equal(l.exam,'Exame '+marks[i],label+' visit '+(i+1)+': final local readback keeps the exact exam');
       marks.forEach((o,j)=>{if(j!==i)assert.ok(!l.body.includes(o),label+' local visit '+(i+1)+' must not contain marker '+(j+1))})});
     // MAIN has no Gate C containment: audit hand-off is whatever production does today. We only assert it is PER VISIT (no cross-contamination) and there is no conflict overlay.
     out.auditRows.forEach(a=>{const own=marks.filter(m=>a.includes(m));assert.ok(own.length<=1,label+': an audit submission contains markers of more than one visit')});
