@@ -20,6 +20,8 @@ const jclone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 const err=c=>Object.assign(new Error(c),{code:c});
 const cat=parts=>{let n=0;for(const p of parts)n+=p.length;const o=new Uint8Array(n);let k=0;for(const p of parts){o.set(p,k);k+=p.length}return o};
 const runtimeProfile=()=>{try{return window.nexaClinicalRuntime18121?.getProfile?.()||null}catch{return null}};
+const activeOwner=()=>String(runtimeProfile()?.id||'').toLowerCase();
+const builtFor=new WeakMap();
 const appConfig=()=>{try{return window.nexaClinicalRuntime18121?.appConfig||{}}catch{return{}}};
 
 /* ---------- key handling ---------- */
@@ -102,10 +104,10 @@ function buildRecord({ownerId,encId,row,events,eventsAvailable,archive,audio,inc
 /* ---------- build ---------- */
 async function build(o={}){
   const ownerId=String(o.ownerId||'').toLowerCase();if(!UUID.test(ownerId))throw err('EXPORT_OWNER_INVALID');
-  const prof=runtimeProfile();if(!prof?.id||String(prof.id).toLowerCase()!==ownerId)throw err('EXPORT_OWNER_NOT_SIGNED_IN');   // never export anyone but the signed-in owner
+  if(activeOwner()!==ownerId)throw err('EXPORT_OWNER_NOT_SIGNED_IN');   // never export anyone but the signed-in owner
   const hasKey=!!(o.recipientPublicKey&&String(o.recipientPublicKey).trim()),hasPass=typeof o.passphrase==='string'&&o.passphrase.length>0;
   if(hasKey===hasPass)throw err('EXPORT_EXACTLY_ONE_KEY_MODE_REQUIRED');
-  const includeAudio=o.includeAudio!==false,now=o.now instanceof Date?o.now:new Date(),want=Array.isArray(o.encounterIds)?new Set(o.encounterIds.map(x=>String(x).toLowerCase())):null;
+  const includeAudio=o.includeAudio===true,now=o.now instanceof Date?o.now:new Date(),want=Array.isArray(o.encounterIds)?new Set(o.encounterIds.map(x=>String(x).toLowerCase())):null;
   const auto=window.nexaEncounterAutosave18101,vault=window.nexaAudioCheckpointP0,cap=window.nexaCaptureV516;
   if(!auto?.all)throw err('EXPORT_LOCAL_STORE_UNAVAILABLE');
   const k=hasKey?await deriveEcies(o.recipientPublicKey):await derivePassphrase(o.passphrase);   // key problems fail BEFORE any data is read
@@ -164,10 +166,15 @@ async function build(o={}){
   for(let i=0;i<segs.length;i++){const iv=crypto.getRandomValues(new Uint8Array(12));
     out.push(cat([iv,new Uint8Array(await sub().encrypt({name:'AES-GCM',iv,additionalData:te.encode('nexa-export-v1|'+hh+'|'+i)},k.key,segs[i]))]))}
   const bytes=cat(out),stamp=now.toISOString().replace(/[-:]/g,'').replace(/\..+/,'');
-  return{bytes,filename:'nexa-'+ownerRef.slice(0,8)+'-'+stamp+'.nexa-export',
+  const result={bytes,filename:'nexa-'+ownerRef.slice(0,8)+'-'+stamp+'.nexa-export',
     summary:{mode:hdr.mode,encounters:records.length,audio_sessions:manifest.counts.audio_sessions,audio_chunks:audioChunksTotal,incomplete:incomplete.length,incomplete_items:incomplete.map(x=>x.item+':'+x.status),chain_head:chain,file_sha256:await sha(bytes),file_bytes:bytes.length,owner_ref:ownerRef}};
+  if(activeOwner()!==ownerId)throw err('EXPORT_OWNER_CHANGED');
+  builtFor.set(result,ownerId);
+  return result;
 }
 function download(res){
+  const owner=builtFor.get(res);
+  if(!owner||activeOwner()!==owner)throw err('EXPORT_OWNER_CHANGED');
   const url=URL.createObjectURL(new Blob([res.bytes],{type:'application/octet-stream'})),a=document.createElement('a');
   a.href=url;a.download=res.filename;a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
@@ -179,17 +186,19 @@ const ui=()=>{
   panel=document.createElement('div');panel.id='nexaLocalExportPanel';panel.style.cssText='margin-top:8px;padding:8px;border:1px solid var(--nexa-line,#cfd8d6);border-radius:8px;font-size:12px;line-height:1.4';
   panel.innerHTML='<div><strong>Cópia cifrada das consultas deste aparelho</strong></div><p style="margin:4px 0">Cole a CHAVE PÚBLICA de recuperação (a chave privada fica guardada offline com o médico). Nada é enviado: o arquivo é gerado e baixado neste aparelho.</p>'
    +'<textarea id="nexaExportPub" rows="2" style="width:100%;box-sizing:border-box" placeholder="nexapub1-…" aria-label="Chave pública de recuperação"></textarea>'
-   +'<label style="display:block;margin-top:4px"><input type="checkbox" id="nexaExportAudio" checked> Incluir áudio protegido</label>'
+   +'<label style="display:block;margin-top:4px"><input type="checkbox" id="nexaExportAudio"> Incluir áudio protegido autorizado</label>'
    +'<details style="margin-top:4px"><summary>Alternativa: senha (menos segura)</summary><input type="password" id="nexaExportPass" autocomplete="new-password" style="width:100%;box-sizing:border-box" aria-label="Senha do arquivo (mín. 12 caracteres)"></details>'
    +'<button type="button" id="nexaExportGo" class="btn ghost" style="margin-top:6px">Gerar arquivo cifrado</button><div id="nexaExportMsg" role="status" aria-live="polite" style="margin-top:4px"></div>';
-  btn.after(panel);const $=s=>panel.querySelector(s),msg=t=>{$('#nexaExportMsg').textContent=t};
+  btn.after(panel);const currentPanel=panel,$=s=>currentPanel.querySelector(s),msg=t=>{$('#nexaExportMsg').textContent=t};
   try{const p=localStorage.getItem('nexa.export.recoveryPub');if(p)$('#nexaExportPub').value=p}catch{}
   $('#nexaExportGo').onclick=async()=>{
     const go=$('#nexaExportGo');go.disabled=true;msg('Gerando…');
     try{
       if(!state.active||!state.ownerId)throw err('EXPORT_NOT_ACTIVE');
       const pub=$('#nexaExportPub').value.trim(),pass=$('#nexaExportPass').value;
-      const res=await build({ownerId:state.ownerId,recipientPublicKey:pass?undefined:pub,passphrase:pass||undefined,includeAudio:$('#nexaExportAudio').checked});
+      const ownerId=state.ownerId;
+      const res=await build({ownerId,recipientPublicKey:pass?undefined:pub,passphrase:pass||undefined,includeAudio:$('#nexaExportAudio').checked});
+      if(!state.active||state.ownerId!==ownerId||panel!==currentPanel)throw err('EXPORT_OWNER_CHANGED');
       if(pub&&!pass)try{localStorage.setItem('nexa.export.recoveryPub',pub)}catch{}
       download(res);
       msg('Arquivo gerado: '+res.summary.encounters+' consulta(s), '+res.summary.audio_chunks+' trecho(s) de áudio, '+res.summary.incomplete+' item(ns) INCOMPLETO(S). Ainda NÃO é um backup aprovado: mova o arquivo para um destino independente aprovado e confira com a ferramenta de verificação (hash da cadeia '+res.summary.chain_head.slice(0,12)+').');

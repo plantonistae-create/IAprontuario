@@ -2,7 +2,7 @@
 // NEXA S9.0 — independent, zero-dependency tool for the .nexa-export package written by nexa-local-export-s90.js.
 //   keygen --out <private-key-file>                           prints the PUBLIC key (paste into the app); the private key is written 0600 and never overwritten
 //   verify <file> (--key <private-key-file> | --passphrase-file <f>)             decrypt + check EVERY hash, the manifest and the hash chain; prints counts/hashes only
-//   import <file> (--key … | --passphrase-file …) --out <dir>                    idempotent import (content-addressed); re-import never duplicates
+//   import <file> (--key … | --passphrase-file …) --out <dir> --synthetic-lab    plaintext LAB restoration, validates physical readback
 //   compare --import <dir> --source <source-hashes.json> [--allow-prefix]        compare an import with hashes taken independently from the source
 // Exit codes: 0 ok and complete | 3 integrity ok but INCOMPLETE data is flagged | 2 integrity/key/format failure | 1 usage.
 // It never prints clinical content. Integrity here is the criterion for "the copy is usable": a file that merely exists is not a backup.
@@ -17,6 +17,8 @@ const SPKI_P256 = Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 export class ExportError extends Error { constructor(code, detail) { super(detail ? `${code}: ${detail}` : code); this.code = code; } }
 const E = (c, d) => new ExportError(c, d);
+const DIGEST = /^[a-f0-9]{64}$/;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const b64u = (b) => Buffer.from(b).toString('base64url');
 
 export function keygen() {
@@ -98,6 +100,7 @@ export function verifyBuffer(buf, creds) {
   if (records.length !== manifest.records.length) note('RECORD_COUNT_MISMATCH');
   const seen = new Set(), recSha = [];
   records.forEach((r, i) => {
+    if (!r || !ID.test(r.encounter_id) || !ID.test(r.owner_id)) throw E('RECORD_ID_INVALID');
     const h = sha(canonical(r)), m = manifest.records[i];
     recSha.push(h);
     if (!m || m.ref !== 'record:' + r.encounter_id || m.sha256 !== h) note('RECORD_HASH_MISMATCH', String(r.encounter_id).slice(0, 8));
@@ -107,13 +110,19 @@ export function verifyBuffer(buf, creds) {
     const fa = r.structured_fields?.fields_all; if (fa && r.structured_fields.fields_sha256 !== sha(canonical(fa))) note('FIELDS_HASH_MISMATCH', String(r.encounter_id).slice(0, 8));
   });
   // audio chunks (segment 1..n in manifest order)
-  let seg = 1, chunkCount = 0; const audioRep = [];
+  let seg = 1, chunkCount = 0; const audioRep = [], seenAudio = new Set();
   for (const a of manifest.audio) {
+    if (!a || !ID.test(a.session_id) || !ID.test(a.encounter_id)) throw E('AUDIO_ID_INVALID');
+    if (seenAudio.has(a.session_id.toLowerCase())) throw E('DUPLICATE_AUDIO_SESSION');
+    seenAudio.add(a.session_id.toLowerCase());
+    if (!Array.isArray(a.chunks)) throw E('AUDIO_CHUNK_LIST_INVALID');
     if (!seen.has(a.encounter_id)) note('AUDIO_FOR_UNKNOWN_ENCOUNTER');
-    if (!Array.isArray(a.chunks) || a.chunks.length !== a.included_chunks) note('AUDIO_CHUNK_LIST_MISMATCH', String(a.session_id).slice(0, 8));
+    if (a.chunks.length !== a.included_chunks) note('AUDIO_CHUNK_LIST_MISMATCH', String(a.session_id).slice(0, 8));
     let ok = true;
     for (let i = 0; i < (a.chunks || []).length; i++) {
-      const c = a.chunks[i], bytes = d.plain[seg++];
+      const c = a.chunks[i];
+      if (!c || !DIGEST.test(c.sha256)) throw E('AUDIO_CHUNK_METADATA_INVALID');
+      const bytes = d.plain[seg++];
       if (c.seq !== i) { note('AUDIO_SEQ_GAP_OR_REORDER', `${String(a.session_id).slice(0, 8)}#${i}`); ok = false; }
       if (!bytes || bytes.length !== c.size || sha(bytes) !== c.sha256) { note('AUDIO_CHUNK_HASH_MISMATCH', `${String(a.session_id).slice(0, 8)}#${i}`); ok = false; }
       chunkCount++;
@@ -153,13 +162,60 @@ const publicReport = (r) => { const { _internal, ...rest } = r; return rest; };
 const writeAtomic = (path, data) => { mkdirSync(dirname(path), { recursive: true }); const tmp = path + '.tmp' + process.pid; writeFileSync(tmp, data, { mode: 0o600 }); renameSync(tmp, path); };
 const readJson = (p, dflt) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return dflt; } };
 const EXT = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav' };
-export function importPackage(buf, creds, outDir) {
+const objectPath = (root, digest) => {
+  if (typeof digest !== 'string' || !DIGEST.test(digest)) throw E('RESTORE_READBACK_FAILED', 'invalid object digest');
+  return join(root, 'objects', digest.slice(0, 2), digest);
+};
+function readObject(root, digest) {
+  const data = readFileSync(objectPath(root, digest));
+  if (sha(data) !== digest) throw E('RESTORE_READBACK_FAILED', 'object digest mismatch');
+  return data;
+}
+const audioPath = (root, sid, audio) => {
+  if (!ID.test(sid)) throw E('RESTORE_READBACK_FAILED', 'invalid session identity');
+  const ext = EXT[String(audio.mime).split(';')[0]] || 'bin';
+  return join(root, 'audio', sid + '.' + ext + (audio.status === 'present' ? '' : '.partial'));
+};
+function checkAudio(root, sid, audio) {
+  const hash = createHash('sha256');
+  for (const digest of audio.chunks) hash.update(readObject(root, digest));
+  if (audio.chunks.length && hash.digest('hex') !== sha(readFileSync(audioPath(root, sid, audio)))) {
+    throw E('RESTORE_READBACK_FAILED', 'assembled audio digest mismatch');
+  }
+}
+function checkImported(root, manifest, records, recSha) {
+  try {
+    const index = JSON.parse(readFileSync(join(root, 'index.json'), 'utf8'));
+    if (index.schema !== 'nexa-export-index-v1' || index.owner_ref !== manifest.owner_ref) throw E('OWNER_MISMATCH');
+    records.forEach((record, i) => {
+      const version = index.encounters[record.encounter_id]?.versions?.find(x => x.record_sha256 === recSha[i]);
+      if (!version) throw E('RESTORE_READBACK_FAILED', 'record absent from index');
+      readObject(root, recSha[i]);
+    });
+    for (const a of manifest.audio) {
+      const current = index.encounters[a.encounter_id]?.audio?.[a.session_id];
+      if (!current || a.chunks.some((chunk, i) => chunk.sha256 !== current.chunks[i])) {
+        throw E('RESTORE_READBACK_FAILED', 'chunk absent from index');
+      }
+      checkAudio(root, a.session_id, current);
+    }
+  } catch (cause) {
+    if (cause instanceof ExportError && cause.code === 'RESTORE_READBACK_FAILED') throw cause;
+    throw E('RESTORE_READBACK_FAILED', 'index, owner or restored bytes unavailable');
+  }
+}
+export function importPackage(buf, creds, outDir, { syntheticLab = false } = {}) {
+  // This importer materializes plaintext. It is authorized only for fictional fixtures.
+  if (syntheticLab !== true) throw E('RESTORE_SYNTHETIC_LAB_REQUIRED');
   const rep = verifyBuffer(buf, creds);
   if (rep.integrity !== 'ok') throw E('INTEGRITY_FAILED', rep.errors.map((e) => e.code).join(','));
   const { d, manifest, records, recSha } = rep._internal, root = join(resolve(outDir), 'owner-' + d.header.owner_ref.slice(0, 16));
   const receipt = join(root, 'exports', manifest.chain.head + '.json');
-  if (existsSync(receipt)) return { status: 'already_imported', chain_head: manifest.chain.head, new_records: 0, new_chunks: 0, existing_records: records.length, existing_chunks: rep.counts.audio_chunks, completeness: rep.completeness, root };
-  const obj = (h) => join(root, 'objects', h.slice(0, 2), h);
+  if (existsSync(receipt)) {
+    checkImported(root, manifest, records, recSha);
+    return { status: 'already_imported', chain_head: manifest.chain.head, new_records: 0, new_chunks: 0, existing_records: records.length, existing_chunks: rep.counts.audio_chunks, completeness: rep.completeness, root };
+  }
+  const obj = (h) => objectPath(root, h);
   const put = (h, data) => { const p = obj(h); if (existsSync(p)) { if (sha(readFileSync(p)) !== h) throw E('CORRUPT_OBJECT', h.slice(0, 12)); return false; } writeAtomic(p, data); return true; };
   const index = readJson(join(root, 'index.json'), { schema: 'nexa-export-index-v1', owner_ref: d.header.owner_ref, encounters: {} });
   if (index.owner_ref !== d.header.owner_ref) throw E('OWNER_MISMATCH');
@@ -181,6 +237,7 @@ export function importPackage(buf, creds, outDir) {
     writeAtomic(base + (full ? '' : '.partial'), Buffer.concat(a.chunks.map((h) => readFileSync(obj(h))))); if (full && existsSync(base + '.partial')) unlinkSync(base + '.partial');
   }
   writeAtomic(join(root, 'index.json'), JSON.stringify(index, null, 1));
+  checkImported(root, manifest, records, recSha);
   writeAtomic(receipt, JSON.stringify({ chain_head: manifest.chain.head, file_sha256: rep.file_sha256, imported_with: 'nexa-export-tool/1', counts: rep.counts, incomplete: rep.incomplete.length }, null, 1));   // written LAST: a crashed import is simply re-run
   return { status: 'imported', chain_head: manifest.chain.head, new_records: newRec, new_chunks: newCh, existing_records: oldRec, existing_chunks: oldCh, completeness: rep.completeness, root };
 }
@@ -189,23 +246,35 @@ export function importPackage(buf, creds, outDir) {
 export function compareImport(importDir, source, { allowPrefix = false } = {}) {
   const roots = readdirSync(resolve(importDir)).filter((n) => n.startsWith('owner-')); if (roots.length !== 1) throw E('IMPORT_DIR_INVALID', `expected exactly one owner-* folder, found ${roots.length}`);
   const root = join(resolve(importDir), roots[0]), index = readJson(join(root, 'index.json'), null); if (!index) throw E('IMPORT_DIR_INVALID', 'index.json');
-  if (source.owner_ref && source.owner_ref.slice(0, 16) !== index.owner_ref.slice(0, 16)) throw E('OWNER_MISMATCH');
+  if (source.owner_ref && source.owner_ref !== index.owner_ref) throw E('OWNER_MISMATCH');
   const results = [], bad = [];
   for (const [enc, s] of Object.entries(source.encounters || {})) {
     const e = index.encounters[enc]; const r = { encounter: enc.slice(0, 8), fields: 'n/a', audio: {} };
     if (!e) { r.fields = 'MISSING_IN_IMPORT'; bad.push(enc.slice(0, 8) + ':encounter'); results.push(r); continue; }
     const latest = e.versions[e.versions.length - 1];
     if (s.fields_sha256 !== undefined) {
-      const rec = JSON.parse(readFileSync(join(root, 'objects', latest.record_sha256.slice(0, 2), latest.record_sha256), 'utf8'));
-      // any imported version may match (a later export can hold newer edits); the newest is reported
-      const any = e.versions.some((v) => { try { return JSON.parse(readFileSync(join(root, 'objects', v.record_sha256.slice(0, 2), v.record_sha256), 'utf8')).structured_fields?.fields_sha256 === s.fields_sha256; } catch { return false; } });
-      r.fields = rec.structured_fields?.fields_sha256 === s.fields_sha256 ? 'MATCH_LATEST' : any ? 'MATCH_OLDER_VERSION' : 'MISMATCH'; if (r.fields === 'MISMATCH') bad.push(enc.slice(0, 8) + ':fields');
+      const verifiedFields = (version) => {
+        const record = JSON.parse(readObject(root, version.record_sha256).toString('utf8'));
+        if (sha(String(record.owner_id)) !== index.owner_ref || record.encounter_id !== enc) throw E('RESTORE_READBACK_FAILED', 'record identity mismatch');
+        return sha(canonical(record.structured_fields?.fields_all ?? null));
+      };
+      try {
+        const current = verifiedFields(latest);
+        const any = current === s.fields_sha256 || e.versions.some((v) => verifiedFields(v) === s.fields_sha256);
+        r.fields = current === s.fields_sha256 ? 'MATCH_LATEST' : any ? 'MATCH_OLDER_VERSION' : 'MISMATCH';
+      } catch { r.fields = 'CORRUPT'; }
+      if (r.fields === 'MISMATCH' || r.fields === 'CORRUPT') bad.push(enc.slice(0, 8) + ':fields');
     }
     for (const [sid, want] of Object.entries(s.audio || {})) {
-      const have = e.audio[sid]?.chunks || [], pre = allowPrefix && have.length <= want.length && have.every((h, i) => h === want[i]);
-      const eq = have.length === want.length && have.every((h, i) => h === want[i]); r.audio[sid.slice(0, 8)] = eq ? 'MATCH' : pre ? 'PREFIX_ONLY' : 'MISMATCH';
-      for (let i = 0; eq && i < have.length; i++) if (sha(readFileSync(join(root, 'objects', have[i].slice(0, 2), have[i]))) !== have[i]) { r.audio[sid.slice(0, 8)] = 'CORRUPT'; bad.push(sid.slice(0, 8) + ':corrupt'); }
-      if (r.audio[sid.slice(0, 8)] === 'MISMATCH') bad.push(sid.slice(0, 8) + ':audio');
+      const current = e.audio[sid], have = current?.chunks || [];
+      const pre = allowPrefix && have.length > 0 && have.length <= want.length && have.every((h, i) => h === want[i]);
+      const eq = current && have.length === want.length && have.every((h, i) => h === want[i]);
+      const label = sid.slice(0, 8);
+      r.audio[label] = eq ? 'MATCH' : pre ? 'PREFIX_ONLY' : 'MISMATCH';
+      if (eq || pre) {
+        try { checkAudio(root, sid, current); } catch { r.audio[label] = 'CORRUPT'; }
+      }
+      if (r.audio[label] === 'MISMATCH' || r.audio[label] === 'CORRUPT') bad.push(label + ':audio');
     }
     results.push(r);
   }
@@ -224,7 +293,7 @@ export function main(argv) {
       const k = keygen(); writePrivateKeyFile(path, k.privateJson); out({ public_key: k.publicKey, fingerprint: k.fingerprint, private_key_file: resolve(path), note: 'Keep the private key file OFFLINE (not on the clinic device). It is the only way to read exports.' }); return 0;
     }
     if (cmd === 'verify') { const f = a[0]; if (!f) return 1; const r = verifyBuffer(readFileSync(f), creds(a)); out(publicReport(r)); return r.integrity !== 'ok' ? 2 : r.completeness === 'incomplete' ? 3 : 0; }
-    if (cmd === 'import') { const f = a[0], o = arg(a, '--out'); if (!f || !o) return 1; const r = importPackage(readFileSync(f), creds(a), o); out(r); return r.completeness === 'incomplete' ? 3 : 0; }
+    if (cmd === 'import') { const f = a[0], o = arg(a, '--out'); if (!f || !o) return 1; const r = importPackage(readFileSync(f), creds(a), o, { syntheticLab: a.includes('--synthetic-lab') }); out(r); return r.completeness === 'incomplete' ? 3 : 0; }
     if (cmd === 'compare') { const d = arg(a, '--import'), s = arg(a, '--source'); if (!d || !s) return 1; const r = compareImport(d, JSON.parse(readFileSync(s, 'utf8')), { allowPrefix: a.includes('--allow-prefix') }); out(r); return r.ok ? 0 : 2; }
     process.stderr.write('usage: nexa-export-tool.mjs keygen|verify|import|compare (see header comment)\n'); return 1;
   } catch (e) { process.stderr.write(JSON.stringify({ error: e.code || 'ERROR', detail: e instanceof ExportError ? e.message : undefined }) + '\n'); return 2; }
