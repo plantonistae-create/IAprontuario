@@ -62,7 +62,7 @@ function buildRecord({ownerId,encId,row,events,eventsAvailable,archive,audio,inc
   const finP=fin.length?fin[fin.length-1].payload:null,corrP=corr.length?corr[corr.length-1].payload:null;
   const orig=pm.originalNexaFields&&typeof pm.originalNexaFields==='object'?jclone(pm.originalNexaFields):null;
   const radarSnap=pm.encounter_autosave?.radar&&typeof pm.encounter_autosave.radar==='object'&&Object.keys(pm.encounter_autosave.radar).length?jclone(pm.encounter_autosave.radar):null;
-  const radarEv=byKind('radar'),edits=byKind('physician_edit');
+  const radarEv=byKind('radar'),edits=byKind('physician_edit');const reviews=edits.filter(e=>e.payload&&e.payload.physician_review===true);
   const changed=orig&&fields?Object.keys({...orig,...fields}).filter(k=>!k.startsWith('_')&&canonical(orig[k]??'')!==canonical(fields[k]??'')).sort():null;
   const rec={
     schema:'nexa-export-record-v1',encounter_id:encId,owner_id:ownerId,
@@ -77,7 +77,7 @@ function buildRecord({ownerId,encId,row,events,eventsAvailable,archive,audio,inc
     structured_fields:row?{status:'present',...Object.fromEntries(KEYMAP.map(([out,src])=>[out,fields[src]??null])),fields_all:fields,fields_sha256:null}:sec('missing','no_local_encounter_record'),
     ai_output_original:orig?sec('present',null,{fields:orig,note:'Snapshot taken when the structured output was filled in; it can contain the physician\'s earlier manual input merged by the app.'}):sec('missing',row?'processing_meta_has_no_originalNexaFields':'no_local_encounter_record'),
     physician_correction:orig&&fields?sec('present',null,{changed_keys:changed,compared:'ai_output_original vs structured_fields.fields_all'}):sec('missing','needs_both_ai_output_original_and_local_record'),
-    final_reviewed:row?sec('present_unattested',null,{fields_sha256:null,note:'Current saved fields at export time. No explicit physician sign-off flag exists in local storage.'}):sec('missing','no_local_encounter_record'),
+    final_reviewed:row&&reviews.length?sec('attested_by_physician_action',null,{explicit_action:'salvar_revisao',review_count:reviews.length,latest_reviewed_at:reviews[reviews.length-1].payload.reviewed_at||null,reviews:reviews.map(r=>({reviewed_at:r.payload.reviewed_at||null,fields_digest:r.payload.fields_digest||null,queued_at:r.queued_at})),fields_sha256:null,note:'Recorded ONLY when the physician pressed "Salvar revisão". fields_sha256 = fields saved at export time (may be newer than the last review: compare with reviews[].fields).'}):row?sec('present_unattested',null,{fields_sha256:null,note:'Current saved fields at export time. No explicit physician sign-off flag exists in local storage.'}):sec('missing','no_local_encounter_record'),
     radar:{
       snapshot:radarSnap?sec('present',null,{state:radarSnap}):sec('missing',row?'no_radar_snapshot_in_local_record':'no_local_encounter_record'),
       events:radarEv.length?sec('present',null,{events:radarEv}):sec(eventsAvailable?'none_recorded':'missing',eventsAvailable?'no_radar_events_in_capture_queue':'capture_queue_unavailable'),
@@ -204,6 +204,8 @@ function ensure(tries=0){
   if(!host||!host.isConnected){if(tries<60)retry=setTimeout(()=>ensure(tries+1),1000);return}   // the pilot control is attached to the page a little after sign-in
   if(!btn||btn.parentElement!==host){btn?.remove();btn=document.createElement('button');btn.type='button';btn.id='nexaLocalExportBtn';btn.className='btn ghost';btn.style.marginTop='4px';btn.style.marginLeft='6px';btn.textContent='Exportar cópia cifrada';btn.onclick=ui;host.append(btn)}
 }
-function sync({active,ownerId}={}){const prev=state.ownerId;state={active:active===true,ownerId:active===true?String(ownerId||'').toLowerCase():null};if(prev!==state.ownerId){panel?.remove();panel=null}ensure()}
+function sync({active,ownerId}={}){const prev=state.ownerId;
+  if(active!==true||String(ownerId||'').toLowerCase()!==prev){try{window.nexaCaptureV516?.lock?.()}catch{}}   // S9.1: logout / account switch drops in-memory capture state (encrypted rows stay)
+  state={active:active===true,ownerId:active===true?String(ownerId||'').toLowerCase():null};if(prev!==state.ownerId){panel?.remove();panel=null}ensure()}
 window.nexaLocalExportS90=Object.freeze({build,download,sync,canonical,exporterVersion:EXPORTER_VERSION,mode:'local_candidate_not_deployed',trainingAuthorized:false});
 })();
