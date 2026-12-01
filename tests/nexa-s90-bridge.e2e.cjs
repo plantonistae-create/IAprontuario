@@ -1,4 +1,4 @@
-/* Synthetic-only: real Chromium IndexedDB/WebCrypto, exact local browser modules, cloned branch. */
+/* S9.2 adaptation of the Codex S9.0 bridge test onto the S9.1 encrypted queue (store 'enc'). Synthetic-only: real Chromium IndexedDB/WebCrypto, exact local browser modules, cloned branch. */
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -78,26 +78,27 @@ const server = http.createServer((req, res) => {
       const storage=await new Promise((r,j)=>{
         const req=indexedDB.open('nexa-capture-queue-v516');
         req.onerror=()=>j(req.error);
-        req.onsuccess=()=>{const d=req.result,q=d.transaction('events','readonly').objectStore('events').getAll();
+        req.onsuccess=()=>{const d=req.result,q=d.transaction(['enc','events'],'readonly').objectStore('enc').getAll();
           q.onsuccess=()=>{r(q.result);d.close()};q.onerror=()=>{d.close();j(q.error)}};
       });
       const old=IDBObjectStore.prototype.add;
-      IDBObjectStore.prototype.add=function(){if(this.name==='events')throw new DOMException('fictitious quota','QuotaExceededError');return old.apply(this,arguments)};
+      IDBObjectStore.prototype.add=function(){if(this.name==='enc')throw new DOMException('fictitious quota','QuotaExceededError');return old.apply(this,arguments)};
       let denied;
       try { denied=await c.record('physician_edit',{fields:{hda:'S90_QUOTA_FIXTURE'}},{encounterId:e.encounterId}); }
       finally { IDBObjectStore.prototype.add=old; }
       const quotaBadge=document.getElementById('nexaCaptureBadge').dataset.state;
       const nextWrite=await c.record('provenance',{source:'s90-synthetic'},{encounterId:e.encounterId});
       return {gap,duplicate:duplicate.duplicate,locallyOnly:!c.configured(),
-        rawQueueCount:storage.length,rawQueuePlaintext:storage.some(r=>r.payload?.text===TRANSCRIPT),
+        rawQueueCount:storage.length,rawQueuePlaintext:JSON.stringify(storage).includes(TRANSCRIPT)||JSON.stringify(storage).includes(NOTE),
         quotaReturn:denied,quotaBadge,nextWrite,badgeAfterNextWrite:document.getElementById('nexaCaptureBadge').dataset.state};
     },{e,actualFields,TRANSCRIPT,NOTE});
     assert.equal(pre.gap,'AUDIO_CHUNK_GAP_OR_SCOPE_MISMATCH');
     assert.equal(pre.duplicate,true);
     assert.equal(pre.quotaReturn,false);
-    assert.equal(pre.quotaBadge,'attention');
+    assert.equal(pre.quotaBadge,'storage_failed');   // S9.2: S9.1 names the sticky write-failure state storage_failed (Codex S9.0 used 'attention')
     assert.equal(pre.nextWrite,true);
-    assert.equal(pre.badgeAfterNextWrite,'attention');
+    assert.equal(pre.badgeAfterNextWrite,'storage_failed');   // the warning stays for the session even though the next write succeeded
+    assert.equal(pre.rawQueuePlaintext,false);   // S9.1 regression replaces the S9.0 cleartext observation: the queue at rest is ciphertext
     assert.equal(pre.rawQueueCount,2);
     assert.equal(pre.locallyOnly,true);
     items.push(['pre-crash',pre]);
@@ -135,6 +136,7 @@ const server = http.createServer((req, res) => {
     const kf=path.join(lab,'synthetic-key.json');
     tool.writePrivateKeyFile(kf,key.privateJson);
     const bytes=Buffer.from(await q.evaluate(async({e,pub})=>{
+      window.nexaCaptureV516.localOnly(()=>window.currentProf.id);   // S9.2: the S9.1 queue is read only for the ACTIVE owner (the pilot re-arms it on every page load)
       const pkg=await window.nexaLocalExportS90.build({ownerId:e.ownerId,recipientPublicKey:pub,includeAudio:true});
       return Array.from(pkg.bytes);
     },{e,pub:key.publicKey}));
@@ -168,4 +170,4 @@ const server = http.createServer((req, res) => {
     if (server.listening) server.close();
     fs.rmSync(lab,{recursive:true,force:true});
   }
-})().catch(error=>{ console.error(error.name, error.message); process.exitCode=1 });
+})().catch(error=>{ console.error(error.stack); process.exitCode=1 });
