@@ -101,6 +101,17 @@ serve(async(req)=>{
     return json({error:'ALREADY_SUBMITTED',case_id:existing.id,status:existing.status},409);
   }
 
+  // N04/N05 (BLOCKED_NEEDS_PRODUCER): durable pre-AI consent and final ACK come from trusted backend RPCs that
+  // do not exist yet. Flag-gated; when ON and the producer is missing/errors/mismatches, STOP before any AI call.
+  if(needConsent){
+    const {data:c,error:cErr}=await userClient.rpc('nexa_preai_consent_status',{p_encounter_id:sourceId});
+    if(cErr||!evaluateConsent(Array.isArray(c)?c[0]:c,{actorId:user.id,encounterId:sourceId}).ok)return json({error:'PREAI_CONSENT_UNVERIFIED'},403);
+  }
+  if(needAck){
+    const {data:a,error:aErr}=await userClient.rpc('nexa_final_ack_status',{p_encounter_id:sourceId});
+    if(aErr||!evaluateAck(Array.isArray(a)?a[0]:a,{actorId:user.id,encounterId:sourceId,syncVersion:sourceSyncVersion,digest:await canonicalDigest(source.fields)}).ok)return json({error:'FINAL_ACK_UNVERIFIED'},403);
+  }
+
   const input={fields,core_context:coreContext};
   const prompt=`Retorne SOMENTE JSON com fields e core_context. Desidentifique completamente o caso, inclusive PII em texto livre. Preserve conteúdo clínico e preserve separadamente learning_layers.original_ai e learning_layers.physician_final; audit_corrected permanece null. Preserve destination, hypothesis_validation e audit_submission_snapshot. Preserve a lista radar_learning.items com os mesmos id e concept para auditoria das perguntas efetivamente sugeridas, inclusive as anteriores que já não são pendências. Preserve question e reason somente após remover qualquer identificação pessoal. Não invente perguntas, não gere retrospectivamente itens ausentes; se um texto não puder ser desidentificado com segurança deixe question/reason vazios. A seção radar_feedback, se presente, deve conter somente ações em conceitos clínicos, sem citações de falas nem dados pessoais. Não inclua identificadores do paciente ou médico. Não invente dados. Entrada: ${JSON.stringify(input).slice(0,48000)}`;
   const {value:deidExecution,metadata:auditExecutionMetadata}=await executeCapability({
