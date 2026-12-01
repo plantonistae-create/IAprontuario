@@ -33,3 +33,11 @@ Run on the fixed tree (exit codes and counts from the run logs; emulated browser
 | nexa-ten-visits.main chromium 10 default nohdr | TEN_VISITS_PASS |
 
 Defaults unchanged: vaultPilot disabled, remotePreservation false, vaultTimesliceMs 10000, radarChunkBackoff false. `storeAdapter` (test seam) still uses plain put, so `nexa-encounter-autosave.contract.test.mjs` is unchanged.
+
+## Addendum: pilot gate (V5.29 invariant)
+CI `nexa-pilot-gate` ("pilot OFF never creates the vault") failed because `localAtRestEncryption:true` made the vault key/database get created for non-pilot users. Now the effective switch is `APP_CONFIG.localAtRestEncryption===true` AND the vault pilot active for the signed-in owner (`window.nexaLocalAtRestActive(ownerId)` in index.html; ownerId also matches owners whose pilot was active earlier in this page load, so a logout/reset hand-off finishing after `currentProf` is cleared is still sealed). Local stores await the pilot decision (`nexaLocalAtRestReady`) before choosing sealed vs previous flow.
+- Non-pilot: legacy plaintext stores, no vault DB/key, no sealed DB (reads use the read-only `indexedDB.databases()` check). The inert script `nexa-local-seal-s93.js` is still requested, but creates nothing until activated.
+- Pilot lost later: records already sealed stay readable and are updated sealed; nothing is deleted. Recovery of sealed rows needs `indexedDB.databases()` (not available on very old browsers: sealed rows would then not be listed; they are never deleted).
+- Early window: before the pilot decision (a few hundred ms after login) nothing is sealed or written plaintext (stores wait); the destination free-text rationale is the exception, it is excluded from localStorage only once the pilot is known.
+- The compare-and-put race fix stays on for everybody.
+- `tests/nexa-s93-autosave-encryption.e2e.cjs`: the non-pilot scenario now asserts the previous plaintext flow with no sealed/vault DB; sealing scenarios run with the pilot ON. New unit test "pilot gate".
