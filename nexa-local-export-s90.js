@@ -190,7 +190,8 @@ const ui=()=>{
    +'<details style="margin-top:4px"><summary>Alternativa: senha (menos segura)</summary><input type="password" id="nexaExportPass" autocomplete="new-password" style="width:100%;box-sizing:border-box" aria-label="Senha do arquivo (mín. 12 caracteres)"></details>'
    +'<button type="button" id="nexaExportGo" class="btn ghost" style="margin-top:6px">Gerar arquivo cifrado</button><div id="nexaExportMsg" role="status" aria-live="polite" style="margin-top:4px"></div>';
   btn.after(panel);const currentPanel=panel,$=s=>currentPanel.querySelector(s),msg=t=>{$('#nexaExportMsg').textContent=t};
-  try{const p=localStorage.getItem('nexa.export.recoveryPub');if(p)$('#nexaExportPub').value=p}catch{}
+  const recoveryKeySlot='nexa.export.recoveryPub.'+state.ownerId;
+  try{const p=localStorage.getItem(recoveryKeySlot);if(p)$('#nexaExportPub').value=p}catch{}
   $('#nexaExportGo').onclick=async()=>{
     const go=$('#nexaExportGo');go.disabled=true;msg('Gerando…');
     try{
@@ -199,7 +200,7 @@ const ui=()=>{
       const ownerId=state.ownerId;
       const res=await build({ownerId,recipientPublicKey:pass?undefined:pub,passphrase:pass||undefined,includeAudio:$('#nexaExportAudio').checked});
       if(!state.active||state.ownerId!==ownerId||panel!==currentPanel)throw err('EXPORT_OWNER_CHANGED');
-      if(pub&&!pass)try{localStorage.setItem('nexa.export.recoveryPub',pub)}catch{}
+      if(pub&&!pass)try{localStorage.setItem(recoveryKeySlot,pub)}catch{}
       download(res);
       msg('Arquivo gerado: '+res.summary.encounters+' consulta(s), '+res.summary.audio_chunks+' trecho(s) de áudio, '+res.summary.incomplete+' item(ns) INCOMPLETO(S). Ainda NÃO é um backup aprovado: mova o arquivo para um destino independente aprovado e confira com a ferramenta de verificação (hash da cadeia '+res.summary.chain_head.slice(0,12)+').');
     }catch(e){msg('Não foi possível gerar a cópia ('+String(e&&e.code||e&&e.message||e).replace(/[^A-Z_]/g,'').slice(0,50)+'). Nada foi alterado.')}

@@ -48,7 +48,7 @@ const sourceHashes=(p,owner)=>p.evaluate(async o=>{
   .then(s=>({owner_ref:s.owner_ref,encounters:Object.fromEntries(Object.entries(s.encounters).map(([e,v])=>[e,{fields_sha256:sha(canonical(v.fields)),audio:v.audio}]))}));
 async function uiExport(p,pub,dir,{audio=true}={}){
   await p.evaluate(()=>{window.__fetches=[];if(!window.__fetchWrapped){window.__fetchWrapped=true;const f=window.fetch;window.fetch=function(...a){try{window.__fetches.push(String(a[0]?.url||a[0]).replace(/^https?:\/\/[^/]+/,'').slice(0,80)+(/nexa-local-export-s90/.test(new Error().stack||'')?' <FROM-EXPORT-MODULE>':''))}catch{}return f.apply(this,a)}}});
-  const reqs0=p.__reqs.length,btn=p.locator('#nexaLocalExportBtn');if(!(await p.locator('#nexaExportPub').isVisible().catch(()=>false)))await btn.click();await p.locator('#nexaExportPub').fill(pub);if(!audio)await p.locator('#nexaExportAudio').uncheck();
+  const reqs0=p.__reqs.length,btn=p.locator('#nexaLocalExportBtn');if(!(await p.locator('#nexaExportPub').isVisible().catch(()=>false)))await btn.click();await p.locator('#nexaExportPub').fill(pub);await p.locator('#nexaExportAudio').setChecked(audio);
   const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#nexaExportGo').click()]);const file=path.join(dir,dl.suggestedFilename());await dl.saveAs(file);
   await p.waitForFunction(()=>/Arquivo gerado/.test(document.getElementById('nexaExportMsg')?.textContent||''));
   const msg=await p.locator('#nexaExportMsg').innerText(),fetches=await p.evaluate(()=>window.__fetches);
@@ -87,14 +87,14 @@ async function run(kind){
     assert.ok(JSON.stringify(r1.structured_fields.fields_all).includes(M1b),kind+': the physician\'s post-structuring edit is in the export');assert.equal(r1.trainingAuthorized,false);assert.equal(r1.trainingEligibility.status,'not_assessed');
     assert.equal(r1.ai_output_original.status,'present');assert.equal(r1.provenance.app_version,'3.7.1-nonintrusive-status');assert.equal(r1.provenance.vault_timeslice_ms,TS);
     // independent import + hash comparison
-    const imp=tool.importPackage(fs.readFileSync(x1.file),{keyFile:kf},out);assert.equal(imp.status,'imported');
+    const imp=tool.importPackage(fs.readFileSync(x1.file),{keyFile:kf},out,{syntheticLab:true});assert.equal(imp.status,'imported');
     const cmp=tool.compareImport(out,src1);assert.equal(cmp.ok,true,JSON.stringify(cmp));assert.equal(cmp.results.find(r=>r.encounter===E1.slice(0,8)).fields,'MATCH_LATEST');
     assert.deepEqual(Object.values(cmp.results.find(r=>r.encounter===E1.slice(0,8)).audio),['MATCH']);
     // assembled audio is byte-identical to the vault's own recovery of the same session
     const sid=Object.keys(src1.encounters[E1].audio)[0],assembled=fs.readFileSync(path.join(imp.root,'audio',sid+'.webm'));
     const vaultBytes=Buffer.from(await p.evaluate(async([o,e,s])=>{const b=(await window.nexaAudioCheckpointP0.recover({ownerId:o,encounterId:e,sessionId:s})).blob;return Array.from(new Uint8Array(await b.arrayBuffer()))},[A,E1,sid]));
     assert.ok(assembled.equals(vaultBytes),kind+': imported audio == vault recovery, byte for byte ('+assembled.length+' bytes)');N.audioBytes=assembled.length;
-    assert.equal(tool.importPackage(fs.readFileSync(x1.file),{keyFile:kf},out).status,'already_imported');
+    assert.equal(tool.importPackage(fs.readFileSync(x1.file),{keyFile:kf},out,{syntheticLab:true}).status,'already_imported');
     // ---------- consultation 2, consecutively
     await p.locator('#resetBtn').evaluate(el=>el.click());await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value,null,{timeout:30000}).catch(async()=>{for(let t=0;t<30;t++){await p.locator('#resetBtn').evaluate(el=>el.click());if(await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value,null,{timeout:700}).then(()=>true,()=>false))break}});
     const E2=await p.evaluate(()=>{window.nexaEncounterAutosave18101.currentEncounterId();return window.nexaEncounterAutosave18101.currentEncounterId()});
@@ -103,18 +103,24 @@ async function run(kind){
     await toConsult(p);   // the export control lives with the pilot control on the home/consult screen
     const src2=await sourceHashes(p,A);const x2=await uiExport(p,k.publicKey,dir);const v2=verify(x2.file,kf);assert.equal(v2.integrity,'ok',JSON.stringify(v2.errors));assert.equal(v2.counts.encounters,2);
     const body2=JSON.parse(tool.decrypt(fs.readFileSync(x2.file),{keyFile:kf}).plain[0]);assert.ok(JSON.stringify(body2.records.find(r=>r.encounter_id===E1)).includes(M1)&&!JSON.stringify(body2.records.find(r=>r.encounter_id===E1)).includes(M2),'no cross-contamination E1/E2');assert.ok(!JSON.stringify(body2.records.find(r=>r.encounter_id===E2b)).includes(M1));
-    const imp2=tool.importPackage(fs.readFileSync(x2.file),{keyFile:kf},out);assert.equal(imp2.new_records,1,'E1 unchanged -> only E2 is a new record');assert.ok(imp2.existing_chunks>=1,'E1 chunks already present: not duplicated');
+    const imp2=tool.importPackage(fs.readFileSync(x2.file),{keyFile:kf},out,{syntheticLab:true});assert.equal(imp2.new_records,1,'E1 unchanged -> only E2 is a new record');assert.ok(imp2.existing_chunks>=1,'E1 chunks already present: not duplicated');
     assert.equal(tool.compareImport(out,src2).ok,true);N.secondExportEncounters=v2.counts.encounters;N.secondImportNewRecords=imp2.new_records;N.secondImportNewChunks=imp2.new_chunks;N.secondImportExistingChunks=imp2.existing_chunks;
     // ---------- two owners
     const objsBefore=fs.readdirSync(out).length;
     await p.evaluate(b=>window.__qa.switchUser(b),B);await p.waitForFunction(b=>window.currentProf?.id===b,B);await sleep(1500);
     const rejectA=await p.evaluate(async([a,pub])=>{try{await window.nexaLocalExportS90.build({ownerId:a,recipientPublicKey:pub});return'NOT_REJECTED'}catch(e){return e.code}},[A,k.publicKey]);assert.equal(rejectA,'EXPORT_OWNER_NOT_SIGNED_IN',kind+': B signed in cannot export A');
     await p.waitForFunction(()=>!!document.getElementById('nexaLocalExportBtn'),null,{timeout:20000}).catch(()=>{});
-    if(await p.locator('#nexaLocalExportBtn').count()){await newCase(p).catch(()=>{});const MB='SINT-EXP-B-'+Date.now();await typeField(p,'hda','HDA '+MB);const EB=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());await waitLocal(p,EB,MB);
+    assert.equal(await p.locator('#nexaLocalExportBtn').count(),1,kind+': owner B is eligible for this synthetic test');
+    {
+      await newCase(p);const MB='SINT-EXP-B-'+Date.now();await typeField(p,'hda','HDA '+MB);const EB=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());await waitLocal(p,EB,MB);
+      await p.locator('#nexaLocalExportBtn').click();
+      await p.locator('#nexaExportPub').waitFor({state:'visible'});
+      assert.equal(await p.locator('#nexaExportPub').inputValue(),'',kind+': the previous owner recovery key must never be prefilled');
+      assert.equal(await p.locator('#nexaExportAudio').isChecked(),false,kind+': audio is opt-in');
+      N.ownerRecoveryKeySeparated=true;
       const xb=await uiExport(p,k.publicKey,dir);const bb=JSON.parse(tool.decrypt(fs.readFileSync(xb.file),{keyFile:kf}).plain[0]);const txt=JSON.stringify(bb);
       assert.ok(txt.includes(MB)&&!txt.includes(M1)&&!txt.includes(M2),kind+': B\'s export holds only B\'s data');assert.ok(bb.records.every(r=>r.owner_id===B));assert.equal(bb.manifest.audio.length,0);
-      const impB=tool.importPackage(fs.readFileSync(xb.file),{keyFile:kf},out);assert.notEqual(impB.root,imp.root);N.ownerBExportEncounters=bb.records.length}
-    else N.ownerBButton='absent';
+      const impB=tool.importPackage(fs.readFileSync(xb.file),{keyFile:kf},out,{syntheticLab:true});assert.notEqual(impB.root,imp.root);N.ownerBExportEncounters=bb.records.length}
     // a non-pilot user: the button disappears
     await p.evaluate(c=>window.__qa.switchUser(c),C);await p.waitForFunction(c=>window.currentProf?.id===c,C);await sleep(1500);
     assert.equal(await p.locator('#nexaLocalExportBtn').count(),0,kind+': no export button for a physician outside the pilot');
