@@ -204,6 +204,8 @@ function ensure(tries=0){
   if(!host||!host.isConnected){if(tries<60)retry=setTimeout(()=>ensure(tries+1),1000);return}   // the pilot control is attached to the page a little after sign-in
   if(!btn||btn.parentElement!==host){btn?.remove();btn=document.createElement('button');btn.type='button';btn.id='nexaLocalExportBtn';btn.className='btn ghost';btn.style.marginTop='4px';btn.style.marginLeft='6px';btn.textContent='Exportar cópia cifrada';btn.onclick=ui;host.append(btn)}
 }
-function sync({active,ownerId}={}){const prev=state.ownerId;state={active:active===true,ownerId:active===true?String(ownerId||'').toLowerCase():null};if(prev!==state.ownerId){panel?.remove();panel=null}ensure()}
+function sync({active,ownerId}={}){const prev=state.ownerId;
+  if(active!==true||String(ownerId||'').toLowerCase()!==prev){try{window.nexaCaptureV516?.lock?.()}catch{}}   // S9.1: logout / account switch drops in-memory capture state (encrypted rows stay)
+  state={active:active===true,ownerId:active===true?String(ownerId||'').toLowerCase():null};if(prev!==state.ownerId){panel?.remove();panel=null}ensure()}
 window.nexaLocalExportS90=Object.freeze({build,download,sync,canonical,exporterVersion:EXPORTER_VERSION,mode:'local_candidate_not_deployed',trainingAuthorized:false});
 })();
