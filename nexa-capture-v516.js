@@ -150,6 +150,7 @@ const resume=async()=>{schedule(0);return countRows()};
 const pending=async()=>{const owner=cfg?cfg.owner():null;if(!owner)return[];return(await readOwner(owner)).map(e=>({kind:e.kind,encounterId:e.encounterId,attempts:e.attempts,lastError:e.lastError}))};
 const digestFields=async f=>sha(stable(f));
 const configured=()=>!!cfg&&cfg.localOnly!==true;   // 'configured' = a real transport exists (drives the transcript opt-in header); local-only does NOT
+const localOnlyActive=()=>!!cfg&&cfg.localOnly===true;   // S9.1: true only in the pilot's local-only mode (drives the transcript body-field opt-in)
 const localOnly=owner=>{if(cfg)return false;configure({localOnly:true,owner});return true};   // S9.0: pilot-only, idempotent; never overrides a real configuration
 /* read-only, for the owner-initiated export: decrypted through the vault, ONLY for the currently authenticated owner. Legacy rows that could not be migrated are still returned (they are already plaintext at rest). */
 async function events(ownerId){
@@ -161,6 +162,6 @@ async function events(ownerId){
 /* logout / account switch: stop timers and drop in-memory migration state. Nothing decrypted is ever cached, and NOTHING is deleted: the encrypted rows stay for their owner. */
 function lock(){clearTimeout(timer);timer=null;dirty=false;unreadable=0;migrating.clear()}
 const state=()=>({captureStorageFailed:failed,reason:failCode,unreadableRecords:unreadable});
-window.nexaCaptureV516=Object.freeze({configure,configured,localOnly,events,record,pump,resume,pending,digestFields,lock,state,migrateLegacy:async()=>{const o=cfg?cfg.owner():null;if(!o||!UUID.test(String(o)))throw new Error('CAPTURE_OWNER_NOT_ACTIVE');return migrateLegacy(o)},   // explicit + idempotent (copy/verify/mark, never delete)
+window.nexaCaptureV516=Object.freeze({configure,configured,localOnly,localOnlyActive,events,record,pump,resume,pending,digestFields,lock,state,migrateLegacy:async()=>{const o=cfg?cfg.owner():null;if(!o||!UUID.test(String(o)))throw new Error('CAPTURE_OWNER_NOT_ACTIVE');return migrateLegacy(o)},   // explicit + idempotent (copy/verify/mark, never delete)
 purgeLegacyPlaintext,get captureStorageFailed(){return failed},KINDS,TEXT,mode:'lab_validated_not_deployed',trainingAuthorized:false});
 })();

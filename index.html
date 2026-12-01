@@ -2832,6 +2832,7 @@ async function saveHistory(){
       if(rec.sync_state==='locked')throw new Error('CLINICAL_RECORD_LOCKED');
       activeHistoryId=rec.encounter_id;
       await autosave.flush('manual_history_save');
+      void nexaCaptureReview(fields,rec.encounter_id);   /* S9.1: ONLY this explicit physician click records the reviewed version (pilot only) */
       const latest=await autosave.get(rec.encounter_id);
       const matching=latest&&Object.entries(fields).every(([key,val])=>
         typeof val!=='string'||String(latest.fields?.[key]||'').trim()===val.trim());
@@ -4172,10 +4173,13 @@ async function nexaSha256(t){return Array.from(new Uint8Array(await crypto.subtl
 const nexaProvLast=new Map(),nexaProvN=new Map(),nexaProvAt=new Map();   /* throttle is PER ENCOUNTER: a new consultation must snapshot at its first chunk */
 async function nexaCaptureProvisional(force=false){try{if(!nexaPilotActive())return;const text=String(realtimeTranscript||'').trim();if(!text)return;const id=window.nexaEncounterAutosave18101?.currentEncounterId?.();if(!id)return;const now=Date.now();if(!force&&now-(nexaProvAt.get(id)||0)<60000)return;const d=await nexaSha256(text);if(nexaProvLast.get(id)===d)return;const n=(nexaProvN.get(id)||0)+1;if(await nexaCapture('transcript_provisional',{text,source:'realtime_radar_live',provisional:true,snapshot:n,text_digest:d,captured_at:new Date().toISOString()},id)){nexaProvAt.set(id,now);nexaProvLast.set(id,d);nexaProvN.set(id,n)}}catch{}}
 async function nexaCaptureFields(kind,fields){try{if(!nexaPilotActive())return;const cap=window.nexaCaptureV516;if(!cap)return;const d=await cap.digestFields(fields),id=window.nexaEncounterAutosave18101?.currentEncounterId?.();if(!id)return;const prev=nexaCaptureLast.get(id);if(prev===d)return;const ok=await nexaCapture(kind,kind==='physician_edit'?{field:'*',before_digest:prev||'0'.repeat(64),after_digest:d,fields,fields_digest:d}:{fields,fields_digest:d},id);if(ok)nexaCaptureLast.set(id,d)}catch{}}
+async function nexaCaptureReview(fields,enc){try{if(!nexaPilotActive())return;await nexaCaptureFields('physician_edit',fields);const d=await window.nexaCaptureV516?.digestFields(fields);if(d)await nexaCapture('physician_edit',{field:'*',physician_review:true,explicit_action:'salvar_revisao',reviewed_at:new Date().toISOString(),fields,fields_digest:d},enc)}catch{}}
 window.addEventListener('nexa:recording-finalized',()=>{setTimeout(()=>void nexaStorageRiskNotice(),1500)});
 window.addEventListener('nexa:encounter-synced',()=>{void nexaCaptureFields('physician_edit',collect())});   // server-confirmed autosave = a physician-reviewed state; recorded only when the content changed
 window.addEventListener('nexa:audio-backup-state',e=>{const d=e.detail||{};if(d.state==='verified'&&d.sessionId&&d.digest)void nexaCapture('audio_ref',{session_id:d.sessionId,manifest_digest:d.digest},d.encounterId)});
-function nexaCaptureHeader(){try{return window.nexaCaptureV516?.configured?.()?{'x-nexa-capture-transcript':'1'}:{}}catch{return{}}}
+function nexaCaptureHeader(){try{return window.nexaCaptureV516?.configured?.()||nexaCaptureAsk()?{'x-nexa-capture-transcript':'1'}:{}}catch{return{}}}
+/* S9.1: the local-only PILOT also sends the opt-in header (the deployed CORS allow-list already lists x-nexa-capture-transcript; verified against the hosted function). Non-pilot users: never sent. */
+function nexaCaptureAsk(){try{return nexaPilotActive()&&window.nexaCaptureV516?.localOnlyActive?.()===true}catch{return false}}
 function nexaEncounterHeader(){try{if(APP_CONFIG.assistAuthority!==true)return{};const id=String(window.nexaEncounterAutosave18101?.currentEncounterId?.()||'');return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)?{'x-nexa-encounter-id':id}:{}}catch{return{}}}
 function processingForm(blob){const form=new FormData();form.append('audio',blob,'consulta.webm');form.append('case_mode',mode());form.append('client_request_id',crypto.randomUUID());form.append('app_version',APP_CONFIG.appVersion);form.append('style_examples',JSON.stringify($('useExamples').checked?styleExamples.slice(-APP_CONFIG.maxStyleExamples):[]));return form}
 async function invoke(blob){
@@ -4294,7 +4298,7 @@ async function processAudio(){
     lastProcessedMeta={consentRecordedAt,provider:payload.provider||null,model:payload.model||null,stages:payload.stages||[],pipelineVersion:payload.pipeline_version||null,appVersion:APP_CONFIG.appVersion,originalNexaFields:structuredClone(parsed),medication_review:payload.medication_review||null,speaker_attribution:payload.speaker_attribution||null,speaker_diarization_fallback:autoSpeakerFallback,processing_duration_ms:Math.round(performance.now()-startedProcessingAt),speaker_identification_duration_ms:speakerIdentificationMs};
     if(typeof payload.transcript==='string'&&payload.transcript){const encFinal=window.nexaEncounterAutosave18101?.currentEncounterId?.();void nexaCapture('transcript_final',{text:payload.transcript,source:payload.transcript_source||'server_transcription',training_label:false,text_digest:await nexaSha256(payload.transcript)},encFinal);void (nexaPilotActive()?window.nexaTranscriptV524:null)?.setFinal(encFinal,payload.transcript,nexaCapture)}   /* V5.24: digest + review panel */
     void nexaCaptureFields('clinical_fields',parsed);
-    void nexaCapture('provenance',{provider:payload.provider||'unreported',model:payload.model||'unreported',model_version:payload.model_version||payload.model||'unreported',pipeline_version:payload.pipeline_version||'unreported',stages:payload.stages||[],app_version:APP_CONFIG.appVersion});
+    void nexaCapture('provenance',{provider:payload.provider||'unreported',model:payload.model||'unreported',model_version:payload.model_version||payload.model||'unreported',pipeline_version:payload.pipeline_version||'unreported',stages:payload.stages||[],app_version:APP_CONFIG.appVersion,...(nexaCaptureAsk()?{transcript_requested:true,transcript_returned:typeof payload.transcript==='string'&&!!payload.transcript}:{})});
     try{const snap=window.nexaRadar?.snapshot?.();if(snap)void nexaCapture('radar',{ledger:snap.ledger||{},evidence_library_version:snap.evidence_library_version||null})}catch{}
     initHypothesisReview(parsed.hipotese_diagnostica||'');
     // Programmatic fill(parsed) does not emit input events. Explicitly persist
