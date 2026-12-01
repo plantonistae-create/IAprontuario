@@ -27,6 +27,17 @@
 
   const blank=()=>({recommended:'',final:'',status:'pending',source:'',updated_at:now(),reason:'',recommendation_stale:false});
   let state=blank();
+  // S9.3: with local at-rest encryption on, the free-text rationale (state.reason) is NOT written to localStorage (STATE_KEY / session pointer); it stays in memory and inside the ENCRYPTED autosave record
+  // (processing_meta.encounter_autosave.destination), from where a restore recovers it. All other fields are non-textual codes.
+  const sealOn=()=>{try{return window.nexaClinicalRuntime18121?.appConfig?.localAtRestEncryption===true}catch{return false}};
+  const localSafe=()=>{const s={...state};if(sealOn())s.reason='';return s};
+  async function recoverReason(snap){
+    try{
+      if(!sealOn()||!snap?.encounter_id||state.reason)return;
+      const rec=await window.nexaEncounterAutosave18101?.get?.(snap.encounter_id),d=rec?.processing_meta?.encounter_autosave?.destination;
+      if(d&&typeof d.reason==='string'&&d.reason&&d.recommended===state.recommended&&!state.reason){state={...state,reason:d.reason};render()}
+    }catch{}
+  }
 
   function normalizeDestination(value){
     const s=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -100,10 +111,10 @@
 
   function persist(){
     state.updated_at=now();
-    try{localStorage.setItem(STATE_KEY,JSON.stringify(state))}catch{}
+    try{localStorage.setItem(STATE_KEY,JSON.stringify(localSafe()))}catch{}
     try{
       const raw=localStorage.getItem(SESSION_KEY);
-      if(raw){const snap=JSON.parse(raw);snap.destinationState={...state};storageWriting=true;originalSetItem?.call(localStorage,SESSION_KEY,JSON.stringify(snap));storageWriting=false}
+      if(raw){const snap=JSON.parse(raw);snap.destinationState=localSafe();storageWriting=true;originalSetItem?.call(localStorage,SESSION_KEY,JSON.stringify(snap));storageWriting=false}
     }catch{storageWriting=false}
     render();emit('nexa:destination-state');
   }
@@ -121,7 +132,7 @@
   if(storageProto&&originalSetItem){
     storageProto.setItem=function(key,value){
       if(!storageWriting&&this===localStorage&&key===SESSION_KEY){
-        try{const snap=JSON.parse(value);snap.destinationState={...state};value=JSON.stringify(snap)}catch{}
+        try{const snap=JSON.parse(value);snap.destinationState=localSafe();value=JSON.stringify(snap)}catch{}
       }
       return originalSetItem.call(this,key,value);
     };
@@ -274,7 +285,7 @@
     q('resetBtn')?.addEventListener('click',()=>{if(!window.NexaRadarEngine)reset('new-consultation')},true);
     window.addEventListener('nexa:consultation-reset',()=>reset('new-consultation'));
     let radarSignature='';window.addEventListener('nexa:radar-state',()=>{const next=JSON.stringify({items:window.radarState?.items,alerts:window.radarState?.alerts,unresolved:window.radarState?.unresolvedSafety});if(next!==radarSignature){radarSignature=next;markContextChanged('radar');}render();});
-    q('nexaRestoreSessionBtn')?.addEventListener('click',()=>setTimeout(()=>{try{const snap=JSON.parse(localStorage.getItem(SESSION_KEY)||'{}');if(snap.destinationState&&(!window.nexaRadar||snap.owner===window.nexaRadar.snapshot().owner))restore(snap.destinationState,'autosave')}catch{}},0));
+    q('nexaRestoreSessionBtn')?.addEventListener('click',()=>setTimeout(()=>{try{const snap=JSON.parse(localStorage.getItem(SESSION_KEY)||'{}');if(snap.destinationState&&(!window.nexaRadar||snap.owner===window.nexaRadar.snapshot().owner)){restore(snap.destinationState,'autosave');void recoverReason(snap)}}catch{}},0));
     q('copyBtn')?.addEventListener('click',copyFinalRecord,true);
     q('updateHistoryBtn')?.addEventListener('click',()=>setTimeout(()=>persistDestinationToHistory(),900));
     q('historyList')?.addEventListener('click',()=>setTimeout(()=>restoreDestinationFromHistory(),80));
@@ -282,7 +293,7 @@
     hyp?.addEventListener('input',()=>markContextChanged('hypothesis'));
     conduct?.addEventListener('input',()=>markContextChanged('conduct'));
     ['generateExamsBtn','generatePrescriptionBtn','generateBothPlanBtn','applyRxMissingDataBtn'].forEach(id=>q(id)?.addEventListener('click',()=>markContextChanged('plan')));
-    try{const snap=JSON.parse(localStorage.getItem(SESSION_KEY)||'{}');if(!window.NexaRadarEngine&&snap.destinationState)restore(snap.destinationState,'boot-autosave')}catch{}
+    try{const snap=JSON.parse(localStorage.getItem(SESSION_KEY)||'{}');if(!window.NexaRadarEngine&&snap.destinationState){restore(snap.destinationState,'boot-autosave');void recoverReason(snap)}}catch{}
   }
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();

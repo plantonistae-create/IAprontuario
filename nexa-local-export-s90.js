@@ -49,7 +49,7 @@ async function derivePassphrase(pass){
 }
 
 /* ---------- local sources (read-only) ---------- */
-async function readConflictArchive(ownerId){try{return{available:true,rows:await rawArchive(ownerId)}}catch{return{available:false,rows:[]}}}
+async function readConflictArchive(ownerId){try{const a=window.nexaEncounterAutosave18101;if(typeof a?.archiveRows==="function"){const r=await a.archiveRows(ownerId);return{available:r.unreadable===0,rows:r.rows}}return{available:true,rows:await rawArchive(ownerId)}}catch{return{available:false,rows:[]}}}   // S9.3: encrypted snapshots are decrypted by the autosave module (own owner only); unreadable ones make the section report unavailable instead of silently omitting them
 const rawArchive=ownerId=>new Promise((ok,bad)=>{const r=indexedDB.open('nexa-encounter-conflict-archive-v1',1);
   r.onupgradeneeded=()=>{r.transaction.abort()};r.onerror=()=>ok([]);
   r.onsuccess=()=>{const d=r.result;if(!d.objectStoreNames.contains('snapshots')){d.close();ok([]);return}

@@ -2601,6 +2601,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-core-radar-review-v3.js?v=20261026-syndromic-audit"></script>
 <link rel="stylesheet" href="./nexa-core-radar-review-v3.css?v=20261025-core-audit-v3">
 <script src="./nexa-audio-checkpoint-p0.js?v=20261201-s91"></script>
+<script src="./nexa-local-seal-s93.js?v=20261201-s93"></script>
 <script src="./nexa-audio-backup-queue-v514.js?v=20261125-v514-lab"></script>
 <script src="./nexa-preservation-adapters-v523.js?v=20261126-v523"></script>
 <script src="./nexa-audio-storage-v524.js?v=20261126-v524"></script>
@@ -2616,7 +2617,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 (async function(){
 const SUPABASE_URL='https://fmkrcieubrlltiggyauc.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZta3JjaWV1YnJsbHRpZ2d5YXVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUwMTQzNjQsImV4cCI6MjEwMDU5MDM2NH0.lueZ5Czs3oHGXmQKNhw1egzuSBUOaMWpm3VoZucvIR4';
-const APP_CONFIG={assistAuthority:false,remotePreservation:false,radarChunkBackoff:false,vaultPilot:{enabled:false,ownerIdHashes:[]},vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
+const APP_CONFIG={assistAuthority:false,remotePreservation:false,radarChunkBackoff:false,vaultPilot:{enabled:false,ownerIdHashes:[]},localAtRestEncryption:true,vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
 function $(id){return document.getElementById(id)}
 function setBanner(container,msg,error=false){container.replaceChildren();if(!msg)return;const d=document.createElement('div');d.className='banner'+(error?' error':'');d.textContent=msg;container.appendChild(d)}
 async function ensureSupabase(){if(window.supabase?.createClient)return;for(const src of ['https://unpkg.com/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js']){try{await new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});if(window.supabase?.createClient)return}catch(e){}}throw new Error('Não foi possível carregar a autenticação Supabase.')}
@@ -2656,7 +2657,14 @@ async function submitAuth(){const email=$('authEmail').value.trim().toLowerCase(
           stage:document.body.dataset.nexaStage||'radar'
         }));
       }else{
-        localStorage.setItem(NEXA_SESSION_KEY,JSON.stringify(nexaSessionSnapshot()));
+        // Fallback only when the autosave module is absent. S9.3: with at-rest encryption on, the full snapshot is SEALED (vault key) before it is written; if sealing is impossible the
+        // logout is cancelled (the catch below) and the draft stays on screen. Plaintext only when the flag is explicitly off (previous behavior).
+        const seal=window.nexaLocalSealS93,snap=nexaSessionSnapshot();
+        if(seal?.enabled()||APP_CONFIG.localAtRestEncryption===true){
+          if(!seal)throw new Error('LOCAL_AT_REST_UNAVAILABLE');
+          const env=await seal.sealJson({ownerId:owner,queue:'session-fallback-v370',recordId:'active-session',seq:0,value:snap});
+          localStorage.setItem(NEXA_SESSION_KEY,JSON.stringify({owner,version:'s93-sealed',saved_at:snap.saved_at,sealed:env}));
+        }else localStorage.setItem(NEXA_SESSION_KEY,JSON.stringify(snap));
       }
     }
   }catch(e){btn.disabled=false;alert('O atendimento não pôde ser preservado. O logout foi cancelado. Verifique o salvamento antes de sair.');return;}
@@ -2665,6 +2673,7 @@ async function submitAuth(){const email=$('authEmail').value.trim().toLowerCase(
     if(error)console.warn('[NEXA] Falha ao revogar sessão remota; credenciais locais removidas.',error.code||'LOGOUT_ERROR');
   }finally{
     window.nexaAuthSession?.clear();
+    try{window.nexaEncounterAutosave18101?.releaseMemory?.()}catch{}   /* S9.3: no decrypted draft survives the logout */
     currentProf=null;conductDefaultsEnsuredForUser=null;
     location.replace(location.pathname+location.search);
   }
@@ -4993,7 +5002,12 @@ function pauseSession(){
   async function nexaCheckRecoverableSession(){
     try{
       const raw=localStorage.getItem(NEXA_SESSION_KEY);if(!raw)return;
-      const pointer=JSON.parse(raw);if(!pointer?.saved_at||!currentProf?.id||pointer.owner!==currentProf.id)return;
+      let pointer=JSON.parse(raw);if(!pointer?.saved_at||!currentProf?.id||pointer.owner!==currentProf.id)return;
+      if(pointer.sealed){   // S9.3: sealed fallback snapshot; owner-checked above, decrypted only for the signed-in owner, never written back in clear
+        try{pointer=await window.nexaLocalSealS93.openJson({ownerId:currentProf.id,queue:'session-fallback-v370',recordId:'active-session',seq:0},pointer.sealed)}
+        catch(e){show('Há um rascunho local cifrado que não pôde ser lido neste aparelho (chave ausente). Ele foi preservado, não apagado.',true);return}
+        if(!pointer?.saved_at||pointer.owner!==currentProf.id)return;
+      }
       let snap=pointer,rec=null;
       if(pointer.encounter_id){
         const api=window.nexaEncounterAutosave18101;
@@ -5013,7 +5027,7 @@ function pauseSession(){
       const restore=q('nexaRestoreSessionBtn'),discard=q('nexaDiscardSessionBtn');
       if(restore)restore.onclick=async()=>{if(rec)await window.nexaEncounterAutosave18101?.adoptExisting?.({...rec,id:rec.encounter_id});nexaRestoreSession(snap)};
       if(discard)discard.onclick=()=>nexaClearPersistedSession();
-    }catch(e){console.warn('NEXA autosave recovery unavailable',e)}
+    }catch(e){console.warn('NEXA autosave recovery unavailable',e?.code||e?.message||'RECOVERY_FAILED')}
   }
   function nexaConfirmReset(){
     // Unprocessed audio lives only in browser memory. Never discard it via a
@@ -5066,14 +5080,20 @@ function pauseSession(){
       console.warn('[NEXA] Marcador de recuperação pendente',error?.message||'POINTER_FAILED');
     });
   });
-  window.addEventListener('nexa:encounter-local-save-failed',()=>{
+  window.addEventListener('nexa:encounter-local-save-failed',event=>{
     const status=q('nexaSessionAutosaveText');
     if(status)status.textContent='ATENÇÃO: alterações não salvas localmente';
     saveState('error','não salvo · armazenamento local');
     if(!localCheckpointFailureVisible){
       localCheckpointFailureVisible=true;
-      show('Falha ao preservar a consulta neste dispositivo. Copie o texto clínico antes de fechar ou iniciar outro atendimento.',true);
+      const code=String(event?.detail?.code||'');   // S9.3: encrypted-at-rest failures keep the draft on screen and in memory; the text is never written in clear
+      show(/^LOCAL_|^ENCOUNTER_RECORD_UNREADABLE/.test(code)
+        ?'O armazenamento local cifrado não confirmou o salvamento. O texto continua nesta tela e na memória (não foi gravado sem cifra). Copie o texto clínico antes de fechar ou iniciar outro atendimento.'
+        :'Falha ao preservar a consulta neste dispositivo. Copie o texto clínico antes de fechar ou iniciar outro atendimento.',true);
     }
+  });
+  window.addEventListener('nexa:encounter-local-unreadable',()=>{
+    show('Há um rascunho local cifrado que não pôde ser lido (chave ausente ou dado alterado). Ele foi preservado, não apagado, e não será sobrescrito.',true);
   });
   // Audio is only in memory until the full transcription and local checkpoint
   // succeed. A note-free encounter can still contain minutes of unprocessed
