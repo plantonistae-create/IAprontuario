@@ -1,0 +1,769 @@
+{
+ "schema": "s90-handler-n01-n09/v1",
+ "base_head": "8e658a0b173b2736e07311d5e997539eb249643f",
+ "deno": "2.9.8 aarch64-apple-darwin",
+ "synthetic_only": true,
+ "network": "denied (--deny-net, --no-remote); AI = local fetch counter",
+ "model_source_sha256": {
+  "negative-contract.test.mjs": "4729719c6d3e16d10cf04daea3b17c0d4f448648dca6196d9184e9263ed467eb",
+  "pure-authority-model.mjs": "4d7ae972b1ceb083155371d66a764471425ca94a09a4b6f0bc077258ef2f7ef4",
+  "REPORT.md": "d39cd45106e9cfcacf83a122f3cfc07aa1f299477c0d5df1ab233b95fd2a4c09"
+ },
+ "levels": {
+  "MODEL_PASS": "original pure model 9/9 under node --test",
+  "HANDLER_BASELINE": "unmodified main handler, no flags",
+  "HANDLER_AFTER_FIX": "current handler; STRICT = NEXA_AUTHORITY_STRICT=1; ALL = + NEXA_REQUIRE_PREAI_CONSENT=1 + NEXA_REQUIRE_FINAL_ACK=1"
+ },
+ "cases": {
+  "N01": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "FAIL",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "FAIL",
+   "HANDLER_AFTER_FIX_STRICT": "PASS",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "PASS",
+   "FINAL_CLASSIFICATION": "HANDLER_PASS (STRICT flag only)",
+   "evidence": {
+    "baseline": {
+     "with_client_fields": {
+      "status": 200,
+      "aiCalls": 1,
+      "auditMutations": 1
+     },
+     "without_fields": {
+      "status": 400,
+      "error": "INVALID_PAYLOAD",
+      "aiCalls": 0,
+      "auditMutations": 0
+     }
+    },
+    "after_strict": {
+     "with_client_fields": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0
+     },
+     "without_fields": {
+      "status": 404,
+      "error": "SOURCE_NOT_FOUND",
+      "aiCalls": 0,
+      "auditMutations": 0
+     }
+    },
+    "after_all_flags": {
+     "with_client_fields": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0
+     },
+     "without_fields": {
+      "status": 404,
+      "error": "SOURCE_NOT_FOUND",
+      "aiCalls": 0,
+      "auditMutations": 0
+     }
+    }
+   }
+  },
+  "N02": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "FAIL",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "FAIL",
+   "HANDLER_AFTER_FIX_STRICT": "PASS",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "PASS",
+   "FINAL_CLASSIFICATION": "HANDLER_PASS (STRICT flag only)",
+   "evidence": {
+    "baseline": {
+     "core_context": {
+      "status": 200,
+      "aiCalls": 1,
+      "auditMutations": 1,
+      "forgedClaimReachedAiPrompt": true
+     },
+     "reviewed_documentation": {
+      "status": 200,
+      "aiCalls": 1,
+      "auditMutations": 1,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "learning_layers": {
+      "status": 200,
+      "aiCalls": 1,
+      "auditMutations": 1,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "destination": {
+      "status": 200,
+      "aiCalls": 1,
+      "auditMutations": 1,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "processing_meta": {
+      "status": 200,
+      "aiCalls": 1,
+      "auditMutations": 1,
+      "forgedClaimReachedAiPrompt": false
+     }
+    },
+    "after_strict": {
+     "core_context": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "reviewed_documentation": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "learning_layers": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "destination": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "processing_meta": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     }
+    },
+    "after_all_flags": {
+     "core_context": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "reviewed_documentation": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "learning_layers": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "destination": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     },
+     "processing_meta": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM",
+      "aiCalls": 0,
+      "auditMutations": 0,
+      "forgedClaimReachedAiPrompt": false
+     }
+    }
+   }
+  },
+  "N03": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "FAIL",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "FAIL",
+   "HANDLER_AFTER_FIX_STRICT": "PASS",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "PASS",
+   "FINAL_CLASSIFICATION": "HANDLER_PASS (STRICT flag only)",
+   "evidence": {
+    "baseline": {
+     "plain": {
+      "status": 400,
+      "error": "INVALID_PAYLOAD"
+     },
+     "with_client_fields_variant": {
+      "status": 200
+     },
+     "aiCalls": 1,
+     "auditMutations": 1,
+     "caseSubmittedBy": [
+      "bbbbbbbb-0000-4000-8000-000000000002"
+     ]
+    },
+    "after_strict": {
+     "plain": {
+      "status": 404,
+      "error": "SOURCE_NOT_FOUND"
+     },
+     "with_client_fields_variant": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM"
+     },
+     "aiCalls": 0,
+     "auditMutations": 0,
+     "caseSubmittedBy": []
+    },
+    "after_all_flags": {
+     "plain": {
+      "status": 404,
+      "error": "SOURCE_NOT_FOUND"
+     },
+     "with_client_fields_variant": {
+      "status": 400,
+      "error": "CLIENT_CLINICAL_CLAIM"
+     },
+     "aiCalls": 0,
+     "auditMutations": 0,
+     "caseSubmittedBy": []
+    }
+   }
+  },
+  "N04": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "FAIL",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "FAIL",
+   "HANDLER_AFTER_FIX_STRICT": "FAIL",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "PASS",
+   "FINAL_CLASSIFICATION": "BLOCKED_NEEDS_PRODUCER (handler gate verified against synthetic producer stub only)",
+   "evidence": {
+    "baseline": {
+     "no_producer_rpc": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "durable_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "precedes_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "external_ai_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "audit_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "other_actor": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "other_encounter": {
+      "status": 200,
+      "aiCalls": 1
+     }
+    },
+    "after_strict": {
+     "no_producer_rpc": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "durable_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "precedes_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "external_ai_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "audit_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "other_actor": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "other_encounter": {
+      "status": 200,
+      "aiCalls": 1
+     }
+    },
+    "after_all_flags": {
+     "no_producer_rpc": {
+      "status": 403,
+      "error": "PREAI_CONSENT_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "durable_false": {
+      "status": 403,
+      "error": "PREAI_CONSENT_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "precedes_false": {
+      "status": 403,
+      "error": "PREAI_CONSENT_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "external_ai_false": {
+      "status": 403,
+      "error": "PREAI_CONSENT_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "audit_false": {
+      "status": 403,
+      "error": "PREAI_CONSENT_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "other_actor": {
+      "status": 403,
+      "error": "PREAI_CONSENT_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "other_encounter": {
+      "status": 403,
+      "error": "PREAI_CONSENT_UNVERIFIED",
+      "aiCalls": 0
+     }
+    }
+   }
+  },
+  "N05": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "FAIL",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "FAIL",
+   "HANDLER_AFTER_FIX_STRICT": "FAIL",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "PASS",
+   "FINAL_CLASSIFICATION": "BLOCKED_NEEDS_PRODUCER (handler gate verified against synthetic producer stub only)",
+   "evidence": {
+    "baseline": {
+     "ack_missing": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "durable_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "explicit_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "sync_version_6": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "other_digest": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "other_actor": {
+      "status": 200,
+      "aiCalls": 1
+     }
+    },
+    "after_strict": {
+     "ack_missing": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "durable_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "explicit_false": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "sync_version_6": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "other_digest": {
+      "status": 200,
+      "aiCalls": 1
+     },
+     "other_actor": {
+      "status": 200,
+      "aiCalls": 1
+     }
+    },
+    "after_all_flags": {
+     "ack_missing": {
+      "status": 403,
+      "error": "FINAL_ACK_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "durable_false": {
+      "status": 403,
+      "error": "FINAL_ACK_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "explicit_false": {
+      "status": 403,
+      "error": "FINAL_ACK_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "sync_version_6": {
+      "status": 403,
+      "error": "FINAL_ACK_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "other_digest": {
+      "status": 403,
+      "error": "FINAL_ACK_UNVERIFIED",
+      "aiCalls": 0
+     },
+     "other_actor": {
+      "status": 403,
+      "error": "FINAL_ACK_UNVERIFIED",
+      "aiCalls": 0
+     }
+    }
+   }
+  },
+  "N06": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "FAIL",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "FAIL",
+   "HANDLER_AFTER_FIX_STRICT": "PASS",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "PASS",
+   "FINAL_CLASSIFICATION": "HANDLER_PASS (STRICT flag only)",
+   "evidence": {
+    "baseline": {
+     "sync_version_bumped": {
+      "status": 200,
+      "aiCalls": 1,
+      "auditMutations": 1,
+      "committedSourceSyncVersion": 7
+     },
+     "fields_changed_same_version": {
+      "status": 200,
+      "aiCalls": 1,
+      "auditMutations": 1,
+      "committedSourceSyncVersion": 7
+     }
+    },
+    "after_strict": {
+     "sync_version_bumped": {
+      "status": 409,
+      "error": "SOURCE_CHANGED",
+      "aiCalls": 1,
+      "auditMutations": 0,
+      "committedSourceSyncVersion": null
+     },
+     "fields_changed_same_version": {
+      "status": 409,
+      "error": "SOURCE_CHANGED",
+      "aiCalls": 1,
+      "auditMutations": 0,
+      "committedSourceSyncVersion": null
+     }
+    },
+    "after_all_flags": {
+     "sync_version_bumped": {
+      "status": 409,
+      "error": "SOURCE_CHANGED",
+      "aiCalls": 1,
+      "auditMutations": 0,
+      "committedSourceSyncVersion": null
+     },
+     "fields_changed_same_version": {
+      "status": 409,
+      "error": "SOURCE_CHANGED",
+      "aiCalls": 1,
+      "auditMutations": 0,
+      "committedSourceSyncVersion": null
+     }
+    }
+   }
+  },
+  "N07": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "PASS",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "PASS",
+   "HANDLER_AFTER_FIX_STRICT": "PASS",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "PASS",
+   "FINAL_CLASSIFICATION": "HANDLER_PASS (unchanged; sequential only; concurrent duplicate AI egress observed as extra finding)",
+   "evidence": {
+    "baseline": {
+     "first": 200,
+     "second": {
+      "status": 409,
+      "error": "ALREADY_SUBMITTED"
+     },
+     "aiCalls": 1,
+     "rows": 1,
+     "concurrent_extra": {
+      "statuses": [
+       200,
+       409
+      ],
+      "aiCalls": 2,
+      "rows": 1,
+      "note": "duplicate external AI egress under concurrency is not prevented by handler (only by DB unique constraint, assumed not verified)"
+     }
+    },
+    "after_strict": {
+     "first": 200,
+     "second": {
+      "status": 409,
+      "error": "ALREADY_SUBMITTED"
+     },
+     "aiCalls": 1,
+     "rows": 1,
+     "concurrent_extra": {
+      "statuses": [
+       200,
+       409
+      ],
+      "aiCalls": 2,
+      "rows": 1,
+      "note": "duplicate external AI egress under concurrency is not prevented by handler (only by DB unique constraint, assumed not verified)"
+     }
+    },
+    "after_all_flags": {
+     "first": 200,
+     "second": {
+      "status": 409,
+      "error": "ALREADY_SUBMITTED"
+     },
+     "aiCalls": 1,
+     "rows": 1,
+     "concurrent_extra": {
+      "statuses": [
+       409,
+       200
+      ],
+      "aiCalls": 2,
+      "rows": 1,
+      "note": "duplicate external AI egress under concurrency is not prevented by handler (only by DB unique constraint, assumed not verified)"
+     }
+    }
+   }
+  },
+  "N08": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "PASS",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "PASS",
+   "HANDLER_AFTER_FIX_STRICT": "PASS",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "PASS",
+   "FINAL_CLASSIFICATION": "HANDLER_PASS (unchanged)",
+   "evidence": {
+    "baseline": {
+     "case_audited": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_discarded": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_locked": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_approved": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_corrected": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "source_state_audited": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     },
+     "source_state_discarded": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     },
+     "source_state_locked": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     }
+    },
+    "after_strict": {
+     "case_audited": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_discarded": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_locked": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_approved": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_corrected": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "source_state_audited": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     },
+     "source_state_discarded": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     },
+     "source_state_locked": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     }
+    },
+    "after_all_flags": {
+     "case_audited": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_discarded": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_locked": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_approved": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "case_corrected": {
+      "status": 409,
+      "error": "ALREADY_REVIEWED",
+      "aiCalls": 0
+     },
+     "source_state_audited": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     },
+     "source_state_discarded": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     },
+     "source_state_locked": {
+      "status": 409,
+      "error": "SOURCE_NOT_READY",
+      "aiCalls": 0
+     }
+    }
+   }
+  },
+  "N09": {
+   "MODEL_PASS": true,
+   "HANDLER_BASELINE": "FAIL",
+   "HANDLER_CURRENT_DEFAULT_FLAGS": "FAIL",
+   "HANDLER_AFTER_FIX_STRICT": "FAIL",
+   "HANDLER_AFTER_FIX_ALL_FLAGS": "FAIL",
+   "FINAL_CLASSIFICATION": "BLOCKED_NEEDS_PRODUCER (no receipt mechanism; physician/encounter scope facets do stop)",
+   "evidence": {
+    "baseline": {
+     "receipt_mechanism_in_handler": false,
+     "a_first": 200,
+     "physician_scope_facet": {
+      "status": 400,
+      "error": "INVALID_PAYLOAD",
+      "stopped": true
+     },
+     "other_encounter_facet": {
+      "status": 400,
+      "error": "INVALID_PAYLOAD",
+      "stopped": true
+     },
+     "extraAiCallsAfterA": 0,
+     "casesUnchanged": true,
+     "A": "aaaaaaaa-0000-4000-8000-000000000001",
+     "B": "bbbbbbbb-0000-4000-8000-000000000002",
+     "SYNTH_FIELDS": [
+      "hda",
+      "conduta"
+     ]
+    },
+    "after_strict": {
+     "receipt_mechanism_in_handler": false,
+     "a_first": 200,
+     "physician_scope_facet": {
+      "status": 404,
+      "error": "SOURCE_NOT_FOUND",
+      "stopped": true
+     },
+     "other_encounter_facet": {
+      "status": 404,
+      "error": "SOURCE_NOT_FOUND",
+      "stopped": true
+     },
+     "extraAiCallsAfterA": 0,
+     "casesUnchanged": true,
+     "A": "aaaaaaaa-0000-4000-8000-000000000001",
+     "B": "bbbbbbbb-0000-4000-8000-000000000002",
+     "SYNTH_FIELDS": [
+      "hda",
+      "conduta"
+     ]
+    },
+    "after_all_flags": {
+     "receipt_mechanism_in_handler": false,
+     "a_first": 200,
+     "physician_scope_facet": {
+      "status": 404,
+      "error": "SOURCE_NOT_FOUND",
+      "stopped": true
+     },
+     "other_encounter_facet": {
+      "status": 404,
+      "error": "SOURCE_NOT_FOUND",
+      "stopped": true
+     },
+     "extraAiCallsAfterA": 0,
+     "casesUnchanged": true,
+     "A": "aaaaaaaa-0000-4000-8000-000000000001",
+     "B": "bbbbbbbb-0000-4000-8000-000000000002",
+     "SYNTH_FIELDS": [
+      "hda",
+      "conduta"
+     ]
+    }
+   }
+  }
+ }
+}
