@@ -394,7 +394,8 @@ async function withSessionRetry(c,expectedOwner,operation){
 }
 function backoff(attempt){return Math.min(300000,3000*Math.pow(2,Math.max(0,attempt-1)))}
 function due(item){return !item?.next_attempt_at||new Date(item.next_attempt_at).getTime()<=Date.now()}
-async function buildLocal(reason='autosave',forcedId='',capturedFields=null,expectedOwner=owner()){
+async function buildLocal(...a){return(await buildLocalBase(...a)).rec}
+async function buildLocalBase(reason='autosave',forcedId='',capturedFields=null,expectedOwner=owner()){
  assertOwnerStill(expectedOwner);
  const userId=expectedOwner;
  let id=String(forcedId||currentEncounterId()||'').trim();if(!isUuid(id))id=uuid();setActiveId(id);
@@ -419,7 +420,20 @@ async function buildLocal(reason='autosave',forcedId='',capturedFields=null,expe
    next_attempt_at:null,last_error:null,server_updated_at:previous?.server_updated_at||null,
    sync_version:Number(previous?.sync_version||0),local_revision:Number(previous?.local_revision||0)+1,legacy_status:previous?.legacy_status||'draft'
  };
- return rec;
+ return{rec,previous};
+}
+/* S9.3 combined fix: the local write of a NEW revision is a compare-and-put against the record it was built from. build->put used to be a blind put; a server ack (sync_version / synced) that landed in between
+ * was overwritten by the new revision, which then re-synced with sync_version 0 => SERVER_VERSION_CONFLICT forever, no nexa:encounter-synced, edits never captured. Encryption widens that window (async seal). On a lost race the revision is REBUILT
+ * from the fresh record (the captured fields are kept), so neither the physician's text nor the ack is lost. */
+async function putBuilt(reason,id,fields,userId,mutate){
+ for(let attempt=0;attempt<8;attempt++){
+  const{rec,previous}=await buildLocalBase(reason,id,fields,userId);
+  if(mutate&&mutate(rec)===false)return rec;
+  assertOwnerStill(userId);
+  if(!previous){await store.put(rec);return rec}
+  if(await store.comparePut(previous,rec))return rec;
+ }
+ throw new Error('LOCAL_REVISION_RACE');
 }
 function remotePayload(rec){return{
  id:rec.encounter_id,encounter_id:rec.encounter_id,user_id:rec.owner_user_id,
@@ -532,9 +546,7 @@ async function preserve(reason='autosave',{sync=true}={}){
  const previous=existingId?await store.get(existingId):null;
  assertOwnerStill(capturedOwner);
  if(previous?.requires_form_refresh&&!editedAfterReconciliation.has(existingId)&&!['input','change'].includes(reason))return previous;
- const rec=await buildLocal(reason,existingId,fields,capturedOwner);if(!rec)return null;
- assertOwnerStill(capturedOwner);
- await store.put(rec);
+ const rec=await putBuilt(reason,existingId,fields,capturedOwner);if(!rec)return null;
  assertOwnerStill(capturedOwner);
  editedAfterReconciliation.delete(rec.encounter_id);
  window.dispatchEvent(new CustomEvent('nexa:encounter-local-saved',{detail:{encounter_id:rec.encounter_id,state:rec.encounter_state,reason}}));
@@ -615,12 +627,11 @@ async function prioritize(){
  if(ownerSwitchRequiresExplicitEncounter)throw new Error('OWNER_SWITCH_REQUIRES_NEW_OR_RECOVERED_ENCOUNTER');
  return serializeLocal(async()=>{
  assertOwnerStill(userId);
- const rec=await buildLocal('manual_priority','',null,userId);
+ let skipped=false;
+ const rec=await putBuilt('manual_priority','',null,userId,r=>{if(['audited','discarded'].includes(r.encounter_state)||r.sync_state==='conflict'){skipped=true;return false}r.audit_priority=Math.max(1,Number(r.audit_priority||0))});
  if(!rec)return null;
- if(['audited','discarded'].includes(rec.encounter_state)||rec.sync_state==='conflict')return rec;
- rec.audit_priority=Math.max(1,Number(rec.audit_priority||0));
+ if(skipped)return rec;
  assertOwnerStill(userId);
- await store.put(rec);assertOwnerStill(userId);
  if(navigator.onLine!==false)void syncOne(rec);
  return rec;
  })}

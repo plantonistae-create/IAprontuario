@@ -215,3 +215,36 @@ test('sealedStore (audit outbox): sealed rows in a new DB, legacy kept, owner is
   assert.deepEqual(await ss.purgeLegacy({ confirm: true }), { deleted: 0, kept: 1 }, 'legacy kept: its encrypted copy is unreadable now');
   assert.equal(fake.dump('legacy-outbox'), legacyDump);
 });
+
+// Regression (S9.3 combined fix): a server ack that lands while a NEWER local revision is being sealed must not be overwritten by that revision (lost ack => spurious SERVER_VERSION_CONFLICT forever,
+// no nexa:encounter-synced, so physician edits/reviews were never captured). Deterministic: the seal of revision 2 is held while the sync of revision 1 completes.
+function fakeServer() {
+  const rows = new Map();
+  const q = () => ({ _f: {}, select() { return this; }, eq(k, v) { this._f[k] = v; return this; },
+    async maybeSingle() { const r = rows.get(this._f.id); return { data: r ? { sync_version: r.sync_version, encounter_state: r.encounter_state } : null, error: null }; },
+    async single() { return this._r; }, update() { return this; }, insert(p) { const r = { ...p, sync_version: 1, updated_at: new Date().toISOString() }; rows.set(p.id, r); this._r = { data: r, error: null }; return this; } });
+  return { from: () => q(), auth: {} };
+}
+test('preserve racing a sync ack: the ack (sync_version) survives, no spurious conflict', async () => {
+  const { win, api } = await fresh();
+  win.nexaClinicalSupabase18101 = fakeServer();
+  const r1 = rec(E1, 'dor ' + M1, A, { sync_state: 'pending', local_revision: 1, sync_version: 0 });
+  await api.put(r1);
+  const proto = Object.getPrototypeOf(globalThis.crypto.subtle), origEnc = proto.encrypt; let release, held = false; const gate = new Promise((r) => { release = r; });
+  proto.encrypt = async function (...a) { if (!held) { held = true; await gate; } return origEnc.apply(this, a); };   // holds the FIRST encryption after arming = the seal of revision 2
+  win.collect = () => ({ hda: 'dor ' + M1 + ' editado ' + M2 });
+  api.setActiveId(E1);
+  const preserving = api.preserve('input', { sync: false });
+  for (let i = 0; i < 200 && !held; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(held, true, 'revision 2 is being sealed');
+  const res = await api.syncOne(r1);   // the server acknowledges revision 1 while revision 2 is still being written
+  assert.equal(res.sent, true, 'ack received');
+  release(); proto.encrypt = origEnc;
+  const rec2 = await preserving;
+  const final = await api.get(E1);
+  assert.equal(final.local_revision, 2);
+  assert.equal(final.fields.hda, 'dor ' + M1 + ' editado ' + M2, 'the physician edit is kept');
+  assert.equal(final.sync_version, 1, 'the server ack was not lost');
+  assert.equal(final.sync_state, 'pending', 'revision 2 is pending, NOT conflict');
+  assert.equal(rec2.sync_state, 'pending');
+});
