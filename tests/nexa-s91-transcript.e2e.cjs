@@ -48,7 +48,7 @@ const sourceHashes=(p,owner)=>p.evaluate(async o=>{
   .then(s=>({owner_ref:s.owner_ref,encounters:Object.fromEntries(Object.entries(s.encounters).map(([e,v])=>[e,{fields_sha256:sha(canonical(v.fields)),audio:v.audio}]))}));
 async function uiExport(p,pub,dir,{audio=true}={}){
   await p.evaluate(()=>{window.__fetches=[];if(!window.__fetchWrapped){window.__fetchWrapped=true;const f=window.fetch;window.fetch=function(...a){try{window.__fetches.push(String(a[0]?.url||a[0]).replace(/^https?:\/\/[^/]+/,'').slice(0,80)+(/nexa-local-export-s90/.test(new Error().stack||'')?' <FROM-EXPORT-MODULE>':''))}catch{}return f.apply(this,a)}}});
-  const reqs0=p.__reqs.length,btn=p.locator('#nexaLocalExportBtn');if(!(await p.locator('#nexaExportPub').isVisible().catch(()=>false)))await btn.click();await p.locator('#nexaExportPub').fill(pub);if(!audio)await p.locator('#nexaExportAudio').uncheck();
+  const reqs0=p.__reqs.length,btn=p.locator('#nexaLocalExportBtn');if(!(await p.locator('#nexaExportPub').isVisible().catch(()=>false)))await btn.click();await p.locator('#nexaExportPub').fill(pub);await p.locator('#nexaExportAudio').setChecked(audio);   // S9.2: audio is opt-in, set it explicitly
   const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#nexaExportGo').click()]);const file=path.join(dir,dl.suggestedFilename());await dl.saveAs(file);
   await p.waitForFunction(()=>/Arquivo gerado/.test(document.getElementById('nexaExportMsg')?.textContent||''));
   const msg=await p.locator('#nexaExportMsg').innerText(),fetches=await p.evaluate(()=>window.__fetches);
@@ -99,7 +99,7 @@ async function run(kind){
     assert.equal(r1.provenance.app_version,'3.7.1-nonintrusive-status');assert.equal(r1.provenance.provenance_events[0].payload.model,'synthetic');assert.equal(r1.provenance.model_version,'unreported');
     assert.equal(r2.transcript.original.status,'present');assert.equal(r2.transcript.revised.status,'none_recorded');assert.equal(r2.final_reviewed.status,'present_unattested',kind+': an unclicked consultation is NOT attested');
     assert.equal(r1.trainingAuthorized,false);
-    const imp=tool.importPackage(fs.readFileSync(x.file),{keyFile:kf},out);assert.equal(imp.status,'imported');
+    const imp=tool.importPackage(fs.readFileSync(x.file),{keyFile:kf},out,{syntheticLab:true});assert.equal(imp.status,'imported');
     N.records=body.records.length;N.revisions=r1.transcript.revised.versions.length;N.finalReviewed=[r1.final_reviewed.status,r2.final_reviewed.status];N.integrity=v.integrity;
     const real=p.__errors.filter(e=>!/ResizeObserver|Non-Error promise rejection/.test(e));assert.deepEqual(real,[],kind+': page errors');
     console.log('PASS',kind,JSON.stringify(N));

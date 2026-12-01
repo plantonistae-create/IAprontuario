@@ -54,7 +54,7 @@ const scanDb=(p,name)=>p.evaluate(async([name,marks])=>{
   d.close();return out},[name,MK]);
 const allDbNames=p=>p.evaluate(async()=>(await indexedDB.databases()).map(d=>d.name));
 async function uiExport(p,pub,dir){
-  const reqs0=p.__reqs.length,btn=p.locator('#nexaLocalExportBtn');if(!(await p.locator('#nexaExportPub').isVisible().catch(()=>false)))await btn.click();await p.locator('#nexaExportPub').fill(pub);
+  const reqs0=p.__reqs.length,btn=p.locator('#nexaLocalExportBtn');if(!(await p.locator('#nexaExportPub').isVisible().catch(()=>false)))await btn.click();await p.locator('#nexaExportPub').fill(pub);await p.locator('#nexaExportAudio').setChecked(true);   // S9.2: audio is opt-in, selected explicitly
   const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#nexaExportGo').click()]);const file=path.join(dir,dl.suggestedFilename());await dl.saveAs(file);
   await p.waitForFunction(()=>/Arquivo gerado/.test(document.getElementById('nexaExportMsg')?.textContent||''));
   assert.equal(p.__reqs.length,reqs0,'the export action must make NO network request');return{file,msg:await p.locator('#nexaExportMsg').innerText()};
@@ -99,7 +99,7 @@ async function run(kind){
     const body=JSON.parse(tool.decrypt(fs.readFileSync(x.file),{keyFile:kf}).plain[0]),r1=body.records.find(r=>r.encounter_id===E1),txt=JSON.stringify(r1);
     assert.ok(JSON.stringify(r1.transcript.original).includes(MK.T),kind+': export carries the transcript read from the encrypted queue');assert.equal(r1.transcript.original.status,'present');
     assert.ok(JSON.stringify(r1.radar.events).includes(MK.R)&&r1.radar.events.status==='present',kind+': export carries the Radar answer');assert.ok(JSON.stringify(r1.change_history.physician_edit_events).includes(MK.E),kind+': export carries the physician edit');assert.ok(txt.includes(MK.H));
-    const imp=tool.importPackage(fs.readFileSync(x.file),{keyFile:kf},out);assert.equal(imp.status,'imported');const cmp=tool.compareImport(out,src);assert.equal(cmp.ok,true,JSON.stringify(cmp));N.export={integrity:ver.integrity,imported:imp.status,compare:cmp.ok};
+    const imp=tool.importPackage(fs.readFileSync(x.file),{keyFile:kf},out,{syntheticLab:true});assert.equal(imp.status,'imported');const cmp=tool.compareImport(out,src);assert.equal(cmp.ok,true,JSON.stringify(cmp));N.export={integrity:ver.integrity,imported:imp.status,compare:cmp.ok};
     // ---------- STORAGE FAILURE: quota on the encrypted store => capture fails CLOSED, the consultation and recorder keep working
     await p.evaluate(()=>{const add=IDBObjectStore.prototype.add;window.__restoreAdd=()=>{IDBObjectStore.prototype.add=add};IDBObjectStore.prototype.add=function(...a){if(this.name==='enc')throw new DOMException('synthetic quota','QuotaExceededError');return add.apply(this,a)}});
     const nQ0=(await scanDb(p,QDB)).stores.enc;p.__console.length=0;

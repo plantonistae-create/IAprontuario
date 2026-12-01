@@ -113,6 +113,7 @@ async function run(kind){
     assert.equal(await p.locator('#nexaLocalExportBtn').count(),1,kind+': owner B is eligible for this synthetic test');
     {
       await newCase(p);const MB='SINT-EXP-B-'+Date.now();await typeField(p,'hda','HDA '+MB);const EB=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());await waitLocal(p,EB,MB);
+      await p.waitForFunction(async([e,m,b])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e&&x.owner_user_id===b);return !!r&&JSON.stringify(r.fields).includes(m)},[EB,MB,B],{timeout:30000});await sleep(1500);   // S9.2: the owner-B draft must be durable under B before exporting (autosave debounce)
       await p.locator('#nexaLocalExportBtn').click();
       await p.locator('#nexaExportPub').waitFor({state:'visible'});
       assert.equal(await p.locator('#nexaExportPub').inputValue(),'',kind+': the previous owner recovery key must never be prefilled');
