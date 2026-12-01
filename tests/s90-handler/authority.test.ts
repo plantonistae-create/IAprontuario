@@ -6,12 +6,13 @@ import { canonicalDigest, clientClaimKeys, evaluateAck, evaluateConsent } from "
 
 const BASELINE_EXPECTED: Record<string, boolean> = { N01: false, N02: false, N03: false, N04: false, N05: false, N06: false, N07: true, N08: true, N09: false };
 
+const CURRENT_DEFAULT_EXPECTED: Record<string, boolean> = { ...BASELINE_EXPECTED, N03: true }; // S91 always-on guard closes N03
 for (const [id, fn] of Object.entries(RUNNERS)) {
   Deno.test(`${id} baseline (unmodified handler, no flags) = recorded ${BASELINE_EXPECTED[id] ? "PASS" : "FAIL"}`, async () => {
     assertEquals((await fn("baseline" as Which, {})).pass, BASELINE_EXPECTED[id]);
   });
-  Deno.test(`${id} current handler, default flags (legacy behavior) = same as baseline`, async () => {
-    assertEquals((await fn("current" as Which, {})).pass, BASELINE_EXPECTED[id]);
+  Deno.test(`${id} current (lab copy), default flags = ${CURRENT_DEFAULT_EXPECTED[id]}`, async () => {
+    assertEquals((await fn("current" as Which, {})).pass, CURRENT_DEFAULT_EXPECTED[id]);
   });
 }
 // After-fix (flags on). N09 stays false: no receipt producer (BLOCKED_NEEDS_PRODUCER).

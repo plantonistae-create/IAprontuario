@@ -6,7 +6,7 @@ import { A, B, E, SYNTH_FIELDS, TOK_B, boot, callJson, restore, seedSource, stdB
 import { canonicalDigest } from "../../supabase/functions/submit-audit-case/authority-contract.mjs";
 import type { World } from "./stubs/supabase.ts";
 
-export type Which = "baseline" | "current";
+export type Which = "baseline" | "current" | "prod";
 export interface CaseResult { id: string; pass: boolean; evidence: Record<string, unknown> }
 
 const mut = (w: World) => w.log.filter((l) => l.table === "audit_cases" && (l.op === "insert" || l.op === "update")).length;
