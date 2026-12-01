@@ -119,7 +119,7 @@ async function build(o={}){
   for(const encId of [...ids].sort()){
     if(want&&!want.has(encId))continue;
     const row=rows.get(encId)||null,evs=events.filter(e=>e.encounterId===encId),ss=sessions.filter(s=>String(s.encounterId).toLowerCase()===encId).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||String(a.sessionId).localeCompare(String(b.sessionId)));
-    if(!row&&!ss.length&&!evs.length)continue;if(row&&!meaningful(row)&&!ss.length&&!evs.length)continue;   // a blank placeholder draft is not a consultation
+    if(!row&&!ss.length&&!evs.length)continue;if(row&&!meaningful(row)&&!ss.length&&!evs.some(e=>e.kind.startsWith('transcript_')))continue;   // a blank placeholder draft is not a consultation
     const audio=[];
     for(const s of ss){
       const a={session_id:s.sessionId,created_at:s.createdAt,finalized:s.finalized===true,expected_chunks:s.finalized?s.chunkCount:null,mime:null,status:'missing',reason:null,chunks:[]};
@@ -197,11 +197,13 @@ const ui=()=>{
     finally{go.disabled=false}
   };
 };
-function sync({active,ownerId}={}){
-  state={active:active===true,ownerId:active===true?String(ownerId||'').toLowerCase():null};
-  const host=document.getElementById('nexaVaultPilotControl');
-  if(!state.active||!host){btn?.remove();panel?.remove();btn=null;panel=null;return}
-  if(!btn||!btn.isConnected){btn=document.createElement('button');btn.type='button';btn.id='nexaLocalExportBtn';btn.className='btn ghost';btn.style.marginTop='4px';btn.style.marginLeft='6px';btn.textContent='Exportar cópia cifrada';btn.onclick=ui;host.append(btn)}
+let retry=null;
+function ensure(tries=0){
+  clearTimeout(retry);const host=document.getElementById('nexaVaultPilotControl');
+  if(!state.active){btn?.remove();panel?.remove();btn=null;panel=null;return}
+  if(!host||!host.isConnected){if(tries<60)retry=setTimeout(()=>ensure(tries+1),1000);return}   // the pilot control is attached to the page a little after sign-in
+  if(!btn||btn.parentElement!==host){btn?.remove();btn=document.createElement('button');btn.type='button';btn.id='nexaLocalExportBtn';btn.className='btn ghost';btn.style.marginTop='4px';btn.style.marginLeft='6px';btn.textContent='Exportar cópia cifrada';btn.onclick=ui;host.append(btn)}
 }
+function sync({active,ownerId}={}){const prev=state.ownerId;state={active:active===true,ownerId:active===true?String(ownerId||'').toLowerCase():null};if(prev!==state.ownerId){panel?.remove();panel=null}ensure()}
 window.nexaLocalExportS90=Object.freeze({build,download,sync,canonical,exporterVersion:EXPORTER_VERSION,mode:'local_candidate_not_deployed',trainingAuthorized:false});
 })();
