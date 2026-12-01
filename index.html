@@ -2608,6 +2608,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-radar-capture-v524.js?v=20261126-v524"></script>
 <script src="./nexa-admin-preservation-v525.js?v=20261127-v525"></script>
 <script src="./nexa-storage-risk-v528.js?v=20261128-v528"></script>
+<script src="./nexa-local-export-s90.js?v=20261201-s90"></script>
 <script src="./nexa-auth-session-v1.js?v=20261019"></script>
 <script src="./nexa-password-onboarding-v1.js?v=20261019"></script>
 <script>
@@ -3867,7 +3868,8 @@ async function nexaPilotRefresh(){
       if(auth&&String(auth).toLowerCase()===String(u.id).toLowerCase()&&cfg.ownerIdHashes.includes(await nexaSha256(String(u.id).toLowerCase()))&&currentProf?.id===u.id){nexaPilot.uid=u.id;nexaPilot.eligible=true}}
   }catch{}
   try{nexaPilot.killed=localStorage.getItem(NEXA_PILOT_OFF_KEY)==='1'}catch{nexaPilot.killed=false}
-  if(nexaPilot.eligible&&!nexaPilot.radarStarted){try{window.nexaRadarCaptureV524?.start({record:nexaCapture,encounterId:()=>nexaPilotActive()?window.nexaEncounterAutosave18101?.currentEncounterId?.()||null:null});nexaPilot.radarStarted=true}catch{}}   /* V5.24 capture of every published Radar suggestion: the listener exists only for the pilot physician */
+  if(nexaPilot.eligible&&!nexaPilot.radarStarted){try{window.nexaRadarCaptureV524?.start({record:nexaCapture,encounterId:()=>nexaPilotActive()?window.nexaEncounterAutosave18101?.currentEncounterId?.()||null:null});nexaPilot.radarStarted=true}catch{}}
+  if(nexaPilot.eligible){try{window.nexaCaptureV516?.localOnly?.(()=>nexaPilotActive()?currentProf?.id||null:null)}catch{}}   /* S9.0: with remote preservation OFF the capture queue was unconfigured and recorded NOTHING; the pilot now queues locally (never sent; replaced by the real transport if remotePreservation starts) */   /* V5.24 capture of every published Radar suggestion: the listener exists only for the pilot physician */
   nexaPilotUi();
 }
 function nexaPilotPlace(){   // the layout modules show different containers per phase (home / consultation): keep the control inside whichever is visible
@@ -3875,8 +3877,9 @@ function nexaPilotPlace(){   // the layout modules show different containers per
   const target=[q,hero].find(x=>x&&x.offsetParent!==null);if(target&&c.parentElement!==target)target.append(c);
 }
 function nexaPilotUi(){
+  const nexaExportSync=()=>{try{window.nexaLocalExportS90?.sync({active:nexaPilotActive(),ownerId:currentProf?.id})}catch{}};   /* S9.0: the export button exists only while the pilot is active for the authenticated physician */
   const b=$('nexaBackupBadge');if(b)b.hidden=!nexaPilotActive();
-  let c=nexaPilot.ctl&&nexaPilot.ctl.isConnected!==undefined?nexaPilot.ctl:null;if(!nexaPilot.eligible){c?.remove();nexaPilot.ctl=null;return}
+  let c=nexaPilot.ctl&&nexaPilot.ctl.isConnected!==undefined?nexaPilot.ctl:null;if(!nexaPilot.eligible){c?.remove();nexaPilot.ctl=null;nexaExportSync();return}
   const on=nexaPilotActive();
   if(!c){c=document.createElement('div');c.id='nexaVaultPilotControl';c.style.cssText='margin:6px 0;font-size:12px;line-height:1.4';
     const t=document.createElement('div');t.id='nexaVaultPilotText';const h=document.createElement('div');h.id='nexaVaultPilotHint';h.style.cssText='margin-top:2px';
@@ -3888,6 +3891,7 @@ function nexaPilotUi(){
   q('#nexaVaultPilotText').textContent=on?'Piloto: proteção local do áudio ATIVA neste aparelho (cópia só aqui; ainda sem cópia no servidor).':'Piloto: proteção local DESATIVADA neste aparelho. Gravações já protegidas continuam recuperáveis; nada foi apagado.';
   q('#nexaVaultPilotHint').textContent=on?NEXA_SCREEN_LOCK_NOTICE:'';
   q('#nexaVaultPilotToggle').textContent=on?'Desativar neste aparelho':'Reativar neste aparelho';
+  nexaExportSync();
 }
 const NEXA_SCREEN_LOCK_NOTICE='Durante a gravação, mantenha a tela ligada e o NEXA aberto na frente. Bloquear a tela ou trocar de aplicativo pode interromper a gravação neste aparelho; o que já foi gravado fica protegido e poderá ser recuperado.';
 async function nexaAudioRetentionTick(){   // V5.24: OFF unless APP_CONFIG.audioRetention.enabled; purges only audio with a FRESHLY re-confirmed remote backup older than the window
