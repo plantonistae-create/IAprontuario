@@ -302,6 +302,7 @@
     get state(){return {...state}},
     normalizeDestination,
     restore,
+    recoverReason,
     reset,
     setRecommendation,
     confirmRecommendation,

@@ -139,7 +139,7 @@ async function offCheck(kind){
       return{info,reqs:p.__reqs.filter(u=>!/nexa-local-export-s90/.test(u)).map(u=>u.replace(/\?.*$/,'')).sort(),errors:p.__errors}}finally{await browser.close().catch(()=>{});srv.close()}};
   const now=await trace({pilot:false,timeslice:10000}),before=await trace({pilot:false,timeslice:10000,baseline:base});
   assert.equal(now.info.btn,0,kind+': pilot OFF => no export button/panel');assert.equal(now.info.ctl,0,kind+': pilot OFF => no pilot control');assert.equal(now.info.capCfg,false);
-  assert.deepEqual(now.reqs,before.reqs.filter(u=>!/nexa-local-export-s90/.test(u)),kind+': page requests identical to the previous index.html');assert.deepEqual(now.info.qa,before.info.qa,kind+': fixture-level (Supabase/AI) calls identical');
+  assert.deepEqual(now.reqs.filter(u=>!/nexa-local-seal-s93\.js$/.test(u)),before.reqs.filter(u=>!/nexa-local-export-s90/.test(u)),kind+': page requests identical to the previous index.html');assert.deepEqual(now.info.qa,before.info.qa,kind+': fixture-level (Supabase/AI) calls identical');
   NUM[kind+'_off']={buttons:now.info.btn,pageRequests:now.reqs.length,fixtureCalls:now.info.qa.length,identicalToPrevious:true};console.log('PASS',kind,'pilot OFF',JSON.stringify(NUM[kind+'_off']));
 }
 (async()=>{

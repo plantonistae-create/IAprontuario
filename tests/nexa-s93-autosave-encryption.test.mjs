@@ -183,7 +183,35 @@ test('flag OFF = previous behavior: plaintext legacy store only, no new database
 
 test('account switch / logout: no decrypted draft is retained in memory', async () => {
   const { api } = await fresh();
-  const fake = makeFakeIndexedDB(); void fake;
   await assert.rejects(api.put({ ...rec(E1, M1), owner_user_id: '' }), (e) => e.code === 'ENCOUNTER_RECORD_INVALID');
   assert.equal(api.integrity().memoryDrafts, 1); api.currentEncounterId(); owner = B; api.currentEncounterId(); assert.equal(api.integrity().memoryDrafts, 0, 'owner switch clears the in-memory drafts'); owner = A;
+});
+
+test('sealedStore (audit outbox): sealed rows in a new DB, legacy kept, owner isolation, unreadable never overwritten, migration + explicit purge', async () => {
+  const { fake, seal } = await fresh();
+  const legacyOpen = () => seal.openAux('legacy-outbox', 'items', 'idempotency_key', []);
+  const ss = seal.sealedStore({ encDb: 'sealed-outbox', store: 'items', keyPath: 'idempotency_key', queue: 'audit-outbox-v18919', owner: () => owner, clear: (r) => ({ state: String(r.state || '') }), legacyOpen, legacyStore: 'items' });
+  const K1 = E1 + ':final-v1', K2 = E2 + ':final-v1', K3 = E3 + ':final-v1';
+  await seal.auxTx(legacyOpen, 'items', 'readwrite', (s) => { s.put({ idempotency_key: K1, owner_user_id: A, state: 'queued', fields: { hda: M2 } }); s.put({ idempotency_key: K3, owner_user_id: B, state: 'queued', fields: { hda: M4 } }); });
+  const legacyDump = fake.dump('legacy-outbox');
+  assert.equal((await ss.get(K1)).fields.hda, M2);
+  assert.equal(fake.dump('legacy-outbox'), legacyDump, 'legacy untouched');
+  assert.ok(!fake.dump('sealed-outbox').includes(M2), 'sealed copy has no plaintext');
+  await ss.put({ idempotency_key: K2, owner_user_id: A, state: 'sending', fields: { hda: M1 } });
+  assert.ok(!fake.dump('sealed-outbox').includes(M1));
+  assert.deepEqual((await ss.all()).map((r) => r.idempotency_key).sort(), [K1, K2].sort());
+  owner = B;
+  assert.deepEqual((await ss.all()).map((r) => r.idempotency_key), [K3], 'B sees only B');
+  const stub = await ss.get(K1); assert.equal(stub.hidden_other_owner, true); assert.equal(stub.state, 'queued'); assert.equal(stub.fields, undefined);
+  owner = A;
+  fake.raw('nexa-audio-checkpoint-p0', 'keys').delete(A);
+  await assert.rejects(ss.get(K2), (e) => e.code === 'LOCAL_RECORD_UNREADABLE');
+  const ct = JSON.stringify([...fake.raw('sealed-outbox', 'items').get(K2).ct]);
+  await assert.rejects(ss.put({ idempotency_key: K2, owner_user_id: A, state: 'queued', fields: {} }), (e) => e.code === 'LOCAL_RECORD_UNREADABLE');
+  assert.equal(JSON.stringify([...fake.raw('sealed-outbox', 'items').get(K2).ct]), ct, 'never overwritten');
+  assert.deepEqual(ss.integrity().unreadable, [K2]);
+  assert.equal(fake.raw('sealed-outbox', 'items').size, 3, 'nothing dropped (A: K1+K2, B: K3 migrated on B\'s own read)');
+  await assert.rejects(ss.purgeLegacy({}), (e) => e.code === 'PURGE_CONFIRM_REQUIRED');
+  assert.deepEqual(await ss.purgeLegacy({ confirm: true }), { deleted: 0, kept: 1 }, 'legacy kept: its encrypted copy is unreadable now');
+  assert.equal(fake.dump('legacy-outbox'), legacyDump);
 });

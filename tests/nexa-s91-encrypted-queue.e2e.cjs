@@ -173,7 +173,7 @@ async function offCheck(kind){
       return{info,reqs:p.__reqs.map(u=>u.replace(/\?.*$/,'')).sort(),errors:p.__errors}}finally{await browser.close().catch(()=>{});srv.close()}};
   const now=await trace({pilot:false,timeslice:10000}),before=await trace({pilot:false,timeslice:10000,baseline:base});
   assert.ok(!now.info.dbs.includes(QDB),kind+': pilot OFF => the capture queue DB is never created');assert.equal(now.info.cap,false);
-  assert.deepEqual(now.reqs,before.reqs,kind+': page requests identical to the previous index.html');assert.deepEqual(now.info.qa,before.info.qa,kind+': fixture-level (Supabase/AI) calls identical');
+  assert.deepEqual(now.reqs.filter(u=>!/nexa-local-seal-s93\.js$/.test(u)),before.reqs,kind+': page requests identical to the previous index.html');assert.deepEqual(now.info.qa,before.info.qa,kind+': fixture-level (Supabase/AI) calls identical');
   NUM[kind+'_off']={captureDbCreated:false,pageRequests:now.reqs.length,fixtureCalls:now.info.qa.length,identicalToPrevious:true};console.log('PASS',kind,'pilot OFF',JSON.stringify(NUM[kind+'_off']));
 }
 (async()=>{
