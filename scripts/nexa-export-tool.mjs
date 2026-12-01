@@ -209,7 +209,35 @@ export function importPackage(buf, creds, outDir, { syntheticLab = false } = {})
   if (syntheticLab !== true) throw E('RESTORE_SYNTHETIC_LAB_REQUIRED');
   const rep = verifyBuffer(buf, creds);
   if (rep.integrity !== 'ok') throw E('INTEGRITY_FAILED', rep.errors.map((e) => e.code).join(','));
-  const { d, manifest, records, recSha } = rep._internal, root = join(resolve(outDir), 'owner-' + d.header.owner_ref.slice(0, 16));
+  const root = join(resolve(outDir), 'owner-' + rep._internal.d.header.owner_ref.slice(0, 16));
+  mkdirSync(root, { recursive: true, mode: 0o700 });
+  const lock = join(root, '.restore.lock');
+  let fd;
+  try { fd = openSync(lock, 'wx', 0o600); }
+  catch (cause) {
+    if (cause.code === 'EEXIST') throw E('RESTORE_IN_PROGRESS_OR_STALE');
+    throw E('RESTORE_LOCK_UNAVAILABLE');
+  }
+  try { return restorePackage(rep, root); }
+  finally { closeSync(fd); unlinkSync(lock); }
+}
+
+function readRestoreIndex(root, owner) {
+  let index;
+  try {
+    index = JSON.parse(readFileSync(join(root, 'index.json'), 'utf8'));
+  } catch (cause) {
+    if (cause.code === 'ENOENT') return { schema: 'nexa-export-index-v1', owner_ref: owner, encounters: {} };
+    throw E('RESTORE_INDEX_INVALID');
+  }
+  if (index?.schema !== 'nexa-export-index-v1' || !index.encounters ||
+      typeof index.encounters !== 'object' || Array.isArray(index.encounters)) throw E('RESTORE_INDEX_INVALID');
+  if (index.owner_ref !== owner) throw E('OWNER_MISMATCH');
+  return index;
+}
+
+function restorePackage(rep, root) {
+  const { d, manifest, records, recSha } = rep._internal;
   const receipt = join(root, 'exports', manifest.chain.head + '.json');
   if (existsSync(receipt)) {
     checkImported(root, manifest, records, recSha);
@@ -217,8 +245,7 @@ export function importPackage(buf, creds, outDir, { syntheticLab = false } = {})
   }
   const obj = (h) => objectPath(root, h);
   const put = (h, data) => { const p = obj(h); if (existsSync(p)) { if (sha(readFileSync(p)) !== h) throw E('CORRUPT_OBJECT', h.slice(0, 12)); return false; } writeAtomic(p, data); return true; };
-  const index = readJson(join(root, 'index.json'), { schema: 'nexa-export-index-v1', owner_ref: d.header.owner_ref, encounters: {} });
-  if (index.owner_ref !== d.header.owner_ref) throw E('OWNER_MISMATCH');
+  const index = readRestoreIndex(root, d.header.owner_ref);
   let newRec = 0, oldRec = 0, newCh = 0, oldCh = 0;
   records.forEach((r, i) => {
     if (put(recSha[i], Buffer.from(canonical(r)))) newRec++; else oldRec++;

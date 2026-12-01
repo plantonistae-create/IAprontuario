@@ -263,3 +263,43 @@ test('S90 independent: malformed archive record or session identity fails before
   assert.throws(() => tool.verifyBuffer(changedRecord, { passphrase }), { code: 'RECORD_ID_INVALID' });
   assert.throws(() => tool.verifyBuffer(changedSession, { passphrase }), { code: 'AUDIO_ID_INVALID' });
 });
+
+test('S90 independent: a damaged destination index refuses any further writes', async () => {
+  full();
+  const { d, pub, kf } = priv();
+  const out = join(d, 'restore');
+  try {
+    const first = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+    const imported = importLab(first, { keyFile: kf }, out);
+    writeFileSync(join(imported.root, 'index.json'), '{');
+    store.rows[0] = row(A, E1, 'fictitious-later-revision');
+    const second = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+    const before = tree(out);
+    assert.throws(() => importLab(second, { keyFile: kf }, out), e => e.code === 'RESTORE_INDEX_INVALID');
+    assert.deepEqual(tree(out), before);
+  } finally {
+    rmSync(d, { recursive: true });
+  }
+});
+
+test('S90 independent: a second restore process cannot write to a locked owner destination', async () => {
+  full();
+  const { d, pub, kf } = priv();
+  try {
+    const out = join(d, 'restore'), file = join(d, 'fixture.nexa-export');
+    const data = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+    const imported = importLab(data, { keyFile: kf }, out);
+    const lock = join(imported.root, '.restore.lock');
+    writeFileSync(lock, '', { flag: 'wx', mode: 0o600 });
+    writeFileSync(file, data, { mode: 0o600 });
+    const before = tree(out);
+    const child = spawnSync(process.execPath, [TOOL, 'import', file, '--key', kf, '--out', out, '--synthetic-lab'], { encoding: 'utf8' });
+    assert.notEqual(child.status, 0);
+    assert.match(child.stdout + child.stderr, /RESTORE_IN_PROGRESS_OR_STALE/);
+    assert.deepEqual(tree(out), before);
+    rmSync(lock);
+    assert.equal(importLab(data, { keyFile: kf }, out).status, 'already_imported');
+  } finally {
+    rmSync(d, { recursive: true });
+  }
+});
