@@ -31,6 +31,12 @@ async function run(kind,viewport,port){
     if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
     await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
     await page.evaluate(INMEM+';window.nexaCaptureV516.configure({transport:window.__capTransport,owner:()=>window.currentProf.id})');
+    await page.evaluate(()=>{
+      window.__structuredCheckpoints=new Set();
+      window.addEventListener('nexa:clinical-structured',event=>{
+        window.__structuredCheckpoints.add(event.detail?.encounter_id);
+      });
+    });
     const encs=[];
     for(let k=1;k<=2;k++){
       const mark='SINT-CAP-'+k;
@@ -40,11 +46,31 @@ async function run(kind,viewport,port){
       await sleep(1300);await page.locator('#nfFinish').click();
       await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
       await page.locator('#nfProcess').click();
-      await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
-      await page.locator('.field[data-key="exame_fisico"] textarea').evaluate((el,m)=>{el.value='Exame '+m;el.dispatchEvent(new Event('input',{bubbles:true}))},mark);
-      await page.waitForFunction(([id])=>(window.__chain[id]||[]).some(r=>r.kind==='physician_edit'),[enc],{timeout:30000});
-      if(k<2){for(let t=0;t<30;t++){await page.locator('#resetBtn').evaluate(el=>el.click());if(await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value,null,{timeout:700}).then(()=>true,()=>false))break}
-        await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value)}
+      // The review phase can appear before the structured checkpoint is confirmed.
+      await page.waitForFunction(id=>window.__structuredCheckpoints.has(id)&&
+        document.body.dataset.nexaClinicalPhase==='review'&&document.body.dataset.nexaProcessing!=='1'&&
+        document.getElementById('recBtn')?.dataset.recordingState==='idle'&&
+        /cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''),enc);
+      const exam='Exame '+mark;
+      await page.locator('.field[data-key="exame_fisico"] textarea').evaluate((el,value)=>{
+        el.value=value;
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+      },exam);
+      // A physician_edit emitted by an earlier autosave does not acknowledge this edit.
+      await page.waitForFunction(([id,value])=>(window.__chain[id]||[]).some(r=>
+        r.kind==='physician_edit'&&r.payload.fields?.exame_fisico===value),[enc,exam],{timeout:30000});
+      if(k<2){
+        await page.locator('#resetBtn').evaluate(el=>el.click());
+        await page.waitForFunction(id=>{
+          const next=window.nexaEncounterAutosave18101.currentEncounterId();
+          return document.body.dataset.nexaClinicalPhase==='consult'&&Boolean(next)&&next!==id&&
+            !document.querySelector('.field[data-key="hda"] textarea')?.value&&
+            !document.querySelector('.field[data-key="exame_fisico"] textarea')?.value;
+        },enc);
+        const restoredExam=await page.evaluate(async id=>
+          (await window.nexaEncounterAutosave18101.get(id))?.fields?.exame_fisico,enc);
+        assert.equal(restoredExam,exam,label+': reset preserves the previous edit in its original encounter');
+      }
     }
     await sleep(1500);
     const chains=await page.evaluate(()=>window.__chain);
