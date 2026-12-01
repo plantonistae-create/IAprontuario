@@ -88,7 +88,7 @@ async function run(kind){
     // ---------- visit 2: processed, never reviewed
     await toConsult(p);await start(p);const E2=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());assert.notEqual(E1,E2);await sleep(2500);await finishAndProcess(p);await waitKind(p,A,E2,'transcript_final');await sleep(1500);
     assert.equal((await events(p,A)).filter(x=>x.encounterId===E2&&x.payload.physician_review===true).length,0,kind+': visit 2 never clicked review -> no review record');
-    await p.waitForFunction(async o=>(await window.nexaAudioCheckpointP0.listOwned(o)).every(s=>s.finalized),A,{timeout:30000});await toConsult(p);
+    await p.waitForFunction(async o=>(await window.nexaAudioCheckpointP0.listOwned(o)).every(s=>s.finalized),A,{timeout:30000});await toConsult(p);await sleep(5000);   // let the page's own post-save traffic (history/audit hooks of Salvar revisao) settle before the export's no-network assertion window
     // ---------- export -> independent verify/import
     const x=await uiExport(p,k.publicKey,dir);const v=verify(x.file,kf);assert.equal(v.integrity,'ok',JSON.stringify(v.errors));
     const body=JSON.parse(tool.decrypt(fs.readFileSync(x.file),{keyFile:kf}).plain[0]);const r1=body.records.find(r=>r.encounter_id===E1),r2=body.records.find(r=>r.encounter_id===E2);
