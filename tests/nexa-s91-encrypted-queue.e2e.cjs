@@ -94,6 +94,10 @@ async function run(kind){
     assert.deepEqual(q.keys.enc,['attempts','ct','day','iv','kind','lastError','oh','rid','seq','size','v'],kind+': only whitelisted clear fields in the queue rows');assert.equal(q.stores.events,0,'no plaintext legacy rows were written by this build');assert.ok(q.stores.enc>=5);
     const v=await scanDb(p,'nexa-audio-checkpoint-p0');assert.deepEqual(v.hits,{H:0,T:0,R:0,E:0,L:0,B:0,F:0},kind+': no marker in the vault DB');
     const posControl=[];for(const n of names.filter(n=>!/^(nexa-capture-queue-v516|nexa-audio-checkpoint-p0)$/.test(n))){const s=await scanDb(p,n);if(s.exists&&(s.hits.H||s.hits.E))posControl.push(n+':'+JSON.stringify(s.hits))}
+    if(!posControl.length){   // S9.3: the app's own autosave store is encrypted now, so the scanner is validated against a plaintext marker planted in a scratch DB instead
+      await p.evaluate(async m=>{await new Promise((ok,bad)=>{const r=indexedDB.open('nexa-s91-scan-control',1);r.onupgradeneeded=()=>r.result.createObjectStore('x',{keyPath:'id'});r.onsuccess=()=>{const t=r.result.transaction('x','readwrite');t.objectStore('x').put({id:1,text:m});t.oncomplete=()=>{r.result.close();ok()};t.onerror=()=>bad(t.error)}})},MK.H);
+      const c=await scanDb(p,'nexa-s91-scan-control');if(c.hits.H)posControl.push('nexa-s91-scan-control(planted):'+JSON.stringify(c.hits));
+      await p.evaluate(()=>new Promise(ok=>{const r=indexedDB.deleteDatabase('nexa-s91-scan-control');r.onsuccess=r.onerror=r.onblocked=()=>ok()}))}
     assert.ok(posControl.length>=1,kind+': positive control — the scanner finds the markers where the app keeps its own plaintext working record ('+posControl.join(',')+')');N.rawScan={queueRows:q.stores.enc,queueHits:q.hits,vaultHits:v.hits,positiveControl:posControl};
     // ---------- export still works through the decrypted API (verify / import / compare with the independent tool)
     await sleep(1500);const src=await sourceHashes(p,A);await toConsult(p);await p.waitForFunction(()=>!!document.getElementById('nexaLocalExportBtn'),null,{timeout:30000});
