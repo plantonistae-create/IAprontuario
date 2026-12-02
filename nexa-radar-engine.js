@@ -142,7 +142,9 @@
   const isClinicianBackchannel=(speaker,t)=>['medico','medica','profissional'].includes(speaker)&&t.length<=48&&BACKCHANNEL.test(t.trim());
   // S10.3b: neutral discourse from the patient/companion. Deliberately conservative: any clinical vocabulary, digit, negation/affirmation or question mark disqualifies it.
   const CLINICAL_LEX=/\b(?:dor|dores|febre|tosse|falta|ar|vomit\w*|diarre\w*|sangue|alerg\w*|medic\w*|remedio\w*|tomo|toma|tomando|uso|usa|tenho|tem|sinto|sente|doenc\w*|pressao|diabet\w*|hiperten\w*|asma|cronic\w*|dose|mg|comprimido\w*|gotas?|sim|nao|nunca|nenhum\w*|nego|nega|sem|talvez|acho|aham|isso|nada|tudo|ninguem)\b/;
-  const isNeutralInterjection=(speaker,t)=>['paciente','acompanhante',''].includes(speaker)&&t.length>0&&t.length<=60&&!/[0-9?]/.test(t)&&!CLINICAL_LEX.test(t);
+  // S10.3c: POSITIVE closed list of discourse openers. Any unknown content word (e.g. a drug name we do not list) must NOT be skipped, otherwise a later "Não" would pair with the wrong question.
+  const NEUTRAL_OPENER=/^(?:foi (?:acontecendo|assim|aos poucos|de repente|ontem|hoje)|comecou|aconteceu|deixa eu (?:pensar|lembrar|ver)|um (?:instante|momento|minutinho)|espera|pera|calma|eu estava (?:junto|la|aqui)|estava junto|ele costuma|ela costuma|pois e|e verdade|como assim)\b/;
+  const isNeutralInterjection=(speaker,t)=>['paciente','acompanhante',''].includes(speaker)&&t.length>0&&t.length<=60&&!/[0-9?]/.test(t)&&NEUTRAL_OPENER.test(t)&&!CLINICAL_LEX.test(t);
   // Interpret questions separately from patient evidence. No conversational inference is written to the record.
   function conversation(text=''){
     const evidence=[],asked={},uncertain={};let pending=[];
@@ -190,7 +192,7 @@
       allergies:/\b(?:alerg\w*|reac(?:ao|oes) (?:a|ao) (?:medicamentos?|remedios?))\b/,
       medicines:/\b(?:medic\w*|remedios?|farmacos?|uso continuo|uso regular|faz uso|tomo|toma|tomando|utilizo|utiliza)\b/
     };
-    const disease=/\b(?:hipertens\w*|diabet\w*|asmatic\w*|asma|dpoc|hipotireoid\w*|epileps\w*|cardiopatia|doenca renal|insuficiencia cardiaca|depressao|fibromialgia|lupus|artrite|artrose|dislipid\w*|hipercolesterol\w*|doenca hepatica)\b/;
+    const disease=/\b(?:pressao alta|colesterol alto|hipertens\w*|diabet\w*|asmatic\w*|asma|dpoc|hipotireoid\w*|epileps\w*|cardiopatia|doenca renal|insuficiencia cardiaca|depressao|fibromialgia|lupus|artrite|artrose|dislipid\w*|hipercolesterol\w*|doenca hepatica)\b/;
     const drug=/\b(?:losartana|enalapril|captopril|metformina|insulina|levotiroxina|omeprazol|rivaroxabana|apixabana|dipirona|paracetamol)\b/;
     let pending='',neutralSkips=0;
     for(const raw of String(transcript).match(/[^.!?;\n]+[.!?;\n]?/g)||[]){
@@ -215,7 +217,9 @@
       // A question/statement from the clinician cannot document an answer.
       if(speaker==='medico'||speaker==='medica'||speaker==='profissional'||speaker==='acompanhante'){pending='';continue;}
       if(/^(?:investigar|considerar|avaliar|perguntar|caso (?:tenha|apresente))\b/.test(t)){pending='';continue;}
-      const unknown=/\b(?:nao sei|nao sabe|nao lembro|nao informado|nao relatado|desconhec\w*|talvez|acho que|nao entendi)\b/.test(t);
+      // S10.3c: a drug the patient STOPPED is neither a continuous medicine nor proof of none -> unknown (essential stays pending)
+      const stopped=/\b(?:parei|parou|suspendi|suspendeu|deixei de|deixou de|nao (?:tomo|uso|tomei|usei) mais|ja tomei|usei ate)\b/.test(t);
+      const unknown=stopped||/\b(?:nao sei|nao sabe|nao lembro|nao informado|nao relatado|desconhec\w*|talvez|acho que|nao entendi)\b/.test(t);
       const candidates=new Set(targets);
       const answerTo=pending;pending='';
       if(answerTo)candidates.add(answerTo);
@@ -225,11 +229,11 @@
         const neg=/^(?:nao|nunca|nenhum[a]?|nego|nega|negou|sem)\b/.test(t)||/\b(?:nega|negou|sem|nao (?:tenho|tem|possui|uso|usa|tomo|toma|faz uso))\b/.test(t);
         if(!unknown){
           if(id==='allergies'){
-            const absent=/\b(?:nega|negou|sem|nao (?:tenho|tem|possui))\s+(?:nenhuma?\s+)?alerg\w*/.test(t)||/^nenhuma?\s+alerg\w*\s*(?:conhecid[ao]s?)?$/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhuma?)(?:\s+(?:alerg\w*|conhecid[ao]s?|que eu (?:saiba|lembre)))*$/.test(t);
+            const absent=/\b(?:nega|negou|sem|nao (?:tenho|tem|possui))\s+(?:nenhuma?\s+)?alerg\w*/.test(t)||/^nenhuma?\s+alerg\w*\s*(?:conhecid[ao]s?)?$/.test(t)||/^alergia nenhuma$/.test(t)||answerTo===id&&/^(?:(?:que eu (?:saiba|lembre)|ate onde (?:eu )?(?:sei|lembro)),?\s*)?(?:nao|nunca|nenhuma?)(?:\s+(?:alerg\w*|conhecid[ao]s?|que eu (?:saiba|lembre)))*(?:\s+(?:tive|tenho))?$|^nao,? que eu (?:saiba|lembre)$/.test(t);
             const present=/(?:\balerg\w*\s+(?:a|ao)\s+\w+|\breacao (?:a|ao)\s+\w+)/.test(t)||answerTo===id&&/^sim[, ]+\S+/.test(t);
             state=absent&&!present?'known_absent':present&&!absent?'known_present':'unknown';
           }else if(id==='medicines'){
-            const absent=/\b(?:nega|negou|sem|nao (?:uso|usa|tomo|toma|faz uso|utilizo|utiliza))\s+(?:(?:uso|faz uso)\s+(?:de\s+)?)?(?:nenhum[a]?\s+|de\s+)?(?:medic\w*|remedios?|farmacos?|uso continuo|nada\b)/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhum[a]?|nao (?:tomo|uso|faco uso) nada)$/.test(t);
+            const absent=/\b(?:nega|negou|sem|nao (?:uso|usa|tomo|toma|faz uso|utilizo|utiliza))\s+(?:(?:uso|faz uso)\s+(?:de\s+)?)?(?:nenhum[a]?\s+|de\s+)?(?:medic\w*|remedios?|farmacos?|uso continuo|nada\b)/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhum[a]?|nao (?:tomo|uso|faco uso|utilizo|tomo nenhum|uso nenhum)(?: nada| nenhum[a]?)?)$/.test(t);
             const present=/\b(?:uso|usa|tomo|toma|utilizo|utiliza|faz uso de|em uso de)\s+(?:\w+\s+){0,3}(?:\d+\s*mg|losartana|metformina|insulina|levotiroxina|enalapril|captopril|rivaroxabana|apixabana|omeprazol|medic\w*|remedios?)/.test(t)||answerTo===id&&(drug.test(t)||/\b\d+\s*(?:mg|mcg|ml)\b/.test(t)||/^sim[, ]+\S{3,}/.test(t));
             state=absent&&!present?'known_absent':present&&!absent?'known_present':'unknown';
           }else{
@@ -294,14 +298,16 @@
             // Negation spans lists, but stops at an affirmative clause.
             const clause=prefix.split(/\b(?:refere|apresenta|relata|tem|teve|com)\b/).pop();
             const unknown=/talvez|acho que|nao lembro|nao entendi|nao (?:sei|sabe|soube)|nao (?:informad|relatad|investigad|avaliad|perguntad)|desconhec/.test(text)||(concept.id==='consciousness'&&/glasgow/.test(m[0])&&measurement(concept.id,m[0])===null);
-            let negative=/\b(?:nega|negou|sem|ausencia de|nao tenho|nao tive|nao sinto|nao houve|nao ha|nunca tive)\b/.test(clause)||/\b(?:nao|nunca)\s+(?:teve|tem|apresenta|sente|possui|refere)\s*$/.test(prefix)||/^\s*(?::|=)?\s*(?:negad[oa]|ausente|nao\b)/.test(suffix)||/^(?:afebril|eupneic)/.test(m[0]);
+            let negative=/\b(?:nega|negou|sem|ausencia de|nao tenho|nao tive|nao sinto|nao houve|nao ha|nunca tive|nada de|nenhum[a]? (?:tipo de )?)(?:\b|\s|$)/.test(clause)||/\b(?:nao|nunca)\s+(?:teve|tem|apresenta|sente|possui|refere)\s*$/.test(prefix)||/^\s*(?::|=)?\s*(?:negad[oa]|ausente|nao\b)/.test(suffix)||/^(?:afebril|eupneic)/.test(m[0]);
             if(concept.id==='syncope'&&/\b(?:nao|nunca)\s*$/.test(prefix)&&/^desmai\w*/.test(m[0]))negative=true;
             if(concept.id==='weightBearing'&&/\b(?:nao|nunca)\s*$/.test(prefix)&&/^(?:consigo|consegue|consegui)\b/.test(m[0]))negative=true;
             if(universal.has(concept.id))negative=/^(?:(?:comorbidades|alergias|medicacoes(?: utilizadas)?)\s*:\s*)?(?:nega\b|negou\b|sem\b|nao\s+(?:tem|possui|usa|toma|faz uso)\b)/.test(text);
             const value=measurement(concept.id,m[0]);
             if(concept.id==='consciousness'&&(/^lucid/.test(m[0])||value===15))negative=!negative;
-            const prior=/ha \d+ anos|antecedente|historico de|previ[oa]|no passado/.test(text);
-            const resolved=/resolvid|cessou|afebril ha|sem febre ha/.test(text);
+            const pastMarker=/\b(?:semana|mes|ano|dia)s? passad[oa]s?\b|\bna infancia\b|\bquando (?:era )?(?:crianca|pequen[oa])\b/.test(text);   // S10.3c: "semana passada" is history, not a current finding
+            const todayNo=/\b(?:hoje|agora|no momento|atualmente)\s+(?:nao|sem)\b/.test(text);
+            const prior=/ha \d+ anos|antecedente|historico de|previ[oa]|no passado/.test(text)||(pastMarker&&!todayNo);
+            const resolved=/resolvid|cessou|afebril ha|sem febre ha/.test(text)||(pastMarker&&todayNo);
             const temporal=prior?'prior':resolved?'resolved':/ha \d+ dias|ontem|em casa|teve/.test(text)?'recent':'current';
             evidence.push({state:unknown?'unknown':negative?'known_absent':'known_present',temporal,section:source.section,quote:raw.trim(),...(value!==null?{value}:{})});
             if(m[0].length===0)break;

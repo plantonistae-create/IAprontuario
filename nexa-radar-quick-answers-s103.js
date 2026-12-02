@@ -9,7 +9,13 @@ if(window.nexaRadarQuickAnswersS103)return;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ESSENTIAL=new Set(['comorbidities','allergies','medicines']);
-const drafts=new Map();   // item id -> {value,placeholder,prefix,focus}: typed text survives re-renders of the focus card
+const drafts=new Map();   // item id -> {value,placeholder,prefix,focus}: typed text survives re-renders of the focus card OF THE SAME CONSULTATION ONLY
+// S10.3c: drafts are scoped to the consultation. The controller issues a fresh encounter UUID on every reset (new consultation, logout/login, physician switch), so a changed scope
+// (or an explicit reset event) discards every draft AND the already rendered strip: a half-typed complement or temperature prefix can never reach the next consultation/physician.
+const scopeNow=()=>String(window.nexaRadar?.state?.encounter||'');
+let scope=scopeNow();
+function dropAll(){drafts.clear();document.querySelectorAll('.nexa-quick18160').forEach(n=>n.remove());}
+function sync(){const s=scopeNow();if(s!==scope){scope=s;dropAll();}}
 const btn=(label,attrs,cls='')=>'<button type="button" class="nexa-quick-btn18160 '+cls+'" '+attrs+'>'+label+'</button>';
 function itemOf(id){return window.nexaRadar?.state?.items?.find(i=>i.id===id)||null}
 function markup(i){
@@ -24,6 +30,7 @@ function markup(i){
   return main+unknown+nsa+'<span class="nexa-quick-input-wrap18160"><input type="text" class="nexa-quick-input18160" maxlength="400" aria-label="Complemento" placeholder="'+(contradiction?'Retificação médica com justificativa':'Complemento (intensidade, local, duração…)')+'">'+btn('Registrar','data-quick="save"','nexa-quick-save18160')+'</span><small class="nexa-quick-msg18160" role="status"></small>';
 }
 function ensure(){
+  sync();
   const host=$('nexaFocusQuestions18160');if(!host)return;
   const q=host.querySelector('.nexa-focus-question18160[data-focus-item]'),id=q?.dataset.focusItem;
   const strip=host.querySelector('.nexa-quick18160');
@@ -35,6 +42,7 @@ function ensure(){
   const d=drafts.get(id),input=box.querySelector('.nexa-quick-input18160');if(d&&input){input.value=d.value||'';if(d.placeholder)input.placeholder=d.placeholder;input.dataset.prefix=d.prefix||'';if(d.focus)input.focus({preventScroll:true})}
 }
 function respond(b){
+  sync();
   const box=b.closest('.nexa-quick18160'),id=box?.dataset.quickFor,api=window.nexaRadar,input=box?.querySelector('.nexa-quick-input18160'),msg=box?.querySelector('.nexa-quick-msg18160');
   if(!box||!id||!api)return;const say=t=>{if(msg)msg.textContent=t};
   const kind=b.dataset.quick,comp=String(input?.value||'').trim();
@@ -50,15 +58,16 @@ function respond(b){
   }catch(e){say(String(e&&e.message||'Resposta não aceita.'))}
 }
 document.addEventListener('click',e=>{const b=e.target.closest?.('.nexa-quick18160 button[data-quick]');if(b&&!b.disabled){e.preventDefault();respond(b)}});
-document.addEventListener('input',e=>{const t=e.target;if(t?.classList?.contains('nexa-quick-input18160')){const id=t.closest('.nexa-quick18160')?.dataset.quickFor;if(id)drafts.set(id,{value:t.value,placeholder:t.placeholder,prefix:t.dataset.prefix||'',focus:document.activeElement===t})}});
+document.addEventListener('input',e=>{sync();const t=e.target;if(t?.classList?.contains('nexa-quick-input18160')){const id=t.closest('.nexa-quick18160')?.dataset.quickFor;if(id)drafts.set(id,{value:t.value,placeholder:t.placeholder,prefix:t.dataset.prefix||'',focus:document.activeElement===t})}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target?.classList?.contains('nexa-quick-input18160')){e.preventDefault();const save=e.target.closest('.nexa-quick18160')?.querySelector('[data-quick="save"]');if(save)respond(save)}});
 function boot(){
   let queued=false;const run=()=>{queued=false;try{ensure()}catch{}};
   const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(run)}};
   new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
-  for(const n of ['nexa:radar-state','nexa:consultation-reset','pageshow'])window.addEventListener(n,schedule);
+  window.addEventListener('nexa:consultation-reset',()=>{scope=scopeNow();dropAll();schedule();});   // immediate, before the next animation frame
+  for(const n of ['nexa:radar-state','pageshow'])window.addEventListener(n,schedule);
   schedule();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-window.nexaRadarQuickAnswersS103=Object.freeze({ensure,markup});
+window.nexaRadarQuickAnswersS103=Object.freeze({ensure,markup,draftCount:()=>drafts.size});
 })();
