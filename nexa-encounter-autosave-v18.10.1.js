@@ -551,6 +551,8 @@ async function preserve(reason='autosave',{sync=true}={}){
  // screen values unless an intentional clinical input was made afterwards.
  const previous=existingId?await store.get(existingId):null;
  assertOwnerStill(capturedOwner);
+ if(passiveWithoutEncounter.has(reason)&&!meaningful(fields)&&
+    previous?.owner_user_id===capturedOwner&&meaningful(previous.fields))return previous;
  if(previous?.requires_form_refresh&&!editedAfterReconciliation.has(existingId)&&!['input','change'].includes(reason))return previous;
  const rec=await putBuilt(reason,existingId,fields,capturedOwner);if(!rec)return null;
  assertOwnerStill(capturedOwner);
@@ -775,5 +777,21 @@ function bind(){
 }
 bind();
 
-window.nexaEncounterAutosave18101={DB,STORE,currentEncounterId,setActiveId,rotateEncounter,startNew,adoptExisting,preserve,prioritize,flush,syncOne,buildLocal,eligible,meaningful,collectFields,get:store.get,put:store.put,all:store.all,comparePut:store.comparePut,archiveConflictCopies,atRestEnabled:flagOn,integrity:()=>({unreadable:[...unreadable.keys()],memoryDrafts:memoryDrafts.size}),migrateLegacy,purgeLegacyPlaintext,archiveRows,releaseMemory,ENC_DB,ARCHIVE_ENC_DB,reviewConflict,resolveConflict,reconcileFields,setStoreAdapter:a=>{storeAdapter=a||null},setArchiveAdapter:a=>{archiveAdapter=a||null}};
+async function getOwnedLocalEncounter(id){
+ const requestedOwner=owner();
+ if(!requestedOwner)return null;
+ const row=await store.get(id);
+ if(owner()!==requestedOwner)return null;
+ if(!row)return null;
+ // Existing contract (S9.3): another owner's row is a content-free stub, never content and never a silent null.
+ if(row.owner_user_id!==requestedOwner||row.hidden_other_owner)return stubOf(row);
+ return row;
+}
+async function listOwnedLocalEncounters(){
+ const requestedOwner=owner();
+ if(!requestedOwner)return [];
+ const rows=await store.all();
+ return owner()===requestedOwner?rows.filter(row=>row?.owner_user_id===requestedOwner&&!row.hidden_other_owner):[];
+}
+window.nexaEncounterAutosave18101={DB,STORE,currentEncounterId,setActiveId,rotateEncounter,startNew,adoptExisting,preserve,prioritize,flush,syncOne,buildLocal,eligible,meaningful,collectFields,get:getOwnedLocalEncounter,put:store.put,all:listOwnedLocalEncounters,comparePut:store.comparePut,archiveConflictCopies,atRestEnabled:flagOn,integrity:()=>({unreadable:[...unreadable.keys()],memoryDrafts:memoryDrafts.size}),migrateLegacy,purgeLegacyPlaintext,archiveRows,releaseMemory,ENC_DB,ARCHIVE_ENC_DB,reviewConflict,resolveConflict,reconcileFields,setStoreAdapter:a=>{storeAdapter=a||null},setArchiveAdapter:a=>{archiveAdapter=a||null}};
 })();
