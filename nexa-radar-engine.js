@@ -145,6 +145,13 @@
   // S10.3c: POSITIVE closed list of discourse openers. Any unknown content word (e.g. a drug name we do not list) must NOT be skipped, otherwise a later "Não" would pair with the wrong question.
   const NEUTRAL_OPENER=/^(?:foi (?:acontecendo|assim|aos poucos|de repente|ontem|hoje)|comecou|aconteceu|deixa eu (?:pensar|lembrar|ver)|um (?:instante|momento|minutinho)|espera|pera|calma|eu estava (?:junto|la|aqui)|estava junto|ele costuma|ela costuma|pois e|e verdade|como assim)\b/;
   const isNeutralInterjection=(speaker,t)=>['paciente','acompanhante',''].includes(speaker)&&t.length>0&&t.length<=60&&!/[0-9?]/.test(t)&&NEUTRAL_OPENER.test(t)&&!CLINICAL_LEX.test(t);
+  // S11.0 — INTERLOCUTORS. Production transcripts carry NO speaker label. A sentence whose grammatical subject is a third person ("ele/ela/o paciente ... tem/toma/usa") is NOT the patient's own statement:
+  // it is a report by someone else (companion/unlabeled third party) whose subject is NOT confirmed. It is never recorded as the patient's finding (state stays 'unknown'), it is not discarded
+  // (the quote and the reported polarity stay visible with an explicit attribution) and it asks the physician to confirm. Labels are never invented.
+  const THIRD_SUBJ=/^(?:(?:doutor|doutora|dr|dra)[, ]+)?(?:ela|ele|o paciente|a paciente|o menino|a menina|a crianca|o bebe|a bebe)\s+(?:(?:ja|nunca|sempre|tambem|ainda)\s+)*(?:nao\s+)?(?:tem|teve|tinha|toma|tomou|tomava|usa|usou|usava|esta|estava|ta|e|era|fez|faz|sente|sentiu|apresenta|apresentou|nega|negou|ficou|vem|veio|parou|comeu|bebeu|vomitou|urina|urinou|sofre|sofreu|ingeriu)\b/;
+  const THIRD_BARE=/^(?:nao\s+)?(?:tem|toma|usa|faz uso de|tomava|e alergic[oa])\b/;
+  const thirdPartyReport=(t,{bare=false}={})=>THIRD_SUBJ.test(t)||(bare&&THIRD_BARE.test(t));
+  const attribution=(speaker,t)=>({source:speaker==='acompanhante'?'companion':'unlabeled_third_party',subject:'unconfirmed',reported_polarity:/\b(?:nao|nunca|nega|negou|sem|nenhum\w*)\b/.test(t)?'negative':'affirmative'});
   // Interpret questions separately from patient evidence. No conversational inference is written to the record.
   function conversation(text=''){
     const evidence=[],asked={},uncertain={};let pending=[];
@@ -162,9 +169,9 @@
       const question=/\?\s*$/.test(quote)||clinicianPrompt||/^(?:voce (?:tem|teve|sente|sentiu)|ha algum|quando |onde |como |qual |desde quando |a dor .*(?:\bou\b|\?$))/.test(t);
       const third=/\b(?:minha|meu|sua|seu) (?:mae|pai|irma|irmao|esposa|marido|filh[oa]|avo)\b|^(?:a mae|o pai|a esposa|o marido) (?:tem|teve|sente|apresenta)/.test(t);
       const proposed=/^(?:investigar|considerar|avaliar|perguntar|se (?:tiver|apresentar)|caso (?:tenha|apresente))\b/.test(t);
-      if(third||proposed){pending=[];continue;}
+      if(third||proposed||(speaker==='paciente'&&thirdPartyReport(t))){pending=[];continue;}   // a labelled PATIENT speaking about a third person: not the patient's finding
       if(isClinicianBackchannel(speaker,t))continue;   // S10.3: acknowledgement only; keeps the pending question
-      if(companion){ids.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current'});continue;}
+      if(companion||(!clinician&&speaker!=='paciente'&&thirdPartyReport(t))){ids.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current',attribution:attribution(speaker,t)});continue;}
       if(question){pending=ids.filter(id=>!symptomIds.has(id)||directlyAskedSymptoms.has(id));if(!pending.length)pending=ids;const booleanIds=pending.filter(id=>concepts[id].type==='boolean');if(booleanIds.length)pending=booleanIds;pending.forEach(id=>asked[id]={quote,section:'transcript',alternatives:/\bou\b/.test(t)});continue;}
       const short=/^(?:sim|nao|nunca|nenhum[a]?|nao sei|nao lembro|talvez|acho que|nao entendi)(?:[,.!\s]|$)/.test(t);
       if(clinician&&short)continue;
@@ -215,6 +222,15 @@
       // it keeps the pending question (bounded to 2 in a row). Anything with clinical content still answers/clears as before.
       if(pending&&neutralSkips<2&&isNeutralInterjection(speaker,t)){neutralSkips++;continue;}
       neutralSkips=0;
+      if(speaker==='paciente'&&thirdPartyReport(t)){pending='';continue;}   // S11.0: a LABELLED patient speaking about a third person is not the patient's own history
+      // S11.0: report by a companion or an unlabeled third party -> recorded as UNKNOWN with explicit attribution (never the patient's own fact, never dropped)
+      const thirdSrc=speaker==='acompanhante'||(speaker===''&&thirdPartyReport(t,{bare:!!pending||disease.test(t)||drug.test(t)}));
+      if(thirdSrc){
+        const ids=new Set(targets);if(pending)ids.add(pending);
+        for(const id of ids){const relevant=id==='comorbidities'?disease.test(t):id==='medicines'?(drug.test(t)||/\b\d+\s*(?:mg|mcg|ml)\b/.test(t)||/\b(?:toma|usa|tomava|faz uso)\b/.test(t)):id==='allergies'?/\balerg\w*/.test(t):false;
+          if(relevant)out[id].push({state:'unknown',temporal:'current',section:'transcript',quote:raw.trim(),attribution:attribution(speaker,t)});}
+        pending='';continue;
+      }
       // A question/statement from the clinician cannot document an answer.
       if(speaker==='medico'||speaker==='medica'||speaker==='profissional'||speaker==='acompanhante'){pending='';continue;}
       if(/^(?:investigar|considerar|avaliar|perguntar|caso (?:tenha|apresente))\b/.test(t)){pending='';continue;}

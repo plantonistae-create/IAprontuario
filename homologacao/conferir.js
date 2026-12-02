@@ -16,6 +16,7 @@
       else if (c.pergunta) { ok = has(items, i => i.concept === c.pergunta || i.id === c.pergunta); desc = `pergunta ${c.pergunta} pendente`; }
       else if (c.alerta) { ok = (a.alerts || []).length > 0 || has(items, i => i.priority === 'critical'); desc = 'alerta/prioridade crítica'; }
       else if (c.contradicao) { ok = has(items, i => i.id === 'conflict:' + c.contradicao); desc = `contradição ${c.contradicao}`; }
+      else if (c.atribuicao) { ok = facts[c.atribuicao]?.currentEvidence?.attribution?.source === c.fonte; desc = `${c.atribuicao}: origem ${c.fonte}`; }
       else if (c.ledgerVazio) { ok = Object.keys(extra.ledger || {}).length === 0; desc = 'nenhuma resposta herdada'; }
       else continue;
       out.push({ ok, desc });

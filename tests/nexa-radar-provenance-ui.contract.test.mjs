@@ -7,7 +7,7 @@ test('provenance is explicit, text transcript remains hidden while recording',()
 test('color and cache rules align',()=>{
  const css=read('nexa-radar.css');
  assert.match(css,/\.ng-cyan/);assert.match(css,/data-evidence-state="confirmed_by_physician"/);assert.match(css,/data-quality="incomplete"/);
- assert.match(read('index.html'),/nexa-radar-controller\.js\?v=20261202-s103c-ui/);
- assert.match(read('index.html'),/nexa-radar\.css\?v=20261202-s103c-ui/);
- assert.match(read('sw.js'),/nexa-v18-15-0-20261202-s103c-ui/);
+ assert.match(read('index.html'),/nexa-radar-controller\.js\?v=20261202-s110-ui/);
+ assert.match(read('index.html'),/nexa-radar\.css\?v=20261202-s110-ui/);
+ assert.match(read('sw.js'),/nexa-v18-15-0-20261202-s110-ui/);
 });

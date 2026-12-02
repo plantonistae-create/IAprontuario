@@ -37,6 +37,13 @@ const H = require('../homologacao/servidor.cjs'), { verificar } = require('../ho
     assert.ok(!/✗/.test(await page.locator('#auto').innerText()), 'contradição C13 detectada no app real');
     await page.fill('#nota', ''); await page.click('#reprova');
     assert.equal((await page.locator('#list button[data-id="C13"]').getAttribute('class')).includes('st-reprovado'), false, 'reprovar sem motivo não registra');
+    // 3b) S11.0 — interlocutores no app real: relato de terceiro sem rótulo NÃO vira achado do paciente e aparece rotulado
+    await page.locator('#list button[data-id="C09"]').click(); await page.waitForFunction(() => document.querySelector('#cTitulo').textContent.startsWith('C09'));
+    await page.waitForFunction(() => !document.getElementById('play').disabled, null, { timeout: 90000 }); await page.click('#play');
+    await page.waitForFunction(() => /✓|✗/.test(document.getElementById('auto').textContent), null, { timeout: 90000 });
+    assert.ok(!/✗/.test(await page.locator('#auto').innerText()), 'C09 conferência no app real');
+    const c09 = await page.evaluate(() => { const w = document.getElementById('app').contentWindow, st = w.nexaRadar.state; return { state: st.facts.comorbidities.state, code: st.evidenceStates?.comorbidities?.code, label: st.evidenceStates?.comorbidities?.label, review: st.evidenceStates?.comorbidities?.requires_physician_review }; });
+    assert.equal(c09.state, 'unknown'); assert.equal(c09.code, 'reported_by_third_party'); assert.match(c09.label, /terceiro/i); assert.equal(c09.review, true); rep.c09 = c09.label;
     // 4) consultas consecutivas (C15): ação do médico + nova consulta automática
     await page.locator('#list button[data-id="C15"]').click(); await page.waitForFunction(() => document.querySelector('#cTitulo').textContent.startsWith('C15'));
     await page.waitForFunction(() => document.getElementById('app').contentWindow.document.body?.dataset.nexaClinicalPhase === 'consult');
