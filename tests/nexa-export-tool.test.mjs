@@ -44,7 +44,8 @@ const full = () => {
   store.events = [ev(A, E1, 'transcript_final', { text: 'Paciente refere cefaleia ' + MARK, source: 'server_transcription', text_digest: sha('x') }), ev(A, E1, 'radar', { event: 'suggestion_displayed', suggestion_id: 'q1' }), ev(B, EB, 'transcript_final', { text: 'B ONLY' })];
 };
 const priv = () => { const d = mkdtempSync(join(tmpdir(), 'nexa-s90-')); const k = tool.keygen(); const kf = join(d, 'owner.key'); tool.writePrivateKeyFile(kf, k.privateJson); return { d, kf, pub: k.publicKey, k }; };
-const build = async (o = {}) => exp.build({ ownerId: A, ...o });
+const build = async (o = {}) => exp.build({ ownerId: A, includeAudio: true, ...o });
+const importLab = (bytes, creds, out) => tool.importPackage(bytes, creds, out, { syntheticLab: true });
 const stripReport = (r) => { const { _internal, ...x } = r; return x; };
 
 test('round trip (ECIES): build -> verify -> every hash checked; only the signed-in owner is exported', async () => {
@@ -63,8 +64,8 @@ test('round trip (ECIES): build -> verify -> every hash checked; only the signed
 });
 test('owner scoping: A cannot export B (profile is A), and B signed in exports only B', async () => {
   full(); const { kf, pub } = priv();
-  await assert.rejects(() => exp.build({ ownerId: B, recipientPublicKey: pub }), (e) => e.code === 'EXPORT_OWNER_NOT_SIGNED_IN');
-  profile = B; try { const r = await exp.build({ ownerId: B, recipientPublicKey: pub }); const body = JSON.parse(tool.decrypt(Buffer.from(r.bytes), { keyFile: kf }).plain[0]);
+  await assert.rejects(() => exp.build({ ownerId: B, recipientPublicKey: pub, includeAudio: true }), (e) => e.code === 'EXPORT_OWNER_NOT_SIGNED_IN');
+  profile = B; try { const r = await exp.build({ ownerId: B, recipientPublicKey: pub, includeAudio: true }); const body = JSON.parse(tool.decrypt(Buffer.from(r.bytes), { keyFile: kf }).plain[0]);
     assert.deepEqual(body.records.map((x) => x.encounter_id), [EB]); assert.ok(!JSON.stringify(body).includes(MARK)); assert.equal(body.manifest.audio.length, 1); } finally { profile = A; }
 });
 test('passphrase mode round trip; wrong passphrase and short passphrase are refused; KDF downgrade is refused', async () => {
@@ -133,25 +134,25 @@ test('semantic forgery (valid encryption, inconsistent content) is caught: hidde
 });
 test('import is idempotent: re-import never duplicates; a later export merges (no duplicate objects, versions kept)', async () => {
   full(); const { kf, pub } = priv(); const out = mkdtempSync(join(tmpdir(), 'nexa-s90-out-')); const base = store.sessions[0]; store.sessions[0] = { ...base, finalized: false, chunks: base.chunks.slice(0, 2) };
-  const r1 = Buffer.from((await build({ recipientPublicKey: pub })).bytes), i1 = tool.importPackage(r1, { keyFile: kf }, out);
+  const r1 = Buffer.from((await build({ recipientPublicKey: pub })).bytes), i1 = importLab(r1, { keyFile: kf }, out);
   assert.equal(i1.status, 'imported'); assert.equal(i1.new_records, 1); assert.equal(i1.new_chunks, 2); assert.equal(i1.completeness, 'incomplete');
   const snap = () => tree(out); const before = snap();
-  const again = tool.importPackage(r1, { keyFile: kf }, out); assert.equal(again.status, 'already_imported'); assert.equal(again.new_records + again.new_chunks, 0); assert.deepEqual(snap(), before, 'tree unchanged by re-import');
+  const again = importLab(r1, { keyFile: kf }, out); assert.equal(again.status, 'already_imported'); assert.equal(again.new_records + again.new_chunks, 0); assert.deepEqual(snap(), before, 'tree unchanged by re-import');
   // physician finishes the recording and edits the note: second export
   store.sessions[0] = base; store.rows[0] = row(A, E1, MARK + '-edited');
-  const r2 = Buffer.from((await build({ recipientPublicKey: pub })).bytes), i2 = tool.importPackage(r2, { keyFile: kf }, out);
+  const r2 = Buffer.from((await build({ recipientPublicKey: pub })).bytes), i2 = importLab(r2, { keyFile: kf }, out);
   assert.equal(i2.status, 'imported'); assert.equal(i2.new_chunks, 1, 'only the missing chunk is new'); assert.equal(i2.existing_chunks, 2); assert.equal(i2.new_records, 1);
   const idx = JSON.parse(readFileSync(join(i2.root, 'index.json'))); assert.equal(idx.encounters[E1].versions.length, 2); assert.equal(idx.encounters[E1].audio[S1].chunks.length, 3);
   assert.ok(existsSync(join(i2.root, 'audio', S1 + '.webm')) && !existsSync(join(i2.root, 'audio', S1 + '.webm.partial')), 'assembled complete audio replaced the partial');
-  assert.equal(tool.importPackage(r2, { keyFile: kf }, out).status, 'already_imported');
+  assert.equal(importLab(r2, { keyFile: kf }, out).status, 'already_imported');
   // tampered package is never imported (no writes)
-  const bad = Buffer.from(r2); bad[bad.length - 5] ^= 1; const t0 = snap(); assert.throws(() => tool.importPackage(bad, { keyFile: kf }, out)); assert.deepEqual(snap(), t0);
+  const bad = Buffer.from(r2); bad[bad.length - 5] ^= 1; const t0 = snap(); assert.throws(() => importLab(bad, { keyFile: kf }, out)); assert.deepEqual(snap(), t0);
   // another owner's export goes to a separate owner folder, never mixed
-  profile = B; try { const rb = Buffer.from((await exp.build({ ownerId: B, recipientPublicKey: pub })).bytes), ib = tool.importPackage(rb, { keyFile: kf }, out); assert.notEqual(ib.root, i2.root); assert.equal(readdirSync(out).length, 2); } finally { profile = A; }
+  profile = B; try { const rb = Buffer.from((await exp.build({ ownerId: B, recipientPublicKey: pub, includeAudio: true })).bytes), ib = importLab(rb, { keyFile: kf }, out); assert.notEqual(ib.root, i2.root); assert.equal(readdirSync(out).length, 2); } finally { profile = A; }
   rmSync(out, { recursive: true });
 });
 test('compare: an import matches independently computed source hashes; any difference is reported', async () => {
-  full(); const { kf, pub } = priv(); const out = mkdtempSync(join(tmpdir(), 'nexa-s90-out-')); const r = Buffer.from((await build({ recipientPublicKey: pub })).bytes); tool.importPackage(r, { keyFile: kf }, out);
+  full(); const { kf, pub } = priv(); const out = mkdtempSync(join(tmpdir(), 'nexa-s90-out-')); const r = Buffer.from((await build({ recipientPublicKey: pub })).bytes); importLab(r, { keyFile: kf }, out);
   const src = { owner_ref: sha(A), encounters: { [E1]: { fields_sha256: sha(canonical(fieldsOf(MARK))), audio: { [S1]: store.sessions[0].chunks.map((c) => sha(c)) } } } };
   const ok = tool.compareImport(out, src); assert.equal(ok.ok, true); assert.equal(ok.results[0].fields, 'MATCH_LATEST'); assert.deepEqual(Object.values(ok.results[0].audio), ['MATCH']);
   const bad = structuredClone(src); bad.encounters[E1].audio[S1][1] = '0'.repeat(64); assert.equal(tool.compareImport(out, bad).ok, false);
@@ -166,7 +167,7 @@ test('CLI: keygen 0600 + no overwrite; verify/import print counts and hashes onl
   const file = join(d, 'a.nexa-export'); writeFileSync(file, (await build({ recipientPublicKey: pub })).bytes);   // complete? E1 has transcript/AI/radar/audio finalized
   const v = run('verify', file, '--key', kf); assert.ok([0, 3].includes(v.status), v.stderr + v.stdout); assert.ok(!(v.stdout + v.stderr).includes(MARK) && !v.stdout.includes('Paciente refere'), 'no clinical content printed');
   assert.equal(JSON.parse(v.stdout).integrity, 'ok'); const rep = JSON.parse(v.stdout); assert.ok(rep.records[0].record_sha256 && rep.chain_head);
-  const im = run('import', file, '--key', kf, '--out', join(d, 'out')); assert.ok([0, 3].includes(im.status)); assert.ok(!im.stdout.includes(MARK)); assert.equal(run('import', file, '--key', kf, '--out', join(d, 'out')).stdout.includes('already_imported'), true);
+  const im = run('import', file, '--key', kf, '--out', join(d, 'out'), '--synthetic-lab'); assert.ok([0, 3].includes(im.status)); assert.ok(!im.stdout.includes(MARK)); assert.equal(run('import', file, '--key', kf, '--out', join(d, 'out'), '--synthetic-lab').stdout.includes('already_imported'), true);
   const b = readFileSync(file); b[b.length >> 1] ^= 4; writeFileSync(file + '.bad', b); const bad = run('verify', file + '.bad', '--key', kf); assert.equal(bad.status, 2); assert.match(bad.stderr, /AUTH_FAILED|HEADER_INVALID|TRUNCATED/);
   const ro = run('verify', file, '--key', join(d, 'missing.json')); assert.equal(ro.status, 2); rmSync(d, { recursive: true });
 });
@@ -184,3 +185,121 @@ function forge(buf, { passphrase, body, hdr }) {
   const segs = parts.map((pt, i) => { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', key, iv); c.setAAD(Buffer.from(`nexa-export-v1|${hh}|${i}`)); const ct = Buffer.concat([c.update(pt), c.final()]); return Buffer.concat([iv, ct, c.getAuthTag()]); });
   return Buffer.concat([tool.MAGIC, len, hb, ...segs]);
 }
+
+test('S90 independent: omitted audio option creates a text-only package', async () => {
+  full();
+  const { kf, pub } = priv();
+  const out = await exp.build({ ownerId: A, recipientPublicKey: pub });
+  assert.equal(out.summary.audio_chunks, 0);
+  const body = JSON.parse(tool.decrypt(Buffer.from(out.bytes), { keyFile: kf }).plain[0]);
+  assert.equal(body.records[0].audio.status, 'not_requested');
+});
+
+test('S90 independent: in-flight export rejects a signed-in owner change', async () => {
+  full();
+  const { pub } = priv();
+  const read = win.nexaEncounterAutosave18101.all;
+  win.nexaEncounterAutosave18101.all = async () => {
+    const rows = await read();
+    profile = B;
+    return rows;
+  };
+  try {
+    await assert.rejects(() => build({ recipientPublicKey: pub }), { code: 'EXPORT_OWNER_CHANGED' });
+  } finally {
+    profile = A;
+    win.nexaEncounterAutosave18101.all = read;
+  }
+});
+
+test('S90 independent: a receipt cannot mask changed restored content', async (t) => {
+  full();
+  const { kf, pub } = priv();
+  const out = mkdtempSync(join(tmpdir(), 'nexa-s90-integrity-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const sealed = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+  const first = importLab(sealed, { keyFile: kf }, out);
+  const idx = JSON.parse(readFileSync(join(first.root, 'index.json'), 'utf8'));
+  const ref = idx.encounters[E1].versions[0].record_sha256;
+  const obj = join(first.root, 'objects', ref.slice(0, 2), ref);
+  const row = JSON.parse(readFileSync(obj, 'utf8'));
+  row.structured_fields.fields_all.hda = 'SINTETICO-TEXTO-ALTERADO';
+  writeFileSync(obj, JSON.stringify(row));
+  const source = { owner_ref: sha(A), encounters: { [E1]: { fields_sha256: sha(canonical(fieldsOf(MARK))) } } };
+  const compared = tool.compareImport(out, source);
+  assert.throws(() => importLab(sealed, { keyFile: kf }, out), { code: 'RESTORE_READBACK_FAILED' });
+  assert.equal(compared.ok, false);
+});
+
+test('S90 independent: compare rejects mismatching assembled audio even if chunks still match', async (t) => {
+  full();
+  const { kf, pub } = priv();
+  const out = mkdtempSync(join(tmpdir(), 'nexa-s90-assembled-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const sealed = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+  const result = importLab(sealed, { keyFile: kf }, out);
+  writeFileSync(join(result.root, 'audio', S1 + '.webm'), Buffer.from('altered synthetic bytes'));
+  const source = { owner_ref: sha(A), encounters: { [E1]: { audio: { [S1]: store.sessions[0].chunks.map((c) => sha(c)) } } } };
+  assert.equal(tool.compareImport(out, source).ok, false);
+});
+
+
+test('S90 independent: cleartext restoration requires explicit synthetic lab selection', async (t) => {
+  full();
+  const { kf, pub } = priv();
+  const out = mkdtempSync(join(tmpdir(), 'nexa-s90-restore-scope-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const sealed = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+  assert.throws(() => tool.importPackage(sealed, { keyFile: kf }, out), { code: 'RESTORE_SYNTHETIC_LAB_REQUIRED' });
+  assert.deepEqual(readdirSync(out), []);
+});
+
+test('S90 independent: malformed archive record or session identity fails before restore', async () => {
+  full();
+  const passphrase = 'synthetic scope test passphrase';
+  const buf = Buffer.from((await build({ passphrase })).bytes);
+  const changedRecord = forge(buf, { passphrase, body: (x) => { x.records[0].encounter_id = 'invalid-record-id'; } });
+  const changedSession = forge(buf, { passphrase, body: (x) => { x.manifest.audio[0].session_id = 'invalid-session-id'; } });
+  assert.throws(() => tool.verifyBuffer(changedRecord, { passphrase }), { code: 'RECORD_ID_INVALID' });
+  assert.throws(() => tool.verifyBuffer(changedSession, { passphrase }), { code: 'AUDIO_ID_INVALID' });
+});
+
+test('S90 independent: a damaged destination index refuses any further writes', async () => {
+  full();
+  const { d, pub, kf } = priv();
+  const out = join(d, 'restore');
+  try {
+    const first = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+    const imported = importLab(first, { keyFile: kf }, out);
+    writeFileSync(join(imported.root, 'index.json'), '{');
+    store.rows[0] = row(A, E1, 'fictitious-later-revision');
+    const second = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+    const before = tree(out);
+    assert.throws(() => importLab(second, { keyFile: kf }, out), e => e.code === 'RESTORE_INDEX_INVALID');
+    assert.deepEqual(tree(out), before);
+  } finally {
+    rmSync(d, { recursive: true });
+  }
+});
+
+test('S90 independent: a second restore process cannot write to a locked owner destination', async () => {
+  full();
+  const { d, pub, kf } = priv();
+  try {
+    const out = join(d, 'restore'), file = join(d, 'fixture.nexa-export');
+    const data = Buffer.from((await build({ recipientPublicKey: pub })).bytes);
+    const imported = importLab(data, { keyFile: kf }, out);
+    const lock = join(imported.root, '.restore.lock');
+    writeFileSync(lock, '', { flag: 'wx', mode: 0o600 });
+    writeFileSync(file, data, { mode: 0o600 });
+    const before = tree(out);
+    const child = spawnSync(process.execPath, [TOOL, 'import', file, '--key', kf, '--out', out, '--synthetic-lab'], { encoding: 'utf8' });
+    assert.notEqual(child.status, 0);
+    assert.match(child.stdout + child.stderr, /RESTORE_IN_PROGRESS_OR_STALE/);
+    assert.deepEqual(tree(out), before);
+    rmSync(lock);
+    assert.equal(importLab(data, { keyFile: kf }, out).status, 'already_imported');
+  } finally {
+    rmSync(d, { recursive: true });
+  }
+});

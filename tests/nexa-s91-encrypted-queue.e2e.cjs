@@ -9,6 +9,8 @@ const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirn
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
 const syntheticMic=eval('('+tenSrc.match(/const syntheticMic=(\(\)=>\{[\s\S]*?\n)/)[1].replace(/;\s*$/,'')+')');
 const which=process.argv[2]||'both',sleep=ms=>new Promise(r=>setTimeout(r,ms)),A='aaaaaaaa-0000-4000-8000-0000000000a1',B='bbbbbbbb-0000-4000-8000-0000000000b1';
+/** S9.3: Playwright's page.waitForFunction does NOT await an async predicate (a returned Promise is truthy, so the wait resolves at once: verified on Playwright 1.62.1). Every wait whose condition needs IndexedDB/async reads polls from Node instead. */
+const waitAsync=async(p,fn,arg,{timeout=30000}={})=>{const end=Date.now()+timeout;for(;;){if(await p.evaluate(fn,arg))return;if(Date.now()>end)throw new Error('waitAsync timeout after '+timeout+' ms: '+String(fn).slice(0,160));await new Promise(r=>setTimeout(r,100))}};
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex'),TS=2000,QDB='nexa-capture-queue-v516';
 const NUM={};let tool,canonical;
 const stamp=Date.now().toString(36);
@@ -39,7 +41,7 @@ const typeField=(p,key,v)=>p.locator('.field[data-key="'+key+'"] textarea').eval
 const start=async p=>{await consent(p);await p.locator('#nfStart').click();await p.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'))};
 const finishAndProcess=async p=>{await p.locator('#nfFinish').click();await p.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
   await p.locator('#nfProcess').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''))};
-const waitLocal=(p,enc,mark)=>p.waitForFunction(async([e,m])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)},[enc,mark],{timeout:30000});
+const waitLocal=(p,enc,mark)=>waitAsync(p,async([e,m])=>{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)},[enc,mark],{timeout:30000});
 const toConsult=async p=>{for(let t=0;t<30;t++){await p.locator('#resetBtn').evaluate(el=>el.click());if(await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!document.querySelector('.field[data-key="hda"] textarea')?.value,null,{timeout:700}).then(()=>true,()=>false))break}await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult')};
 /** raw read of ONE IndexedDB database: every key, string and byte (typed arrays as latin1) is searched for the markers; returns hits + the clear field names of every row */
 const scanDb=(p,name)=>p.evaluate(async([name,marks])=>{
@@ -54,7 +56,7 @@ const scanDb=(p,name)=>p.evaluate(async([name,marks])=>{
   d.close();return out},[name,MK]);
 const allDbNames=p=>p.evaluate(async()=>(await indexedDB.databases()).map(d=>d.name));
 async function uiExport(p,pub,dir){
-  const reqs0=p.__reqs.length,btn=p.locator('#nexaLocalExportBtn');if(!(await p.locator('#nexaExportPub').isVisible().catch(()=>false)))await btn.click();await p.locator('#nexaExportPub').fill(pub);
+  const reqs0=p.__reqs.length,btn=p.locator('#nexaLocalExportBtn');if(!(await p.locator('#nexaExportPub').isVisible().catch(()=>false)))await btn.click();await p.locator('#nexaExportPub').fill(pub);await p.locator('#nexaExportAudio').setChecked(true);   // S9.2: audio is opt-in, selected explicitly
   const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#nexaExportGo').click()]);const file=path.join(dir,dl.suggestedFilename());await dl.saveAs(file);
   await p.waitForFunction(()=>/Arquivo gerado/.test(document.getElementById('nexaExportMsg')?.textContent||''));
   assert.equal(p.__reqs.length,reqs0,'the export action must make NO network request');return{file,msg:await p.locator('#nexaExportMsg').innerText()};
@@ -82,7 +84,7 @@ async function run(kind){
     await typeField(p,'exame_fisico','Exame '+MK.E);await waitLocal(p,E1,MK.E);
     await p.waitForFunction(()=>window.nexaAudioCheckpointP0.listOwned(window.currentProf.id).then(l=>l.every(s=>s.finalized)),null,{timeout:30000});
     const want=['transcript_final','clinical_fields','provenance','radar','physician_edit'];
-    await p.waitForFunction(async([w,r,e])=>{const ev=await window.nexaCaptureV516.events(window.currentProf.id),t=JSON.stringify(ev);return w.every(x=>ev.some(y=>y.kind===x))&&t.includes(r)&&t.includes(e)},[want,MK.R,MK.E],{timeout:30000});
+    await waitAsync(p,async([w,r,e])=>{const ev=await window.nexaCaptureV516.events(window.currentProf.id),t=JSON.stringify(ev);return w.every(x=>ev.some(y=>y.kind===x))&&t.includes(r)&&t.includes(e)},[want,MK.R,MK.E],{timeout:30000});
     const decrypted=await p.evaluate(async()=>(await window.nexaCaptureV516.events(window.currentProf.id)).map(e=>e.kind));N.queueRecords=decrypted.length;N.queueKinds=[...new Set(decrypted)].sort();
     const dec=await p.evaluate(async()=>JSON.stringify(await window.nexaCaptureV516.events(window.currentProf.id)));
     for(const m of ['H','T','R','E'])assert.ok(dec.includes(MK[m]),kind+': marker '+m+' is captured (visible through the decrypted API) '+JSON.stringify({kinds:decrypted,len:dec.length,st:await p.evaluate(()=>window.nexaCaptureV516.state())}));
@@ -92,6 +94,10 @@ async function run(kind){
     assert.deepEqual(q.keys.enc,['attempts','ct','day','iv','kind','lastError','oh','rid','seq','size','v'],kind+': only whitelisted clear fields in the queue rows');assert.equal(q.stores.events,0,'no plaintext legacy rows were written by this build');assert.ok(q.stores.enc>=5);
     const v=await scanDb(p,'nexa-audio-checkpoint-p0');assert.deepEqual(v.hits,{H:0,T:0,R:0,E:0,L:0,B:0,F:0},kind+': no marker in the vault DB');
     const posControl=[];for(const n of names.filter(n=>!/^(nexa-capture-queue-v516|nexa-audio-checkpoint-p0)$/.test(n))){const s=await scanDb(p,n);if(s.exists&&(s.hits.H||s.hits.E))posControl.push(n+':'+JSON.stringify(s.hits))}
+    if(!posControl.length){   // S9.3: the app's own autosave store is encrypted now, so the scanner is validated against a plaintext marker planted in a scratch DB instead
+      await p.evaluate(async m=>{await new Promise((ok,bad)=>{const r=indexedDB.open('nexa-s91-scan-control',1);r.onupgradeneeded=()=>r.result.createObjectStore('x',{keyPath:'id'});r.onsuccess=()=>{const t=r.result.transaction('x','readwrite');t.objectStore('x').put({id:1,text:m});t.oncomplete=()=>{r.result.close();ok()};t.onerror=()=>bad(t.error)}})},MK.H);
+      const c=await scanDb(p,'nexa-s91-scan-control');if(c.hits.H)posControl.push('nexa-s91-scan-control(planted):'+JSON.stringify(c.hits));
+      await p.evaluate(()=>new Promise(ok=>{const r=indexedDB.deleteDatabase('nexa-s91-scan-control');r.onsuccess=r.onerror=r.onblocked=()=>ok()}))}
     assert.ok(posControl.length>=1,kind+': positive control — the scanner finds the markers where the app keeps its own plaintext working record ('+posControl.join(',')+')');N.rawScan={queueRows:q.stores.enc,queueHits:q.hits,vaultHits:v.hits,positiveControl:posControl};
     // ---------- export still works through the decrypted API (verify / import / compare with the independent tool)
     await sleep(1500);const src=await sourceHashes(p,A);await toConsult(p);await p.waitForFunction(()=>!!document.getElementById('nexaLocalExportBtn'),null,{timeout:30000});
@@ -99,7 +105,7 @@ async function run(kind){
     const body=JSON.parse(tool.decrypt(fs.readFileSync(x.file),{keyFile:kf}).plain[0]),r1=body.records.find(r=>r.encounter_id===E1),txt=JSON.stringify(r1);
     assert.ok(JSON.stringify(r1.transcript.original).includes(MK.T),kind+': export carries the transcript read from the encrypted queue');assert.equal(r1.transcript.original.status,'present');
     assert.ok(JSON.stringify(r1.radar.events).includes(MK.R)&&r1.radar.events.status==='present',kind+': export carries the Radar answer');assert.ok(JSON.stringify(r1.change_history.physician_edit_events).includes(MK.E),kind+': export carries the physician edit');assert.ok(txt.includes(MK.H));
-    const imp=tool.importPackage(fs.readFileSync(x.file),{keyFile:kf},out);assert.equal(imp.status,'imported');const cmp=tool.compareImport(out,src);assert.equal(cmp.ok,true,JSON.stringify(cmp));N.export={integrity:ver.integrity,imported:imp.status,compare:cmp.ok};
+    const imp=tool.importPackage(fs.readFileSync(x.file),{keyFile:kf},out,{syntheticLab:true});assert.equal(imp.status,'imported');const cmp=tool.compareImport(out,src);assert.equal(cmp.ok,true,JSON.stringify(cmp));N.export={integrity:ver.integrity,imported:imp.status,compare:cmp.ok};
     // ---------- STORAGE FAILURE: quota on the encrypted store => capture fails CLOSED, the consultation and recorder keep working
     await p.evaluate(()=>{const add=IDBObjectStore.prototype.add;window.__restoreAdd=()=>{IDBObjectStore.prototype.add=add};IDBObjectStore.prototype.add=function(...a){if(this.name==='enc')throw new DOMException('synthetic quota','QuotaExceededError');return add.apply(this,a)}});
     const nQ0=(await scanDb(p,QDB)).stores.enc;p.__console.length=0;
@@ -171,7 +177,7 @@ async function offCheck(kind){
       return{info,reqs:p.__reqs.map(u=>u.replace(/\?.*$/,'')).sort(),errors:p.__errors}}finally{await browser.close().catch(()=>{});srv.close()}};
   const now=await trace({pilot:false,timeslice:10000}),before=await trace({pilot:false,timeslice:10000,baseline:base});
   assert.ok(!now.info.dbs.includes(QDB),kind+': pilot OFF => the capture queue DB is never created');assert.equal(now.info.cap,false);
-  assert.deepEqual(now.reqs,before.reqs,kind+': page requests identical to the previous index.html');assert.deepEqual(now.info.qa,before.info.qa,kind+': fixture-level (Supabase/AI) calls identical');
+  assert.deepEqual(now.reqs.filter(u=>!/nexa-local-seal-s93\.js$/.test(u)),before.reqs,kind+': page requests identical to the previous index.html');assert.deepEqual(now.info.qa,before.info.qa,kind+': fixture-level (Supabase/AI) calls identical');
   NUM[kind+'_off']={captureDbCreated:false,pageRequests:now.reqs.length,fixtureCalls:now.info.qa.length,identicalToPrevious:true};console.log('PASS',kind,'pilot OFF',JSON.stringify(NUM[kind+'_off']));
 }
 (async()=>{

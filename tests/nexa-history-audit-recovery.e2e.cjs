@@ -25,8 +25,14 @@ const timeout=setTimeout(()=>{console.error('History/audit recovery E2E exceeded
    const errors=[];page.on('pageerror',error=>errors.push(error.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&window.nexaAuditOutbox18919&&window.nexaRecoverHistoryV1&&window.nexaContinuousSoap1811);
-   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
-   await page.waitForFunction(()=>document.getElementById('nexaUnifiedFlow')&&window.nexaEncounterAutosave18101.currentEncounterId());
+   // The app settles on its own after login (measured at 390 px: doctor home open + button visible at ~100 ms, phase unset; ~200 ms later the home closes by itself, the unified flow is mounted, phase=consult,
+   // the button is gone and NO encounter exists yet - it is created by the first physician action). Deciding on isVisible() before that transition raced with it (the click was intercepted by #nfStart).
+   // Wait for the settled UI (clinical phase published), click "Novo atendimento" only if it is still offered, and require an encounter id only when that click was made; otherwise the encounter is
+   // created by the physician's first edit below, exactly as in production, and the saved-record assertions that follow still require it.
+   await page.waitForFunction(()=>!!document.body.dataset.nexaClinicalPhase);
+   const offered=await page.locator('#nexaNewCaseBtn').isVisible();
+   if(offered)await page.locator('#nexaNewCaseBtn').click();
+   await page.waitForFunction(started=>document.getElementById('nexaUnifiedFlow')&&(!started||window.nexaEncounterAutosave18101.currentEncounterId()),offered);
    await page.evaluate(()=>window.nexaRadarAutoReview1812?.setPhase('review','history-recovery-test'));
    await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review');
    // Supabase session remains valid even though the doctor elected NOT to store the login.

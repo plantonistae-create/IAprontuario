@@ -82,6 +82,9 @@ test('recovery UI exposes manual CAS retry and authenticated audit submission, w
 
 
 
+// S9.6 (275e3eda): the pointer is written through nexaWriteSessionPointer (it first preserves an older sealed fallback). The harness loads the REAL function source and only stubs its key helper.
+const POINTER_WRITER=(()=>{const b=html.indexOf('  function nexaWriteSessionPointer(value){'),e=html.indexOf('  let nexaSessionState=',b);assert.ok(b>0&&e>b,'pointer writer must exist');return html.slice(b,e)+'\nconst nexaFallbackKey=o=>"fallback:"+o;\n'})();
+const withGetItem=ls=>({getItem:()=>null,...ls});
 test('session autosave checks exact checkpoint identity before displaying success',async()=>{
  const begin=html.indexOf('  function nexaSameClinicalFields(');
  const end=html.indexOf('  function nexaPersistSessionSoon()',begin);
@@ -101,8 +104,8 @@ test('session autosave checks exact checkpoint identity before displaying succes
  const currentWindow={nexaEncounterAutosave18101:api};
  const factory=new Function('currentProf','window','q','localStorage','NEXA_SESSION_KEY',
    'nexaSessionState','document','setTimeout','console',
-   source+'\nreturn nexaPersistSession;');
- const persist=factory(who,currentWindow,()=>null,{setItem:(...v)=>writes.push(v)},
+   POINTER_WRITER+source+'\nreturn nexaPersistSession;');
+ const persist=factory(who,currentWindow,()=>null,withGetItem({setItem:(...v)=>writes.push(v)}),
    'synthetic-session','structured',{body:{dataset:{nexaStage:'summary'}}},()=>0,console);
  await assert.rejects(persist('structured'),/CAMPOS_CLINICOS_NAO_PERSISTIDOS/);
  assert.equal(writes.length,0,'old saved HDA must never receive a success pointer');
@@ -163,9 +166,9 @@ test('single-writer recovery pointer follows confirmed local save, not an extra 
  };
  const factory=new Function('window','currentProf','localStorage','NEXA_SESSION_KEY',
    'nexaSameClinicalFields','document','nexaSessionState','q',
-   source+'\nreturn nexaUpdatePointerAfterLocalSave;');
+   POINTER_WRITER+source+'\nreturn nexaUpdatePointerAfterLocalSave;');
  const check=factory({nexaEncounterAutosave18101:api},who,
-   {setItem:(...args)=>pointerWrites.push(args)},'synthetic-pointer',
+   withGetItem({setItem:(...args)=>pointerWrites.push(args)}),'synthetic-pointer',
    (expected,actual)=>Object.entries(expected).every(([key,val])=>actual[key]===val),
    {body:{dataset:{nexaStage:'summary'}}},'structured',()=>status);
  assert.equal(await check({detail:{encounter_id:id}}),true);

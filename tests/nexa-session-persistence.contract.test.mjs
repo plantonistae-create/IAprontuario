@@ -76,7 +76,8 @@ test('login and logout user controls are wired in all major UI modes',()=>{
   assert.match(index,/storage:window\.nexaAuthSession\.storage/);
   assert.match(index,/setRemembered\(\$\('authRememberMe'\)\?\.checked===true\)/);
   assert.match(index,/if\(event==='SIGNED_OUT'\)\{clearClinicalSession\(\{preserveDraft:true\}\)/);
-  assert.match(index,/if\(!preserveDraft\)nexaClearPersistedSession\(\)/);
+  // S9.6 (275e3eda): same contract, now with an explicit branch for the preserved draft: a preserved draft only hides the restore banner, anything else clears the persisted session
+  assert.match(index,/if\(preserveDraft\)nexaHideRestoreBanner\(\);else nexaClearPersistedSession\(\)/);
   assert.match(index,/await sb\.auth\.signOut\(\{scope:'local'\}\)/);
   assert.match(index,/location\.replace\(location\.pathname\+location\.search\)/);
   assert.match(index,/if\(recording\|\|audioBlob\)\{alert/);

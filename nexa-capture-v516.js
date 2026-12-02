@@ -14,6 +14,7 @@ const DB='nexa-capture-queue-v516',DBV=2,LEGACY='events',ENC='enc',META='meta',Q
 const KINDS=['audio_ref','transcript_provisional','transcript_final','transcript_corrected','clinical_fields','radar','physician_edit','provenance'];
 const TEXT={local_only:'Registro versionado: guardado só neste aparelho (cifrado)',sending:'Registro versionado: enviando…',retry:'Registro versionado: sem confirmação do servidor — nova tentativa automática',synced:'Registro versionado: confirmado no servidor ✓',attention:'ATENÇÃO: registro versionado não confirmado',storage_failed:'ATENÇÃO: o registro versionado não pôde ser guardado cifrado neste aparelho (a consulta continua normalmente)'};
 let cfg=null,opened=null,pumping=null,timer=null,dirty=false,failed=false,failCode=null,unreadable=0;
+const unconfirmedWrites=new Set();   // S9.2 (Codex S9.0 semantics): owners whose write was rejected this session keep the visible warning even after later writes succeed
 const migrating=new Map(),te=new TextEncoder(),td=new TextDecoder();
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
 const sha=async t=>hex(await crypto.subtle.digest('SHA-256',te.encode(t)));
@@ -31,7 +32,7 @@ function db(){return opened||(opened=new Promise((res,rej)=>{
 const tx=async(store,mode,fn)=>{const d=await db(),t=d.transaction(store,mode);let out;const done=new Promise((ok,bad)=>{t.oncomplete=()=>ok(out);t.onabort=t.onerror=()=>bad(t.error||new Error('CAPTURE_IDB_FAILED'))});out=await fn(t.objectStore(store));return done};
 const rq=r=>new Promise((ok,bad)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});
 const vault=()=>{const v=window.nexaAudioCheckpointP0;if(!v||typeof v.encryptRecord!=='function'||typeof v.decryptRecord!=='function')throw new Error('CAPTURE_VAULT_UNAVAILABLE');return v};
-function badge(state){const el=document.getElementById('nexaCaptureBadge');if(el){el.hidden=false;el.dataset.state=state;el.textContent=TEXT[state]}try{window.dispatchEvent(new CustomEvent('nexa:capture-state',{detail:{state,text:TEXT[state]}}))}catch{}}
+function badge(state,owner){if(owner&&unconfirmedWrites.has(owner))state='storage_failed';const el=document.getElementById('nexaCaptureBadge');if(el){el.hidden=false;el.dataset.state=state;el.textContent=TEXT[state]}try{window.dispatchEvent(new CustomEvent('nexa:capture-state',{detail:{state,text:TEXT[state]}}))}catch{}}
 /* ---- fail-closed state: affects ONLY this queue; the recorder and the UI never wait on it ---- */
 function setFailed(e){const code=String(e&&(e.name&&e.name!=='Error'?e.name:e.message)||e).replace(/[^A-Za-z0-9_]/g,'').slice(0,48)||'UNKNOWN';
  if(!failed){failed=true;failCode=code;try{console.warn('[nexa-capture] captureStorageFailed: record NOT stored (fail closed, consultation continues):',code)}catch{}try{document.documentElement.dataset.nexaCaptureStorageFailed='1'}catch{}badge('storage_failed')}}
@@ -52,7 +53,7 @@ async function readOwner(owner){   // decrypted events of THIS owner only, in se
  await ensureMigrated(owner);
  const oh=await sha(owner),rows=(await tx(ENC,'readonly',s=>rq(s.index('by_owner').getAll(oh)))).sort((a,b)=>a.seq-b.seq),out=[];let bad=0;
  for(const r of rows){try{const o=await open(r,owner);out.push({rid:r.rid,seq:r.seq,ownerId:o.ownerId,encounterId:o.encounterId,kind:o.kind,payload:o.payload,queuedAt:o.queuedAt,attempts:r.attempts||0,lastError:r.lastError||null})}catch{bad++}}
- unreadable=bad;return out;
+ unreadable=bad;return {events:out,unreadable:bad};
 }
 /* ---- legacy plaintext migration (S9.0 pilot builds): copy -> verify decrypt==original hash -> mark 'migrated'. NEVER deletes. ---- */
 const legacyEv=l=>({ownerId:l.ownerId,encounterId:l.encounterId,kind:l.kind,payload:l.payload,queuedAt:l.queuedAt});
@@ -87,17 +88,18 @@ function configure(c){if(c===null){cfg=null;clearTimeout(timer);return}
  if(!c||['append','readChain','verifyChain'].some(k=>typeof c.transport?.[k]!=='function')||typeof c.owner!=='function')throw new Error('CAPTURE_CONFIG_INVALID');cfg=c}
 // Local, ordered, durable AND ENCRYPTED before any network attempt. Never throws into the caller's UI path.
 async function record(kind,payload,{encounterId}={}){
+ let owner=null;
  try{
   if(!KINDS.includes(kind)||!payload||typeof payload!=='object'||Array.isArray(payload)||!UUID.test(String(encounterId||'')))return false;
-  const owner=cfg?cfg.owner():null;if(!owner||!UUID.test(String(owner)))return false;                        // no authenticated owner => nothing is queued under a guessed identity
-  const body=JSON.stringify(payload);if(body.length>200000)return false;
+  owner=cfg?cfg.owner():null;if(!owner||!UUID.test(String(owner)))return false;                        // no authenticated owner => nothing is queued under a guessed identity
+  const body=JSON.stringify(payload);if(body.length>200000){unconfirmedWrites.add(owner);setFailed(new Error('CAPTURE_RECORD_TOO_LARGE'));badge('storage_failed',owner);return false}   // S9.3 (Codex 9295d74): the size limit is kept, but a refused record is surfaced instead of silently staying local_only
   const ev={ownerId:owner,encounterId:encounterId.toLowerCase(),kind,payload:JSON.parse(body),queuedAt:Date.now()};
   try{
    await ensureMigrated(owner);                       // legacy rows are copied first so ordering (seq) is preserved
    const rid=crypto.randomUUID(),seq=await reserveSeq(),row=await seal(ev,rid,seq);
    await tx(ENC,'readwrite',s=>{s.add(row)});
-  }catch(e){setFailed(e);return false}                // FAIL CLOSED: never fall back to plaintext, never throw into the caller
-  clearFailed();dirty=true;badge(cfg&&cfg.localOnly!==true?'sending':'local_only');schedule(0);return true;
+  }catch(e){if(owner)unconfirmedWrites.add(owner);setFailed(e);badge('storage_failed',owner);return false}                // FAIL CLOSED: never fall back to plaintext, never throw into the caller
+  clearFailed();dirty=true;badge(cfg&&cfg.localOnly!==true?'sending':'local_only',owner);schedule(0);return true;
  }catch(e){try{setFailed(e)}catch{}return false}
 }
 async function nextSeq(enc){const chain=await cfg.transport.readChain(enc);return {chain,next:chain.length+1}}
@@ -125,21 +127,24 @@ async function pump(){
 async function pass(){
  {
   if(!cfg||cfg.localOnly===true)return;const owner=cfg.owner();if(!owner)return;
-  let events;try{events=await readOwner(owner)}catch(e){setFailed(e);schedule(30000);return}
-  if(!events.length){badge('synced');return}
+  let snapshot;try{snapshot=await readOwner(owner)}catch(e){setFailed(e);schedule(30000);return}
+  const {events,unreadable:unconfirmed}=snapshot;
+  if(!events.length){if(unconfirmed)badge('attention',owner);return}
   const byEnc=new Map();for(const e of events){(byEnc.get(e.encounterId)||byEnc.set(e.encounterId,[]).get(e.encounterId)).push(e)}
   let failedSend=false;
   for(const [enc,list] of byEnc){
    const sent=[];
    for(const ev of list){
-    try{badge('sending');sent.push({...await sendOne(ev),rid:ev.rid})}
+    try{badge('sending',owner);sent.push({...await sendOne(ev),rid:ev.rid})}
     catch(e){failedSend=true;const attempts=ev.attempts+1,lastError=String(e.message||e).replace(/[^A-Za-z0-9_ .-]/g,'').slice(0,60);
      try{await tx(ENC,'readwrite',async s=>{const cur=await rq(s.get(ev.rid));if(cur)s.put({...cur,attempts,lastError})})}catch{}   // only clear metadata changes: the ciphertext row is untouched
-     badge(attempts>=8?'attention':'retry');break}
+     badge(attempts>=8?'attention':'retry',owner);break}
    }
-   if(sent.length){try{await readback(enc,sent);await tx(ENC,'readwrite',s=>{for(const x of sent)s.delete(x.rid)})}catch(e){failedSend=true;badge('retry')}}
+   if(sent.length){try{await readback(enc,sent);await tx(ENC,'readwrite',s=>{for(const x of sent)s.delete(x.rid)})}catch(e){failedSend=true;badge('retry',owner)}}
   }
-  if(failedSend)schedule(Math.min(30000,2000)); else if(!dirty)badge('synced');
+  if(failedSend)schedule(Math.min(30000,2000));
+  else if(unconfirmed)badge('attention',owner);
+  else if(!dirty)badge('synced',owner);
  }
 }
 function schedule(ms){clearTimeout(timer);timer=setTimeout(()=>{pump().catch(()=>{})},ms)}
@@ -147,7 +152,7 @@ window.addEventListener('online',()=>schedule(0));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule(0)});
 const countRows=async()=>(await tx(ENC,'readonly',s=>rq(s.count())))+(await tx(LEGACY,'readonly',s=>rq(s.getAll()))).filter(l=>!l.migrated).length;
 const resume=async()=>{schedule(0);return countRows()};
-const pending=async()=>{const owner=cfg?cfg.owner():null;if(!owner)return[];return(await readOwner(owner)).map(e=>({kind:e.kind,encounterId:e.encounterId,attempts:e.attempts,lastError:e.lastError}))};
+const pending=async()=>{const owner=cfg?cfg.owner():null;if(!owner)return[];return(await readOwner(owner)).events.map(e=>({kind:e.kind,encounterId:e.encounterId,attempts:e.attempts,lastError:e.lastError}))};
 const digestFields=async f=>sha(stable(f));
 const configured=()=>!!cfg&&cfg.localOnly!==true;   // 'configured' = a real transport exists (drives the transcript opt-in header); local-only does NOT
 const localOnlyActive=()=>!!cfg&&cfg.localOnly===true;   // S9.1: true only in the pilot's local-only mode (drives the transcript body-field opt-in)
@@ -155,7 +160,7 @@ const localOnly=owner=>{if(cfg)return false;configure({localOnly:true,owner});re
 /* read-only, for the owner-initiated export: decrypted through the vault, ONLY for the currently authenticated owner. Legacy rows that could not be migrated are still returned (they are already plaintext at rest). */
 async function events(ownerId){
  const owner=cfg?cfg.owner():null;if(!owner||String(owner).toLowerCase()!==String(ownerId).toLowerCase())throw new Error('CAPTURE_OWNER_NOT_ACTIVE');
- let enc=[];try{enc=await readOwner(owner)}catch(e){setFailed(e);throw e}
+ let enc=[];try{enc=(await readOwner(owner)).events}catch(e){setFailed(e);throw e}
  const legacy=(await tx(LEGACY,'readonly',s=>rq(s.getAll()))).filter(l=>l.ownerId===owner&&!l.migrated&&legacyValid(l)).sort((a,b)=>a.id-b.id).map(legacyEv);
  return[...legacy,...enc.map(e=>({ownerId:e.ownerId,encounterId:e.encounterId,kind:e.kind,payload:e.payload,queuedAt:e.queuedAt}))];
 }

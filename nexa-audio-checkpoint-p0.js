@@ -217,6 +217,18 @@ async function purge(args){
  * AAD = 'nexa-record-v1'|ownerId|queue|recordId|seq: a record moved to another owner, queue, id or seq fails authentication. The key stays non-extractable; nothing here exports it.
  * encryptRecord creates the owner key if missing (same as begin()); decryptRecord never creates one (AUDIO_KEY_MISSING). Key custody caveats are those of the vault (see header). */
 const QUEUE_NAME=/^[a-z0-9._-]{1,48}$/;
+const FALLBACK_QUEUE='session-fallback-v370';
+let fallbackSessionRevision;
+function bindFallbackSession(readRevision){
+ if(fallbackSessionRevision||typeof readRevision!=='function')throw Error('FALLBACK_SESSION_ALREADY_BOUND');
+ fallbackSessionRevision=readRevision;
+}
+async function requireFallbackSession(ownerId,expected){
+ const revision=await fallbackSessionRevision?.(ownerId);
+ if(!Number.isSafeInteger(revision)||(expected!==undefined&&revision!==expected))
+   throw Error('FALLBACK_SESSION_NOT_ACTIVE');
+ return revision;
+}
 const recAad=(ownerId,queue,recordId,seq)=>{
  valid(ownerId,'OWNER');
  if(typeof queue!=='string'||!QUEUE_NAME.test(queue))throw Error('RECORD_QUEUE_INVALID');
@@ -226,18 +238,23 @@ const recAad=(ownerId,queue,recordId,seq)=>{
 };
 async function encryptRecord({ownerId,queue,recordId,seq,plaintext}){
  const additionalData=recAad(ownerId,queue,recordId,seq);
+ const revision=queue===FALLBACK_QUEUE?await requireFallbackSession(ownerId):undefined;
  const data=typeof plaintext==='string'?new TextEncoder().encode(plaintext):new Uint8Array(plaintext);
  const key=await ownerKey(ownerId,{create:true}),iv=crypto.getRandomValues(new Uint8Array(12));
  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,data);
+ if(queue===FALLBACK_QUEUE)await requireFallbackSession(ownerId,revision);
  return{v:1,iv,ct:new Uint8Array(ct)};
 }
 async function decryptRecord({ownerId,queue,recordId,seq,iv,ct}){
  const additionalData=recAad(ownerId,queue,recordId,seq);
  if(!iv||!ct)throw Error('RECORD_CIPHERTEXT_MISSING');
+ const revision=queue===FALLBACK_QUEUE?await requireFallbackSession(ownerId):undefined;
  const key=await ownerKey(ownerId);
- return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData},key,ct));
+ const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData},key,ct);
+ if(queue===FALLBACK_QUEUE)await requireFallbackSession(ownerId,revision);
+ return new Uint8Array(plaintext);
 }
-window.nexaAudioCheckpointP0=Object.freeze({encryptRecord,decryptRecord,begin,append,recover,finalize,listOwned,chunkBuffers,usage,requestPersistence,purge,
+window.nexaAudioCheckpointP0=Object.freeze({encryptRecord,decryptRecord,bindFallbackSession,begin,append,recover,finalize,listOwned,chunkBuffers,usage,requestPersistence,purge,
   mode:'encrypted_indexeddb_local_only',remoteBackupConfirmed:false,
   clinicalReleaseVerified:false});
 })();

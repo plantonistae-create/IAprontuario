@@ -100,6 +100,7 @@ export function makeFakeIndexedDB() {
     for (const r of rows) { const row = structuredClone(r); row.id = st.next++; st.rows.set(row.id, row); }
     dbs.set(dbName, { version: 1, stores: new Map([['events', st]]) });
   };
+  fake.databases = async () => [...dbs.entries()].map(([name, r]) => ({ name, version: r.version }));
   fake.dump = (dbName) => JSON.stringify([...(dbs.get(dbName)?.stores.entries() || [])].map(([n, s]) => [n, [...s.rows.values()].map((r) => JSON.stringify(r, (k, v) => (v instanceof Uint8Array ? 'u8:' + Buffer.from(v).toString('hex') : v)))]));
   return fake;
 }

@@ -20,20 +20,32 @@ function baseUrl(supabaseUrl,path,allowLoopbackHttp){
 function backup({sb,supabaseUrl,anonKey,authority,vault,path='/functions/v1/audio-backup/',allowLoopbackHttp=false,fetchImpl=(...a)=>fetch(...a),owner}){
   if(!sb?.auth?.getSession||!authority?.transport||!vault?.chunkBuffers||typeof owner!=='function')throw new Error('PRESERVATION_BACKUP_CONFIG_INVALID');
   const base=baseUrl(supabaseUrl,path,allowLoopbackHttp);
-  const token=async()=>{const s=(await sb.auth.getSession())?.data?.session?.access_token;if(!s)throw new Error('PRESERVATION_NO_SESSION');return s};
+  const requireOwner=expected=>{if(!expected||owner()!==expected)throw new Error('PRESERVATION_OWNER_CHANGED')};
+  const token=async expected=>{
+    const s=(await sb.auth.getSession())?.data?.session;
+    if(!s?.access_token)throw new Error('PRESERVATION_NO_SESSION');
+    if(s.user?.id&&s.user.id!==expected)throw new Error('PRESERVATION_OWNER_CHANGED');
+    return s.access_token;
+  };
   const call=async(scope,route,{seq,method='GET',body,expect='json'}={})=>{
     if(![scope?.ownerId,scope?.encounterId,scope?.sessionId].every(x=>typeof x==='string'&&UUID.test(x))||!Number.isSafeInteger(scope.sourceVersion)||scope.sourceVersion<1)throw new Error('PRESERVATION_SCOPE_REQUIRED');
     if(owner()!==scope.ownerId)throw new Error('PRESERVATION_OWNER_CHANGED');   // another physician is signed in: never upload under a different identity
     const url=new URL(route,base);url.searchParams.set('encounter',scope.encounterId);url.searchParams.set('session',scope.sessionId);url.searchParams.set('revision',String(scope.sourceVersion));
     if(seq!==undefined)url.searchParams.set('seq',String(seq));    // NOTE: no owner/purpose parameter exists: identity and purpose are decided server-side
-    const r=await fetchImpl(url,{method,body,redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+await token(),apikey:anonKey,'x-nexa-encounter-id':scope.encounterId},signal:AbortSignal.timeout(TIMEOUT)});
+    const access=await token(scope.ownerId);
+    requireOwner(scope.ownerId);
+    const r=await fetchImpl(url,{method,body,redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+access,apikey:anonKey,'x-nexa-encounter-id':scope.encounterId},signal:AbortSignal.timeout(TIMEOUT)});
+    requireOwner(scope.ownerId);
     if(!r.ok)throw new Error('PRESERVATION_HTTP_'+r.status);
-    return expect==='json'?r.json():r.arrayBuffer();
+    const data=expect==='json'?await r.json():await r.arrayBuffer();
+    requireOwner(scope.ownerId);
+    return data;
   };
   const putChunk=async(scope,seq,bytes)=>{
     if(!Number.isSafeInteger(seq)||seq<0||seq>7200||!(bytes instanceof ArrayBuffer||ArrayBuffer.isView(bytes))||bytes.byteLength<1||bytes.byteLength>MAX_CHUNK)throw new Error('PRESERVATION_CHUNK_INVALID');
     const rc=await call(scope,'chunks',{seq,method:'PUT',body:bytes});
     if(rc.readback!==true||rc.trainingAuthorized!==false||rc.sourceVersion!==scope.sourceVersion||rc.sha256!==await sha(bytes))throw new Error('PRESERVATION_RECEIPT_MISMATCH');
+    requireOwner(scope.ownerId);
     return rc;
   };
   return {
@@ -45,11 +57,16 @@ function backup({sb,supabaseUrl,anonKey,authority,vault,path='/functions/v1/audi
     // V5.24: fresh server-side confirmation used by retention BEFORE any local purge: the stored manifest must still exist and carry exactly the digest recorded at verification.
     // V5.25 multi-device: the signed-in physician's own finalized remote backups (metadata only). Never trusts a row that is not shaped like one.
     async listRemote(){
-      const url=new URL('sessions',base);
-      const r=await fetchImpl(url,{method:'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+await token(),apikey:anonKey},signal:AbortSignal.timeout(TIMEOUT)});
+      const expected=owner(),url=new URL('sessions',base);
+      requireOwner(expected);
+      const access=await token(expected);
+      requireOwner(expected);
+      const r=await fetchImpl(url,{method:'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+access,apikey:anonKey},signal:AbortSignal.timeout(TIMEOUT)});
+      requireOwner(expected);
       if(!r.ok)throw new Error('PRESERVATION_HTTP_'+r.status);
       const j=await r.json();
-      if(j.trainingAuthorized!==false||String(j.ownerId||'').toLowerCase()!==String(owner()||'').toLowerCase()||!Array.isArray(j.sessions))throw new Error('PRESERVATION_LIST_MISMATCH');
+      requireOwner(expected);
+      if(j.trainingAuthorized!==false||String(j.ownerId||'').toLowerCase()!==String(expected).toLowerCase()||!Array.isArray(j.sessions))throw new Error('PRESERVATION_LIST_MISMATCH');
       return j.sessions.filter(x=>x&&UUID.test(String(x.encounter_id))&&UUID.test(String(x.session_id))&&Number.isSafeInteger(x.source_version)&&x.source_version>=1&&MIME.test(String(x.mime))&&Number.isSafeInteger(x.chunk_count)&&x.chunk_count>=1&&x.chunk_count<=MAX_COUNT&&HEX.test(String(x.digest))&&Number.isFinite(Date.parse(x.committed_at)))
         .map(x=>({encounter_id:String(x.encounter_id).toLowerCase(),session_id:String(x.session_id).toLowerCase(),source_version:x.source_version,mime:x.mime,chunk_count:x.chunk_count,total_bytes:Number(x.total_bytes)||0,digest:x.digest,committed_at:x.committed_at}));
     },
@@ -61,6 +78,7 @@ function backup({sb,supabaseUrl,anonKey,authority,vault,path='/functions/v1/audi
       const canonical=m.chunks.map(c=>[c.sequence,c.sha256,c.size].join(':')).join(',');
       if(m.digest!==await sha(new TextEncoder().encode(canonical))||!m.chunks.every((c,i)=>c.sequence===i&&HEX.test(c.sha256)))throw new Error('PRESERVATION_MANIFEST_MISMATCH');
       const parts=[];for(let i=0;i<m.chunks.length;i++){const b=await call(scope,'chunks',{seq:i,expect:'bytes'});if(b.byteLength!==m.chunks[i].size||await sha(b)!==m.chunks[i].sha256)throw new Error('PRESERVATION_READBACK_MISMATCH');parts.push(b)}
+      requireOwner(scope.ownerId);
       return{blob:new Blob(parts,{type:m.mime}),manifest:{digest:m.digest,chunks:m.chunks.length}};
     },
     async syncChunks(scope,buffers,mime){
@@ -77,6 +95,7 @@ function backup({sb,supabaseUrl,anonKey,authority,vault,path='/functions/v1/audi
         const back=await call(scope,'chunks',{seq:i,expect:'bytes'});
         if(back.byteLength!==local[i].size||await sha(back)!==local[i].sha256)throw new Error('PRESERVATION_READBACK_MISMATCH');
       }
+      requireOwner(scope.ownerId);
       return{readback:true,manifest:{digest:m.digest}};
     },
   };
