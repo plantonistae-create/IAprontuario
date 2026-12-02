@@ -1,12 +1,15 @@
 // S9.13 — disposable local PostgreSQL 16 lab for the REAL migrations M1 (assist authority) + M2 (capture). Loopback/unix socket only, trust auth inside a private temp dir; destroyed at the end.
 // A thin Supabase shim (roles, auth.uid(), public.profiles, private.clinical_slots) stands in for the hosted platform; the migration files are applied VERBATIM from supabase/migrations.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, chmodSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, chmodSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-const BIN = '/opt/homebrew/opt/postgresql@16/bin';
+// PostgreSQL binaries: NEXA_PG_BIN, Homebrew 16 (macOS) or the Debian/Ubuntu packages (CI runner). No network, no service: a private cluster on a unix socket.
+const BIN = [process.env.NEXA_PG_BIN, '/opt/homebrew/opt/postgresql@16/bin', '/usr/lib/postgresql/16/bin', '/usr/lib/postgresql/17/bin', '/usr/lib/postgresql/15/bin', '/usr/lib/postgresql/14/bin'].find((d) => d && existsSync(join(d, 'initdb')));
+if (!BIN) throw new Error('PG_BINARIES_NOT_FOUND (set NEXA_PG_BIN)');
 const ENV = { PATH: '/usr/bin:/bin', LANG: 'C', LC_ALL: 'C', TZ: 'UTC' };
 export function startLab(root = resolve(new URL('../..', import.meta.url).pathname)) {
-  const dir = mkdtempSync('/private/tmp/s913-pg-'); chmodSync(dir, 0o700);
+  const dir = mkdtempSync(join(existsSync('/private/tmp') ? '/private/tmp' : tmpdir(), 's913-pg-')); chmodSync(dir, 0o700);
   const data = join(dir, 'data'), sock = join(dir, 's');
   execFileSync(join(BIN, 'initdb'), ['-D', data, '-U', 'postgres', '--auth=trust', '-E', 'UTF8'], { env: ENV, stdio: 'ignore' });
   execFileSync('/bin/mkdir', ['-m', '700', sock]);
@@ -32,13 +35,14 @@ export function startLab(root = resolve(new URL('../..', import.meta.url).pathna
   // PostgREST-like RPC: executes the public wrapper as role authenticated with the caller's sub; returns the parsed jsonb
   const rpc = (sub, name, args) => {
     const lit = (v) => v === null ? 'null' : typeof v === 'number' ? String(v) : `'${String(typeof v === 'string' ? v : JSON.stringify(v)).replaceAll("'", "''")}'`;
-    const order = { nexa_capture_append: ['p_encounter', 'p_kind', 'p_payload', 'p_expected_seq'], nexa_capture_read_chain: ['p_encounter'], nexa_capture_verify_chain: ['p_encounter'], nexa_assist_attest: ['p_encounter', 'p_statement_digest'], nexa_assist_issue: ['p_encounter', 'p_purpose'], nexa_assist_verify: ['p_encounter', 'p_purpose'], nexa_assist_revoke: ['p_grant', 'p_reason'] }[name];
+    const order = { nexa_capture_append: ['p_encounter', 'p_kind', 'p_payload', 'p_expected_seq'], nexa_capture_read_chain: ['p_encounter'], nexa_capture_verify_chain: ['p_encounter'], nexa_capture_list: ['p_limit'], nexa_assist_attest: ['p_encounter', 'p_statement_digest'], nexa_assist_issue: ['p_encounter', 'p_purpose'], nexa_assist_verify: ['p_encounter', 'p_purpose'], nexa_assist_revoke: ['p_grant', 'p_reason'] }[name];
     if (!order) throw new Error('rpc not allowed in lab: ' + name);
-    const cast = { p_encounter: '::uuid', p_payload: '::jsonb', p_expected_seq: '::bigint', p_grant: '::uuid' };
+    const cast = { p_limit: '::integer', p_encounter: '::uuid', p_payload: '::jsonb', p_expected_seq: '::bigint', p_grant: '::uuid' };
     const callArgs = order.map((k) => lit(args[k]) + (cast[k] || '')).join(',');
     const out = psql(`select public.${name}(${callArgs})::text;`, { sub, role: 'authenticated' });
     return out ? JSON.parse(out) : null;
   };
   const stop = () => { try { execFileSync(join(BIN, 'pg_ctl'), ['-D', data, '-m', 'immediate', 'stop'], { env: ENV, stdio: 'ignore' }); } catch {} rmSync(dir, { recursive: true, force: true }); };
-  return { psql, rpc, addUser, stop, dir };
+  const applyProposal = (rel) => file(join(root, rel));
+  return { psql, rpc, addUser, stop, dir, applyProposal };
 }

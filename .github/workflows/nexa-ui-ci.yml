@@ -19,6 +19,7 @@ on:
     branches:
       - main
       - "audit/**"
+      - "local/**"   # S9.14: stacked Draft PRs (base = the frozen candidate branch) get the same OFFLINE checks
   push:
     branches: [main]
 
@@ -87,6 +88,28 @@ jobs:
           name: clinical-regression-focused
           path: test-results/
           retention-days: 7
+
+  remote-preservation-lab:
+    # S9.14 — OFFLINE: private PostgreSQL cluster on a unix socket (no service container, no network, no secrets) with the REAL M1/M2 migrations + the S9.14 proposal; the page is served locally with fixtures.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: PostgreSQL binaries present on the runner
+        run: ls /usr/lib/postgresql/*/bin/initdb
+      - name: Server-side pilot scope and listing (PostgreSQL, real migrations + proposal)
+        run: node --test tests/nexa-s914-server-scope.lab.test.mjs tests/nexa-s913-start-decoupling.test.mjs
+      - name: Install focused browser
+        run: npx playwright install --with-deps chromium
+      - name: Full remote-text flow, individual scope, recovery UI and indicators (real page + PostgreSQL)
+        run: node tests/nexa-s913-m2-lab.e2e.cjs && node tests/nexa-s914-individual-lab.e2e.cjs
 
   validate-ui:
     needs: clinical-regression-focused
