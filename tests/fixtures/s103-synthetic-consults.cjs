@@ -2,7 +2,7 @@
 // SYNTHETIC consultations (no real patient data). Each utterance: [seconds, speaker, text, relevant?]. relevant = carries a clinical fact the Radar should react to quickly.
 const P='Paciente',M='Médico',A='Acompanhante';
 function expand(base,minutes){ // ~one realtime transcript segment every ~5.5 s of speech (130 words/min); neutral filler turns carry no clinical fact
-  const total=minutes*60,slots=Math.max(base.length,Math.floor((total-8)/5.5)),filler=[[M,'Certo, entendi.'],[P,'Sim, doutor.'],[M,'Pode continuar, estou ouvindo.'],[P,'É isso mesmo, doutor.'],[M,'Hum, e depois?'],[P,'Foi acontecendo aos poucos.'],[A,'Isso, foi assim mesmo.'],[M,'Entendo, vamos seguir.']];
+  const total=minutes*60,slots=Math.max(base.length,Math.floor((total-8)/5.5)),filler=[[M,'Certo, entendi.'],[M,'Hum, e depois?'],[M,'Pode continuar, estou ouvindo.'],[P,'Foi acontecendo aos poucos.'],[A,'Eu estava junto, foi assim mesmo.'],[M,'Entendo, vamos seguir.']];
   const gaps=slots-base.length,out=[];let f=0,t=5,per=base.length?gaps/base.length:0,acc=0;
   for(const [spk,txt,rel] of base){out.push([Math.round(t*10)/10,spk,txt,!!rel]);t+=5.5;acc+=per;while(acc>=1){const [fs,ft]=filler[f++%filler.length];out.push([Math.round(t*10)/10,fs,ft,false]);t+=5.5;acc-=1}}
   return out.filter(x=>x[0]<=total);

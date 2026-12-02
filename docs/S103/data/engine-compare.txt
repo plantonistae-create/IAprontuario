@@ -1,0 +1,316 @@
+BEFORE (S10.1 engine): correct 12/21, redundant questions 9, false negatives 0, false positives 0
+AFTER  (S10.3 engine): correct 16/21, redundant questions 5, false negatives 0, false positives 0
+{
+ "before": {
+  "correct": 12,
+  "total": 21,
+  "redundant_questions": 9,
+  "false_negatives": 0,
+  "false_positives": 0,
+  "rows": [
+   {
+    "scenario": "resp3",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp3",
+    "concept": "allergies",
+    "truth": "absent",
+    "got": "unknown",
+    "asked_again": true
+   },
+   {
+    "scenario": "resp3",
+    "concept": "fever",
+    "truth": "unknown",
+    "got": "unknown",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp5",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp5",
+    "concept": "allergies",
+    "truth": "absent",
+    "got": "unknown",
+    "asked_again": true
+   },
+   {
+    "scenario": "resp5",
+    "concept": "medicines",
+    "truth": "present",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "resp5",
+    "concept": "chest",
+    "truth": "absent",
+    "got": "absent",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp5",
+    "concept": "fever",
+    "truth": "unknown",
+    "got": "unknown",
+    "asked_again": false
+   },
+   {
+    "scenario": "gi4",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "gi4",
+    "concept": "allergies",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "gi4",
+    "concept": "medicines",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "gi4",
+    "concept": "stoolBlood",
+    "truth": "absent",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "osteo5",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "osteo5",
+    "concept": "allergies",
+    "truth": "absent",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "osteo5",
+    "concept": "limb",
+    "truth": "unknown",
+    "got": "pending",
+    "asked_again": false
+   },
+   {
+    "scenario": "contra4",
+    "concept": "fever",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp10",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp10",
+    "concept": "allergies",
+    "truth": "absent",
+    "got": "unknown",
+    "asked_again": true
+   },
+   {
+    "scenario": "resp10",
+    "concept": "medicines",
+    "truth": "present",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "resp10",
+    "concept": "chest",
+    "truth": "absent",
+    "got": "absent",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp10",
+    "concept": "fever",
+    "truth": "unknown",
+    "got": "unknown",
+    "asked_again": false
+   }
+  ]
+ },
+ "after": {
+  "correct": 16,
+  "total": 21,
+  "redundant_questions": 5,
+  "false_negatives": 0,
+  "false_positives": 0,
+  "rows": [
+   {
+    "scenario": "resp3",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp3",
+    "concept": "allergies",
+    "truth": "absent",
+    "got": "absent",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp3",
+    "concept": "fever",
+    "truth": "unknown",
+    "got": "unknown",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp5",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp5",
+    "concept": "allergies",
+    "truth": "absent",
+    "got": "absent",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp5",
+    "concept": "medicines",
+    "truth": "present",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "resp5",
+    "concept": "chest",
+    "truth": "absent",
+    "got": "absent",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp5",
+    "concept": "fever",
+    "truth": "unknown",
+    "got": "unknown",
+    "asked_again": false
+   },
+   {
+    "scenario": "gi4",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "gi4",
+    "concept": "allergies",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "gi4",
+    "concept": "medicines",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "gi4",
+    "concept": "stoolBlood",
+    "truth": "absent",
+    "got": "absent",
+    "asked_again": false
+   },
+   {
+    "scenario": "osteo5",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "osteo5",
+    "concept": "allergies",
+    "truth": "absent",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "osteo5",
+    "concept": "limb",
+    "truth": "unknown",
+    "got": "pending",
+    "asked_again": false
+   },
+   {
+    "scenario": "contra4",
+    "concept": "fever",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp10",
+    "concept": "comorbidities",
+    "truth": "present",
+    "got": "present",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp10",
+    "concept": "allergies",
+    "truth": "absent",
+    "got": "absent",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp10",
+    "concept": "medicines",
+    "truth": "present",
+    "got": "pending",
+    "asked_again": true
+   },
+   {
+    "scenario": "resp10",
+    "concept": "chest",
+    "truth": "absent",
+    "got": "absent",
+    "asked_again": false
+   },
+   {
+    "scenario": "resp10",
+    "concept": "fever",
+    "truth": "unknown",
+    "got": "unknown",
+    "asked_again": false
+   }
+  ]
+ }
+}

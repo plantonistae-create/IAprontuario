@@ -137,6 +137,9 @@
   c('dvt','TVP no diagnóstico diferencial',/tvp|trombose venosa profunda/,'sugestoes_perguntas','text');
   const symptomIds=new Set(['chest','abdomen','headache','back','limb','urinary','respiratory','neuro','fever','trauma','diarrhea','throatPain','earPain','sinusSymptoms','jointPain','constipation','upperGI','giBleed','palpitations','dizziness','seizure','colic','testicularPain','pelvicPain','vaginalBleeding','rash','eyePain']);
   const directlyAskedSymptoms=new Set(['fever','chest','abdomen','headache','back','limb','urinary','neuro']);
+  // S10.3: clinician acknowledgements that carry no clinical content must not break question->answer pairing. Closed list; patient speech and affirmatives (sim, aham, isso) are never skipped.
+  const BACKCHANNEL=/^(?:(?:ta bom|certo|entendi|entendido|ok|okay|hum(?: hum)?|ahn?|tudo bem|pode continuar|pode falar|estou ouvindo|continue|e depois|e ai)(?:[,.!?\s]+|$))+$/;
+  const isClinicianBackchannel=(speaker,t)=>['medico','medica','profissional'].includes(speaker)&&t.length<=48&&BACKCHANNEL.test(t.trim());
   // Interpret questions separately from patient evidence. No conversational inference is written to the record.
   function conversation(text=''){
     const evidence=[],asked={},uncertain={};let pending=[];
@@ -155,6 +158,7 @@
       const third=/\b(?:minha|meu|sua|seu) (?:mae|pai|irma|irmao|esposa|marido|filh[oa]|avo)\b|^(?:a mae|o pai|a esposa|o marido) (?:tem|teve|sente|apresenta)/.test(t);
       const proposed=/^(?:investigar|considerar|avaliar|perguntar|se (?:tiver|apresentar)|caso (?:tenha|apresente))\b/.test(t);
       if(third||proposed){pending=[];continue;}
+      if(isClinicianBackchannel(speaker,t))continue;   // S10.3: acknowledgement only; keeps the pending question
       if(companion){ids.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current'});continue;}
       if(question){pending=ids.filter(id=>!symptomIds.has(id)||directlyAskedSymptoms.has(id));if(!pending.length)pending=ids;const booleanIds=pending.filter(id=>concepts[id].type==='boolean');if(booleanIds.length)pending=booleanIds;pending.forEach(id=>asked[id]={quote,section:'transcript',alternatives:/\bou\b/.test(t)});continue;}
       const short=/^(?:sim|nao|nunca|nenhum[a]?|nao sei|nao lembro|talvez|acho que|nao entendi)(?:[,.!\s]|$)/.test(t);
@@ -179,7 +183,7 @@
   function spokenCoreHistory(transcript=''){
     const out={comorbidities:[],allergies:[],medicines:[],asked:{}};
     const cues={
-      comorbidities:/\b(?:comorbid\w*|doencas? (?:cronicas?|preexistentes?|conhecidas?)|problemas? de saude|antecedentes? pessoais)\b/,
+      comorbidities:/\b(?:comorbid\w*|doencas? (?:cronicas?|preexistentes?|conhecidas?|de base|previas?)|alguma doenca|problemas? de saude|antecedentes? pessoais)\b/,
       allergies:/\b(?:alerg\w*|reac(?:ao|oes) (?:a|ao) (?:medicamentos?|remedios?))\b/,
       medicines:/\b(?:medic\w*|remedios?|farmacos?|uso continuo|uso regular|faz uso|tomo|toma|tomando|utilizo|utiliza)\b/
     };
@@ -198,6 +202,7 @@
         if(pending&&speaker!=='paciente'&&speaker!=='acompanhante')out.asked[pending]={quote:raw.trim(),section:'transcript'};
         continue;
       }
+      if(isClinicianBackchannel(speaker,t))continue;   // S10.3: acknowledgement only; keeps the pending question
       // A question/statement from the clinician cannot document an answer.
       if(speaker==='medico'||speaker==='medica'||speaker==='profissional'||speaker==='acompanhante'){pending='';continue;}
       if(/^(?:investigar|considerar|avaliar|perguntar|caso (?:tenha|apresente))\b/.test(t)){pending='';continue;}
@@ -211,7 +216,7 @@
         const neg=/^(?:nao|nunca|nenhum[a]?|nego|nega|negou|sem)\b/.test(t)||/\b(?:nega|negou|sem|nao (?:tenho|tem|possui|uso|usa|tomo|toma|faz uso))\b/.test(t);
         if(!unknown){
           if(id==='allergies'){
-            const absent=/\b(?:nega|negou|sem|nao (?:tenho|tem|possui))\s+(?:nenhuma?\s+)?alerg\w*/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhuma?)$/.test(t);
+            const absent=/\b(?:nega|negou|sem|nao (?:tenho|tem|possui))\s+(?:nenhuma?\s+)?alerg\w*/.test(t)||/^nenhuma?\s+alerg\w*\s*(?:conhecid[ao]s?)?$/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhuma?)(?:\s+(?:alerg\w*|conhecid[ao]s?|que eu (?:saiba|lembre)))*$/.test(t);
             const present=/(?:\balerg\w*\s+(?:a|ao)\s+\w+|\breacao (?:a|ao)\s+\w+)/.test(t)||answerTo===id&&/^sim[, ]+\S+/.test(t);
             state=absent&&!present?'known_absent':present&&!absent?'known_present':'unknown';
           }else if(id==='medicines'){
