@@ -169,10 +169,12 @@
       }
       if(remote&&(force||aiKey!==key)&&state.hasContext&&!busy){
         clearTimeout(aiTimer);
-        aiTimer=setTimeout(()=>analyzeRemote(),force?0:Math.max(300,1500-(Date.now()-lastRequestAt)));
+        aiTimer=setTimeout(()=>analyzeRemote(),force?0:Math.max(300,radarGapMs()-(Date.now()-lastRequestAt)));
       }
       return state;
     }
+    // S10.1: optional, slow-only spacing between remote Radar calls (never below the historical 1500 ms; max 120 s). Default = identical behaviour.
+    function radarGapMs(){const v=Number(adapter.minIntervalMs?.());return Number.isFinite(v)?Math.min(120000,Math.max(1500,v)):1500;}
     async function analyzeRemote(){
       if(busy)return;
       lastRequestAt=Date.now();

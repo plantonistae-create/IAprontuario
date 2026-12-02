@@ -2591,10 +2591,10 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 
 
 </div>
-<link rel="stylesheet" href="./nexa-radar.css?v=20261107-evidence-contract-p0">
+<link rel="stylesheet" href="./nexa-radar.css?v=20261202-s101-gap">
 <link rel="stylesheet" href="./nexa-radar-dynamic-focus-v18.16.css?v=20261107-radar-silent-focus-p0">
 <script src="./nexa-radar-engine.js?v=20261106-required-history"></script>
-<script src="./nexa-radar-controller.js?v=20261107-evidence-contract-p0"></script>
+<script src="./nexa-radar-controller.js?v=20261202-s101-gap"></script>
 <script src="./nexa-assist-authority-v514.js?v=20261127-v517"></script>
 <script src="./nexa-core-audit-learning-v2.js?v=20261017"></script>
 <script src="./nexa-capture-v516.js?v=20261201-s91"></script>
@@ -2618,7 +2618,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 (async function(){
 const SUPABASE_URL='https://fmkrcieubrlltiggyauc.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZta3JjaWV1YnJsbHRpZ2d5YXVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUwMTQzNjQsImV4cCI6MjEwMDU5MDM2NH0.lueZ5Czs3oHGXmQKNhw1egzuSBUOaMWpm3VoZucvIR4';
-const APP_CONFIG={assistAuthority:false,remotePreservation:false,authorityScope:'pilot',radarChunkBackoff:false,vaultPilot:{enabled:false,ownerIdHashes:[]},localAtRestEncryption:true,vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
+const APP_CONFIG={assistAuthority:false,remotePreservation:false,authorityScope:'pilot',radarChunkBackoff:false,radarMinIntervalMs:1500,vaultPilot:{enabled:false,ownerIdHashes:[]},localAtRestEncryption:true,vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
 let nexaPilotPending=Promise.resolve(),nexaPilotSettle=()=>{};window.nexaLocalAtRestReady=()=>nexaPilotPending;   /* local stores await the pilot decision of the signed-in owner before choosing sealed vs previous flow */
 function nexaPilotBegin(){nexaPilotSettle();nexaPilotPending=new Promise(r=>{nexaPilotSettle=r;setTimeout(r,10000)})}
 window.nexaLocalAtRestActive=()=>false;   /* replaced once the pilot state exists; until then nothing is sealed (previous flow) */
@@ -5732,6 +5732,7 @@ const vitalField=document.createElement('div');vitalField.className='field';vita
 // CID is a triage hint; changing it refreshes Radar without changing fields.
  document.getElementById('physicianCid')?.addEventListener('input',()=>window.nexaRadar?.schedule?.());
  window.NexaRadarController.mount({
+  minIntervalMs:()=>APP_CONFIG.radarMinIntervalMs,
   context:()=>NexaRadarController.clinicalContext(collect(),realtimeTranscript.trim(),String(hypothesisReview?.cid||document.getElementById('physicianCid')?.value||'').trim()),
   apply:fields=>{for(const [key,value] of Object.entries(fields)){const el=ta(key);if(el&&el.value!==value){el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))}}},
   publish:state=>{radarState=state;window.radarState=state;window.dispatchEvent(new CustomEvent('nexa:radar-state',{detail:{state,reason:'context'}}));},
