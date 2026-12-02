@@ -43,6 +43,7 @@
     if(fact.conflict)code='contradictory';
     else if(confirmed)code='confirmed_by_physician';
     else if(record?.action==='not_applicable'&&!['known_present','known_absent'].includes(factState))code='not_applicable';
+    else if(record?.action==='does_not_know'&&!['known_present','known_absent'].includes(factState))code='does_not_know';   // S10.3: status only, never a negative finding
     else if(uncertain&&source==='transcript')code='does_not_know';
     else if(source==='transcript'&&speaker==='companion')
       code=denial?'denied_by_companion':'reported_by_companion';
@@ -85,7 +86,7 @@
     return JSON.stringify({...context,fields,transcript:trailingSpaceValue(context?.transcript)});
   }
   function create(adapter){
-    let remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};let ledger={},state=E.analyze({}),revision=0,controller=null,timer=null,aiTimer=null,aiItems=[],observations=[],lastKey='',lastContext=null,owner='',encounter=crypto.randomUUID(),error='',expanded=false,aiKey='',busy=false,transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;
+    let remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};let ledger={},state=E.analyze({}),revision=0,controller=null,timer=null,aiTimer=null,aiItems=[],observations=[],lastKey='',lastContext=null,owner='',encounter=crypto.randomUUID(),error='',expanded=false,aiKey='',busy=false,transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0,dirtyFirstAt=0,dirtyLastAt=0,dirtyRelevant=false;
     let questionTraceTruncated=false;const listeners=new Set(),questionTrace=new Map();
     // Clinician-owned, encounter-bound action history. No separate clinical datastore.
     const clinicalAudit=[];let undoEntry=null;const alertJournal=new Map();
@@ -137,6 +138,7 @@
       const context=adapter.context(),key=remoteKey(context);
       if(key!==lastKey){
         if(!(busy&&appendOnly(lastContext,context)))invalidate();
+        {const t=Date.now();if(!dirtyFirstAt)dirtyFirstAt=t;dirtyLastAt=t;const C=root.NexaRadarCadence;if(C&&adapter.cadence?.()&&C.isRelevantChange(lastContext,context))dirtyRelevant=true;}
         lastKey=key;lastContext=JSON.parse(JSON.stringify(context));aiKey='';
       }
       state=E.analyze(context,ledger,aiItems,observations);
@@ -145,6 +147,7 @@
       // Derived labels are not copied into snapshots or submitted to AI.
       state.evidenceStates=Object.fromEntries(Object.entries(state.facts||{}).map(([id,f])=>
         [id,classifyEvidence(f,ledger[id]||ledger['conflict:'+id]||null,context,transcriptIncomplete)]));
+      state.remote={status:busy?'pending':error?'unavailable':(aiKey===key?'current':(aiItems.length||remoteMeta.provider!=='unknown')?'stale':'idle'),local_checks:'active'};   // S10.3: an old remote answer is never presented as current
       state.transcriptQuality=transcriptIncomplete?'incomplete':transcriptStatus==='live'?'provisional':'not_measured';
       const alertTransition=previousAlerts!==JSON.stringify([...alertJournal.values()].map(a=>[a.id,a.status]));
       state.alertJournal=[...alertJournal.values()].map(x=>({...x}));
@@ -169,7 +172,9 @@
       }
       if(remote&&(force||aiKey!==key)&&state.hasContext&&!busy){
         clearTimeout(aiTimer);
-        aiTimer=setTimeout(()=>analyzeRemote(),force?0:Math.max(300,radarGapMs()-(Date.now()-lastRequestAt)));
+        const cad=adapter.cadence?.(),C=root.NexaRadarCadence;   // S10.3: experimental adaptive cadence; null/absent = legacy fixed gap (default)
+        const delay=cad&&C?C.nextDelay({now:Date.now(),lastRequestAt,firstDirtyAt:dirtyFirstAt||Date.now(),lastChangeAt:dirtyLastAt||Date.now(),relevant:dirtyRelevant,force},cad):(force?0:Math.max(300,radarGapMs()-(Date.now()-lastRequestAt)));
+        aiTimer=setTimeout(()=>analyzeRemote(),delay);
       }
       return state;
     }
@@ -177,7 +182,7 @@
     function radarGapMs(){const v=Number(adapter.minIntervalMs?.());return Number.isFinite(v)?Math.min(120000,Math.max(1500,v)):1500;}
     async function analyzeRemote(){
       if(busy)return;
-      lastRequestAt=Date.now();
+      lastRequestAt=Date.now();dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;
       invalidate();
       const epoch=revision,encounterAtStart=encounter,context=adapter.context(),key=remoteKey(context);
       // A direct request may precede the first scheduled recalculation. Bind its
@@ -273,7 +278,7 @@
       }}recalculate();}
     function setOwner(user){if(owner!==user)reset(user);}
     function schedule(){clearTimeout(timer);timer=setTimeout(()=>recalculate({remote:true}),150);}
-    return {get state(){return state;},snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
+    return {get state(){return state;},snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
   }
   function mount(adapter){
     const api=create(adapter),q=id=>document.getElementById(id);
@@ -307,9 +312,11 @@
       const core=['comorbidities','allergies','medicines'].includes(i.concept);
       const provenance=api.state.evidenceStates?.[i.concept]||classifyEvidence();
       const choices=core?'<button type="button" data-request-detail="1">Sim — descrever</button><button type="button" data-value="Não">Não</button>':
+        i.concept==='fever'?'<button type="button" data-value="Febre referida, temperatura não aferida">Sim · referida (não aferida)</button><button type="button" data-request-detail="1">Sim · aferida (informar °C)</button><button type="button" data-value="Não">Não</button>':
         i.answerType==='boolean'?'<button type="button" data-value="Sim">Sim</button><button type="button" data-value="Não">Não</button>':'';
-      const optional=core?'':'<button type="button" data-action="not_applicable">Não se aplica</button><button type="button" data-action="evaluated">Já avaliado</button><button type="button" data-action="dismissed">Dispensar</button>';
-      return `<div class="ng-row-head"><span class="ng-priority">${labels[i.priority]}</span><span class="ng-state" data-status="${i.status}">${states[i.status]||states.to_ask}</span><span class="ng-evidence-status" data-evidence-state="${esc(provenance.code)}">${esc(provenance.label)}</span></div><div class="ng-question">${esc(i.question)}</div><div class="ng-reason">${esc(cats[i.category]||'História')}</div><details class="ng-context"><summary>Ver motivo${i.evidence?.length?' e contexto':''}</summary><p>${esc(i.reason)}</p>${evidenceHtml(i.evidence)}${i.askedEvidence?evidenceHtml([i.askedEvidence]):''}</details><details class="ng-manual"><summary>Registrar esclarecimento manual</summary><div class="ng-actions">${choices}<button type="button" data-value="Não sabe informar">Não sabe informar</button>${optional}</div><textarea class="ng-answer" aria-label="${esc(i.question)}" data-answer="${esc(i.id)}" placeholder="${core?'Se sim, descreva a informação confirmada pelo médico':'Esclarecimento confirmado pelo médico'}"></textarea><button type="button" data-save="1">Registrar resposta</button></details>`;
+      const unknownBtn=core||i.category==='contradiction'?'<button type="button" data-value="Não sabe informar">Não sabe informar</button>':'<button type="button" data-action="does_not_know" title="Não sabe: não é achado negativo">Não sabe</button>';
+      const optional=core?'':'<button type="button" data-action="not_applicable" title="Não se aplica" aria-label="Não se aplica">NSA</button><button type="button" data-action="evaluated">Já avaliado</button><button type="button" data-action="dismissed">Dispensar</button>';
+      return `<div class="ng-row-head"><span class="ng-priority">${labels[i.priority]}</span><span class="ng-state" data-status="${i.status}">${states[i.status]||states.to_ask}</span><span class="ng-evidence-status" data-evidence-state="${esc(provenance.code)}">${esc(provenance.label)}</span></div><div class="ng-question">${esc(i.question)}</div><div class="ng-reason">${esc(cats[i.category]||'História')}</div><details class="ng-context"><summary>Ver motivo${i.evidence?.length?' e contexto':''}</summary><p>${esc(i.reason)}</p>${evidenceHtml(i.evidence)}${i.askedEvidence?evidenceHtml([i.askedEvidence]):''}</details><details class="ng-manual"><summary>Registrar esclarecimento manual</summary><div class="ng-actions">${choices}${unknownBtn}${optional}</div><textarea class="ng-answer" aria-label="${esc(i.question)}" data-answer="${esc(i.id)}" placeholder="${core?'Se sim, descreva a informação confirmada pelo médico':'Esclarecimento confirmado pelo médico'}"></textarea><button type="button" data-save="1">Registrar resposta</button></details>`;
     }
     function updateRows(items){
       const host=q('radarQuestions'),ids=new Set(items.map(i=>i.id));
@@ -349,7 +356,7 @@
       setHtml('ngClarified',clarified.length?clarified.map(i=>`<details class="ng-evidence-row"><summary><span>${esc(i.label)}</span><span data-evidence-state="${esc(state.evidenceStates?.[i.id]?.code||'not_asked')}">${esc(state.evidenceStates?.[i.id]?.label||'Informado · origem não atribuída')}${i.temporal==='resolved'?' · resolvido':i.temporal==='prior'?' · prévio':''}${state.alerts.some(a=>a.concept===i.id)?' · Alerta':''}</span></summary>${evidenceHtml(i.evidence)}</details>`).join(''):'<p class="ng-muted">Os esclarecimentos aparecerão conforme a conversa evolui.</p>');
       setText('ngConfirmTitle',`A confirmar (${confirm.length})`);
       setHtml('ngConfirm',confirm.length?confirm.map(i=>`<div class="ng-confirm-row"><button type="button" data-question="${esc(i.id)}">${esc(E.concepts[i.concept].label)}</button><span>${i.category==='contradiction'?'Contradição: exige retificação e confirmação médica.':'Resposta incerta: não resolve a pendência.'}</span>${i.evidence?.length?`<details class="ng-evidence-context"><summary>Evidências e origem</summary>${evidenceHtml(i.evidence)}</details>`:''}</div>`).join(''):'<p class="ng-muted">Nenhum ponto a confirmar identificado.</p>');
-      setHtml('ngAuditTrail',(state.clinicalAudit||[]).slice(-4).reverse().map(a=>`<div class="ng-audit-event">${esc(E.concepts[a.id.replace(/^conflict:/,'').replace(/^finding:/,'')]?.label||'Dado clínico')} · ${esc(({medical_response:'registrado pelo médico',undo:'ação desfeita',alert_reviewed:'alerta revisado',evaluated:'avaliado',dismissed:'dispensado',not_applicable:'não aplicável'}[a.action]||'ação registrada'))}</div>`).join('')||'<small>Sem ações manuais nesta consulta.</small>');
+      setHtml('ngAuditTrail',(state.clinicalAudit||[]).slice(-4).reverse().map(a=>`<div class="ng-audit-event">${esc(E.concepts[a.id.replace(/^conflict:/,'').replace(/^finding:/,'')]?.label||'Dado clínico')} · ${esc(({medical_response:'registrado pelo médico',undo:'ação desfeita',alert_reviewed:'alerta revisado',evaluated:'avaliado',does_not_know:'registrado como não sabe',dismissed:'dispensado',not_applicable:'não aplicável'}[a.action]||'ação registrada'))}</div>`).join('')||'<small>Sem ações manuais nesta consulta.</small>');
       q('ngUndoLast').disabled=!state.undoAvailable;
       setHtml('ngFindings',state.alerts.length?state.alerts.map(a=>`<article class="ng-finding"><span class="ng-priority">Achado identificado</span><h4>${esc(E.concepts[a.concept].label)}</h4>${evidenceHtml(a.evidence)}<p>${esc(a.reason)}</p>${a.related?.length?`<button type="button" data-question="${esc(a.related[0])}">Ver perguntas relacionadas</button>`:''}</article>`).join(''):`<p class="ng-muted">${!state.hasContext||stale||state.error?'Dados insuficientes ou análise indisponível para avaliar alertas.':'Nenhum achado de alerta identificado nos dados disponíveis. Isso não determina o destino.'}</p>`);
       const gaps=state.items.filter(i=>i.redFlag||i.priority==='critical'||i.status==='confirm');

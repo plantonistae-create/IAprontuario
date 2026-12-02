@@ -2594,10 +2594,11 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <link rel="stylesheet" href="./nexa-radar.css?v=20261202-s101-gap">
 <link rel="stylesheet" href="./nexa-radar-dynamic-focus-v18.16.css?v=20261107-radar-silent-focus-p0">
 <script src="./nexa-radar-engine.js?v=20261106-required-history"></script>
+<script src="./nexa-radar-cadence-s103.js?v=20261202-s103"></script>
 <script src="./nexa-radar-controller.js?v=20261202-s101-gap"></script>
 <script src="./nexa-assist-authority-v514.js?v=20261127-v517"></script>
 <script src="./nexa-core-audit-learning-v2.js?v=20261017"></script>
-<script src="./nexa-capture-v516.js?v=20261201-s91"></script>
+<script src="./nexa-capture-v516.js?v=20261202-s103"></script>
 <script src="./nexa-core-radar-review-v3.js?v=20261026-syndromic-audit"></script>
 <link rel="stylesheet" href="./nexa-core-radar-review-v3.css?v=20261025-core-audit-v3">
 <script src="./nexa-audio-checkpoint-p0.js?v=20261201-s96"></script>
@@ -2607,7 +2608,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-remote-recovery-s914.js?v=20261202-s914"></script>
 <script src="./nexa-audio-storage-v524.js?v=20261126-v524"></script>
 <script src="./nexa-transcript-v524.js?v=20261126-v524"></script>
-<script src="./nexa-radar-capture-v524.js?v=20261126-v524"></script>
+<script src="./nexa-radar-capture-v524.js?v=20261202-s103"></script>
 <script src="./nexa-admin-preservation-v525.js?v=20261127-v525"></script>
 <script src="./nexa-storage-risk-v528.js?v=20261128-v528"></script>
 <script src="./nexa-local-export-s90.js?v=20261201-s91"></script>
@@ -2618,7 +2619,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 (async function(){
 const SUPABASE_URL='https://fmkrcieubrlltiggyauc.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZta3JjaWV1YnJsbHRpZ2d5YXVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUwMTQzNjQsImV4cCI6MjEwMDU5MDM2NH0.lueZ5Czs3oHGXmQKNhw1egzuSBUOaMWpm3VoZucvIR4';
-const APP_CONFIG={assistAuthority:false,remotePreservation:false,authorityScope:'pilot',radarChunkBackoff:false,radarMinIntervalMs:1500,vaultPilot:{enabled:false,ownerIdHashes:[]},localAtRestEncryption:true,vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
+const APP_CONFIG={assistAuthority:false,remotePreservation:false,authorityScope:'pilot',radarChunkBackoff:false,radarMinIntervalMs:1500,radarAdaptiveCadence:false,radarCadence:{groupMs:4000,normalGapMs:10000,priorityGapMs:3500,maxWaitMs:12000,minGapMs:1500},vaultPilot:{enabled:false,ownerIdHashes:[]},localAtRestEncryption:true,vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
 let nexaPilotPending=Promise.resolve(),nexaPilotSettle=()=>{};window.nexaLocalAtRestReady=()=>nexaPilotPending;   /* local stores await the pilot decision of the signed-in owner before choosing sealed vs previous flow */
 function nexaPilotBegin(){nexaPilotSettle();nexaPilotPending=new Promise(r=>{nexaPilotSettle=r;setTimeout(r,10000)})}
 window.nexaLocalAtRestActive=()=>false;   /* replaced once the pilot state exists; until then nothing is sealed (previous flow) */
@@ -3901,7 +3902,7 @@ async function nexaPilotRefreshInner(){
   }catch{}
   try{nexaPilot.killed=localStorage.getItem(NEXA_PILOT_OFF_KEY)==='1'}catch{nexaPilot.killed=false}
   if(nexaPilot.eligible&&!nexaPilot.killed&&nexaPilot.uid)nexaPilotSticky.add(String(nexaPilot.uid));
-  if(nexaPilot.eligible&&!nexaPilot.radarStarted){try{window.nexaRadarCaptureV524?.start({record:nexaCapture,encounterId:()=>nexaPilotActive()?window.nexaEncounterAutosave18101?.currentEncounterId?.()||null:null});nexaPilot.radarStarted=true}catch{}}
+  if(nexaPilot.eligible&&!nexaPilot.radarStarted){try{window.nexaRadarCaptureHandle=window.nexaRadarCaptureV524?.start({record:nexaCapture,encounterId:()=>nexaPilotActive()?window.nexaEncounterAutosave18101?.currentEncounterId?.()||null:null,ownerId:()=>nexaPilotActive()?currentProf?.id||null:null,transcriptRevision:()=>String(realtimeTranscript||'').length});nexaPilot.radarStarted=true}catch{}}
   if(nexaPilot.eligible){try{window.nexaCaptureV516?.localOnly?.(()=>nexaPilotActive()?currentProf?.id||null:null)}catch{}}   /* S9.0: with remote preservation OFF the capture queue was unconfigured and recorded NOTHING; the pilot now queues locally (never sent; replaced by the real transport if remotePreservation starts) */   /* V5.24 capture of every published Radar suggestion: the listener exists only for the pilot physician */
   nexaPilotUi();
 }
@@ -4198,7 +4199,7 @@ async function requireClinicalSession(){
   return session;
 }
 const nexaCaptureLast=new Map();   // encounter -> digest of the last captured clinical fields (to record only real physician edits)
-async function nexaCapture(kind,payload,encounterId){try{if(!nexaPilotActive())return false;const id=encounterId||window.nexaEncounterAutosave18101?.currentEncounterId?.();const cap=window.nexaCaptureV516;if(!cap||!id)return false;return await cap.record(kind,payload,{encounterId:id})}catch{return false}}
+async function nexaCapture(kind,payload,encounterId,opts){try{if(!nexaPilotActive())return false;const id=encounterId||window.nexaEncounterAutosave18101?.currentEncounterId?.();const cap=window.nexaCaptureV516;if(!cap||!id)return false;return await cap.record(kind,payload,{encounterId:id,expectedOwner:opts?.expectedOwner})}catch{return false}}
    /* V5.24: every published Radar suggestion + the physician's responses/corrections (append-only, idempotent) */
 async function nexaSha256(t){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),n=>n.toString(16).padStart(2,'0')).join('')}
 /* V5.24: the provisional (live) transcript is snapshotted WHILE recording (every >=60 s when it changed, at stop, and at processing) so a crash does not lose it. Snapshots are full text + digest; unchanged text is never re-recorded. */
@@ -4338,7 +4339,7 @@ async function processAudio(){
     if(typeof payload.transcript==='string'&&payload.transcript){const encFinal=window.nexaEncounterAutosave18101?.currentEncounterId?.();void nexaCapture('transcript_final',{text:payload.transcript,source:payload.transcript_source||'server_transcription',training_label:false,text_digest:await nexaSha256(payload.transcript)},encFinal);void (nexaPilotActive()?window.nexaTranscriptV524:null)?.setFinal(encFinal,payload.transcript,nexaCapture)}   /* V5.24: digest + review panel */
     void nexaCaptureFields('clinical_fields',parsed);
     void nexaCapture('provenance',{provider:payload.provider||'unreported',model:payload.model||'unreported',model_version:payload.model_version||payload.model||'unreported',pipeline_version:payload.pipeline_version||'unreported',stages:payload.stages||[],app_version:APP_CONFIG.appVersion,...(nexaCaptureAsk()?{transcript_requested:true,transcript_returned:typeof payload.transcript==='string'&&!!payload.transcript}:{})});
-    try{const snap=window.nexaRadar?.snapshot?.();if(snap)void nexaCapture('radar',{ledger:snap.ledger||{},evidence_library_version:snap.evidence_library_version||null})}catch{}
+    try{const snap=window.nexaRadar?.snapshot?.();if(snap){void nexaCapture('radar',{ledger:snap.ledger||{},evidence_library_version:snap.evidence_library_version||null});if(nexaPilotActive())void window.nexaRadarCaptureHandle?.finish?.(window.radarState||snap,{recording_stopped:true})}}catch{}
     initHypothesisReview(parsed.hipotese_diagnostica||'');
     // Programmatic fill(parsed) does not emit input events. Explicitly persist
     // and confirm this structured note BEFORE discarding the recorded audio.
@@ -5733,6 +5734,7 @@ const vitalField=document.createElement('div');vitalField.className='field';vita
  document.getElementById('physicianCid')?.addEventListener('input',()=>window.nexaRadar?.schedule?.());
  window.NexaRadarController.mount({
   minIntervalMs:()=>APP_CONFIG.radarMinIntervalMs,
+  cadence:()=>APP_CONFIG.radarAdaptiveCadence===true?APP_CONFIG.radarCadence:null,
   context:()=>NexaRadarController.clinicalContext(collect(),realtimeTranscript.trim(),String(hypothesisReview?.cid||document.getElementById('physicianCid')?.value||'').trim()),
   apply:fields=>{for(const [key,value] of Object.entries(fields)){const el=ta(key);if(el&&el.value!==value){el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))}}},
   publish:state=>{radarState=state;window.radarState=state;window.dispatchEvent(new CustomEvent('nexa:radar-state',{detail:{state,reason:'context'}}));},

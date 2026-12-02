@@ -87,11 +87,11 @@ function configure(c){if(c===null){cfg=null;clearTimeout(timer);return}
  if(c&&c.localOnly===true){if(typeof c.owner!=='function')throw new Error('CAPTURE_CONFIG_INVALID');cfg=c;return}   // S9.0: queue locally, never send (no transport). Replaced by a real configure() when remote preservation starts; queued events then flow in order.
  if(!c||['append','readChain','verifyChain'].some(k=>typeof c.transport?.[k]!=='function')||typeof c.owner!=='function')throw new Error('CAPTURE_CONFIG_INVALID');cfg=c}
 // Local, ordered, durable AND ENCRYPTED before any network attempt. Never throws into the caller's UI path.
-async function record(kind,payload,{encounterId}={}){
+async function record(kind,payload,{encounterId,expectedOwner}={}){
  let owner=null;
  try{
   if(!KINDS.includes(kind)||!payload||typeof payload!=='object'||Array.isArray(payload)||!UUID.test(String(encounterId||'')))return false;
-  owner=cfg?cfg.owner():null;if(!owner||!UUID.test(String(owner)))return false;                        // no authenticated owner => nothing is queued under a guessed identity
+  owner=cfg?cfg.owner():null;if(!owner||!UUID.test(String(owner)))return false; if(expectedOwner&&expectedOwner!==owner)return false;   /* S10.3: an event produced for another owner is never written under the current one */                        // no authenticated owner => nothing is queued under a guessed identity
   const body=JSON.stringify(payload);if(body.length>200000){unconfirmedWrites.add(owner);setFailed(new Error('CAPTURE_RECORD_TOO_LARGE'));badge('storage_failed',owner);return false}   // S9.3 (Codex 9295d74): the size limit is kept, but a refused record is surfaced instead of silently staying local_only
   const ev={ownerId:owner,encounterId:encounterId.toLowerCase(),kind,payload:JSON.parse(body),queuedAt:Date.now()};
   try{
