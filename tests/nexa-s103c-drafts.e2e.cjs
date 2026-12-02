@@ -17,7 +17,7 @@ async function main(){
       try{
         await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&document.getElementById('nfStart'));
-        const begin=async()=>{if(await page.locator('#nexaNewCaseBtn').isVisible().catch(()=>false))await page.locator('#nexaNewCaseBtn').click();
+        const begin=async()=>{try{await page.locator('#nexaNewCaseBtn').click({timeout:4000})}catch{/* button gone: the app already moved on */}
           await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');
           await page.evaluate(()=>{const set=(k,v)=>{const el=document.querySelector(`.field[data-key="${k}"] textarea`);if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};set('queixa_principal','Tosse e falta de ar há 3 dias.');set('hda','Paciente refere tosse produtiva, falta de ar aos esforços e febre não aferida.')});
           await page.waitForFunction(()=>window.nexaRadar.state.items.length>=3&&document.querySelector('.nexa-quick18160 .nexa-quick-input18160'),null,{timeout:20000});};

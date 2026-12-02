@@ -14,7 +14,7 @@ async function main(){
       const ctx=await browser.newContext({viewport:vp,permissions:['microphone']}),page=await ctx.newPage();page.setDefaultTimeout(40000);page.on('dialog',d=>d.accept());const errs=[];page.on('pageerror',e=>errs.push(e.message));
       await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&document.getElementById('nfStart'));
-      if(await page.locator('#nexaNewCaseBtn').isVisible().catch(()=>false))await page.locator('#nexaNewCaseBtn').click();
+      try{await page.locator('#nexaNewCaseBtn').click({timeout:4000})}catch{/* button gone: the app already moved on */}
       await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');
       const card=page.locator('#realtimeRadarCard');
       const shot=async(name,el=card)=>{await el.scrollIntoViewIfNeeded().catch(()=>{});await sleep(250);await page.screenshot({path:path.join(out,`${label}-${name}.png`),fullPage:false});};
