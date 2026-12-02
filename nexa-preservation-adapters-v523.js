@@ -116,10 +116,15 @@ function start({sb,supabaseUrl,anonKey,flags,owner,allowLoopbackHttp=false,fetch
     if(!flags||flags.remotePreservation!==true)return{started:false,reason:'FLAG_OFF'};
     if(flags.assistAuthority!==true)return{started:false,reason:'AUTHORITY_REQUIRED'};   // without server grants every remote call would be denied: stay local
     const authority=window.nexaAssistAuthorityV514,vault=window.nexaAudioCheckpointP0,queue=window.nexaAudioBackupQueueV514,cap=window.nexaCaptureV516;
-    if(!authority||!vault||!queue||!cap)return{started:false,reason:'MODULES_MISSING'};
-    current=backup({sb,supabaseUrl,anonKey,authority,vault,owner,allowLoopbackHttp,fetchImpl});queue.configure(current);
+    // S9.13: TEXT preservation (versioned capture -> public.nexa_capture_* RPCs) is decoupled from AUDIO backup. Before, one try-block configured the audio queue first and its interface check
+    // (BACKUP_QUEUE_CONFIG_INVALID: the adapter exposes syncChunks/register/... but the queue requires sync/recoverLocal/register) aborted start() before the capture transport was ever configured.
+    // Audio backup now needs its OWN explicit flag (flags.remoteAudioBackup===true; off by default, needs the AWS/KMS custody that is NOT authorized); remotePreservation alone starts text capture only.
+    const wantAudio=flags.remoteAudioBackup===true;
+    if(!authority||!cap||(wantAudio&&(!vault||!queue)))return{started:false,reason:'MODULES_MISSING'};
+    if(wantAudio){current=backup({sb,supabaseUrl,anonKey,authority,vault,owner,allowLoopbackHttp,fetchImpl});queue.configure(current)}
     cap.configure({transport:capture({sb}),owner});
-    void queue.resume();void cap.resume();
+    if(wantAudio)void queue.resume();
+    void cap.resume();
     return{started:true,reason:null};
   }catch(e){return{started:false,reason:String(e&&e.message||e).replace(/[^A-Z0-9_]/g,'').slice(0,60)||'ERROR'}}
 }
