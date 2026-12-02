@@ -100,3 +100,11 @@ body[data-contextual-radar] #nexaStageHost .nexa-stage-view[data-stage="radar"]>
 #realtimeRadarCard .ng-close-summary[hidden]{display:none}
 #realtimeRadarCard .ng-close-summary small{flex-basis:100%;color:var(--nf-muted,#64758c)}
 @media (max-width:760px){#realtimeRadarCard .ng-actions button{min-height:40px}}
+/* S10.3 quick answers on the focused question (fixed layout: buttons do not move while typing) */
+.nexa-quick18160{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 2px}
+.nexa-quick-btn18160{min-height:36px;padding:6px 12px;border:1px solid var(--nf-line,#dde6eb);border-radius:999px;background:var(--nf-card,#fff);color:inherit;font:600 13px/1 inherit;cursor:pointer}
+.nexa-quick-btn18160:hover,.nexa-quick-btn18160:focus-visible{border-color:#1475ae;outline:none}
+.nexa-quick-input-wrap18160{display:flex;gap:6px;flex:1 1 220px;min-width:0}
+.nexa-quick-input18160{flex:1;min-width:0;min-height:36px;padding:6px 10px;border:1px solid var(--nf-line,#dde6eb);border-radius:8px;background:var(--nf-card,#fff);color:inherit;font:inherit;font-size:13px}
+.nexa-quick-msg18160{flex-basis:100%;min-height:16px;color:var(--nf-muted,#64758c);font-size:12px}
+@media (max-width:760px){.nexa-quick-btn18160{min-height:44px;padding:8px 14px}.nexa-quick-input18160{min-height:44px}.nexa-quick-input-wrap18160{flex-basis:100%}}
