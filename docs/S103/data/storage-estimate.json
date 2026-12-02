@@ -1,0 +1,97 @@
+{
+ "per_scenario": {
+  "resp3": {
+   "minutes": 3,
+   "events": 29,
+   "bytes": 27990,
+   "by": {
+    "suggestion_displayed": 12,
+    "suggestion_removed": 7,
+    "physician_response": 5,
+    "suggestion_changed": 5
+   }
+  },
+  "resp5": {
+   "minutes": 5,
+   "events": 61,
+   "bytes": 57189,
+   "by": {
+    "suggestion_displayed": 27,
+    "suggestion_removed": 21,
+    "physician_response": 7,
+    "suggestion_changed": 6
+   }
+  },
+  "gi4": {
+   "minutes": 4,
+   "events": 39,
+   "bytes": 34882,
+   "by": {
+    "suggestion_displayed": 15,
+    "suggestion_changed": 3,
+    "suggestion_removed": 12,
+    "physician_response": 9
+   }
+  },
+  "osteo5": {
+   "minutes": 5,
+   "events": 6,
+   "bytes": 6575,
+   "by": {
+    "suggestion_displayed": 3,
+    "suggestion_changed": 3
+   }
+  },
+  "contra4": {
+   "minutes": 4,
+   "events": 17,
+   "bytes": 17336,
+   "by": {
+    "suggestion_displayed": 11,
+    "suggestion_changed": 2,
+    "suggestion_removed": 3,
+    "physician_response": 1
+   }
+  },
+  "resp10": {
+   "minutes": 10,
+   "events": 35,
+   "bytes": 32450,
+   "by": {
+    "suggestion_displayed": 13,
+    "suggestion_changed": 5,
+    "suggestion_removed": 10,
+    "physician_response": 7
+   }
+  }
+ },
+ "bytes_per_consult_4_5min": 28787,
+ "projection": {
+  "30": {
+   "consults_per_week": 30,
+   "mb_per_month": 3.58,
+   "mb_per_year": 42.8
+  },
+  "60": {
+   "consults_per_week": 60,
+   "mb_per_month": 7.16,
+   "mb_per_year": 85.7
+  },
+  "90": {
+   "consults_per_week": 90,
+   "mb_per_month": 10.74,
+   "mb_per_year": 128.5
+  },
+  "120": {
+   "consults_per_week": 120,
+   "mb_per_month": 14.31,
+   "mb_per_year": 171.3
+  },
+  "150": {
+   "consults_per_week": 150,
+   "mb_per_month": 17.89,
+   "mb_per_year": 214.1
+  }
+ },
+ "note": "Radar events only (not transcript/clinical_fields). Index+versioning included via ROW_OVERHEAD/INDEX_PER_ROW; no compression/TOAST gain assumed. Supabase plan quota must be checked in the dashboard (CLI cannot read it)."
+}
