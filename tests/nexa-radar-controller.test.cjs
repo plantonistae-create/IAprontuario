@@ -75,3 +75,11 @@ test('non-append edits still cancel stale AI requests',async()=>{
   await pending;
   api.reset();
 });
+test('S10.1 radar spacing knob is slow-only: default 1500 ms, floor 1500, cap 120000',()=>{
+  const src=require('fs').readFileSync(require('path').join(__dirname,'../nexa-radar-controller.js'),'utf8');
+  const m=/function radarGapMs\(\)\{[^}]*\}/.exec(src);assert.ok(m,'radarGapMs present');
+  const mk=v=>new Function('adapter',m[0]+';return radarGapMs();')({minIntervalMs:()=>v});
+  assert.equal(mk(undefined),1500);assert.equal(mk(1500),1500);assert.equal(mk(100),1500);assert.equal(mk('x'),1500);
+  assert.equal(mk(20000),20000);assert.equal(mk(1e9),120000);
+  assert.match(src,/Math\.max\(300,radarGapMs\(\)-/);
+});
