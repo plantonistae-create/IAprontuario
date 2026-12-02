@@ -1,13 +1,15 @@
--- NEXA S9.14 — PROPOSAL ONLY (NOT APPLIED to any hosted project; not under supabase/migrations on purpose).
--- Purpose: make the individual pilot scope of remote TEXT preservation a SERVER decision, not a client flag/hash, and give the owner a server-side list of preserved encounters.
---   1. nexa_assist.pilot_enrollment : who may receive/keep an 'assistance' grant (RLS forced, no API privilege; managed only by the project owner role via SQL/dashboard).
---   2. nexa_assist.pilot_ok(owner)  : true while an enrollment exists and is not revoked.
---   3. nexa_assist.live_grant       : a grant is live only while the owner is enrolled => un-enrolling stops appends IMMEDIATELY (records already written stay; reads keep working).
---   4. public.nexa_assist_issue     : denies with PILOT_NOT_ENROLLED before issuing (the denial is an audited event row, like every other denial).
---   5. public.nexa_capture_list(n)  : the caller's preserved encounters (id, count, first/last time, head digest). Never accepts an owner argument; auth.uid() only.
--- Nothing is deleted or rewritten; records, attestations, grants and events stay immutable. Rollback (non-destructive): un-enroll everyone and/or re-apply the previous bodies of live_grant/nexa_assist_issue from the M1 migration.
--- Apply only with explicit authorization, in a transaction, after the lab test tests/nexa-s914-individual-lab.e2e.cjs passes on the exact text.
+-- NEXA S9.14 — FINAL MIGRATION CANDIDATE (NOT APPLIED to any hosted project; deliberately NOT under supabase/migrations).
+-- Individual pilot scope for remote TEXT preservation decided BY THE SERVER, plus the owner's own listing of preserved encounters.
+--   1 nexa_assist.pilot_enrollment  who may attest/receive/keep an 'assistance' grant (RLS forced, no API privilege; managed only by the database owner role)
+--   2 nexa_assist.pilot_ok(owner)   enrolled and not revoked
+--   3 nexa_assist.live_grant        a grant is live only while the owner is enrolled (un-enrolling blocks appends immediately; written records stay, reads/verify/list keep working)
+--   4 public.nexa_assist_issue      refuses non-enrolled callers (PILOT_NOT_ENROLLED); never-enrolled callers leave NO row
+--   5 public.nexa_assist_attest     writes nothing for non-enrolled callers
+--   6 public.nexa_capture_list(n)   the caller's own preserved encounters (auth.uid() only; no owner argument; limit clamped 1..200)
+-- Preserved: every table/row, immutability triggers, ACLs of the M1/M2 wrappers (CREATE OR REPLACE keeps grants; re-verified below). Non-pilot physicians: unaffected (no client calls these functions while the flags are off; with STRICT off no Edge path requires a grant).
+-- Rollback (non destructive): rollback.S914.NON-DESTRUCTIVE.sql, or simply set revoked_at on enrollments.
 BEGIN;
+SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='30s';
 CREATE TABLE nexa_assist.pilot_enrollment (
   owner_id uuid PRIMARY KEY,
   scope text NOT NULL DEFAULT 'remote_text_preservation' CHECK (scope = 'remote_text_preservation'),
@@ -32,7 +34,10 @@ BEGIN
   IF p_encounter IS NULL THEN RAISE EXCEPTION 'INVALID_REQUEST'; END IF;
   IF p_purpose IS NULL OR p_purpose NOT IN ('assistance','clinical_backup') THEN RETURN nexa_assist.deny(me,p_encounter,'issue',p_purpose,'PURPOSE_NOT_ISSUABLE'); END IF;
   IF NOT nexa_assist.active(me) THEN RETURN nexa_assist.deny(me,p_encounter,'issue',p_purpose,'CLINICAL_ACCESS_REQUIRED'); END IF;
-  IF NOT nexa_assist.pilot_ok(me) THEN RETURN nexa_assist.deny(me,p_encounter,'issue',p_purpose,'PILOT_NOT_ENROLLED'); END IF;   -- S9.14: server-side pilot scope
+  IF NOT nexa_assist.pilot_ok(me) THEN   -- S9.14: server-side pilot scope. Never-enrolled callers get a plain refusal and write NOTHING (no immutable-row spam); previously enrolled (revoked) callers get an audited denial.
+    IF EXISTS (SELECT 1 FROM nexa_assist.pilot_enrollment e WHERE e.owner_id = me) THEN RETURN nexa_assist.deny(me,p_encounter,'issue',p_purpose,'PILOT_NOT_ENROLLED'); END IF;
+    RETURN jsonb_build_object('authorized',false,'reason','PILOT_NOT_ENROLLED','external_ai_authorized',false);
+  END IF;
   SELECT attestation_id INTO aid FROM nexa_assist.attestations WHERE owner_id=me AND encounter_id=p_encounter ORDER BY recorded_at DESC LIMIT 1;
   IF aid IS NULL THEN RETURN nexa_assist.deny(me,p_encounter,'issue',p_purpose,'ATTESTATION_REQUIRED'); END IF;
   IF p_purpose='clinical_backup' AND (nexa_assist.live_grant(me,p_encounter,'assistance')).grant_id IS NULL THEN RETURN nexa_assist.deny(me,p_encounter,'issue',p_purpose,'ASSISTANCE_GRANT_REQUIRED'); END IF;
@@ -47,6 +52,18 @@ BEGIN
   END IF;
   RETURN jsonb_build_object('authorized',true,'grant_id',g.grant_id,'owner_id',g.owner_id,'purpose',g.purpose,'encounter_id',g.encounter_id,'expires_at',g.expires_at,'server_now',statement_timestamp(),'policy_version',g.policy_version,'external_ai_authorized',false);
 END $$;
+CREATE OR REPLACE FUNCTION public.nexa_assist_attest(p_encounter uuid, p_statement_digest text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $$
+DECLARE me uuid := nexa_assist.me(); aid uuid;
+BEGIN
+  IF p_encounter IS NULL OR p_statement_digest IS NULL OR p_statement_digest !~ '^[0-9a-f]{64}$' THEN RAISE EXCEPTION 'INVALID_REQUEST'; END IF;
+  IF NOT nexa_assist.active(me) THEN RETURN nexa_assist.deny(me,p_encounter,'attest',NULL,'CLINICAL_ACCESS_REQUIRED'); END IF;
+  IF NOT nexa_assist.pilot_ok(me) THEN RETURN jsonb_build_object('evidence_only',true,'recorded',false,'reason','PILOT_NOT_ENROLLED','external_ai_authorized',false); END IF;   -- S9.14: nothing is written for callers outside the pilot
+  INSERT INTO nexa_assist.attestations(owner_id,encounter_id,statement_digest) VALUES (me,p_encounter,p_statement_digest) ON CONFLICT DO NOTHING;
+  SELECT attestation_id INTO aid FROM nexa_assist.attestations WHERE owner_id=me AND encounter_id=p_encounter AND statement_digest=p_statement_digest;
+  INSERT INTO nexa_assist.events(actor,encounter_id,kind,outcome) VALUES (me,p_encounter,'attest','recorded');
+  RETURN jsonb_build_object('attestation_id',aid,'evidence_only',true,'external_ai_authorized',false);
+END $$;
 CREATE FUNCTION nexa_capture.list_mine(p_limit integer) RETURNS jsonb LANGUAGE sql SECURITY DEFINER STABLE SET search_path TO pg_catalog AS $$
   SELECT coalesce(jsonb_agg(x ORDER BY x->>'last_at' DESC), '[]'::jsonb) FROM (
     SELECT jsonb_build_object('encounter_id', r.encounter_id, 'records', count(*), 'first_at', min(r.recorded_at), 'last_at', max(r.recorded_at),
@@ -57,10 +74,21 @@ REVOKE ALL ON FUNCTION nexa_capture.list_mine(integer) FROM PUBLIC, anon, authen
 CREATE FUNCTION public.nexa_capture_list(p_limit integer DEFAULT 50) RETURNS jsonb LANGUAGE sql SECURITY DEFINER STABLE SET search_path TO pg_catalog AS $$ SELECT nexa_capture.list_mine(p_limit) $$;
 REVOKE ALL ON FUNCTION public.nexa_capture_list(integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.nexa_capture_list(integer) TO authenticated;
-DO $v$ BEGIN
-  IF has_function_privilege('anon','public.nexa_capture_list(integer)','EXECUTE') OR has_function_privilege('service_role','public.nexa_capture_list(integer)','EXECUTE')
-     OR NOT has_function_privilege('authenticated','public.nexa_capture_list(integer)','EXECUTE') THEN RAISE EXCEPTION 'S914_ACL_VERIFICATION_FAILED:list'; END IF;
-  IF has_table_privilege('authenticated','nexa_assist.pilot_enrollment','SELECT') OR has_table_privilege('anon','nexa_assist.pilot_enrollment','SELECT') OR has_table_privilege('service_role','nexa_assist.pilot_enrollment','SELECT')
-     OR NOT (SELECT relforcerowsecurity FROM pg_class WHERE oid='nexa_assist.pilot_enrollment'::regclass) THEN RAISE EXCEPTION 'S914_ACL_VERIFICATION_FAILED:enrollment'; END IF;
+-- fail-closed verification: any deviation aborts the WHOLE transaction (nothing is applied)
+DO $v$
+DECLARE r text; bad text := ''; f text;
+BEGIN
+  FOREACH f IN ARRAY ARRAY['public.nexa_capture_list(integer)','public.nexa_assist_issue(uuid,text)','public.nexa_assist_attest(uuid,text)','public.nexa_assist_verify(uuid,text)','public.nexa_assist_revoke(uuid,text)','public.nexa_capture_append(uuid,text,jsonb,bigint)','public.nexa_capture_read_chain(uuid)','public.nexa_capture_verify_chain(uuid)'] LOOP
+    IF has_function_privilege('anon',f,'EXECUTE') OR has_function_privilege('service_role',f,'EXECUTE') OR has_function_privilege('public',f,'EXECUTE') THEN bad := bad||' EXEC_OPEN:'||f; END IF;
+    IF NOT has_function_privilege('authenticated',f,'EXECUTE') THEN bad := bad||' EXEC_MISSING:'||f; END IF;
+  END LOOP;
+  FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+    IF has_function_privilege(r,'nexa_assist.pilot_ok(uuid)','EXECUTE') OR has_function_privilege(r,'nexa_assist.live_grant(uuid,uuid,text)','EXECUTE') OR has_function_privilege(r,'nexa_capture.list_mine(integer)','EXECUTE') THEN bad := bad||' INNER_EXEC:'||r; END IF;
+    IF has_table_privilege(r,'nexa_assist.pilot_enrollment','SELECT,INSERT,UPDATE,DELETE') THEN bad := bad||' ENROLLMENT_TABLE:'||r; END IF;
+    IF has_schema_privilege(r,'nexa_assist','USAGE') OR has_schema_privilege(r,'nexa_capture','USAGE') THEN bad := bad||' SCHEMA:'||r; END IF;
+  END LOOP;
+  IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='nexa_assist.pilot_enrollment'::regclass) THEN bad := bad||' RLS_ENROLLMENT'; END IF;
+  IF (SELECT count(*) FROM pg_trigger WHERE tgrelid='nexa_capture.records'::regclass AND tgname='records_immutable' AND NOT tgisinternal) <> 1 THEN bad := bad||' IMMUTABLE_TRIGGER'; END IF;
+  IF bad <> '' THEN RAISE EXCEPTION 'S914_VERIFICATION_FAILED:%', bad; END IF;
 END $v$;
 COMMIT;

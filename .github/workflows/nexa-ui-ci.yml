@@ -105,7 +105,7 @@ jobs:
       - name: PostgreSQL binaries present on the runner
         run: ls /usr/lib/postgresql/*/bin/initdb
       - name: Server-side pilot scope and listing (PostgreSQL, real migrations + proposal)
-        run: node --test tests/nexa-s914-server-scope.lab.test.mjs tests/nexa-s913-start-decoupling.test.mjs
+        run: node --test tests/nexa-s914-server-scope.lab.test.mjs tests/nexa-s913-start-decoupling.test.mjs tests/nexa-s915-pilot-config.test.mjs
       - name: Install focused browser
         run: npx playwright install --with-deps chromium
       - name: Full remote-text flow, individual scope, recovery UI and indicators (real page + PostgreSQL)
