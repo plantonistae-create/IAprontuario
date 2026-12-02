@@ -318,15 +318,30 @@
       const optional=core?'':'<button type="button" data-action="not_applicable" title="Não se aplica" aria-label="Não se aplica">NSA</button><button type="button" data-action="evaluated">Já avaliado</button><button type="button" data-action="dismissed">Dispensar</button>';
       return `<div class="ng-row-head"><span class="ng-priority">${labels[i.priority]}</span><span class="ng-state" data-status="${i.status}">${states[i.status]||states.to_ask}</span><span class="ng-evidence-status" data-evidence-state="${esc(provenance.code)}">${esc(provenance.label)}</span></div><div class="ng-question">${esc(i.question)}</div><div class="ng-reason">${esc(cats[i.category]||'História')}</div><details class="ng-context"><summary>Ver motivo${i.evidence?.length?' e contexto':''}</summary><p>${esc(i.reason)}</p>${evidenceHtml(i.evidence)}${i.askedEvidence?evidenceHtml([i.askedEvidence]):''}</details><details class="ng-manual"><summary>Registrar esclarecimento manual</summary><div class="ng-actions">${choices}${unknownBtn}${optional}</div><textarea class="ng-answer" aria-label="${esc(i.question)}" data-answer="${esc(i.id)}" placeholder="${core?'Se sim, descreva a informação confirmada pelo médico':'Esclarecimento confirmado pelo médico'}"></textarea><button type="button" data-save="1">Registrar resposta</button></details>`;
     }
+    // S10.3 Radar 2.0: the visible list is grouped (Essencial agora / Contradições e revisão / Informações essenciais / Perguntas importantes). Grouping never hides an item: the engine order is kept inside each group.
+    const GROUPS=[['now','Essencial agora'],['review','Contradições e revisão'],['essential','Informações essenciais'],['important','Perguntas importantes']];
+    function groupOf(i){const core=['comorbidities','allergies','medicines'].includes(i.concept);if(i.category==='contradiction'||i.status==='confirm')return 'review';if(i.priority==='critical'||i.redFlag)return 'now';return core?'essential':'important';}
     function updateRows(items){
       const host=q('radarQuestions'),ids=new Set(items.map(i=>i.id));
-      if(items.length)[...host.children].filter(el=>!el.dataset.item).forEach(el=>el.remove());
-      host.querySelectorAll('[data-item]').forEach(el=>{if(!ids.has(el.dataset.item))el.remove();});
-      items.forEach((i,index)=>{
-        let row=[...host.children].find(el=>el.dataset.item===i.id);if(!row){row=document.createElement('article');row.className='ng-item';row.dataset.item=i.id;}
-        const signature=JSON.stringify(i);
-        if(row.dataset.signature!==signature){const draft=row.querySelector('textarea')?.value||'',opened=[...row.querySelectorAll('details[open]')].map(el=>el.className);const focused=row.contains(document.activeElement),selection=row.querySelector('textarea')?.selectionStart;row.innerHTML=rowHtml(i);row.dataset.signature=signature;row.dataset.priority=i.priority;row.querySelector('textarea').value=draft;for(const cls of opened)row.querySelector('.'+cls)?.setAttribute('open','');if(focused){row.querySelector('textarea').focus({preventScroll:true});row.querySelector('textarea').setSelectionRange(selection,selection);}}
-        if(host.children[index]!==row)host.insertBefore(row,host.children[index]||null);
+      const ordered=[];for(const [g,label] of GROUPS){const list=items.filter(i=>groupOf(i)===g);if(list.length){ordered.push({group:g,label});list.forEach(i=>ordered.push({item:i}));}}
+      const wantedGroups=new Set(ordered.filter(o=>o.group).map(o=>o.group));
+      [...host.children].forEach(el=>{
+        if(el.dataset.item){if(!ids.has(el.dataset.item))el.remove();}
+        else if(el.dataset.group){if(!wantedGroups.has(el.dataset.group))el.remove();}
+        else if(items.length)el.remove();
+      });
+      const interacting=el=>!!el&&(el.contains(document.activeElement)||!!el.querySelector('details[open]'));
+      ordered.forEach((o,index)=>{
+        let node;
+        if(o.group){node=[...host.children].find(el=>el.dataset.group===o.group);if(!node){node=document.createElement('h5');node.className='ng-group';node.dataset.group=o.group;node.textContent=o.label;}}
+        else{
+          const i=o.item;let row=[...host.children].find(el=>el.dataset.item===i.id);if(!row){row=document.createElement('article');row.className='ng-item';row.dataset.item=i.id;}
+          const signature=JSON.stringify(i);
+          if(row.dataset.signature!==signature){const draft=row.querySelector('textarea')?.value||'',opened=[...row.querySelectorAll('details[open]')].map(el=>el.className);const focused=row.contains(document.activeElement),selection=row.querySelector('textarea')?.selectionStart;row.innerHTML=rowHtml(i);row.dataset.signature=signature;row.dataset.priority=i.priority;row.querySelector('textarea').value=draft;for(const cls of opened)row.querySelector('.'+cls)?.setAttribute('open','');if(focused){row.querySelector('textarea').focus({preventScroll:true});row.querySelector('textarea').setSelectionRange(selection,selection);}}
+          node=row;
+        }
+        // Buttons must not jump under the physician's hand: a row being edited keeps its place until the interaction ends.
+        if(host.children[index]!==node&&!(node.parentNode===host&&interacting(node)))host.insertBefore(node,host.children[index]||null);
       });
     }
     function disposition(state){
@@ -339,9 +354,20 @@
       card.querySelectorAll('[data-destination]').forEach(el=>el.classList.toggle('ng-selected',!!eligible&&el.dataset.destination===d.recommended));
       setText('ngPhysician',d.final?'Decisão registrada pelo médico: '+names[d.final]+'.':'Nenhuma decisão médica registrada.');
     }
+    // S10.3: discreet closing summary (counts only, nothing is marked as resolved, no field is filled).
+    function closingSummary(state){
+      const items=state.items||[],pend=items.filter(i=>i.status!=='confirm'),crit=pend.filter(i=>i.redFlag||i.priority==='critical').length,conf=(state.confirm||[]).length,rev=(state.reviewAlerts||[]).length,clar=(state.clarified||[]).length;
+      return {clarified:clar,pending:pend.length,pending_critical:crit,contradictions_or_to_confirm:conf,alerts_to_review:rev+(state.alerts||[]).length,remote:state.remote?.status||'idle'};
+    }
+    function renderClosing(state){
+      const host=q('ngCloseSummary');if(!host)return;const show=['stopped'].includes(state.transcriptStatus);host.hidden=!show;if(!show)return;
+      const c=closingSummary(state),cap=document.getElementById('nexaCaptureBadge');
+      host.innerHTML=`<strong>Resumo do encerramento</strong><span>${c.clarified} esclarecidas</span><span>${c.pending} pendentes${c.pending_critical?` (${c.pending_critical} essenciais)`:''}</span><span>${c.contradictions_or_to_confirm} a confirmar</span><span>${c.alerts_to_review} alerta(s) a revisar</span><span>IA: ${({pending:'atualizando',current:'atualizada',stale:'desatualizada',unavailable:'indisponível',idle:'sem análise'})[c.remote]}</span>${cap&&!cap.hidden?`<span>Preservação: ${esc(cap.textContent)}</span>`:''}<small>Nada é marcado como resolvido automaticamente.</small>`;
+    }
     function render(state){
       const pending=state.items.filter(i=>i.status!=='confirm').length,confirm=state.confirm||[],clarified=state.clarified||[];
-      setHtml('nexaContextualStatus',`<span class="ng-orange">● ${pending} pendentes</span><span class="ng-red">● ${confirm.length} a confirmar</span><span class="ng-cyan">● ${clarified.length} informadas</span>${state.alerts.length?`<span class="ng-red">● ${state.alerts.length} alerta(s)</span>`:''}`);
+      setHtml('nexaContextualStatus',`<span class="ng-orange">● ${pending} pendentes</span><span class="ng-red">● ${confirm.length} a confirmar</span><span class="ng-cyan">● ${clarified.length} informadas</span>${state.alerts.length?`<span class="ng-red">● ${state.alerts.length} alerta(s)</span>`:''}<span class="ng-remote" data-remote="${esc(state.remote?.status||'idle')}">● IA: ${esc(({pending:'atualizando',current:'atualizada',stale:'desatualizada',unavailable:'indisponível · checagens locais ativas',idle:'aguardando'}[state.remote?.status||'idle']))}</span>`);
+      renderClosing(state);
       setText('ngTranscriptQuality',state.transcriptQuality==='incomplete'?'Trecho perdido · revisão necessária':state.transcriptQuality==='provisional'?'Transcrição provisória · confiança não aferida':'');
       q('ngTranscriptQuality').dataset.quality=state.transcriptQuality||'not_measured';
       setText('radarLiveText',state.busy?'Analisando contexto…':({connecting:'Conectando acompanhamento…',live:'Acompanhando a conversa',paused:'Consulta pausada',unavailable:'Acompanhamento indisponível',stale:'Acompanhamento desatualizado',stopped:'Gravação encerrada'}[state.transcriptStatus]||'Aguardando informações'));

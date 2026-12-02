@@ -89,3 +89,14 @@ body[data-contextual-radar] #nexaStageHost .nexa-stage-view[data-stage="radar"]>
 #realtimeRadarCard .ng-evidence-status[data-evidence-state="not_asked"]{color:var(--nf-muted,#687d95);background:rgba(122,143,158,.10)}
 #realtimeRadarCard .ng-transcript-quality{font-size:10px;color:var(--nf-muted,#71849a);margin-inline-start:6px}
 #realtimeRadarCard .ng-transcript-quality[data-quality="incomplete"]{color:#996411}
+
+/* S10.3 Radar 2.0 */
+#realtimeRadarCard .ng-group{margin:14px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:var(--nf-muted,#64758c)}
+#realtimeRadarCard .ng-group[data-group=now]{color:#a56605}
+#realtimeRadarCard .ng-group[data-group=review]{color:#b31937}
+#realtimeRadarCard .ng-remote[data-remote=stale],#realtimeRadarCard .ng-remote[data-remote=unavailable]{color:#975400}
+#realtimeRadarCard .ng-remote[data-remote=current]{color:#0b7a5b}
+#realtimeRadarCard .ng-close-summary{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:10px 0;padding:10px 12px;border:1px solid var(--nf-line,#dde6eb);border-radius:8px;background:var(--nf-card,#fff);font-size:12px}
+#realtimeRadarCard .ng-close-summary[hidden]{display:none}
+#realtimeRadarCard .ng-close-summary small{flex-basis:100%;color:var(--nf-muted,#64758c)}
+@media (max-width:760px){#realtimeRadarCard .ng-actions button{min-height:40px}}
