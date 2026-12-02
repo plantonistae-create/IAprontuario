@@ -4,11 +4,11 @@ global.NexaRadarEngine=require('../nexa-radar-engine');require('../nexa-radar-co
 const {classifyEvidence:c,evidenceSpeaker:s,evidenceLabels:labels}=NexaRadarController;
 const f=(state,quote,section='transcript')=>({state,conflict:false,evidence:quote?[{state,quote,section}]:[],currentEvidence:quote?{state,quote,section}:null});
 const ctx=(transcript,fields={})=>({transcript,fields});
-test('twelve explicit states (S11.0 adds reported_by_third_party) and the safe unattributed record label exist',()=>{
+test('thirteen explicit states (S11.0 reported_by_third_party, S11.3 speaker_undetermined) and the safe unattributed record label exist',()=>{
  for(const id of ['not_asked','awaiting_response','does_not_know','denied_by_patient','denied_by_companion',
- 'reported_by_patient','reported_by_companion','confirmed_by_physician','not_applicable','contradictory','uncertain_transcript','reported_by_third_party'])
+ 'reported_by_patient','reported_by_companion','confirmed_by_physician','not_applicable','contradictory','uncertain_transcript','reported_by_third_party','speaker_undetermined'])
  assert.ok(labels[id],id);
- assert.equal(Object.keys(labels).length,13);
+ assert.equal(Object.keys(labels).length,14);
 });
 test('silence, questions and clinician speech never become patient denials',()=>{
  assert.equal(c(f('not_asked'),null,ctx('')).code,'not_asked');

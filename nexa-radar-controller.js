@@ -12,7 +12,7 @@
     not_asked:'Não perguntado',awaiting_response:'Perguntado e aguardando resposta',
     does_not_know:'Não sabe',denied_by_patient:'Negado pelo paciente',
     denied_by_companion:'Negado pelo acompanhante',reported_by_patient:'Informado pelo paciente',
-    reported_by_companion:'Informado pelo acompanhante',reported_by_third_party:'Relato de terceiro · confirmar a quem se refere',confirmed_by_physician:'Confirmado pelo médico',
+    reported_by_companion:'Informado pelo acompanhante',reported_by_third_party:'Relato de terceiro · confirmar a quem se refere',speaker_undetermined:'Origem indeterminada · confirmar com o paciente',confirmed_by_physician:'Confirmado pelo médico',
     not_applicable:'Não aplicável',contradictory:'Contraditório',
     uncertain_transcript:'Transcrição incerta',
     documented_unattributed:'Informado no registro · origem não atribuída'
@@ -45,7 +45,8 @@
     else if(record?.action==='not_applicable'&&!['known_present','known_absent'].includes(factState))code='not_applicable';
     else if(record?.action==='does_not_know'&&!['known_present','known_absent'].includes(factState))code='does_not_know';   // S10.3: status only, never a negative finding
     else if(uncertain&&source==='transcript')code='does_not_know';
-    else if(source==='transcript'&&ev?.attribution?.source==='unlabeled_third_party')code='reported_by_third_party';   // S11.0: origin undetermined, subject unconfirmed -> physician confirms
+    else if(source==='transcript'&&ev?.attribution?.source==='unlabeled_third_party')code='reported_by_third_party';
+    else if(source==='transcript'&&ev?.attribution?.source==='unlabeled_ambiguous_speaker')code='speaker_undetermined';   // S11.3: several speakers, none identified   // S11.0: origin undetermined, subject unconfirmed -> physician confirms
     else if(source==='transcript'&&speaker==='companion')
       code=denial?'denied_by_companion':'reported_by_companion';
     else if(source==='transcript'&&speaker==='patient'&&factState==='known_absent')code='denied_by_patient';
@@ -58,7 +59,7 @@
       code='uncertain_transcript';
     return {code,label:evidenceLabels[code],speaker,source,confidence:'not_measured',
       clinical_fact_state:factState,requires_physician_review:['contradictory','uncertain_transcript',
-        'documented_unattributed','reported_by_companion','denied_by_companion','reported_by_third_party'].includes(code),
+        'documented_unattributed','reported_by_companion','denied_by_companion','reported_by_third_party','speaker_undetermined'].includes(code),
       resolves_patient_fact:['denied_by_patient','reported_by_patient','confirmed_by_physician'].includes(code)};
   }
   // Generated suggestions and discharge text are not patient evidence for Radar.

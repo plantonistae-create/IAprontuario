@@ -3,10 +3,15 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const path=require('path');
 global.window=global;global.NexaRadarEngine=require('../nexa-radar-engine');require('../nexa-radar-controller');
 const {evaluate}=require('../scripts/s103c-heldout-eval.cjs');const E=NexaRadarEngine,C=NexaRadarController;
+
+// S11.3 policy: when a companion also speaks and speakers are not identified, an unlabeled CONFIRMATION by "the patient" is not auto-attributed -> 'unknown' (conservative, never a wrong polarity).
+const POLICY_UNKNOWN=new Set(['i06_patient_confirms_after_companion','u11_patient_confirms_denial']);
+const policyOk=r=>r.false_negatives===0&&r.false_positives===0&&r.rows.every(x=>x.ok||(POLICY_UNKNOWN.has(x.case)&&x.got==='unknown'));
+
 const analyze=(t,f={queixa_principal:'Cansaço.',hda:'Cansaço.'})=>E.analyze({fields:f,transcript:t});
 test('multi-interlocutor set: zero manufactured findings (unlabeled and labelled forms)',()=>{
   const r=evaluate(require('./fixtures/s110-interlocutors.cjs'),path.resolve(__dirname,'../nexa-radar-engine.js'));
-  assert.equal(r.false_negatives,0);assert.equal(r.false_positives,0);assert.equal(r.correct,r.total,JSON.stringify(r.rows.filter(x=>!x.ok)));
+  assert.equal(r.false_negatives,0);assert.equal(r.false_positives,0);assert.ok(policyOk(r),JSON.stringify(r.rows.filter(x=>!x.ok)));
 });
 test('origin / subject / content are separate: the report keeps its quote, reported polarity and an UNCONFIRMED subject (information is not discarded)',()=>{
   const a=analyze('Doenças de base?\nEla tem diabetes e pressão alta.'),ev=a.facts.comorbidities.currentEvidence;

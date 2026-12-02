@@ -4,7 +4,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const path=require('path');
 const {evaluate}=require('../scripts/s103c-heldout-eval.cjs');const eng=path.resolve(__dirname,'../nexa-radar-engine.js');
 global.window=global;const E=require('../nexa-radar-engine');const st=(t,c)=>E.analyze({fields:{queixa_principal:'x',hda:'x'},transcript:t}).facts[c]?.state;
-test('S111-unseen: zero manufactured findings after the hardening',()=>{const r=evaluate(require('./fixtures/s111-interlocutors-unseen.cjs'),eng);assert.equal(r.false_positives,0);assert.equal(r.false_negatives,0);assert.equal(r.correct,r.total);});
+test('S111-unseen: zero manufactured findings after the hardening (S11.3 policy: the patient confirmation after a companion is conservative)',()=>{const r=evaluate(require('./fixtures/s111-interlocutors-unseen.cjs'),eng);assert.equal(r.false_positives,0);assert.equal(r.false_negatives,0);assert.ok(r.rows.every(x=>x.ok||(x.case==='u11_patient_confirms_denial'&&x.got==='unknown')),JSON.stringify(r.rows.filter(x=>!x.ok)));});
 test('negative controls: first-person forms and first-person denials are unchanged',()=>{
   assert.equal(st('Usa remédio?\nVivo tomando losartana.','medicines'),'known_present');
   assert.equal(st('Doenças?\nSou hipertenso.','comorbidities'),'known_present');

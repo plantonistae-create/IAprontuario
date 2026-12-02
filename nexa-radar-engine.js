@@ -153,9 +153,23 @@
   // S11.2: SYMPTOM statements with a third-person verb and NO pronoun ("Está com febre desde ontem", "Anda com febre"): a patient says "Estou/Tenho"; "nega/negou" is deliberately NOT here (it is how notes are dictated).
   const THIRD_BARE_SYMPTOM=/^(?:nao\s+)?(?:esta (?:com|sem|sentindo)|ta (?:com|sem)|anda (?:com|sem)|sente|sentiu|ficou com|fica com|vem com|veio com)\b/;
   const thirdPartyReport=(t,{bare=false,symptom=false}={})=>THIRD_SUBJ.test(t)||(bare&&THIRD_BARE.test(t))||(symptom&&THIRD_BARE_SYMPTOM.test(t));
-  const attribution=(speaker,t)=>({source:speaker==='acompanhante'?'companion':'unlabeled_third_party',subject:'unconfirmed',reported_polarity:/\b(?:nao|nunca|nega|negou|sem|nenhum\w*)\b/.test(t)?'negative':'affirmative'});
+  // S11.3 — STRUCTURAL CONTAINMENT. Production transcripts have no speaker label. If the text shows that MORE THAN ONE PERSON speaks (a labelled companion or any third-person report) and the speakers are not identified,
+  // NO unlabeled statement may be attributed to the patient: it is kept (quote + reported polarity), recorded as 'unknown' with an undetermined origin, stays pending and asks the physician to confirm. Labels always win.
+  const DISEASE_RX=/\b(?:pressao alta|colesterol alto|hipertens\w*|diabet\w*|asmatic\w*|asma|dpoc|hipotireoid\w*|epileps\w*|cardiopatia|doenca renal|insuficiencia cardiaca|depressao|fibromialgia|lupus|artrite|artrose|dislipid\w*|hipercolesterol\w*|doenca hepatica)\b/;
+  const DRUG_RX=/\b(?:losartana|enalapril|captopril|metformina|insulina|levotiroxina|omeprazol|rivaroxabana|apixabana|dipirona|paracetamol)\b/;
+  function multiSpeaker(transcript=''){
+    for(const raw of String(transcript).split(/\r?\n/)){
+      const n=norm(raw).trim();if(!n)continue;
+      const lab=(n.match(/^(medic[oa]|profissional|paciente|acompanhante):/)||[])[1]||'',t=n.replace(/^(?:medic[oa]|profissional|paciente|acompanhante):\s*/,'');
+      if(lab==='acompanhante')return true;
+      if(lab===''&&!/\?\s*$/.test(raw.trim()))for(const piece of t.split(/[.;!]+/).map(x=>x.trim()).filter(Boolean))
+        if(thirdPartyReport(piece,{bare:DISEASE_RX.test(piece)||DRUG_RX.test(piece),symptom:true}))return true;
+    }
+    return false;
+  }
+  const attribution=(speaker,t,amb=false)=>({source:speaker==='acompanhante'?'companion':amb?'unlabeled_ambiguous_speaker':'unlabeled_third_party',subject:'unconfirmed',reported_polarity:/\b(?:nao|nunca|nega|negou|sem|nenhum\w*)\b/.test(t)?'negative':'affirmative'});
   // Interpret questions separately from patient evidence. No conversational inference is written to the record.
-  function conversation(text=''){
+  function conversation(text='',multi=false){
     const evidence=[],asked={},uncertain={};let pending=[];
     const parts=String(text).match(/[^!?;\n]+[!?;\n]?/g)||[];
     const sentences=parts.flatMap(p=>p.split(/\.(?!\d)/).filter(x=>x.trim()));
@@ -173,7 +187,11 @@
       const proposed=/^(?:investigar|considerar|avaliar|perguntar|se (?:tiver|apresentar)|caso (?:tenha|apresente))\b/.test(t);
       if(third||proposed||(speaker==='paciente'&&thirdPartyReport(t))){pending=[];continue;}   // a labelled PATIENT speaking about a third person: not the patient's finding
       if(isClinicianBackchannel(speaker,t))continue;   // S10.3: acknowledgement only; keeps the pending question
-      if(companion||(!clinician&&speaker!=='paciente'&&thirdPartyReport(t,{symptom:!/\?\s*$/.test(quote)}))){ids.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current',attribution:attribution(speaker,t)});continue;}
+      const thirdMarked=!clinician&&speaker!=='paciente'&&thirdPartyReport(t,{symptom:!/\?\s*$/.test(quote)});
+      const ambiguousSpeaker=multi&&speaker===''&&!clinician&&!question&&!thirdMarked;   // S11.3: more than one speaker, none identified
+      if(companion||thirdMarked||ambiguousSpeaker){
+        const target=ids.length?ids:(ambiguousSpeaker&&/^(?:sim|nao|nunca|nenhum[a]?|nada)\b/.test(t)?pending:[]);   // an elliptical answer is kept against the pending question
+        target.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current',attribution:attribution(speaker,t,ambiguousSpeaker)});continue;}
       if(question){pending=ids.filter(id=>!symptomIds.has(id)||directlyAskedSymptoms.has(id));if(!pending.length)pending=ids;const booleanIds=pending.filter(id=>concepts[id].type==='boolean');if(booleanIds.length)pending=booleanIds;pending.forEach(id=>asked[id]={quote,section:'transcript',alternatives:/\bou\b/.test(t)});continue;}
       const short=/^(?:sim|nao|nunca|nenhum[a]?|nao sei|nao lembro|talvez|acho que|nao entendi)(?:[,.!\s]|$)/.test(t);
       if(clinician&&short)continue;
@@ -194,7 +212,7 @@
   // from the final structured fields. An unanswered clinician question is not evidence.
   // The matcher is deliberately conservative: no relative history, hypothetical
   // scenarios or isolated denials of one specific disease are global negatives.
-  function spokenCoreHistory(transcript=''){
+  function spokenCoreHistory(transcript='',multi=false){
     const out={comorbidities:[],allergies:[],medicines:[],asked:{}};
     const cues={
       comorbidities:/\b(?:comorbid\w*|doencas? (?:cronicas?|preexistentes?|conhecidas?|de base|previas?)|alguma doenca|problemas? de saude|antecedentes? pessoais)\b/,
@@ -226,12 +244,13 @@
       neutralSkips=0;
       if(speaker==='paciente'&&thirdPartyReport(t)){pending='';continue;}   // S11.0: a LABELLED patient speaking about a third person is not the patient's own history
       // S11.0: report by a companion or an unlabeled third party -> recorded as UNKNOWN with explicit attribution (never the patient's own fact, never dropped)
-      const thirdSrc=speaker==='acompanhante'||(speaker===''&&thirdPartyReport(t,{bare:!!pending||disease.test(t)||drug.test(t)}));
+      const thirdMarked=speaker===''&&thirdPartyReport(t,{bare:!!pending||disease.test(t)||drug.test(t)}),ambiguousSpeaker=multi&&speaker===''&&!thirdMarked;
+      const thirdSrc=speaker==='acompanhante'||thirdMarked||ambiguousSpeaker;
       if(thirdSrc){
         const ids=new Set(targets);if(pending)ids.add(pending);
         if(!ids.size){if(disease.test(t))ids.add('comorbidities');else if(drug.test(t))ids.add('medicines');}   // S11.1: a third party names a disease/drug without a pending question: keep it (as unknown + attribution), never drop it
         for(const id of ids){const relevant=id==='comorbidities'?disease.test(t):id==='medicines'?(drug.test(t)||/\b\d+\s*(?:mg|mcg|ml)\b/.test(t)||/\b(?:toma|usa|tomava|faz uso)\b/.test(t)):id==='allergies'?/\balerg\w*/.test(t):false;
-          if(relevant)out[id].push({state:'unknown',temporal:'current',section:'transcript',quote:raw.trim(),attribution:attribution(speaker,t)});}
+          if(relevant||(ambiguousSpeaker&&id===pending&&/^(?:sim|nao|nunca|nenhum[a]?|nada)\b/.test(t)))out[id].push({state:'unknown',temporal:'current',section:'transcript',quote:raw.trim(),attribution:attribution(speaker,t,ambiguousSpeaker)});}
         pending='';continue;
       }
       // A question/statement from the clinician cannot document an answer.
@@ -300,9 +319,10 @@
   function facts(context={},observations=[]){
     const fields=context.fields||{},out={};
     const sources=sections.map(section=>({section,text:String(fields[section]||'')}));
-    const turns=conversation(context.transcript);
+    const multi=multiSpeaker(context.transcript);
+    const turns=conversation(context.transcript,multi);
     sources.push(...turns.evidence.filter(e=>e.text));
-    const spokenHistory=spokenCoreHistory(context.transcript);
+    const spokenHistory=spokenCoreHistory(context.transcript,multi);
     for(const concept of Object.values(concepts)){
       const evidence=turns.evidence.filter(e=>e.concept===concept.id).map(e=>({...e}));
       if(turns.uncertain[concept.id])evidence.push(turns.uncertain[concept.id]);
