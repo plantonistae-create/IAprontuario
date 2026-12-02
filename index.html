@@ -3940,7 +3940,7 @@ function nexaMountOffer(btn,user){   // V5.23/V5.25: the layout modules build th
 }
 async function nexaStorageRiskNotice(){
   if(!nexaVaultRecoveryWanted())return;   // V5.28: informational notice about LOCAL-ONLY audio (no deletion, no blocking); remote backup flag OFF => the vault is the only copy
-  const user=currentProf;try{const r=await window.nexaStorageRiskV528?.evaluate({vault:window.nexaAudioCheckpointP0,ownerId:user?.id,remoteBackup:APP_CONFIG.remotePreservation===true});if(!r||currentProf?.id!==user?.id)return;$('nexaStorageRiskNotice')?.remove();const box=window.nexaStorageRiskV528.render(r);if(box)nexaMountOffer(box,user)}catch{}
+  const user=currentProf;try{const r=await window.nexaStorageRiskV528?.evaluate({vault:window.nexaAudioCheckpointP0,ownerId:user?.id,remoteBackup:APP_CONFIG.remoteAudioBackup===true});if(!r||currentProf?.id!==user?.id)return;$('nexaStorageRiskNotice')?.remove();const box=window.nexaStorageRiskV528.render(r);if(box)nexaMountOffer(box,user)}catch{}
 }
 async function nexaOfferRemoteAudioRestore(){   // V5.25 multi-device recovery: a backup made on ANOTHER device (or after local purge) is offered when this device does not hold it
   const user=currentProf,vault=window.nexaAudioCheckpointP0,ad=window.nexaPreservationAdaptersV523;
