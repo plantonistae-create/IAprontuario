@@ -100,6 +100,16 @@ async function main(){
     assert.equal(dec.chain.length,lab.rpc(A,'nexa_capture_read_chain',{p_encounter:V.enc}).length);assert.equal(o.header.records,dec.chain.length);assert.equal(dec.chain.find(r=>r.kind==='transcript_final').payload.text,V.orig);
     await assert.rejects(pf.evaluate(e=>window.nexaRemoteRecoveryS914.exportEncrypted(e,'curta'),V.enc),/PASSPHRASE_TOO_SHORT/);
     report.recovery_fresh_device={restored:true,idempotent:true,export_decrypts:true};
+    // ---- S10.3 Radar events travelled through the SAME encrypted queue -> M2 chain: server-verified, schema v2, identity bound, Core views buildable, no training eligibility
+    {const ch=lab.rpc(A,'nexa_capture_read_chain',{p_encounter:V.enc}),ver=lab.rpc(A,'nexa_capture_verify_chain',{p_encounter:V.enc});
+     const {buildViews}=await import('../scripts/s103-core-view.mjs'),{validateRadarEvent}=await import('../scripts/s103-validate-radar-event.mjs');
+     const rad=ch.filter(r=>r.kind==='radar'&&r.payload.schema==='nexa.radar.event.v2');assert.ok(rad.length>=3,'radar v2 events present in the M2 chain');
+     for(const r of rad)assert.ok(validateRadarEvent(r.payload).ok,'schema: '+JSON.stringify(validateRadarEvent(r.payload).errors));
+     assert.equal(ver.valid,true,'server verify_chain');
+     const views=buildViews(ch.map(r=>({...r,encounter_id:V.enc})),{salt:'lab-salt-0123456789',serverVerified:ver.valid===true});
+     assert.ok(views.radar.length>=3&&views.asr.length>=1&&views.clinical.length>=1);assert.ok([...views.asr,...views.radar,...views.clinical,...views.quality].every(x=>x.training_eligible===false&&x.label===null));assert.ok(!JSON.stringify(views).includes(V.enc)&&!JSON.stringify(views).includes(A));
+     assert.deepEqual(lab.rpc(B,'nexa_capture_read_chain',{p_encounter:V.enc}),[],'radar events are isolated per owner');
+     report.radar_core={radar_events:rad.length,views:{asr:views.asr.length,radar:views.radar.length,clinical:views.clinical.length,quality:views.quality.length},server_verified:true,training_eligible_rows:0};}
     // ---- second pilot physician B: own chain, cross isolation; B un-enrolled => recording blocked by the server (fail closed), others untouched
     const ctxB=await browser.newContext({viewport:{width:1440,height:1000},permissions:['microphone']});const pb=await open(ctxB,B);await pb.waitForFunction(()=>window.nexaCaptureV516.configured());
     const W=await consult(pb,'B');const chainB=await waitChain(B,W.enc,c=>c.some(r=>r.kind==='physician_edit'&&r.payload.physician_review===true));

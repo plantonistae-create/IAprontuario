@@ -26,7 +26,7 @@ test('negative controls: schema rejects AI-as-truth, NSA/does-not-know as negati
   assert.equal(validateRadarEvent({ ...ex.events[5], ignored_is_not_incorrect: false }).ok, false);
 });
 test('four views are built from a verified chain, with separated source layers and NO training eligibility anywhere', () => {
-  const v = buildViews(chainOf(base()), { salt: SALT });
+  const v = buildViews(chainOf(base()), { digest: payloadDigest, salt: SALT });
   assert.equal(v.contract, CONTRACT_VERSION); assert.match(v.encounter, /^enc_[0-9a-f]{16}$/);
   assert.deepEqual(v.asr.map((x) => x.source_layer), ['original_source_machine_asr', 'original_source_machine_asr']);
   assert.deepEqual(v.clinical.map((x) => x.source_layer), ['ai_generated', 'physician_correction']);
@@ -36,7 +36,7 @@ test('four views are built from a verified chain, with separated source layers a
   assert.ok(!JSON.stringify(v).includes('aaaaaaaa-0000'), 'no raw encounter id; no owner id field exists');
 });
 test('quality signals never call an ignored/removed suggestion incorrect and never turn NSA/does-not-know into negatives', () => {
-  const v = buildViews(chainOf(base()), { salt: SALT }), sig = v.quality.map((q) => q.signal);
+  const v = buildViews(chainOf(base()), { digest: payloadDigest, salt: SALT }), sig = v.quality.map((q) => q.signal);
   assert.ok(sig.some((s) => s.type === 'physician_corrected_earlier_response'));
   assert.ok(sig.some((s) => s.type === 'suggestion_no_longer_shown' && s.implies_incorrect === false));
   assert.ok(sig.some((s) => s.type === 'physician_marked_does_not_know' && s.implies_negative_finding === false));
@@ -44,10 +44,12 @@ test('quality signals never call an ignored/removed suggestion incorrect and nev
 });
 test('integrity: gaps, reordering, tampered payloads and short salts are refused; minimisation by include', () => {
   const c = chainOf(base());
-  assert.equal(verifyChain(c).ok, true);
-  assert.throws(() => buildViews(c.filter((r) => r.seq !== 3), { salt: SALT }), /SEQ_GAP/);
-  const t = structuredClone(c); t[4].payload.suggestion_id = 'forged'; assert.throws(() => buildViews(t, { salt: SALT }), /PAYLOAD_DIGEST_MISMATCH/);
-  assert.throws(() => buildViews(c, { salt: 'short' }), /PSEUDONYM_SALT_REQUIRED/);
-  const onlyRadar = buildViews(c, { salt: SALT, include: ['radar'] }); assert.equal(onlyRadar.asr.length + onlyRadar.clinical.length + onlyRadar.quality.length, 0);
-  const a = buildViews(c, { salt: SALT }).encounter, b = buildViews(c, { salt: SALT + 'x' }).encounter; assert.notEqual(a, b, 'pseudonym depends on the salt');
+  assert.equal(verifyChain(c, { digest: payloadDigest }).ok, true);
+  assert.throws(() => buildViews(c.filter((r) => r.seq !== 3), { digest: payloadDigest, salt: SALT }), /SEQ_GAP/);
+  const t = structuredClone(c); t[4].payload.suggestion_id = 'forged'; assert.throws(() => buildViews(t, { digest: payloadDigest, salt: SALT }), /PAYLOAD_DIGEST_MISMATCH/);
+  assert.throws(() => buildViews(c, { digest: payloadDigest, salt: 'short' }), /PSEUDONYM_SALT_REQUIRED/);
+  assert.throws(() => buildViews(c, { salt: SALT }), /CHAIN_NOT_VERIFIED/, 'refuses to run without a verification claim');
+  assert.ok(buildViews(c, { salt: SALT, serverVerified: true }).radar.length > 0);
+  const onlyRadar = buildViews(c, { digest: payloadDigest, salt: SALT, include: ['radar'] }); assert.equal(onlyRadar.asr.length + onlyRadar.clinical.length + onlyRadar.quality.length, 0);
+  const a = buildViews(c, { digest: payloadDigest, salt: SALT }).encounter, b = buildViews(c, { digest: payloadDigest, salt: SALT + 'x' }).encounter; assert.notEqual(a, b, 'pseudonym depends on the salt');
 });

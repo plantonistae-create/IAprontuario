@@ -8,20 +8,23 @@ const sha = (s) => createHash('sha256').update(s).digest('hex');
 const stable = (v) => (Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v));
 export const payloadDigest = (p) => sha(stable(p));
 const ELIGIBILITY = Object.freeze({ training_eligible: false, label: null, adjudication: null, blockers: ['training_not_authorized', 'no_attested_human_review', 'no_rights_tuple'] });
-export function verifyChain(chain) {
+/** Continuity (seq 1..n, parent links) is always checked. Payload digests are recomputed only when the caller supplies the digest function that matches the producer
+ *  (the server's chain uses PostgreSQL jsonb text); otherwise the caller must assert that the SERVER verified the chain (nexa_capture_verify_chain valid=true). */
+export function verifyChain(chain, { digest } = {}) {
   let parent = null;
   for (const [i, r] of chain.entries()) {
     if (r.seq !== i + 1) return { ok: false, error: `SEQ_GAP at index ${i}` };
-    if ((r.parent_digest ?? null) !== parent) return { ok: false, error: `PARENT_MISMATCH at seq ${r.seq}` };
-    if (r.payload_digest !== payloadDigest(r.payload)) return { ok: false, error: `PAYLOAD_DIGEST_MISMATCH at seq ${r.seq}` };
+    if ((r.parent_digest ?? null) !== parent && !(i === 0 && /^0*$/.test(String(r.parent_digest ?? '')))) return { ok: false, error: `PARENT_MISMATCH at seq ${r.seq}` };
+    if (digest && r.payload_digest !== digest(r.payload)) return { ok: false, error: `PAYLOAD_DIGEST_MISMATCH at seq ${r.seq}` };
     parent = r.record_digest;
   }
   return { ok: true };
 }
 const base = (r, enc) => ({ contract: CONTRACT_VERSION, encounter: enc, seq: r.seq, record_digest: r.record_digest, recorded_at: r.recorded_at, ...ELIGIBILITY });
-export function buildViews(chain, { salt, include = ['asr', 'radar', 'clinical', 'quality'] } = {}) {
+export function buildViews(chain, { salt, include = ['asr', 'radar', 'clinical', 'quality'], digest, serverVerified = false } = {}) {
   if (!salt || String(salt).length < 16) throw new Error('PSEUDONYM_SALT_REQUIRED');
-  const v = verifyChain(chain); if (!v.ok) throw new Error('CHAIN_NOT_VERIFIED: ' + v.error);
+  if (!digest && serverVerified !== true) throw new Error('CHAIN_NOT_VERIFIED: supply digest() or serverVerified=true');
+  const v = verifyChain(chain, { digest }); if (!v.ok) throw new Error('CHAIN_NOT_VERIFIED: ' + v.error);
   const enc = 'enc_' + sha(salt + '|' + (chain[0]?.encounter_id ?? 'x')).slice(0, 16);
   const out = { contract: CONTRACT_VERSION, encounter: enc, asr: [], radar: [], clinical: [], quality: [], rejected: [] };
   for (const r of chain) {
