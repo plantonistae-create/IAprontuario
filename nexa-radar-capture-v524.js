@@ -46,7 +46,7 @@ function diff(state,seen,memory,ctx){
     if(present.has(slot))continue;const id=slot.slice(slot.indexOf('|')+1);
     const reason=ledger[id]?'answered_by_physician':clarified.has(id)?'clarified_by_evidence':'no_longer_indicated';
     const key='x|'+slot+'|'+h(reason+'|'+stable(memory.sugg.get(slot)));if(seen.has(key)){memory.sugg.delete(slot);continue}
-    out.push({key,payload:{schema:SCHEMA,event:'suggestion_removed',list:slot.slice(0,slot.indexOf('|')),suggestion_id:clip(id,80),reason,ignored_is_not_incorrect:true,removed_at:ctx.at,transcript_revision:ctx.transcriptRevision??null},commit:()=>memory.sugg.delete(slot)});
+    out.push({key,payload:{schema:SCHEMA,event:'suggestion_removed',list:slot.slice(0,slot.indexOf('|')),suggestion_id:clip(id,80),removal_reason:reason,ignored_is_not_incorrect:true,removed_at:ctx.at,transcript_revision:ctx.transcriptRevision??null},commit:()=>memory.sugg.delete(slot)});
   }
   for(const id of Object.keys(ledger).sort()){
     const cur=ledger[id],js=stable(cur),prev=memory.entries.get(id);if(prev===js)continue;

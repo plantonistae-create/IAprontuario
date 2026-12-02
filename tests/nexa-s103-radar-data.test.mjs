@@ -31,7 +31,7 @@ test('removal: answered vs clarified vs no longer indicated; flicker without con
   apply({ hasContext: true, items: [Q('a'), Q('b'), Q('c')], ledger: {} });
   assert.deepEqual(apply({ hasContext: false, items: [], ledger: {} }), [], 'no context => no removals (state flicker)');
   const out = apply({ hasContext: true, items: [Q('c')], ledger: { a: { action: 'answer', value: 'Sim', at: 't' } }, clarified: [{ id: 'b' }] });
-  const rem = Object.fromEntries(out.filter((p) => p.event === 'suggestion_removed').map((p) => [p.suggestion_id, p.reason]));
+  const rem = Object.fromEntries(out.filter((p) => p.event === 'suggestion_removed').map((p) => [p.suggestion_id, p.removal_reason]));
   assert.deepEqual(rem, { a: 'answered_by_physician', b: 'clarified_by_evidence' });
   assert.ok(out.filter((p) => p.event === 'suggestion_removed').every((p) => p.ignored_is_not_incorrect === true));
   assert.equal(apply({ hasContext: true, items: [Q('c')], ledger: { a: { action: 'answer', value: 'Sim', at: 't' } }, clarified: [{ id: 'b' }] }).length, 0);
