@@ -138,8 +138,11 @@
   const symptomIds=new Set(['chest','abdomen','headache','back','limb','urinary','respiratory','neuro','fever','trauma','diarrhea','throatPain','earPain','sinusSymptoms','jointPain','constipation','upperGI','giBleed','palpitations','dizziness','seizure','colic','testicularPain','pelvicPain','vaginalBleeding','rash','eyePain']);
   const directlyAskedSymptoms=new Set(['fever','chest','abdomen','headache','back','limb','urinary','neuro']);
   // S10.3: clinician acknowledgements that carry no clinical content must not break question->answer pairing. Closed list; patient speech and affirmatives (sim, aham, isso) are never skipped.
-  const BACKCHANNEL=/^(?:(?:ta bom|certo|entendi|entendido|ok|okay|hum(?: hum)?|ahn?|tudo bem|pode continuar|pode falar|estou ouvindo|continue|e depois|e ai)(?:[,.!?\s]+|$))+$/;
+  const BACKCHANNEL=/^(?:(?:ta bom|certo|entendi|entendido|ok|okay|hum(?: hum)?|ahn?|tudo bem|pode continuar|pode falar|estou ouvindo|continue|e depois|e ai|entendo|vamos seguir|seguindo|prosseguindo)(?:[,.!?\s]+|$))+$/;
   const isClinicianBackchannel=(speaker,t)=>['medico','medica','profissional'].includes(speaker)&&t.length<=48&&BACKCHANNEL.test(t.trim());
+  // S10.3b: neutral discourse from the patient/companion. Deliberately conservative: any clinical vocabulary, digit, negation/affirmation or question mark disqualifies it.
+  const CLINICAL_LEX=/\b(?:dor|dores|febre|tosse|falta|ar|vomit\w*|diarre\w*|sangue|alerg\w*|medic\w*|remedio\w*|tomo|toma|tomando|uso|usa|tenho|tem|sinto|sente|doenc\w*|pressao|diabet\w*|hiperten\w*|asma|cronic\w*|dose|mg|comprimido\w*|gotas?|sim|nao|nunca|nenhum\w*|nego|nega|sem|talvez|acho|aham|isso|nada|tudo|ninguem)\b/;
+  const isNeutralInterjection=(speaker,t)=>['paciente','acompanhante',''].includes(speaker)&&t.length>0&&t.length<=60&&!/[0-9?]/.test(t)&&!CLINICAL_LEX.test(t);
   // Interpret questions separately from patient evidence. No conversational inference is written to the record.
   function conversation(text=''){
     const evidence=[],asked={},uncertain={};let pending=[];
@@ -189,13 +192,15 @@
     };
     const disease=/\b(?:hipertens\w*|diabet\w*|asmatic\w*|asma|dpoc|hipotireoid\w*|epileps\w*|cardiopatia|doenca renal|insuficiencia cardiaca|depressao|fibromialgia|lupus|artrite|artrose|dislipid\w*|hipercolesterol\w*|doenca hepatica)\b/;
     const drug=/\b(?:losartana|enalapril|captopril|metformina|insulina|levotiroxina|omeprazol|rivaroxabana|apixabana|dipirona|paracetamol)\b/;
-    let pending='';
+    let pending='',neutralSkips=0;
     for(const raw of String(transcript).match(/[^.!?;\n]+[.!?;\n]?/g)||[]){
       const speaker=norm(raw).match(/^\s*(medic[oa]|profissional|paciente|acompanhante)\s*:/)?.[1]||'';
       const t=norm(raw).replace(/^(?:medic[oa]|profissional|paciente|acompanhante)\s*:\s*/,'').replace(/[.!?;\s]+$/,'').trim();
       if(!t)continue;
       if(/\b(?:minha|meu|sua|seu) (?:mae|pai|irma|irmao|esposa|marido|filh[oa]|avo)\b|^(?:a mae|o pai|a esposa|o marido) (?:tem|teve|usa)\b/.test(t)){pending='';continue;}
       const targets=Object.keys(cues).filter(id=>cues[id].test(t));
+      if(/\b(?:ja se medicou|se medicou|medicou-se|tomou (?:algo|alguma coisa|algum remedio))\b/.test(t))targets.splice(targets.indexOf('medicines')>=0?targets.indexOf('medicines'):targets.length,1);   // S10.3b: acute self-medication is not a continuous-use question
+      if(isClinicianBackchannel(speaker,t.replace(/[?]+$/,'')))continue;   // S10.3b: "Hum, e depois?" is an acknowledgement even with a question mark
       if(/[?]\s*$/.test(raw.trim())||/^(?:voce|o senhor|a senhora|paciente) (?:tem|possui|usa|toma|faz uso)\b/.test(t)&&
          ['medico','medica','profissional'].includes(speaker)){
         pending=targets.length===1?targets[0]:'';
@@ -203,6 +208,10 @@
         continue;
       }
       if(isClinicianBackchannel(speaker,t))continue;   // S10.3: acknowledgement only; keeps the pending question
+      // S10.3b: a short NEUTRAL interjection by the patient or companion (no clinical term, digit, negation or affirmation) is not an answer and not a topic change:
+      // it keeps the pending question (bounded to 2 in a row). Anything with clinical content still answers/clears as before.
+      if(pending&&neutralSkips<2&&isNeutralInterjection(speaker,t)){neutralSkips++;continue;}
+      neutralSkips=0;
       // A question/statement from the clinician cannot document an answer.
       if(speaker==='medico'||speaker==='medica'||speaker==='profissional'||speaker==='acompanhante'){pending='';continue;}
       if(/^(?:investigar|considerar|avaliar|perguntar|caso (?:tenha|apresente))\b/.test(t)){pending='';continue;}

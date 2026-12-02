@@ -31,3 +31,25 @@ test('third-party history and companion speech are not attributed to the patient
   assert.notEqual(st('Paciente: Minha mãe tem diabetes.','comorbidities'),'known_present');
   assert.notEqual(st(L('Médico: Dor no peito?','Acompanhante: Não.'),'chest'),'known_present');
 });
+
+// ---- S10.3b: the five conservative pendings (answers across neutral interjections / interlocutors), with hold-out wording and negative controls ----
+test('answer pairs across neutral patient/companion interjections and "Hum, e depois?" (hold-out wording)',()=>{
+  assert.equal(st(L('Médico: Alergias?','Paciente: Deixa eu pensar um instante.','Acompanhante: Ele costuma demorar para responder.','Paciente: Nenhuma conhecida.'),'allergies'),'known_absent');
+  assert.equal(st(L('Médico: Doenças de base?','Médico: Hum, e depois?','Paciente: Foi assim mesmo.','Paciente: Hipertensão, tomo losartana 50 mg.'),'comorbidities'),'known_present');
+  assert.equal(st(L('Médico: Usa alguma medicação contínua?','Médico: Entendo, vamos seguir.','Paciente: Uso salbutamol e budesonida 400 mcg duas vezes ao dia.'),'medicines'),'known_present');
+});
+test('negative controls: clinical interjections, topic changes, long gaps and companion answers never pair',()=>{
+  // patient interjection WITH clinical content is not neutral: it answers/clears (no silent skip)
+  assert.notEqual(st(L('Médico: Alergias?','Paciente: Estou com muita dor de cabeça.','Paciente: Nenhuma.'),'allergies'),'known_absent','clinical interjection ends the pending question');
+  // negation inside an interjection is not neutral
+  assert.notEqual(st(L('Médico: Alergias?','Paciente: Não entendi.','Paciente: Nenhuma.'),'allergies'),'known_absent');
+  // more than two neutral turns in a row: the question is considered abandoned
+  assert.notEqual(st(L('Médico: Alergias?','Paciente: Foi aos poucos.','Paciente: Começou ontem cedo.','Paciente: Foi de repente depois.','Paciente: Nenhuma.'),'allergies'),'known_absent','>2 neutral turns break the pairing');
+  // a different clinician question replaces the pending one
+  assert.notEqual(st(L('Médico: Alergias?','Médico: Doenças de base?','Paciente: Nenhuma.'),'allergies'),'known_absent');
+  // companion answering is never recorded as the patient\'s denial
+  assert.notEqual(st(L('Médico: Alergias?','Acompanhante: Nenhuma.'),'allergies'),'known_absent');
+});
+test('acute self-medication ("Já se medicou?") is not a continuous-medication question (no false positive)',()=>{
+  assert.notEqual(st(L('Médico: Já se medicou?','Paciente: Tomei ibuprofeno 600 mg ontem.'),'medicines'),'known_present');
+});
