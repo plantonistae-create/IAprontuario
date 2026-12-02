@@ -1,0 +1,2 @@
+S111-unseen (unseen-after-design): correct 11/12, false_negatives 0, false_positives 1, redundant 0
+  MISS {"case":"u08_no_pronoun_vive_tomando","concept":"medicines","truth":"unknown","got":"present","ok":false,"asked_again":false}

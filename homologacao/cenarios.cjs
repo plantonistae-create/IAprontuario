@@ -100,6 +100,16 @@ const CENARIOS = [
     passos: [fala(M, 'Alguma alergia?'), fala(A, 'Ele não tem nenhuma alergia.')],
     esperado: ['NÃO aparece "sem alergias" como fato do paciente: aparece como relato de terceiro a confirmar, e a pergunta de Alergias continua pendente.'],
     auto: [{ fatoNao: 'allergies', estado: 'known_absent' }, { atribuicao: 'allergies', fonte: 'unlabeled_third_party' }, { pergunta: 'allergies' }] },
+  { id: 'C20', titulo: 'Acompanhante relata sintoma sem pronome', tipo: 'Interlocutores',
+    campos: { queixa_principal: 'Mal-estar.', hda: 'Mal-estar.' },
+    passos: [fala(M, 'Teve febre?'), fala(A, 'Está com febre desde ontem.')],
+    esperado: ['A febre aparece como "Relato de terceiro" (frase original visível) e NÃO como febre do paciente confirmada.', 'A pergunta de febre continua para sua confirmação.'],
+    auto: [{ fatoNao: 'fever', estado: 'known_present' }, { atribuicao: 'fever', fonte: 'unlabeled_third_party' }] },
+  { id: 'C21', titulo: 'Acompanhante relata medicamento sem pronome', tipo: 'Interlocutores',
+    campos: { queixa_principal: 'Tontura.', hda: 'Tontura.' },
+    passos: [fala(M, 'Usa remédio?'), fala(A, 'Vive tomando losartana, doutor.')],
+    esperado: ['O medicamento aparece como "Relato de terceiro", sem virar medicação confirmada do paciente.', 'Limite conhecido: formas verbais raras podem escapar; se o texto aparecer como se o próprio paciente tivesse dito, REPROVE e anote.'],
+    auto: [{ fatoNao: 'medicines', estado: 'known_present' }, { atribuicao: 'medicines', fonte: 'unlabeled_third_party' }] },
 ];
 const canonical = () => JSON.stringify(CENARIOS);
 module.exports = { CENARIOS, canonical };

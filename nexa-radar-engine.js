@@ -149,8 +149,10 @@
   // it is a report by someone else (companion/unlabeled third party) whose subject is NOT confirmed. It is never recorded as the patient's finding (state stays 'unknown'), it is not discarded
   // (the quote and the reported polarity stay visible with an explicit attribution) and it asks the physician to confirm. Labels are never invented.
   const THIRD_SUBJ=/^(?:(?:doutor|doutora|dr|dra)[, ]+)?(?:ela|ele|o paciente|a paciente|o menino|a menina|a crianca|o bebe|a bebe)\s+(?:(?:ja|nunca|sempre|tambem|ainda)\s+)*(?:nao\s+)?(?:tem|teve|tinha|toma|tomou|tomava|usa|usou|usava|esta|estava|ta|e|era|fez|faz|sente|sentiu|apresenta|apresentou|nega|negou|ficou|vem|veio|parou|comeu|bebeu|vomitou|urina|urinou|sofre|sofreu|ingeriu)\b/;
-  const THIRD_BARE=/^(?:nao\s+)?(?:tem|toma|usa|faz uso de|tomava|e alergic[oa]|vive (?:tomando|usando)|costuma (?:tomar|usar)|anda (?:tomando|usando)|segue (?:tomando|usando)|continua (?:tomando|usando)|fica (?:tomando|usando)|e (?:diabetic[oa]|hipertens[oa]|asmatic[oa]|cardiopata|hipotireoid[oa]))\b/;
-  const thirdPartyReport=(t,{bare=false}={})=>THIRD_SUBJ.test(t)||(bare&&THIRD_BARE.test(t));
+  const THIRD_BARE=/^(?:nao\s+)?(?:tem|toma|usa|faz uso de|tomava|e alergic[oa]|vive (?:tomando|usando)|costuma (?:tomar|usar)|anda (?:tomando|usando)|segue (?:tomando|usando)|continua (?:tomando|usando)|fica (?:tomando|usando)|vem (?:tomando|usando)|veio (?:tomando|usando)|passou a (?:tomar|usar)|comecou a (?:tomar|usar)|e (?:diabetic[oa]|hipertens[oa]|asmatic[oa]|cardiopata|hipotireoid[oa]))\b/;
+  // S11.2: SYMPTOM statements with a third-person verb and NO pronoun ("Está com febre desde ontem", "Anda com febre"): a patient says "Estou/Tenho"; "nega/negou" is deliberately NOT here (it is how notes are dictated).
+  const THIRD_BARE_SYMPTOM=/^(?:nao\s+)?(?:esta (?:com|sem|sentindo)|ta (?:com|sem)|anda (?:com|sem)|sente|sentiu|ficou com|fica com|vem com|veio com)\b/;
+  const thirdPartyReport=(t,{bare=false,symptom=false}={})=>THIRD_SUBJ.test(t)||(bare&&THIRD_BARE.test(t))||(symptom&&THIRD_BARE_SYMPTOM.test(t));
   const attribution=(speaker,t)=>({source:speaker==='acompanhante'?'companion':'unlabeled_third_party',subject:'unconfirmed',reported_polarity:/\b(?:nao|nunca|nega|negou|sem|nenhum\w*)\b/.test(t)?'negative':'affirmative'});
   // Interpret questions separately from patient evidence. No conversational inference is written to the record.
   function conversation(text=''){
@@ -171,7 +173,7 @@
       const proposed=/^(?:investigar|considerar|avaliar|perguntar|se (?:tiver|apresentar)|caso (?:tenha|apresente))\b/.test(t);
       if(third||proposed||(speaker==='paciente'&&thirdPartyReport(t))){pending=[];continue;}   // a labelled PATIENT speaking about a third person: not the patient's finding
       if(isClinicianBackchannel(speaker,t))continue;   // S10.3: acknowledgement only; keeps the pending question
-      if(companion||(!clinician&&speaker!=='paciente'&&thirdPartyReport(t))){ids.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current',attribution:attribution(speaker,t)});continue;}
+      if(companion||(!clinician&&speaker!=='paciente'&&thirdPartyReport(t,{symptom:!/\?\s*$/.test(quote)}))){ids.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current',attribution:attribution(speaker,t)});continue;}
       if(question){pending=ids.filter(id=>!symptomIds.has(id)||directlyAskedSymptoms.has(id));if(!pending.length)pending=ids;const booleanIds=pending.filter(id=>concepts[id].type==='boolean');if(booleanIds.length)pending=booleanIds;pending.forEach(id=>asked[id]={quote,section:'transcript',alternatives:/\bou\b/.test(t)});continue;}
       const short=/^(?:sim|nao|nunca|nenhum[a]?|nao sei|nao lembro|talvez|acho que|nao entendi)(?:[,.!\s]|$)/.test(t);
       if(clinician&&short)continue;
