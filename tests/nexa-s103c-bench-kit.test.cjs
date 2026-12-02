@@ -96,3 +96,13 @@ test('runner (fake API): dry-run touches no network; live flow records every cal
   const bad = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'bad key' } }) });
   await assert.rejects(() => R.live(bad, KEY, C.build(40), new L.Budget({ capUsd: 1 })), e => !String(e.message).includes('Bearer'));
 });
+
+test('credential resolution: env or a 600-permission file; insecure/absent/empty are refused; the value is never in a dry-run', () => {
+  const os = require('os'), R = require('../benchmark/s103c/run.cjs');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-')); fs.mkdirSync(path.join(home, '.nexa-bench'));
+  assert.equal(R.resolveKey({}, home).source, 'absent');
+  const f = path.join(home, '.nexa-bench', 'openai.key'); fs.writeFileSync(f, 'sk-TEST-123\n'); fs.chmodSync(f, 0o644);
+  assert.equal(R.resolveKey({}, home).source, 'insecure-permissions'); assert.equal(R.resolveKey({}, home).key, null);
+  fs.chmodSync(f, 0o600); assert.deepEqual(R.resolveKey({}, home), { key: 'sk-TEST-123', source: 'file' });
+  assert.equal(R.resolveKey({ OPENAI_API_KEY: ' sk-ENV ' }, home).key, 'sk-ENV'); fs.writeFileSync(f, ''); assert.equal(R.resolveKey({}, home).source, 'empty');
+});

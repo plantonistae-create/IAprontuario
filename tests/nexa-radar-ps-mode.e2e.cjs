@@ -95,12 +95,17 @@ async function chromiumFlow(browser,port,viewport){
 
   // The initial encounter setup emits asynchronous Radar revisions. Wait for
   // its state to be fully initialized before asserting the view toggle is pure.
-  await page.waitForFunction(() => {
-    const state=window.nexaRadar?.state;
-    return state && Object.prototype.hasOwnProperty.call(state,'revision')
-      && Object.prototype.hasOwnProperty.call(state,'ledger')
-      && Boolean(state.encounter);
-  });
+  try{
+    await page.waitForFunction(() => {
+      const state=window.nexaRadar?.state;
+      return state && Object.prototype.hasOwnProperty.call(state,'revision')
+        && Object.prototype.hasOwnProperty.call(state,'ledger')
+        && Boolean(state.encounter);
+    });
+  }catch(e){   // S10.3d: a timeout here must explain itself in the CI log (same timeout; diagnostic only)
+    const d=await page.evaluate(()=>{const s=window.nexaRadar?.state;return JSON.stringify({hasRadar:!!window.nexaRadar,keys:s?Object.keys(s).length:0,revision:s?.revision,hasLedger:s?Object.prototype.hasOwnProperty.call(s,'ledger'):null,encounter:s?.encounter||null,phase:document.body.dataset.nexaClinicalPhase||null,viewport:[innerWidth,innerHeight]});}).catch(x=>'evaluate failed: '+x.message);
+    console.error('PS-MODE INIT TIMEOUT DIAGNOSTIC '+d);throw e;
+  }
   const state0=await page.evaluate(()=>JSON.stringify({facts:window.nexaRadar.state.facts,ledger:window.nexaRadar.snapshot().ledger}));
   const requests0=await page.evaluate(()=>window.__qa.requests.length);
   await page.locator('#nexaRadarModeComplete18131').click();
@@ -254,7 +259,7 @@ async function webkitSmoke(browser,port,viewport){
   let chromiumBrowser,webkitBrowser;
   try{
     chromiumBrowser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
-    for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:393,height:852},{width:414,height:896},{width:430,height:932}])await chromiumFlow(chromiumBrowser,port,viewport);
+    for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:393,height:852},{width:414,height:896},{width:430,height:932}].filter(v=>!process.env.PS_ONLY_WIDTH||String(v.width)===process.env.PS_ONLY_WIDTH))await chromiumFlow(chromiumBrowser,port,viewport);   // PS_ONLY_WIDTH: diagnostic filter only
     await chromiumBrowser.close();chromiumBrowser=null;
     webkitBrowser=await webkit.launch({headless:true});
     for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:430,height:932}])await webkitSmoke(webkitBrowser,port,viewport);

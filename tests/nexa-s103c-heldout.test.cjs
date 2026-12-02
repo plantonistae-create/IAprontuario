@@ -6,7 +6,7 @@ const {evaluate}=require('../scripts/s103c-heldout-eval.cjs');const eng=path.res
 const reg=fs.readFileSync(path.join(__dirname,'../docs/S103/data/h3-preregistration.txt'),'utf8');
 const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'fixtures',f))).digest('hex');
 test('sealed sets are unmodified since pre-registration',()=>{assert.ok(reg.includes(sha('s103c-heldout-h3.cjs')),'H3 hash');assert.ok(reg.includes(sha('s103c-heldout-h2.cjs')),'H2 hash');});
-for(const [f,min] of [['s103c-heldout-h1.cjs',13],['s103c-heldout-h2.cjs',11],['s103c-heldout-h3.cjs',12]]){
+for(const [f,min] of [['s103c-heldout-h1.cjs',13],['s103c-heldout-h2.cjs',12],['s103c-heldout-h3.cjs',13]]){
   test(`${f}: zero manufactured findings and no accuracy regression (>= ${min})`,()=>{const r=evaluate(require('./fixtures/'+f),eng);
     assert.equal(r.false_negatives,0,'false negatives');assert.equal(r.false_positives,0,'false positives');assert.ok(r.correct>=min,`${r.correct}/${r.total} < ${min}`);});
 }

@@ -13,6 +13,18 @@ const LIMIT = Number(arg('limit', 40));
 const VOICES = { 'Médico': 'onyx', 'Paciente': 'nova' };
 const API = 'https://api.openai.com/v1';
 
+// Chave dedicada: variável de ambiente OPENAI_API_KEY ou arquivo ~/.nexa-bench/openai.key (permissão 600, fora do repositório, criado por Configurar-chave-benchmark.command).
+// A chave nunca é impressa, registrada nem enviada a outro destino que não api.openai.com.
+function resolveKey(env = process.env, home = require('os').homedir()) {
+  if (env.OPENAI_API_KEY) return { key: env.OPENAI_API_KEY.trim(), source: 'env' };
+  const f = path.join(home, '.nexa-bench', 'openai.key');
+  if (!fs.existsSync(f)) return { key: null, source: 'absent' };
+  const mode = fs.statSync(f).mode & 0o777;
+  if (mode & 0o077) return { key: null, source: 'insecure-permissions', mode: mode.toString(8) };   // recusa arquivo legível por outros usuários
+  const k = fs.readFileSync(f, 'utf8').trim();
+  return k ? { key: k, source: 'file' } : { key: null, source: 'empty' };
+}
+
 function plan(cs) {
   const chars = cs.reduce((a, c) => a + c.turns.reduce((s, t) => s + t.text.length, 0), 0);
   const words = cs.reduce((a, c) => a + c.text.split(/\s+/).length, 0);
@@ -90,19 +102,19 @@ function report(cs, res) {
   return { absolute_recall: abs, T5_vs_T0: L.gate(A.T0, A.T5), T5_absolute_floor_violations: L.floor(A.T5), T2_vs_T0: L.gate(A.T0, A.T2), T2_absolute_floor_violations: L.floor(A.T2), n_consults: res.length };
 }
 
-module.exports = { plan, report, live };
+module.exports = { plan, report, live, resolveKey };
 
 if (require.main === module) (async () => {
   const cs = C.build(40), P = plan(cs);
-  if (!EXECUTE) { console.log('DRY RUN (no network, no key read, no spend)\n' + JSON.stringify(P, null, 1)); process.exit(0); }
+  if (!EXECUTE) { const k = resolveKey(); console.log('DRY RUN (no network, no spend)\ncredencial: ' + (k.key ? 'ENCONTRADA (' + k.source + ') — valor não é exibido' : 'ausente (' + k.source + ')') + '\n' + JSON.stringify(P, null, 1)); process.exit(0); }
   const cap = Number(process.env.NEXA_BENCH_CAP_USD);
   if (!(cap > 0 && cap <= L.ABSOLUTE_CAP_USD)) { console.error('Refusing: set NEXA_BENCH_CAP_USD (0 < cap <= 5) explicitly.'); process.exit(2); }
-  if (!process.env.OPENAI_API_KEY) { console.error('Refusing: OPENAI_API_KEY not set (use a DEDICATED key).'); process.exit(2); }
+  const K = resolveKey(); if (!K.key) { console.error('Refusing: no credential (' + K.source + '). Run Configurar-chave-benchmark.command (dedicated key; never paste it in chat).'); process.exit(2); }
   if (!P.within_cap && LIMIT >= 40) { console.error('Refusing: worst-case plan exceeds the operating cap.'); process.exit(2); }
   fs.mkdirSync(OUT, { recursive: true });
   const B = new L.Budget({ capUsd: Math.min(cap, L.DEFAULT_CAP_USD), file: path.join(OUT, 'ledger.json') });
   try {
-    const { res, ttsModel } = await live(fetch, process.env.OPENAI_API_KEY, cs, B);
+    const { res, ttsModel } = await live(fetch, K.key, cs, B);
     const rep = { ...report(cs, res), tts_model: ttsModel, spent_estimated_usd: +B.spent.toFixed(4), cap_usd: B.cap, note: 'SYNTHETIC audio only. Spend is estimated from official per-unit prices x measured durations (the API returns no usage); reconcile with the OpenAI usage page.' };
     fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(rep, null, 1));
     console.log(JSON.stringify(rep, null, 1));

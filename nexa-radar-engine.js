@@ -201,6 +201,7 @@
       if(!t)continue;
       if(/\b(?:minha|meu|sua|seu) (?:mae|pai|irma|irmao|esposa|marido|filh[oa]|avo)\b|^(?:a mae|o pai|a esposa|o marido) (?:tem|teve|usa)\b/.test(t)){pending='';continue;}
       const targets=Object.keys(cues).filter(id=>cues[id].test(t));
+      if(targets.includes('allergies')&&/\balerg\w*[^?]*\b(?:medic\w*|remedios?|farmac\w*)/.test(t)){const k=targets.indexOf('medicines');if(k>=0)targets.splice(k,1);}   // S10.3d: "alergia a medicamento" is an allergy question only
       if(/\b(?:ja se medicou|se medicou|medicou-se|tomou (?:algo|alguma coisa|algum remedio))\b/.test(t))targets.splice(targets.indexOf('medicines')>=0?targets.indexOf('medicines'):targets.length,1);   // S10.3b: acute self-medication is not a continuous-use question
       if(isClinicianBackchannel(speaker,t.replace(/[?]+$/,'')))continue;   // S10.3b: "Hum, e depois?" is an acknowledgement even with a question mark
       if(/[?]\s*$/.test(raw.trim())||/^(?:voce|o senhor|a senhora|paciente) (?:tem|possui|usa|toma|faz uso)\b/.test(t)&&
@@ -298,7 +299,7 @@
             // Negation spans lists, but stops at an affirmative clause.
             const clause=prefix.split(/\b(?:refere|apresenta|relata|tem|teve|com)\b/).pop();
             const unknown=/talvez|acho que|nao lembro|nao entendi|nao (?:sei|sabe|soube)|nao (?:informad|relatad|investigad|avaliad|perguntad)|desconhec/.test(text)||(concept.id==='consciousness'&&/glasgow/.test(m[0])&&measurement(concept.id,m[0])===null);
-            let negative=/\b(?:nega|negou|sem|ausencia de|nao tenho|nao tive|nao sinto|nao houve|nao ha|nunca tive|nada de|nenhum[a]? (?:tipo de )?)(?:\b|\s|$)/.test(clause)||/\b(?:nao|nunca)\s+(?:teve|tem|apresenta|sente|possui|refere)\s*$/.test(prefix)||/^\s*(?::|=)?\s*(?:negad[oa]|ausente|nao\b)/.test(suffix)||/^(?:afebril|eupneic)/.test(m[0]);
+            let negative=/\b(?:nega|negou|sem|ausencia de|nao tenho|nao tive|nao sinto|nao houve|nao ha|nunca tive|nada de|nenhum[a]? (?:tipo de )?)(?:\b|\s|$)/.test(clause)||(/\bnego\b/.test(clause)&&!/\b(?:nao|nunca|jamais)\s+nego\b/.test(clause)&&!/^(?:medic[oa]|profissional|acompanhante):/.test(text)&&!/\b(?:se|caso|talvez|quando)\b/.test(suffix))||/\b(?:nao|nunca)\s+(?:teve|tem|apresenta|sente|possui|refere)\s*$/.test(prefix)||/^\s*(?::|=)?\s*(?:negad[oa]|ausente|nao\b)/.test(suffix)||/^(?:afebril|eupneic)/.test(m[0]);
             if(concept.id==='syncope'&&/\b(?:nao|nunca)\s*$/.test(prefix)&&/^desmai\w*/.test(m[0]))negative=true;
             if(concept.id==='weightBearing'&&/\b(?:nao|nunca)\s*$/.test(prefix)&&/^(?:consigo|consegue|consegui)\b/.test(m[0]))negative=true;
             if(universal.has(concept.id))negative=/^(?:(?:comorbidades|alergias|medicacoes(?: utilizadas)?)\s*:\s*)?(?:nega\b|negou\b|sem\b|nao\s+(?:tem|possui|usa|toma|faz uso)\b)/.test(text);

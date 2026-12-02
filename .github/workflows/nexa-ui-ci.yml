@@ -111,7 +111,7 @@ jobs:
       - name: Full remote-text flow, individual scope, recovery UI and indicators (real page + PostgreSQL)
         run: node tests/nexa-s913-m2-lab.e2e.cjs && node tests/nexa-s914-individual-lab.e2e.cjs
       - name: Radar 2.0 visual structure + quick answers (real page, desktop and mobile; screenshots as artifact)
-        run: node tests/nexa-s103-visual.e2e.cjs "$RUNNER_TEMP/s103-gallery" && node tests/nexa-radar-capture.e2e.cjs chromium && node tests/nexa-s103c-drafts.e2e.cjs chromium
+        run: node tests/nexa-s103-visual.e2e.cjs "$RUNNER_TEMP/s103-gallery" && node tests/nexa-radar-capture.e2e.cjs chromium && node tests/nexa-s103c-drafts.e2e.cjs chromium && node tests/nexa-s103d-auth-flow.e2e.cjs chromium && node tests/nexa-s103d-homologacao.e2e.cjs
       - name: Upload Radar 2.0 gallery
         uses: actions/upload-artifact@v4
         with:

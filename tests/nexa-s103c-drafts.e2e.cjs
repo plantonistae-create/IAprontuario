@@ -34,14 +34,15 @@ async function main(){
         await page.evaluate(()=>{window.dispatchEvent(new Event('nexa:radar-state'));const el=document.querySelector('.field[data-key="hda"] textarea');el.value+=' Sem outras queixas.';el.dispatchEvent(new Event('input',{bubbles:true}))});
         await page.waitForTimeout(700);assert.equal(await val(),'COMPLEMENTO-A-nao-registrado',tag+': draft survives re-render of the SAME consultation');
         // (5)/(6) a temperature prefix + focus set on A must not leak either: open the "detail" form when the focused question offers it
+        const phDefault=await ph();   // placeholder de uma faixa recém-criada
         const hasDetail=await page.locator('.nexa-quick18160 button[data-quick="detail"]').count();
-        if(hasDetail){await page.locator('.nexa-quick18160 button[data-quick="detail"]').first().click();await page.waitForTimeout(150);rep[tag+'_placeholder_A']=await ph();}
+        if(hasDetail){await page.locator('.nexa-quick18160 button[data-quick="detail"]').first().click();await page.waitForTimeout(150);rep[tag+'_placeholder_A']=await ph();assert.notEqual(rep[tag+'_placeholder_A'],phDefault,tag+': o clique em "detalhar" realmente trocou o placeholder (a verificação seguinte tem como falhar)');}
         // ---- (2) end A, start B with the SAME question ----
         await page.evaluate(()=>{window.nexaRadar.reset(window.currentProf.id);window.dispatchEvent(new Event('nexa:consultation-reset'))});
         await page.waitForTimeout(300);assert.equal(await drafts()<=0,true,tag+': drafts cleared immediately on reset ('+await drafts()+')');
         await begin();await sameQuestionAgain(idA);
         assert.equal(await val(),'',tag+': NEW consultation, same question -> NO complement from A');
-        if(hasDetail)assert.notEqual(await ph(),rep[tag+'_placeholder_A']==='Temperatura aferida (°C)'?'__x__':null);
+        assert.equal(await ph(),phDefault,tag+': placeholder da consulta B == placeholder padrão (nenhum texto/prefixo de A)');
         const prefix=await page.evaluate(()=>document.querySelector('.nexa-quick18160 .nexa-quick-input18160').dataset.prefix||'');assert.equal(prefix,'',tag+': no prefix leaked');
         const active=await page.evaluate(()=>document.activeElement?.classList?.contains('nexa-quick-input18160'));assert.equal(active,false,tag+': focus flag did not leak');
         // ---- (3) logout / login ----
