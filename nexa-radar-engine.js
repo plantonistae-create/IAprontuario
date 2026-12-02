@@ -149,7 +149,7 @@
   // it is a report by someone else (companion/unlabeled third party) whose subject is NOT confirmed. It is never recorded as the patient's finding (state stays 'unknown'), it is not discarded
   // (the quote and the reported polarity stay visible with an explicit attribution) and it asks the physician to confirm. Labels are never invented.
   const THIRD_SUBJ=/^(?:(?:doutor|doutora|dr|dra)[, ]+)?(?:ela|ele|o paciente|a paciente|o menino|a menina|a crianca|o bebe|a bebe)\s+(?:(?:ja|nunca|sempre|tambem|ainda)\s+)*(?:nao\s+)?(?:tem|teve|tinha|toma|tomou|tomava|usa|usou|usava|esta|estava|ta|e|era|fez|faz|sente|sentiu|apresenta|apresentou|nega|negou|ficou|vem|veio|parou|comeu|bebeu|vomitou|urina|urinou|sofre|sofreu|ingeriu)\b/;
-  const THIRD_BARE=/^(?:nao\s+)?(?:tem|toma|usa|faz uso de|tomava|e alergic[oa])\b/;
+  const THIRD_BARE=/^(?:nao\s+)?(?:tem|toma|usa|faz uso de|tomava|e alergic[oa]|vive (?:tomando|usando)|costuma (?:tomar|usar)|anda (?:tomando|usando)|segue (?:tomando|usando)|continua (?:tomando|usando)|fica (?:tomando|usando)|e (?:diabetic[oa]|hipertens[oa]|asmatic[oa]|cardiopata|hipotireoid[oa]))\b/;
   const thirdPartyReport=(t,{bare=false}={})=>THIRD_SUBJ.test(t)||(bare&&THIRD_BARE.test(t));
   const attribution=(speaker,t)=>({source:speaker==='acompanhante'?'companion':'unlabeled_third_party',subject:'unconfirmed',reported_polarity:/\b(?:nao|nunca|nega|negou|sem|nenhum\w*)\b/.test(t)?'negative':'affirmative'});
   // Interpret questions separately from patient evidence. No conversational inference is written to the record.
@@ -227,6 +227,7 @@
       const thirdSrc=speaker==='acompanhante'||(speaker===''&&thirdPartyReport(t,{bare:!!pending||disease.test(t)||drug.test(t)}));
       if(thirdSrc){
         const ids=new Set(targets);if(pending)ids.add(pending);
+        if(!ids.size){if(disease.test(t))ids.add('comorbidities');else if(drug.test(t))ids.add('medicines');}   // S11.1: a third party names a disease/drug without a pending question: keep it (as unknown + attribution), never drop it
         for(const id of ids){const relevant=id==='comorbidities'?disease.test(t):id==='medicines'?(drug.test(t)||/\b\d+\s*(?:mg|mcg|ml)\b/.test(t)||/\b(?:toma|usa|tomava|faz uso)\b/.test(t)):id==='allergies'?/\balerg\w*/.test(t):false;
           if(relevant)out[id].push({state:'unknown',temporal:'current',section:'transcript',quote:raw.trim(),attribution:attribution(speaker,t)});}
         pending='';continue;
