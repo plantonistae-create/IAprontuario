@@ -1,11 +1,12 @@
 // S9.13 — disposable local PostgreSQL 16 lab for the REAL migrations M1 (assist authority) + M2 (capture). Loopback/unix socket only, trust auth inside a private temp dir; destroyed at the end.
 // A thin Supabase shim (roles, auth.uid(), public.profiles, private.clinical_slots) stands in for the hosted platform; the migration files are applied VERBATIM from supabase/migrations.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, chmodSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, chmodSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 // PostgreSQL binaries: NEXA_PG_BIN, Homebrew 16 (macOS) or the Debian/Ubuntu packages (CI runner). No network, no service: a private cluster on a unix socket.
-const BIN = [process.env.NEXA_PG_BIN, '/opt/homebrew/opt/postgresql@16/bin', '/usr/lib/postgresql/16/bin', '/usr/lib/postgresql/17/bin', '/usr/lib/postgresql/15/bin', '/usr/lib/postgresql/14/bin'].find((d) => d && existsSync(join(d, 'initdb')));
+const debian = (() => { try { return readdirSync('/usr/lib/postgresql').filter((v) => /^\d+$/.test(v) && Number(v) >= 14).sort((x, y) => Number(y) - Number(x)).map((v) => `/usr/lib/postgresql/${v}/bin`); } catch { return []; } })();
+const BIN = [process.env.NEXA_PG_BIN, '/opt/homebrew/opt/postgresql@16/bin', ...debian].find((d) => d && existsSync(join(d, 'initdb')));
 if (!BIN) throw new Error('PG_BINARIES_NOT_FOUND (set NEXA_PG_BIN)');
 const ENV = { PATH: '/usr/bin:/bin', LANG: 'C', LC_ALL: 'C', TZ: 'UTC' };
 export function startLab(root = resolve(new URL('../..', import.meta.url).pathname)) {
