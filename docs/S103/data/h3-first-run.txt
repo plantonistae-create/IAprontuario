@@ -1,0 +1,7 @@
+H3 (sealed-confirmation): correct 10/16, false_negatives 0, false_positives 0, redundant 6
+  MISS {"case":"h3_med_unlisted_names","concept":"medicines","truth":"present","got":"pending","ok":false,"asked_again":true}
+  MISS {"case":"h3_med_indirect_no_name","concept":"medicines","truth":"present","got":"unknown","ok":false,"asked_again":true}
+  MISS {"case":"h3_allergy_never","concept":"allergies","truth":"absent","got":"pending","ok":false,"asked_again":true}
+  MISS {"case":"h3_allergy_nao_que_saiba","concept":"allergies","truth":"absent","got":"pending","ok":false,"asked_again":true}
+  MISS {"case":"h3_comorb_listed","concept":"comorbidities","truth":"present","got":"pending","ok":false,"asked_again":true}
+  MISS {"case":"h3_allergy_interrupt_inverted","concept":"allergies","truth":"absent","got":"unknown","ok":false,"asked_again":true}

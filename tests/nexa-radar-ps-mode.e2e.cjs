@@ -50,7 +50,7 @@ async function chromiumFlow(browser,port,viewport){
   assert.equal(await page.locator('#nexaRadarModePs18131').evaluate(el=>el.tagName),'BUTTON');
   assert.equal(await page.locator('#nexaRadarModeComplete18131').evaluate(el=>el.tagName),'BUTTON');
   assert.equal(await page.locator('#nexaRadarModePs18131').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('#nexaRadarPsView18131').isVisible(),true);
+  await page.locator('#nexaRadarPsView18131').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
   assert.equal(await page.locator('#nexaRadarVisualQuestions18130').isVisible(),false);
   assert.equal(await page.locator('#nexaPsCoverageProgress').getAttribute('role'),'progressbar');
 
@@ -95,21 +95,26 @@ async function chromiumFlow(browser,port,viewport){
 
   // The initial encounter setup emits asynchronous Radar revisions. Wait for
   // its state to be fully initialized before asserting the view toggle is pure.
-  await page.waitForFunction(() => {
-    const state=window.nexaRadar?.state;
-    return state && Object.prototype.hasOwnProperty.call(state,'revision')
-      && Object.prototype.hasOwnProperty.call(state,'ledger')
-      && Boolean(state.encounter);
-  });
+  try{
+    await page.waitForFunction(() => {
+      const state=window.nexaRadar?.state;
+      return state && Object.prototype.hasOwnProperty.call(state,'revision')
+        && Object.prototype.hasOwnProperty.call(state,'ledger')
+        && Boolean(state.encounter);
+    });
+  }catch(e){   // S10.3d: a timeout here must explain itself in the CI log (same timeout; diagnostic only)
+    const d=await page.evaluate(()=>{const s=window.nexaRadar?.state;return JSON.stringify({hasRadar:!!window.nexaRadar,keys:s?Object.keys(s).length:0,revision:s?.revision,hasLedger:s?Object.prototype.hasOwnProperty.call(s,'ledger'):null,encounter:s?.encounter||null,phase:document.body.dataset.nexaClinicalPhase||null,viewport:[innerWidth,innerHeight]});}).catch(x=>'evaluate failed: '+x.message);
+    console.error('PS-MODE INIT TIMEOUT DIAGNOSTIC '+d);throw e;
+  }
   const state0=await page.evaluate(()=>JSON.stringify({facts:window.nexaRadar.state.facts,ledger:window.nexaRadar.snapshot().ledger}));
   const requests0=await page.evaluate(()=>window.__qa.requests.length);
   await page.locator('#nexaRadarModeComplete18131').click();
   assert.equal(await page.locator('#nexaRadarModeComplete18131').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('#nexaRadarVisualQuestions18130').isVisible(),true);
+  await page.locator('#nexaRadarVisualQuestions18130').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
   assert.equal(await page.evaluate(()=>JSON.stringify({facts:window.nexaRadar.state.facts,ledger:window.nexaRadar.snapshot().ledger})),state0);
   assert.equal(await page.evaluate(()=>window.__qa.requests.length),requests0);
   await page.locator('#nexaRadarModePs18131').click();
-  assert.equal(await page.locator('#nexaRadarPsView18131').isVisible(),true);
+  await page.locator('#nexaRadarPsView18131').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
 
   if(viewport.width===1440){
     await page.locator('#nexaRadarModeComplete18131').click();
@@ -141,7 +146,10 @@ async function chromiumFlow(browser,port,viewport){
   }
   await assertNoOverflow(page,'Chromium '+viewport.width+' initial PS');
 
-  await page.locator('#nexaRadarPsCoveredToggle18131').click();
+  try{await page.locator('#nexaRadarPsCoveredToggle18131').click({timeout:20000})}
+  catch(e){   // S11.10: a persistent invisibility must explain itself in the CI log (same failure, diagnostic only)
+    const d=await page.evaluate(()=>{const t=document.getElementById('nexaRadarPsCoveredToggle18131');const chain=[];for(let n=t;n&&chain.length<8;n=n.parentElement){const c=getComputedStyle(n),r=n.getBoundingClientRect();chain.push({id:n.id||n.className||n.tagName,display:c.display,vis:c.visibility,op:c.opacity,w:Math.round(r.width),h:Math.round(r.height),hidden:n.hidden||undefined})}return JSON.stringify({mode:document.body.dataset.nexaRadarViewMode,phase:document.body.dataset.nexaClinicalPhase,chain})}).catch(x=>String(x));
+    console.error('PS-MODE COVERED-TOGGLE DIAGNOSTIC '+d);throw e}
   assert.equal(await page.locator('#nexaRadarPsCoveredToggle18131').getAttribute('aria-expanded'),'true');
   await page.locator('#nexaRadarPsCoveredToggle18131').click();
 
@@ -184,7 +192,7 @@ async function chromiumFlow(browser,port,viewport){
     requests:window.__qa.requests.length
   }));
   await page.locator('#nexaRadarModeComplete18131').click();
-  assert.equal(await page.locator('#nexaRadarVisualQuestions18130').isVisible(),true);
+  await page.locator('#nexaRadarVisualQuestions18130').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
   await page.locator('#nexaRadarModePs18131').click();
   const after=await page.evaluate(()=>({
     state:JSON.stringify({facts:window.nexaRadar.state.facts,ledger:window.nexaRadar.snapshot().ledger}),
@@ -214,8 +222,8 @@ async function chromiumFlow(browser,port,viewport){
   await page.locator('#nexaRadarLiveFinish18130').click();
   await page.waitForFunction(()=>!document.getElementById('processBtn')?.disabled&&document.getElementById('recBtn')?.dataset.recordingState==='stopped');
   assert.equal(await page.locator('#nexaRadarPost18130').count(),0);
-  assert.equal(await page.locator('#processBtn').isVisible(),true);
-  assert.equal(await page.locator('#resetBtn').isVisible(),true);
+  await page.locator('#processBtn').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
+  await page.locator('#resetBtn').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
   await page.evaluate(()=>{
     window.__qa.processingStates=[];
     window.addEventListener('nexa:clinical-processing',event=>
@@ -225,7 +233,7 @@ async function chromiumFlow(browser,port,viewport){
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
   assert.ok(await page.evaluate(()=>window.__qa.processingStates.includes('processing')),
     'the consultation must enter processing even if its UI phase was brief');
-  assert.equal(await page.locator('#nexaFlowHistory').isVisible(),true);
+  await page.locator('#nexaFlowHistory').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
   await assertNoOverflow(page,'Chromium '+viewport.width+' final');
   assert.deepEqual(errors,[],'Chromium '+viewport.width+' must have no page errors');
   console.log('Radar PS Chromium '+viewport.width+'px: PASS');
@@ -237,11 +245,14 @@ async function webkitSmoke(browser,port,viewport){
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
   await openCase(page);
   assert.equal(await page.locator('#nexaRadarModePs18131').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('#nexaRadarPsView18131').isVisible(),true);
+  await page.locator('#nexaRadarPsView18131').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
   await page.locator('#nexaRadarModeComplete18131').click();
-  assert.equal(await page.locator('#nexaRadarVisualQuestions18130').isVisible(),true);
+  await page.locator('#nexaRadarVisualQuestions18130').waitFor({state:'visible'});   // S11.10: bounded wait (mode switch renders on the next frame); still fails if it never becomes visible
+  await page.evaluate(()=>{const b=document.getElementById('nexaRadarModePs18131');if(b)b.dataset.s1110Probe='1'});   // S11.10 diagnostic marker: detects a replaced (re-rendered) button
   await page.locator('#nexaRadarModePs18131').click();
-  assert.equal(await page.locator('#nexaRadarPsView18131').isVisible(),true);
+  try{await page.locator('#nexaRadarPsView18131').waitFor({state:'visible',timeout:12000})}
+  catch(e){const d=await page.evaluate(()=>{const b=document.getElementById('nexaRadarModePs18131');return JSON.stringify({buttonReplaced:!b||b.dataset.s1110Probe!=='1',pressed:b?.getAttribute('aria-pressed'),bodyMode:document.body.dataset.nexaRadarViewMode,stored:localStorage.getItem('radar_view_mode')})}).catch(x=>String(x));
+    console.error('PS-MODE SWITCH DIAGNOSTIC '+d);throw e}
   if(viewport.width<=820)assert.equal(await page.locator('.nexa-ps-grid18131').evaluate(el=>getComputedStyle(el).flexDirection),'column');
   await assertNoOverflow(page,'WebKit '+viewport.width);
   assert.deepEqual(errors,[],'WebKit '+viewport.width+' must have no page errors');
@@ -254,7 +265,7 @@ async function webkitSmoke(browser,port,viewport){
   let chromiumBrowser,webkitBrowser;
   try{
     chromiumBrowser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
-    for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:393,height:852},{width:414,height:896},{width:430,height:932}])await chromiumFlow(chromiumBrowser,port,viewport);
+    for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:393,height:852},{width:414,height:896},{width:430,height:932}].filter(v=>!process.env.PS_ONLY_WIDTH||String(v.width)===process.env.PS_ONLY_WIDTH))await chromiumFlow(chromiumBrowser,port,viewport);   // PS_ONLY_WIDTH: diagnostic filter only
     await chromiumBrowser.close();chromiumBrowser=null;
     webkitBrowser=await webkit.launch({headless:true});
     for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:430,height:932}])await webkitSmoke(webkitBrowser,port,viewport);

@@ -83,3 +83,16 @@ test('S10.1 radar spacing knob is slow-only: default 1500 ms, floor 1500, cap 12
   assert.equal(mk(20000),20000);assert.equal(mk(1e9),120000);
   assert.match(src,/Math\.max\(300,radarGapMs\(\)-/);
 });
+test('S10.3 "Não sabe" is status-only: no field written, no negative finding, item stays suppressed until the evidence changes; core items cannot be dismissed this way',()=>{
+  const ctx={fields:{queixa_principal:'Tosse e falta de ar há 3 dias',hda:'Paciente refere tosse produtiva.',alergias:'',comorbidades:'',medicacoes:''},transcript:'Paciente: estou com tosse e falta de ar.'};
+  const items=NexaRadarEngine.analyze(ctx).items,it=items.find(i=>!['comorbidities','allergies','medicines'].includes(i.concept));
+  const r=NexaRadarEngine.answer(ctx,{},it,'Não sabe','does_not_know');
+  assert.deepEqual(r.context.fields,ctx.fields,'nothing is written to the note');
+  assert.equal(r.ledger[it.id].action,'does_not_know');
+  assert.ok(!NexaRadarEngine.analyze(r.context,r.ledger).items.some(i=>i.id===it.id),'not asked again with the same evidence');
+  const changed={...r.context,transcript:ctx.transcript+'\nPaciente: agora sinto o peito apertado e a falta de ar piorou.'};
+  assert.ok(NexaRadarEngine.analyze(changed,r.ledger).items.length>0);
+  const src=require('fs').readFileSync(require('path').join(__dirname,'../nexa-radar-controller.js'),'utf8');
+  assert.match(src,/action!=='answer'&&\(core\|\|item\.category==='contradiction'\)\)return false/,'core/contradiction require a written answer');
+  assert.match(src,/data-action="does_not_know"/);assert.match(src,/Febre referida, temperatura não aferida/);
+});

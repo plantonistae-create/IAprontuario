@@ -1,0 +1,255 @@
+{
+ "prices": {
+  "luna": {
+   "in": 0.2,
+   "cached": 0.02,
+   "out": 1.2
+  },
+  "terra": {
+   "in": 2,
+   "cached": 0.2,
+   "out": 12
+  },
+  "transcribe": 0.006,
+  "miniTranscribe": 0.003,
+  "rtAudioIn": 10,
+  "rtAudioCached": 0.3
+ },
+ "assumptions": {
+  "words_per_min": 130,
+  "tokens_per_word": 1.6,
+  "realtime_audio_tokens_per_min": 600,
+  "doc_prompt_tokens": 5000,
+  "style_examples_tokens": 1500,
+  "doc_out_tokens": 1800,
+  "assist_fixed_tokens": 800,
+  "assist_docs_tokens": 1500,
+  "assist_out_tokens": 900,
+  "radar_fixed_tokens": 2600,
+  "radar_out_tokens": 350,
+  "note": "Realtime audio token rate, output sizes and style-example size are assumptions; OpenAI cached_tokens were never observed (no real traffic in logs) so prefix-cache scenarios are UNMEASURED."
+ },
+ "rows": [
+  {
+   "minutes": 3,
+   "transcript_tokens": 624,
+   "radar_calls_legacy": 31,
+   "radar_calls_adaptive": 21,
+   "components": {
+    "final_transcription": 0.018000000000000002,
+    "realtime_transcription": 0.009000000000000001,
+    "realtime_audio_tokens": 0.018,
+    "radar_legacy_nocache": 0.0301978,
+    "radar_adaptive_nocache": 0.0204614,
+    "radar_adaptive_cache80_unmeasured": 0.012079592,
+    "documentation_assistance_nocache": 0.052496,
+    "documentation_assistance_cache50_unmeasured": 0.0434528,
+    "style_examples_cut_saving": 0.003
+   },
+   "per_consult": {
+    "A_current_legacy_radar": 0.1276938,
+    "B_adaptive_radar": 0.1179574,
+    "C_adaptive_plus_style_examples_1_of_5": 0.1155574,
+    "D_adaptive_plus_cache_unmeasured": 0.09921239200000001
+   }
+  },
+  {
+   "minutes": 4,
+   "transcript_tokens": 832,
+   "radar_calls_legacy": 42,
+   "radar_calls_adaptive": 27,
+   "components": {
+    "final_transcription": 0.024,
+    "realtime_transcription": 0.012,
+    "realtime_audio_tokens": 0.024,
+    "radar_legacy_nocache": 0.041382,
+    "radar_adaptive_nocache": 0.026628,
+    "radar_adaptive_cache80_unmeasured": 0.01562064,
+    "documentation_assistance_nocache": 0.053328,
+    "documentation_assistance_cache50_unmeasured": 0.0439104,
+    "style_examples_cut_saving": 0.003
+   },
+   "per_consult": {
+    "A_current_legacy_radar": 0.15471000000000001,
+    "B_adaptive_radar": 0.13995600000000002,
+    "C_adaptive_plus_style_examples_1_of_5": 0.137556,
+    "D_adaptive_plus_cache_unmeasured": 0.11821104
+   }
+  },
+  {
+   "minutes": 5,
+   "transcript_tokens": 1040,
+   "radar_calls_legacy": 52,
+   "radar_calls_adaptive": 31,
+   "components": {
+    "final_transcription": 0.03,
+    "realtime_transcription": 0.015,
+    "realtime_audio_tokens": 0.03,
+    "radar_legacy_nocache": 0.0517738,
+    "radar_adaptive_nocache": 0.030944799999999998,
+    "radar_adaptive_cache80_unmeasured": 0.018038944,
+    "documentation_assistance_nocache": 0.05416,
+    "documentation_assistance_cache50_unmeasured": 0.044368,
+    "style_examples_cut_saving": 0.003
+   },
+   "per_consult": {
+    "A_current_legacy_radar": 0.18093379999999998,
+    "B_adaptive_radar": 0.1601048,
+    "C_adaptive_plus_style_examples_1_of_5": 0.15770479999999998,
+    "D_adaptive_plus_cache_unmeasured": 0.136086944
+   }
+  },
+  {
+   "minutes": 10,
+   "transcript_tokens": 2080,
+   "radar_calls_legacy": 107,
+   "radar_calls_adaptive": 62,
+   "components": {
+    "final_transcription": 0.06,
+    "realtime_transcription": 0.03,
+    "realtime_audio_tokens": 0.06,
+    "radar_legacy_nocache": 0.112984,
+    "radar_adaptive_nocache": 0.0654436,
+    "radar_adaptive_cache80_unmeasured": 0.037073008000000005,
+    "documentation_assistance_nocache": 0.05832,
+    "documentation_assistance_cache50_unmeasured": 0.046656,
+    "style_examples_cut_saving": 0.003
+   },
+   "per_consult": {
+    "A_current_legacy_radar": 0.321304,
+    "B_adaptive_radar": 0.2737636,
+    "C_adaptive_plus_style_examples_1_of_5": 0.27136360000000004,
+    "D_adaptive_plus_cache_unmeasured": 0.23240900799999997
+   }
+  }
+ ],
+ "weekly": {
+  "3": {
+   "A_current_legacy_radar": {
+    "30": 3.83,
+    "60": 7.66,
+    "90": 11.49,
+    "120": 15.32,
+    "150": 19.15
+   },
+   "B_adaptive_radar": {
+    "30": 3.54,
+    "60": 7.08,
+    "90": 10.62,
+    "120": 14.15,
+    "150": 17.69
+   },
+   "C_adaptive_plus_style_examples_1_of_5": {
+    "30": 3.47,
+    "60": 6.93,
+    "90": 10.4,
+    "120": 13.87,
+    "150": 17.33
+   },
+   "D_adaptive_plus_cache_unmeasured": {
+    "30": 2.98,
+    "60": 5.95,
+    "90": 8.93,
+    "120": 11.91,
+    "150": 14.88
+   }
+  },
+  "4": {
+   "A_current_legacy_radar": {
+    "30": 4.64,
+    "60": 9.28,
+    "90": 13.92,
+    "120": 18.57,
+    "150": 23.21
+   },
+   "B_adaptive_radar": {
+    "30": 4.2,
+    "60": 8.4,
+    "90": 12.6,
+    "120": 16.79,
+    "150": 20.99
+   },
+   "C_adaptive_plus_style_examples_1_of_5": {
+    "30": 4.13,
+    "60": 8.25,
+    "90": 12.38,
+    "120": 16.51,
+    "150": 20.63
+   },
+   "D_adaptive_plus_cache_unmeasured": {
+    "30": 3.55,
+    "60": 7.09,
+    "90": 10.64,
+    "120": 14.19,
+    "150": 17.73
+   }
+  },
+  "5": {
+   "A_current_legacy_radar": {
+    "30": 5.43,
+    "60": 10.86,
+    "90": 16.28,
+    "120": 21.71,
+    "150": 27.14
+   },
+   "B_adaptive_radar": {
+    "30": 4.8,
+    "60": 9.61,
+    "90": 14.41,
+    "120": 19.21,
+    "150": 24.02
+   },
+   "C_adaptive_plus_style_examples_1_of_5": {
+    "30": 4.73,
+    "60": 9.46,
+    "90": 14.19,
+    "120": 18.92,
+    "150": 23.66
+   },
+   "D_adaptive_plus_cache_unmeasured": {
+    "30": 4.08,
+    "60": 8.17,
+    "90": 12.25,
+    "120": 16.33,
+    "150": 20.41
+   }
+  },
+  "10": {
+   "A_current_legacy_radar": {
+    "30": 9.64,
+    "60": 19.28,
+    "90": 28.92,
+    "120": 38.56,
+    "150": 48.2
+   },
+   "B_adaptive_radar": {
+    "30": 8.21,
+    "60": 16.43,
+    "90": 24.64,
+    "120": 32.85,
+    "150": 41.06
+   },
+   "C_adaptive_plus_style_examples_1_of_5": {
+    "30": 8.14,
+    "60": 16.28,
+    "90": 24.42,
+    "120": 32.56,
+    "150": 40.7
+   },
+   "D_adaptive_plus_cache_unmeasured": {
+    "30": 6.97,
+    "60": 13.94,
+    "90": 20.92,
+    "120": 27.89,
+    "150": 34.86
+   }
+  }
+ },
+ "volumes": [
+  30,
+  60,
+  90,
+  120,
+  150
+ ]
+}

@@ -12,7 +12,7 @@
     not_asked:'Não perguntado',awaiting_response:'Perguntado e aguardando resposta',
     does_not_know:'Não sabe',denied_by_patient:'Negado pelo paciente',
     denied_by_companion:'Negado pelo acompanhante',reported_by_patient:'Informado pelo paciente',
-    reported_by_companion:'Informado pelo acompanhante',confirmed_by_physician:'Confirmado pelo médico',
+    reported_by_companion:'Informado pelo acompanhante',reported_by_third_party:'Relato de terceiro · confirmar a quem se refere',speaker_undetermined:'Origem indeterminada · confirmar com o paciente',confirmed_by_physician:'Confirmado pelo médico',
     not_applicable:'Não aplicável',contradictory:'Contraditório',
     uncertain_transcript:'Transcrição incerta',
     documented_unattributed:'Informado no registro · origem não atribuída'
@@ -43,7 +43,10 @@
     if(fact.conflict)code='contradictory';
     else if(confirmed)code='confirmed_by_physician';
     else if(record?.action==='not_applicable'&&!['known_present','known_absent'].includes(factState))code='not_applicable';
+    else if(record?.action==='does_not_know'&&!['known_present','known_absent'].includes(factState))code='does_not_know';   // S10.3: status only, never a negative finding
     else if(uncertain&&source==='transcript')code='does_not_know';
+    else if(source==='transcript'&&ev?.attribution?.source==='unlabeled_third_party')code='reported_by_third_party';
+    else if(source==='transcript'&&ev?.attribution?.source==='unlabeled_ambiguous_speaker')code='speaker_undetermined';   // S11.3: several speakers, none identified   // S11.0: origin undetermined, subject unconfirmed -> physician confirms
     else if(source==='transcript'&&speaker==='companion')
       code=denial?'denied_by_companion':'reported_by_companion';
     else if(source==='transcript'&&speaker==='patient'&&factState==='known_absent')code='denied_by_patient';
@@ -56,7 +59,7 @@
       code='uncertain_transcript';
     return {code,label:evidenceLabels[code],speaker,source,confidence:'not_measured',
       clinical_fact_state:factState,requires_physician_review:['contradictory','uncertain_transcript',
-        'documented_unattributed','reported_by_companion','denied_by_companion'].includes(code),
+        'documented_unattributed','reported_by_companion','denied_by_companion','reported_by_third_party','speaker_undetermined'].includes(code),
       resolves_patient_fact:['denied_by_patient','reported_by_patient','confirmed_by_physician'].includes(code)};
   }
   // Generated suggestions and discharge text are not patient evidence for Radar.
@@ -85,7 +88,7 @@
     return JSON.stringify({...context,fields,transcript:trailingSpaceValue(context?.transcript)});
   }
   function create(adapter){
-    let remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};let ledger={},state=E.analyze({}),revision=0,controller=null,timer=null,aiTimer=null,aiItems=[],observations=[],lastKey='',lastContext=null,owner='',encounter=crypto.randomUUID(),error='',expanded=false,aiKey='',busy=false,transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;
+    let remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};let ledger={},state=E.analyze({}),revision=0,controller=null,timer=null,aiTimer=null,aiItems=[],observations=[],lastKey='',lastContext=null,owner='',encounter=crypto.randomUUID(),error='',expanded=false,aiKey='',busy=false,transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0,dirtyFirstAt=0,dirtyLastAt=0,dirtyRelevant=false;
     let questionTraceTruncated=false;const listeners=new Set(),questionTrace=new Map();
     // Clinician-owned, encounter-bound action history. No separate clinical datastore.
     const clinicalAudit=[];let undoEntry=null;const alertJournal=new Map();
@@ -137,6 +140,7 @@
       const context=adapter.context(),key=remoteKey(context);
       if(key!==lastKey){
         if(!(busy&&appendOnly(lastContext,context)))invalidate();
+        {const t=Date.now();if(!dirtyFirstAt)dirtyFirstAt=t;dirtyLastAt=t;const C=root.NexaRadarCadence;if(C&&adapter.cadence?.()&&C.isRelevantChange(lastContext,context))dirtyRelevant=true;}
         lastKey=key;lastContext=JSON.parse(JSON.stringify(context));aiKey='';
       }
       state=E.analyze(context,ledger,aiItems,observations);
@@ -145,6 +149,7 @@
       // Derived labels are not copied into snapshots or submitted to AI.
       state.evidenceStates=Object.fromEntries(Object.entries(state.facts||{}).map(([id,f])=>
         [id,classifyEvidence(f,ledger[id]||ledger['conflict:'+id]||null,context,transcriptIncomplete)]));
+      state.remote={status:busy?'pending':error?'unavailable':(aiKey===key?'current':(aiItems.length||remoteMeta.provider!=='unknown')?'stale':'idle'),local_checks:'active'};   // S10.3: an old remote answer is never presented as current
       state.transcriptQuality=transcriptIncomplete?'incomplete':transcriptStatus==='live'?'provisional':'not_measured';
       const alertTransition=previousAlerts!==JSON.stringify([...alertJournal.values()].map(a=>[a.id,a.status]));
       state.alertJournal=[...alertJournal.values()].map(x=>({...x}));
@@ -169,7 +174,9 @@
       }
       if(remote&&(force||aiKey!==key)&&state.hasContext&&!busy){
         clearTimeout(aiTimer);
-        aiTimer=setTimeout(()=>analyzeRemote(),force?0:Math.max(300,radarGapMs()-(Date.now()-lastRequestAt)));
+        const cad=adapter.cadence?.(),C=root.NexaRadarCadence;   // S10.3: experimental adaptive cadence; null/absent = legacy fixed gap (default)
+        const delay=cad&&C?C.nextDelay({now:Date.now(),lastRequestAt,firstDirtyAt:dirtyFirstAt||Date.now(),lastChangeAt:dirtyLastAt||Date.now(),relevant:dirtyRelevant,force},cad):(force?0:Math.max(300,radarGapMs()-(Date.now()-lastRequestAt)));
+        aiTimer=setTimeout(()=>analyzeRemote(),delay);
       }
       return state;
     }
@@ -177,7 +184,7 @@
     function radarGapMs(){const v=Number(adapter.minIntervalMs?.());return Number.isFinite(v)?Math.min(120000,Math.max(1500,v)):1500;}
     async function analyzeRemote(){
       if(busy)return;
-      lastRequestAt=Date.now();
+      lastRequestAt=Date.now();dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;
       invalidate();
       const epoch=revision,encounterAtStart=encounter,context=adapter.context(),key=remoteKey(context);
       // A direct request may precede the first scheduled recalculation. Bind its
@@ -273,7 +280,7 @@
       }}recalculate();}
     function setOwner(user){if(owner!==user)reset(user);}
     function schedule(){clearTimeout(timer);timer=setTimeout(()=>recalculate({remote:true}),150);}
-    return {get state(){return state;},snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
+    return {get state(){return state;},snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
   }
   function mount(adapter){
     const api=create(adapter),q=id=>document.getElementById(id);
@@ -282,7 +289,7 @@
     const card=q('realtimeRadarCard');
     if(!card)return api;
     card.innerHTML=`<div id="nfRadarHead"><div><strong>RADAR CLÍNICO</strong><small>Perguntas e alertas que acompanham a consulta.</small></div><span id="radarLiveText" role="status">Aguardando informações</span><span id="ngTranscriptQuality" class="ng-transcript-quality" aria-label="Qualidade da transcrição"></span></div>
-      <div id="nexaContextualStatus" aria-live="polite"></div><div id="ngAlertBanner"></div><div id="ngAnalysisStatus" role="status"></div>
+      <div id="nexaContextualStatus" aria-live="polite"></div><div id="ngAlertBanner"></div><div id="ngAnalysisStatus" role="status"></div><div class="ng-close-summary" id="ngCloseSummary" hidden aria-live="polite"></div>
       <div class="ng-layout"><div class="ng-main"><nav id="nfRadarTabs" role="tablist" aria-label="Radar clínico">
       <button type="button" id="ngQuestionsTab" role="tab" aria-controls="ngQuestionsPanel" aria-selected="true" tabindex="0">Perguntas</button><button type="button" id="ngRisksTab" role="tab" aria-controls="ngRisksPanel" aria-selected="false" tabindex="-1">Alertas</button></nav>
       <section id="ngQuestionsPanel" class="ng-panel" role="tabpanel" aria-labelledby="ngQuestionsTab"><h4>Próximas perguntas</h4><p class="ng-muted">Ordenadas por prioridade</p><div id="radarQuestions"></div><button type="button" id="nexaRadarMore" hidden></button><p class="ng-conversation">As respostas são reconhecidas na conversa.</p></section>
@@ -307,19 +314,36 @@
       const core=['comorbidities','allergies','medicines'].includes(i.concept);
       const provenance=api.state.evidenceStates?.[i.concept]||classifyEvidence();
       const choices=core?'<button type="button" data-request-detail="1">Sim — descrever</button><button type="button" data-value="Não">Não</button>':
+        i.concept==='fever'?'<button type="button" data-value="Febre referida, temperatura não aferida">Sim · referida (não aferida)</button><button type="button" data-request-detail="1">Sim · aferida (informar °C)</button><button type="button" data-value="Não">Não</button>':
         i.answerType==='boolean'?'<button type="button" data-value="Sim">Sim</button><button type="button" data-value="Não">Não</button>':'';
-      const optional=core?'':'<button type="button" data-action="not_applicable">Não se aplica</button><button type="button" data-action="evaluated">Já avaliado</button><button type="button" data-action="dismissed">Dispensar</button>';
-      return `<div class="ng-row-head"><span class="ng-priority">${labels[i.priority]}</span><span class="ng-state" data-status="${i.status}">${states[i.status]||states.to_ask}</span><span class="ng-evidence-status" data-evidence-state="${esc(provenance.code)}">${esc(provenance.label)}</span></div><div class="ng-question">${esc(i.question)}</div><div class="ng-reason">${esc(cats[i.category]||'História')}</div><details class="ng-context"><summary>Ver motivo${i.evidence?.length?' e contexto':''}</summary><p>${esc(i.reason)}</p>${evidenceHtml(i.evidence)}${i.askedEvidence?evidenceHtml([i.askedEvidence]):''}</details><details class="ng-manual"><summary>Registrar esclarecimento manual</summary><div class="ng-actions">${choices}<button type="button" data-value="Não sabe informar">Não sabe informar</button>${optional}</div><textarea class="ng-answer" aria-label="${esc(i.question)}" data-answer="${esc(i.id)}" placeholder="${core?'Se sim, descreva a informação confirmada pelo médico':'Esclarecimento confirmado pelo médico'}"></textarea><button type="button" data-save="1">Registrar resposta</button></details>`;
+      const unknownBtn=core||i.category==='contradiction'?'<button type="button" data-value="Não sabe informar">Não sabe informar</button>':'<button type="button" data-action="does_not_know" title="Não sabe: não é achado negativo">Não sabe</button>';
+      const optional=core?'':'<button type="button" data-action="not_applicable" title="Não se aplica" aria-label="Não se aplica">NSA</button><button type="button" data-action="evaluated">Já avaliado</button><button type="button" data-action="dismissed">Dispensar</button>';
+      return `<div class="ng-row-head"><span class="ng-priority">${labels[i.priority]}</span><span class="ng-state" data-status="${i.status}">${states[i.status]||states.to_ask}</span><span class="ng-evidence-status" data-evidence-state="${esc(provenance.code)}">${esc(provenance.label)}</span></div><div class="ng-question">${esc(i.question)}</div><div class="ng-reason">${esc(cats[i.category]||'História')}</div><details class="ng-context"><summary>Ver motivo${i.evidence?.length?' e contexto':''}</summary><p>${esc(i.reason)}</p>${evidenceHtml(i.evidence)}${i.askedEvidence?evidenceHtml([i.askedEvidence]):''}</details><details class="ng-manual"><summary>Registrar esclarecimento manual</summary><div class="ng-actions">${choices}${unknownBtn}${optional}</div><textarea class="ng-answer" aria-label="${esc(i.question)}" data-answer="${esc(i.id)}" placeholder="${core?'Se sim, descreva a informação confirmada pelo médico':'Esclarecimento confirmado pelo médico'}"></textarea><button type="button" data-save="1">Registrar resposta</button></details>`;
     }
+    // S10.3 Radar 2.0: the visible list is grouped (Essencial agora / Contradições e revisão / Informações essenciais / Perguntas importantes). Grouping never hides an item: the engine order is kept inside each group.
+    const GROUPS=[['now','Essencial agora'],['review','Contradições e revisão'],['essential','Informações essenciais'],['important','Perguntas importantes']];
+    function groupOf(i){const core=['comorbidities','allergies','medicines'].includes(i.concept);if(i.category==='contradiction'||i.status==='confirm')return 'review';if(i.priority==='critical'||i.redFlag)return 'now';return core?'essential':'important';}
     function updateRows(items){
       const host=q('radarQuestions'),ids=new Set(items.map(i=>i.id));
-      if(items.length)[...host.children].filter(el=>!el.dataset.item).forEach(el=>el.remove());
-      host.querySelectorAll('[data-item]').forEach(el=>{if(!ids.has(el.dataset.item))el.remove();});
-      items.forEach((i,index)=>{
-        let row=[...host.children].find(el=>el.dataset.item===i.id);if(!row){row=document.createElement('article');row.className='ng-item';row.dataset.item=i.id;}
-        const signature=JSON.stringify(i);
-        if(row.dataset.signature!==signature){const draft=row.querySelector('textarea')?.value||'',opened=[...row.querySelectorAll('details[open]')].map(el=>el.className);const focused=row.contains(document.activeElement),selection=row.querySelector('textarea')?.selectionStart;row.innerHTML=rowHtml(i);row.dataset.signature=signature;row.dataset.priority=i.priority;row.querySelector('textarea').value=draft;for(const cls of opened)row.querySelector('.'+cls)?.setAttribute('open','');if(focused){row.querySelector('textarea').focus({preventScroll:true});row.querySelector('textarea').setSelectionRange(selection,selection);}}
-        if(host.children[index]!==row)host.insertBefore(row,host.children[index]||null);
+      const ordered=[];for(const [g,label] of GROUPS){const list=items.filter(i=>groupOf(i)===g);if(list.length){ordered.push({group:g,label});list.forEach(i=>ordered.push({item:i}));}}
+      const wantedGroups=new Set(ordered.filter(o=>o.group).map(o=>o.group));
+      [...host.children].forEach(el=>{
+        if(el.dataset.item){if(!ids.has(el.dataset.item))el.remove();}
+        else if(el.dataset.group){if(!wantedGroups.has(el.dataset.group))el.remove();}
+        else if(items.length)el.remove();
+      });
+      const interacting=el=>!!el&&(el.contains(document.activeElement)||!!el.querySelector('details[open]'));
+      ordered.forEach((o,index)=>{
+        let node;
+        if(o.group){node=[...host.children].find(el=>el.dataset.group===o.group);if(!node){node=document.createElement('h5');node.className='ng-group';node.dataset.group=o.group;node.textContent=o.label;}}
+        else{
+          const i=o.item;let row=[...host.children].find(el=>el.dataset.item===i.id);if(!row){row=document.createElement('article');row.className='ng-item';row.dataset.item=i.id;}
+          const signature=JSON.stringify(i);
+          if(row.dataset.signature!==signature){const draft=row.querySelector('textarea')?.value||'',opened=[...row.querySelectorAll('details[open]')].map(el=>el.className);const focused=row.contains(document.activeElement),selection=row.querySelector('textarea')?.selectionStart;row.innerHTML=rowHtml(i);row.dataset.signature=signature;row.dataset.priority=i.priority;row.querySelector('textarea').value=draft;for(const cls of opened)row.querySelector('.'+cls)?.setAttribute('open','');if(focused){row.querySelector('textarea').focus({preventScroll:true});row.querySelector('textarea').setSelectionRange(selection,selection);}}
+          node=row;
+        }
+        // Buttons must not jump under the physician's hand: a row being edited keeps its place until the interaction ends.
+        if(host.children[index]!==node&&!(node.parentNode===host&&interacting(node)))host.insertBefore(node,host.children[index]||null);
       });
     }
     function disposition(state){
@@ -332,9 +356,20 @@
       card.querySelectorAll('[data-destination]').forEach(el=>el.classList.toggle('ng-selected',!!eligible&&el.dataset.destination===d.recommended));
       setText('ngPhysician',d.final?'Decisão registrada pelo médico: '+names[d.final]+'.':'Nenhuma decisão médica registrada.');
     }
+    // S10.3: discreet closing summary (counts only, nothing is marked as resolved, no field is filled).
+    function closingSummary(state){
+      const items=state.items||[],pend=items.filter(i=>i.status!=='confirm'),crit=pend.filter(i=>i.redFlag||i.priority==='critical').length,conf=(state.confirm||[]).length,rev=(state.reviewAlerts||[]).length,clar=(state.clarified||[]).length;
+      return {clarified:clar,pending:pend.length,pending_critical:crit,contradictions_or_to_confirm:conf,alerts_to_review:rev+(state.alerts||[]).length,remote:state.remote?.status||'idle'};
+    }
+    function renderClosing(state){
+      const host=q('ngCloseSummary');if(!host)return;const show=['stopped'].includes(state.transcriptStatus);host.hidden=!show;if(!show)return;
+      const c=closingSummary(state),cap=document.getElementById('nexaCaptureBadge');
+      host.innerHTML=`<strong>Resumo do encerramento</strong><span>${c.clarified} esclarecidas</span><span>${c.pending} pendentes${c.pending_critical?` (${c.pending_critical} essenciais)`:''}</span><span>${c.contradictions_or_to_confirm} a confirmar</span><span>${c.alerts_to_review} alerta(s) a revisar</span><span>IA: ${({pending:'atualizando',current:'atualizada',stale:'desatualizada',unavailable:'indisponível',idle:'sem análise'})[c.remote]}</span>${cap&&!cap.hidden?`<span>Preservação: ${esc(cap.textContent)}</span>`:''}<small>Nada é marcado como resolvido automaticamente.</small>`;
+    }
     function render(state){
       const pending=state.items.filter(i=>i.status!=='confirm').length,confirm=state.confirm||[],clarified=state.clarified||[];
-      setHtml('nexaContextualStatus',`<span class="ng-orange">● ${pending} pendentes</span><span class="ng-red">● ${confirm.length} a confirmar</span><span class="ng-cyan">● ${clarified.length} informadas</span>${state.alerts.length?`<span class="ng-red">● ${state.alerts.length} alerta(s)</span>`:''}`);
+      setHtml('nexaContextualStatus',`<span class="ng-orange">● ${pending} pendentes</span><span class="ng-red">● ${confirm.length} a confirmar</span><span class="ng-cyan">● ${clarified.length} informadas</span>${state.alerts.length?`<span class="ng-red">● ${state.alerts.length} alerta(s)</span>`:''}<span class="ng-remote" data-remote="${esc(state.remote?.status||'idle')}">● IA: ${esc(({pending:'atualizando',current:'atualizada',stale:'desatualizada',unavailable:'indisponível · checagens locais ativas',idle:'aguardando'}[state.remote?.status||'idle']))}</span>`);
+      renderClosing(state);
       setText('ngTranscriptQuality',state.transcriptQuality==='incomplete'?'Trecho perdido · revisão necessária':state.transcriptQuality==='provisional'?'Transcrição provisória · confiança não aferida':'');
       q('ngTranscriptQuality').dataset.quality=state.transcriptQuality||'not_measured';
       setText('radarLiveText',state.busy?'Analisando contexto…':({connecting:'Conectando acompanhamento…',live:'Acompanhando a conversa',paused:'Consulta pausada',unavailable:'Acompanhamento indisponível',stale:'Acompanhamento desatualizado',stopped:'Gravação encerrada'}[state.transcriptStatus]||'Aguardando informações'));
@@ -349,7 +384,7 @@
       setHtml('ngClarified',clarified.length?clarified.map(i=>`<details class="ng-evidence-row"><summary><span>${esc(i.label)}</span><span data-evidence-state="${esc(state.evidenceStates?.[i.id]?.code||'not_asked')}">${esc(state.evidenceStates?.[i.id]?.label||'Informado · origem não atribuída')}${i.temporal==='resolved'?' · resolvido':i.temporal==='prior'?' · prévio':''}${state.alerts.some(a=>a.concept===i.id)?' · Alerta':''}</span></summary>${evidenceHtml(i.evidence)}</details>`).join(''):'<p class="ng-muted">Os esclarecimentos aparecerão conforme a conversa evolui.</p>');
       setText('ngConfirmTitle',`A confirmar (${confirm.length})`);
       setHtml('ngConfirm',confirm.length?confirm.map(i=>`<div class="ng-confirm-row"><button type="button" data-question="${esc(i.id)}">${esc(E.concepts[i.concept].label)}</button><span>${i.category==='contradiction'?'Contradição: exige retificação e confirmação médica.':'Resposta incerta: não resolve a pendência.'}</span>${i.evidence?.length?`<details class="ng-evidence-context"><summary>Evidências e origem</summary>${evidenceHtml(i.evidence)}</details>`:''}</div>`).join(''):'<p class="ng-muted">Nenhum ponto a confirmar identificado.</p>');
-      setHtml('ngAuditTrail',(state.clinicalAudit||[]).slice(-4).reverse().map(a=>`<div class="ng-audit-event">${esc(E.concepts[a.id.replace(/^conflict:/,'').replace(/^finding:/,'')]?.label||'Dado clínico')} · ${esc(({medical_response:'registrado pelo médico',undo:'ação desfeita',alert_reviewed:'alerta revisado',evaluated:'avaliado',dismissed:'dispensado',not_applicable:'não aplicável'}[a.action]||'ação registrada'))}</div>`).join('')||'<small>Sem ações manuais nesta consulta.</small>');
+      setHtml('ngAuditTrail',(state.clinicalAudit||[]).slice(-4).reverse().map(a=>`<div class="ng-audit-event">${esc(E.concepts[a.id.replace(/^conflict:/,'').replace(/^finding:/,'')]?.label||'Dado clínico')} · ${esc(({medical_response:'registrado pelo médico',undo:'ação desfeita',alert_reviewed:'alerta revisado',evaluated:'avaliado',does_not_know:'registrado como não sabe',dismissed:'dispensado',not_applicable:'não aplicável'}[a.action]||'ação registrada'))}</div>`).join('')||'<small>Sem ações manuais nesta consulta.</small>');
       q('ngUndoLast').disabled=!state.undoAvailable;
       setHtml('ngFindings',state.alerts.length?state.alerts.map(a=>`<article class="ng-finding"><span class="ng-priority">Achado identificado</span><h4>${esc(E.concepts[a.concept].label)}</h4>${evidenceHtml(a.evidence)}<p>${esc(a.reason)}</p>${a.related?.length?`<button type="button" data-question="${esc(a.related[0])}">Ver perguntas relacionadas</button>`:''}</article>`).join(''):`<p class="ng-muted">${!state.hasContext||stale||state.error?'Dados insuficientes ou análise indisponível para avaliar alertas.':'Nenhum achado de alerta identificado nos dados disponíveis. Isso não determina o destino.'}</p>`);
       const gaps=state.items.filter(i=>i.redFlag||i.priority==='critical'||i.status==='confirm');

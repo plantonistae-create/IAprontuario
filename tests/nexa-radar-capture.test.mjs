@@ -11,7 +11,7 @@ test('every published suggestion is captured once with origin, versions and view
   assert.deepEqual(p.map(x => [x.list, x.suggestion_id, x.source, x.event]), [['items', 'focal', 'rule', 'suggestion_displayed'], ['items', 'meningism', 'ai', 'suggestion_displayed'], ['alerts', 'finding:sudden', 'documented_finding', 'suggestion_displayed']]);
   assert.ok(p.every(x => x.evidence_library_version === 'lib-3' && x.view_mode === 'ps' && x.radar_state_version === 1 && x.radar_meta.engine === 'e1' && x.displayed_at === ctx.at));
   assert.equal(p[2].evidence[0].quote, 'COMEÇOU DE REPENTE'); assert.equal(diff(state, seen, m, ctx).length, 0, 'idempotent');
-  const changed = apply(diff({ ...state, items: [Q({ reason: 'novo motivo' })] }, seen, m, ctx), seen); assert.equal(changed.length, 1); assert.equal(changed[0].event, 'suggestion_changed', 'a changed suggestion is a new record, never an overwrite');
+  const changed = apply(diff({ ...state, items: [Q({ reason: 'novo motivo' })] }, seen, m, ctx), seen); assert.equal(changed.length, 2); assert.equal(changed[0].event, 'suggestion_changed', 'a changed suggestion is a new record, never an overwrite'); assert.equal(changed[1].event, 'suggestion_removed', 'S10.3: a question that is no longer published is recorded as removed (not as incorrect)');
 });
 test('physician response, correction (replacement), undo and alert review are separate records that keep the previous value', () => {
   const m = mem(), seen = new Set(), base = { items: [Q()], alerts: [], confirm: [], alertJournal: [{ id: 'finding:sudden', status: 'active', reason: '', firstSeen: 'x' }] };
