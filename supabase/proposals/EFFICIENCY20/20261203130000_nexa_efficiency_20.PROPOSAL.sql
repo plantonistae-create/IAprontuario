@@ -190,7 +190,7 @@ BEGIN
     'optimization_markers',(SELECT coalesce(jsonb_agg(to_jsonb(marker) ORDER BY marker.after_start),'[]'::jsonb)
       FROM nexa_efficiency.optimizations marker WHERE marker.before_end<=last_day AND marker.after_start>=first_day),
     'coverage',jsonb_build_object('complete',true,'start',first_day,'end',last_day,
-      'all_provider_paths',false,'source','server_provider_telemetry','currency','USD')
+      'all_provider_paths',false,'direct_webrtc','UNVERIFIED_CLIENT_ONLY','source','server_provider_telemetry','currency','USD')
   );
 END
 $$;

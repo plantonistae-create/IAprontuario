@@ -36,3 +36,11 @@ node scripts/validate.cjs --build
 ```
 
 A matriz abre o Auditor das fontes do checkout, substitui a conexão pela fixture local e intercepta o transporte dos navegadores. Os médicos e todos os valores nas prévias são exemplos fictícios. Desktop e mobile simulado cobrem tema, filtros, extrato, orçamento, exportação e revogação da interface. Consulte a nota do coletor para tarifas confirmadas e limites de mensuração. A infraestrutura de faturamento, a configuração de coleta e os fluxos clínicos existentes permanecem dependências de uma futura revisão aprovada.
+
+## Efficiency 2.1
+
+As respostas do provedor para transcrição Realtime podem trazer uso por duração ou tokens, conforme o modelo. No trajeto WebRTC atual, esses eventos chegam ao navegador, enquanto a Edge abre a negociação SDP. Sem um canal autenticado do provedor associado à sessão e ao vínculo do servidor, uma declaração do navegador não pode alimentar a contabilidade individual. A mídia direta fica em `UNVERIFIED_CLIENT_ONLY`. Transcrição final e chunks observados no servidor mantêm a contabilização existente. [Eventos e custos Realtime](https://developers.openai.com/api/docs/guides/voice-latency-cost?voice-api=realtime)
+
+O adaptador administrativo de reconciliação prepara recibos da Costs API oficiais por projeto e dia UTC. Ele nunca atribui esse total a médico ou consulta, e seu envelope explicita que não está pronto para importar. Um dia UTC não é um dia em America/Campo_Grande. A conversão desses períodos exige evidência compatível e revisão da custódia, em separado da escrituração do laboratório. Nesta etapa, apenas respostas sintéticas e transporte injetado entram nos testes. [Costs API](https://developers.openai.com/api/reference/resources/organization/subresources/costs/)
+
+O CI da PR verifica a função administrativa com `deno check` e os recibos com `deno test`. O laboratório PostgreSQL continua aplicando a proposta exclusivamente em socket privado.

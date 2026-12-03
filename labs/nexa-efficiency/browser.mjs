@@ -53,6 +53,7 @@ for (const [name, engine, {defaultBrowserType:_ignored,...options}] of profiles)
   let screenshotStage;
   try {
     let data = demoFinanceData();
+    let view = 'regular';
     const screenshot = async (page, part) => {
       const heading = page.locator('#nexaEfficiencyPanel').getByRole('heading',{name:part,exact:true}).first();
       if (part !== 'Custos e Consumo') await heading.scrollIntoViewIfNeeded();
@@ -77,6 +78,8 @@ for (const [name, engine, {defaultBrowserType:_ignored,...options}] of profiles)
           return route.fulfill({json:{budget:data.budget}});
         }
         assert.equal(request.method(),'GET');
+        if(view==='error') return route.fulfill({status:503,json:{code:'FINANCE_UNAVAILABLE'}});
+        if(view==='empty') return route.fulfill({json:{...data,events:[],reconciliations:[]}});
         return route.fulfill({json:data});
       }
       const file = url.pathname==='/' ? 'index.html' : url.pathname.slice(1);
@@ -155,6 +158,16 @@ for (const [name, engine, {defaultBrowserType:_ignored,...options}] of profiles)
     });
     await panel.locator('h1').scrollIntoViewIfNeeded();
     await page.screenshot({path:resolve(output,name+'-dark.png'),animations:'disabled'});
+    const refresh=panel.getByRole('button',{name:'Atualizar',exact:true});
+    view='empty';
+    await refresh.click();
+    await panel.getByText('Nenhum consumo registrado para os filtros selecionados.').waitFor();
+    await page.screenshot({path:resolve(output,name+'-empty.png'),animations:'disabled'});
+    view='error';
+    await refresh.click();
+    await panel.getByText('Não foi possível carregar os dados financeiros.',{exact:true}).waitFor();
+    await page.screenshot({path:resolve(output,name+'-error.png'),animations:'disabled'});
+    evidence.states = ['partial-telemetry','empty','error'];
     await openAs(page,false);
     assert.equal(await nav.count(),0,'REVOKED_ADMIN_SEES_COST_NAV');
     await page.waitForFunction(()=>!document.querySelector('#nexaEfficiencyPanel')?.textContent?.includes('Custos e Consumo'));

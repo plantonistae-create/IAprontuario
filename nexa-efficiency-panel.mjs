@@ -150,7 +150,7 @@ function totalsRibbon(report) {
     (report.fx ? '<span>Câmbio de ' + day(report.fx.as_of) + ' · ' + esc(report.fx.source) + '</span>' :
       '<span>Sem cotação verificada para BRL</span>') +
     '<span>Cobertura disponível ' + day(coverage.start) + '–' + day(coverage.end) + '</span>' + '</div>' +
-    (coverage.all_provider_paths === false ? '<p class="ef-status">A cobertura parcial pode deixar gastos fora das estimativas e dos alertas.</p>' : '');
+    (coverage.all_provider_paths === false ? '<p class="ef-status">Cobertura parcial. O consumo da mídia WebRTC direta não é verificado pelo servidor. Gastos sem medição ficam fora das estimativas e dos alertas.</p>' : '');
 }
 
 function budgetProgress(title, item) {

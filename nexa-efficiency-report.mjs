@@ -201,6 +201,7 @@ function consultationRows(rows, names, sort) {
 function normalizeCoverage(input, quality) {
   return { complete: input?.complete === true && quality.invalid === 0 && quality.conflicting_duplicates === 0,
     start: dateText(input?.start), end: dateText(input?.end), all_provider_paths: input?.all_provider_paths === true,
+    direct_webrtc: input?.direct_webrtc === 'UNVERIFIED_CLIENT_ONLY' ? 'UNVERIFIED_CLIENT_ONLY' : null,
     source: choice(input?.source) ?? 'unknown', currency: 'USD', duplicates: quality.duplicates,
     invalid: quality.invalid, conflicting_duplicates: quality.conflicting_duplicates };
 }
