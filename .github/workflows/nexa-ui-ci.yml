@@ -67,6 +67,10 @@ jobs:
           deno check supabase/functions/consultation-speakers/index.ts
           deno check supabase/functions/core-dataset-export/index.ts
           deno check supabase/functions/audio-backup/index.ts
+          deno check supabase/functions/efficiency-costs/index.ts
+          deno test tests/nexa-efficiency-provider-costs.test.mjs
+      - name: Efficiency accountant and scope contracts
+        run: node --test tests/nexa-efficiency-report.test.mjs tests/nexa-efficiency-panel.test.mjs tests/nexa-efficiency-collector.test.mjs tests/nexa-efficiency-provider-costs.test.mjs
       - name: Install focused browser
         run: npx playwright install --with-deps chromium
       - name: Processing History Audit sequential E2E

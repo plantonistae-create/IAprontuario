@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
+import { efficiencyRecorder, observeTransport } from "../_shared/nexa-efficiency-collector.mjs";
 import { validateSpeakerSegments } from "../_shared/nexa-speaker-contract.mjs";
 import { assistGateStopped, assistanceGate } from "../_shared/nexa-assist-gate.mjs";
 
@@ -45,6 +46,8 @@ Deno.serve(async (req: Request) => {
   const gate = await assistanceGate({req,createClient,env:(n: string) => Deno.env.get(n),provider:"openai", fn: "consultation-speakers"});
   if (!gate.allow) return response(req,gate.body,gate.status);
   if (!apiKey) return response(req,{error:"DIARIZATION_NOT_CONFIGURED"},503);
+  const finance=efficiencyRecorder({ actorId:user.id, encounterId:gate.userId===user.id?gate.encounterId:undefined,
+    createClient, env:(name:string)=>Deno.env.get(name) });
   try {
     const form = await req.formData();
     const audio = form.get("audio");
@@ -56,14 +59,19 @@ Deno.serve(async (req: Request) => {
     upstreamForm.set("response_format","diarized_json");
     upstreamForm.set("chunking_strategy","auto");
     upstreamForm.set("language","pt");
-    const upstream = await fetch("https://api.openai.com/v1/audio/transcriptions",{
+    const upstream = await observeTransport(fetch("https://api.openai.com/v1/audio/transcriptions",{
       method:"POST",
       headers:{Authorization:`Bearer ${apiKey}`},
       body:upstreamForm,
       signal:AbortSignal.timeout(170000)
-    });
-    if (!upstream.ok) return response(req,{error:"DIARIZATION_UPSTREAM_FAILED",status:upstream.status},502);
-    const output = await upstream.json();
+    }), finance, {feature:"complementary", model});
+    const meter = { feature:"complementary", model, upstream };
+    if (!upstream.ok) {
+      finance(meter);
+      return response(req,{error:"DIARIZATION_UPSTREAM_FAILED",status:upstream.status},502);
+    }
+    const output = await upstream.json().catch(error=>{ finance(meter); throw error; });
+    finance({ ...meter, usage:output?.usage, seconds:output?.duration, actualModel:output?.model });
     const segments = validateSpeakerSegments(output?.segments);
     // Speaker labels are anonymous and their roles still require physician confirmation.
     return response(req,{

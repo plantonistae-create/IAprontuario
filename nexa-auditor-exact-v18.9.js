@@ -8,7 +8,76 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const DOC=['queixa_principal','hda','antecedentes','comorbidades','medicacoes','alergias','exame_fisico','hipotese_diagnostica','conduta','orientacoes_alta'];
 const LABEL={queixa_principal:'Queixa principal',hda:'História da doença atual',antecedentes:'Antecedentes',comorbidades:'Comorbidades',medicacoes:'Medicações',alergias:'Alergias',exame_fisico:'Exame físico',hipotese_diagnostica:'Hipótese diagnóstica',cid_medico_final:'CID final',conduta:'Conduta e plano',orientacoes_alta:'Orientações de alta',exames_sugeridos:'Exames',prescricao:'Prescrição'};
 let radarReadiness=null,radarReviews=new Map();let learningMetrics=null;let rows=[],summary=null,dashboard=null,current=null,filter='all',search='',tab='documentacao',activeView='panel',periodDays=0;
+let financePanel=null,financeEpoch=0,financeSessionOwner='',financeAuthSubscription=null;
 function privileged(){try{const guard=window.nexaAuditFunctionalGuard18916;if(guard){if(!guard.capabilitiesReady)return false;const p=guard.profile||{};return !!(p.is_admin||p.is_reviewer)}const p=window.currentProf||null;return !!(p?.is_admin||p?.is_reviewer)}catch{return false}}
+function financeOwner(){
+ const guard=window.nexaAuditFunctionalGuard18916;
+ const p=guard?.profile;
+ try {
+  const runtime=window.nexaClinicalRuntime18121;
+  return guard?.capabilitiesReady&&p?.is_admin===true&&p.access_status==='active'&&
+   p.id&&runtime?.getProfile?.()?.id===p.id?p.id:'';
+ } catch { return ''; }
+}
+function resetFinance(){
+ financeEpoch++;
+ financeSessionOwner='';
+ financeAuthSubscription?.unsubscribe?.();
+ financeAuthSubscription=null;
+ financePanel?.destroy();
+ financePanel=null;
+ const area=$('nexaEfficiencyPanel');
+ if(area){area.hidden=true;area.replaceChildren()}
+ const content=$('axContent'),searchBox=$('axSearch');
+ if(content)content.hidden=false;
+ if(searchBox)searchBox.hidden=false;
+}
+function syncFinanceAccess(){
+ const owner=financeOwner(),root=$('nexaAuditExact');
+ qa('#nexaAuditExact [data-ax-view="efficiency"]').forEach(b=>{b.hidden=!owner});
+ root?.classList.toggle('ax-finance-enabled',!!owner);
+ if(financeSessionOwner&&financeSessionOwner!==owner){
+  resetFinance();
+  if(activeView==='efficiency'){activeView='panel';activeNav();renderPanel()}
+ }
+}
+async function openFinance(){
+ resetFinance();
+ const owner=financeOwner();
+ if(!owner)return;
+ const root=$('nexaAuditExact'),area=$('nexaEfficiencyPanel');
+ if(!root?.classList.contains('open')||!area)return;
+ financeSessionOwner=owner;
+ activeView='efficiency';
+ activeNav();
+ $('axContent').hidden=true;
+ $('axSearch').hidden=true;
+ area.hidden=false;
+ const epoch=financeEpoch;
+ const stillActive=()=>financeEpoch===epoch&&financeOwner()===owner&&root.classList.contains('open');
+ const runtime=window.nexaClinicalRuntime18121;
+ const subscription=runtime?.client?.auth?.onAuthStateChange?.((event,session)=>{
+  if(event==='SIGNED_OUT'||session?.user?.id&&session.user.id!==owner){
+   resetFinance();
+   activeView='panel';
+   activeNav();
+   renderPanel();
+  }
+ });
+ financeAuthSubscription=subscription?.data?.subscription??null;
+ const progress=document.createElement('p');
+ progress.setAttribute('role','status');
+ progress.textContent='Carregando a Central de Custos…';
+ area.append(progress);
+ try {
+  const {ensureEfficiencyStyle,mountEfficiency,efficiencyRequest}=await import('./nexa-efficiency-panel.mjs?v=20261203');
+  if(!stillActive())return;
+  ensureEfficiencyStyle();
+  financePanel=mountEfficiency(area,{canRead:stillActive,request:efficiencyRequest(runtime,financeOwner)});
+ } catch {
+  if(stillActive())progress.textContent='A Central de Custos está indisponível neste ambiente.';
+ }
+}
 function statusClass(s){return ['approved','corrected','discarded'].includes(s)?s:'pending'}
 function statusText(s){return s==='approved'?'Aprovado':s==='corrected'?'Corrigido':s==='discarded'?'Descartado':'Pendente'}
 function field(c,k){return c?.deidentified_fields?.[k]??''}
@@ -38,6 +107,8 @@ async function loadAuditRows(fromAt){
 }
 function installStyle(){if($('nexaAuditorExactStyle'))return;const s=document.createElement('style');s.id='nexaAuditorExactStyle';s.textContent=`
 :root{--ax-bg:#061623;--ax-side:#061522;--ax-panel:#0b2130;--ax-panel2:#0e293a;--ax-line:#17394a;--ax-text:#eef8fb;--ax-muted:#8ea6b5;--ax-teal:#1ad9bc;--ax-cyan:#23a8cf;--ax-green:#1ec58e;--ax-red:#ff5872;--ax-orange:#f5a43e;--ax-blue:#4b8cff;--ax-shadow:0 16px 40px rgba(0,0,0,.24)}
+#nexaAuditExact [data-ax-view="efficiency"][hidden],#nexaAuditExact #axSearch[hidden],#nexaAuditExact #axContent[hidden]{display:none!important}
+@media(max-width:900px){#nexaAuditExact.ax-finance-enabled .ax-mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
 html[data-theme="light"],html[data-nexa-theme="light"]{--ax-bg:#eef4f7;--ax-side:#f8fbfd;--ax-panel:#fff;--ax-panel2:#f6f9fb;--ax-line:#d7e3ea;--ax-text:#0b2034;--ax-muted:#6d8392;--ax-shadow:0 12px 30px rgba(20,52,70,.1)}
 #nexaAuditExact{position:fixed;inset:0;z-index:65000;background:var(--ax-bg);color:var(--ax-text);display:none;overflow-y:auto;overflow-x:hidden;font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}#nexaAuditExact.open{display:block}#nexaAuditExact *{box-sizing:border-box}
 .ax-shell{min-height:100%;width:100%;min-width:0;display:flex}.ax-side{width:220px;flex:0 0 220px;background:var(--ax-side);border-right:1px solid var(--ax-line);padding:18px 12px 86px;position:sticky;top:0;height:100vh;overflow:hidden}.ax-brand{display:flex;align-items:baseline;gap:5px;padding:2px 10px 22px}.ax-brand b{font-size:23px;color:var(--ax-teal);letter-spacing:.03em}.ax-brand span{font-size:9px;font-weight:900}.ax-mode{display:flex;align-items:center;gap:8px;color:#4ee0bb;font-weight:800;padding:10px;border-radius:8px;background:rgba(26,217,188,.06);margin-bottom:12px}.ax-nav{display:grid;gap:4px;min-width:0}.ax-nav button{width:100%;height:39px;border:0;background:transparent;color:var(--ax-muted);border-radius:8px;text-align:left;padding:0 11px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ax-nav button:hover{background:color-mix(in srgb,var(--ax-teal) 8%,var(--ax-panel2));color:var(--ax-text)}.ax-nav button.active{background:#0b2c3d;color:#fff;box-shadow:inset 3px 0 0 var(--ax-teal)}.ax-nav button:focus-visible,#axBackMedical192:focus-visible,#axBackMedicalTop192:focus-visible,.ax-filter:focus-visible,.ax-reviewbtn:focus-visible,.ax-range:focus-visible,.ax-search:focus-visible{outline:2px solid var(--ax-cyan);outline-offset:2px}.ax-user{position:absolute;left:12px;right:12px;bottom:14px;border-top:1px solid var(--ax-line);padding-top:12px;color:var(--ax-muted);font-size:10px}.ax-user b{display:block;color:var(--ax-text);font-size:11px}.ax-user button{width:100%;min-height:34px;margin-top:9px;border:1px solid var(--ax-line);border-radius:7px;background:var(--ax-panel);color:var(--ax-text);font-size:9.5px;font-weight:850;cursor:pointer}
@@ -59,9 +130,12 @@ html[data-theme="light"],html[data-nexa-theme="light"]{--ax-bg:#eef4f7;--ax-side
 }
 `;
 document.head.appendChild(s)}
-function ensure(){if($('nexaAuditExact'))return;const root=document.createElement('section');root.id='nexaAuditExact';root.innerHTML=`<div class="ax-shell"><aside class="ax-side"><div class="ax-brand"><b>NEXA</b><span>CLINICAL</span></div><div class="ax-mode">🛡 Modo Auditor</div><nav class="ax-nav"><button class="active" data-ax-view="panel">⌂ Painel</button><button data-ax-view="queue">☷ Fila de casos</button><button data-ax-view="audited">✓ Auditados</button><button data-ax-view="stats">▥ Estatísticas</button><button data-ax-view="learn">◇ Aprendizado</button><button data-ax-view="protocols">▣ Protocolos</button><button data-ax-view="users">♙ Usuários</button><button data-ax-view="config">⚙ Configurações</button></nav><div class="ax-user"><b>Auditor</b>Administrador<button type="button" id="axBackMedical192">Usar como médico</button></div></aside><div class="ax-main" role="main"><div class="ax-topbar"><button type="button" class="ax-back-medical-top" id="axBackMedicalTop192">← Modo médico</button><input id="axSearch" class="ax-search" placeholder="⌕  Buscar casos, CID, palavras-chave..."></div><div class="ax-content" id="axContent"></div></div></div><nav class="ax-mobile-nav"><button class="active" data-ax-view="panel">⌂<br>Painel</button><button data-ax-view="queue">☷<br>Fila</button><button data-ax-view="audited">✓<br>Auditados</button><button data-ax-view="stats">▥<br>Estatísticas</button></nav>`;document.body.appendChild(root);root.addEventListener('click',click);root.addEventListener('change',change);$('axSearch').addEventListener('input',e=>{search=e.target.value.trim().toLowerCase();render()});ensureReview()}
+function ensure(){if($('nexaAuditExact'))return;const root=document.createElement('section');root.id='nexaAuditExact';root.innerHTML=`<div class="ax-shell"><aside class="ax-side"><div class="ax-brand"><b>NEXA</b><span>CLINICAL</span></div><div class="ax-mode">🛡 Modo Auditor</div><nav class="ax-nav"><button class="active" data-ax-view="panel">⌂ Painel</button><button data-ax-view="queue">☷ Fila de casos</button><button data-ax-view="audited">✓ Auditados</button><button type="button" data-ax-view="efficiency" hidden>Custos e Consumo</button><button data-ax-view="stats">▥ Estatísticas</button><button data-ax-view="learn">◇ Aprendizado</button><button data-ax-view="protocols">▣ Protocolos</button><button data-ax-view="users">♙ Usuários</button><button data-ax-view="config">⚙ Configurações</button></nav><div class="ax-user"><b>Auditor</b>Administrador<button type="button" id="axBackMedical192">Usar como médico</button></div></aside><div class="ax-main" role="main"><div class="ax-topbar"><button type="button" class="ax-back-medical-top" id="axBackMedicalTop192">← Modo médico</button><input id="axSearch" class="ax-search" placeholder="⌕  Buscar casos, CID, palavras-chave..."></div><div class="ax-content" id="axContent"></div><section class="nexa-efficiency" id="nexaEfficiencyPanel" hidden></section></div></div><nav class="ax-mobile-nav"><button class="active" data-ax-view="panel">⌂<br>Painel</button><button data-ax-view="queue">☷<br>Fila</button><button data-ax-view="audited">✓<br>Auditados</button><button data-ax-view="stats">▥<br>Estatísticas</button><button type="button" data-ax-view="efficiency" aria-label="Custos e Consumo" hidden>$<br>Custos</button></nav>`;document.body.appendChild(root);root.addEventListener('click',click);root.addEventListener('change',change);$('axSearch').addEventListener('input',e=>{search=e.target.value.trim().toLowerCase();render()});ensureReview()}
+window.addEventListener('nexa:audit-capabilities',syncFinanceAccess);
+window.addEventListener('storage',syncFinanceAccess);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFinanceAccess()});
 function ensureReview(){if($('axReview'))return;const r=document.createElement('section');r.id='axReview';r.innerHTML=`<div class="ax-rhead"><div class="ax-rbar"><button class="ax-back" data-ax-back>←</button><div><div class="ax-rtitle" id="axRTitle">Revisão de caso</div><div class="ax-rmeta" id="axRMeta"></div></div><div class="ax-rnav"><button>‹</button><button>›</button><button data-ax-back>↶ Voltar para a lista</button></div></div><div class="ax-tabs">${['documentacao','hipotese','conduta','radar','comparacao','historico'].map((x,i)=>`<button class="${i?'':'active'}" data-ax-tab="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div></div><div class="ax-rbody" id="axRBody"></div><div class="ax-decision"><button class="ax-return" data-ax-back>↶ Devolver para revisão</button><button class="ax-discard" data-ax-decision="discarded">⌫ Descartar do aprendizado</button><button class="ax-bluebtn" data-ax-decision="corrected">✓ Aprovar com correções</button><button class="ax-greenbtn" data-ax-decision="approved">✓ Aprovar sem alteração</button></div><nav class="ax-mobile-review-nav"><button class="active" data-ax-tab="documentacao">▣<br>Caso</button><button data-ax-tab="comparacao">⇄<br>Comparar</button><button data-ax-tab="radar">◎<br>Radar</button><button data-ax-tab="decisao">✓<br>Decisão</button></nav>`;document.body.appendChild(r);r.addEventListener('click',reviewClick);r.addEventListener('input',e=>{if(!current)return;if(e.target.matches('[data-ax-field]')){current._edited=current._edited||{...(current.deidentified_fields||{})};current._edited[e.target.dataset.axField]=e.target.value}if(e.target.id==='axNote')current._note=e.target.value});r.addEventListener('change',e=>{if(!current)return;if(e.target.matches('[data-radar-question-verdict],[data-radar-question-reason]')){radarQuestionUpdate(e.target);return}if(e.target.id==='axRadarReviewedV3'){current._radarReview.review_state=e.target.checked?'reviewed':'not_reviewed';try{const d=current._radarReview;window.NexaCoreRadarReviewV3.buildPayload(current,d.review_state,d.labels,d.revision,d.question_reviews,d.missing_questions)}catch(err){current._radarReview.review_state='not_reviewed';e.target.checked=false;radarMessage(String(err.message));return}renderReview('radar')}})}
-async function load(view=activeView){ensure();activeView=view||activeView;$('axContent').innerHTML='<div class="ax-card">Carregando Auditoria…</div>';try{const fromAt=periodDays>0?new Date(Date.now()-periodDays*864e5).toISOString():null;const qv=await loadAuditRows(fromAt);const [dres,sres,lres,rrres,readyres]=await Promise.allSettled([
+async function load(view=activeView){ensure();if(view==='efficiency')return openFinance();resetFinance();activeView=view||activeView;$('axContent').innerHTML='<div class="ax-card">Carregando Auditoria…</div>';try{const fromAt=periodDays>0?new Date(Date.now()-periodDays*864e5).toISOString():null;const qv=await loadAuditRows(fromAt);const [dres,sres,lres,rrres,readyres]=await Promise.allSettled([
   rpc('get_audit_dashboard',{period_days:periodDays}),
   rpc('get_core_dataset_summary'),
   rpc('get_nexa_audit_learning_metrics'),
@@ -95,7 +169,7 @@ function cidStats(){
  }
  return [...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
 }
-function activeNav(){qa('#nexaAuditExact [data-ax-view]').forEach(b=>b.classList.toggle('active',b.dataset.axView===activeView))}
+function activeNav(){qa('#nexaAuditExact [data-ax-view]').forEach(b=>{const active=b.dataset.axView===activeView;b.classList.toggle('active',active);if(b.dataset.axView==='efficiency'){if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}})}
 function queueTable(list){
  return `<div class="ax-table"><div class="ax-row head"><div>ID</div><div>Data/Hora</div><div>Modo</div><div>Queixa principal</div><div>Hipótese (IA)</div><div>Radar</div><div>Status</div><div>Ação</div></div>${list.map(r=>`<div class="ax-row"><div>#${esc(String(r.id).slice(0,5))}${Number(r.priority||0)>0?' ★':''}</div><div>${date(r.submitted_at)}</div><div>${mode(r)}</div><div>${esc(String(field(r,'queixa_principal')||title(r)).slice(0,42))}</div><div>${esc(String(r.deidentified_core_context?.learning_layers?.original_ai?.hypothesis||field(r,'hipotese_diagnostica')||'—').slice(0,36))}</div><div>${coverage(r)}%</div><div><span class="ax-status ${statusClass(r.status)}">${statusText(r.status)}</span></div><div><button class="ax-reviewbtn" data-ax-open="${esc(r.id)}">Revisar</button></div></div>`).join('')||'<div class="ax-card">Nenhum caso neste filtro.</div>'}</div>`
 }
@@ -125,9 +199,9 @@ function renderLearning(){
  action.addEventListener('click',()=>{close();document.getElementById('navAuditBtn')?.click()});
  $('axContent').append(action);
 }
-function render(){activeNav();if(activeView==='queue')return renderQueue(rows,'Fila de casos');if(activeView==='audited')return renderQueue(completedRows(),'Auditados');if(activeView==='stats')return renderStats();if(activeView==='learn')return renderLearning();return renderPanel()}
+function render(){activeNav();if(activeView==='efficiency')return;if(activeView==='queue')return renderQueue(rows,'Fila de casos');if(activeView==='audited')return renderQueue(completedRows(),'Auditados');if(activeView==='stats')return renderStats();if(activeView==='learn')return renderLearning();return renderPanel()}
 function change(e){if(e.target?.id==='axRange'){periodDays=Math.max(0,Number(e.target.value||7));load(activeView)}}
-function click(e){if(e.target.closest('#axBackMedical192,#axBackMedicalTop192')){close();const back=$('nexaBackMedicalBtn');if(back)back.click();else $('nexaRoleSwitchBtn')?.click();return}const f=e.target.closest('[data-ax-filter]');if(f){filter=f.dataset.axFilter;render();return}const o=e.target.closest('[data-ax-open]');if(o){openCase(o.dataset.axOpen);return}const v=e.target.closest('[data-ax-view]');if(v){const view=v.dataset.axView;if(['panel','queue','audited','stats','learn'].includes(view)){filter='all';load(view);return}if(view==='protocols'){close();setTimeout(()=>document.getElementById('navProtocolsBtn')?.click(),0);return}if(view==='users'){document.getElementById('navAdminBtn')?.click();return}if(view==='config'){activeView='panel';renderPanel();return}}}
+function click(e){if(e.target.closest('#axBackMedical192,#axBackMedicalTop192')){close();const back=$('nexaBackMedicalBtn');if(back)back.click();else $('nexaRoleSwitchBtn')?.click();return}const f=e.target.closest('[data-ax-filter]');if(f){filter=f.dataset.axFilter;render();return}const o=e.target.closest('[data-ax-open]');if(o){openCase(o.dataset.axOpen);return}const v=e.target.closest('[data-ax-view]');if(v){const view=v.dataset.axView;if(view==='efficiency'){if(financeOwner())void openFinance();return}if(['panel','queue','audited','stats','learn'].includes(view)){filter='all';load(view);return}if(view==='protocols'){close();setTimeout(()=>document.getElementById('navProtocolsBtn')?.click(),0);return}if(view==='users'){resetFinance();document.getElementById('navAdminBtn')?.click();return}if(view==='config'){resetFinance();activeView='panel';renderPanel();return}}}
 
 function physicianFields(c){const f=c?.deidentified_core_context?.learning_layers?.physician_final?.fields;return f&&typeof f==='object'&&!Array.isArray(f)?{...(c?.deidentified_fields||{}),...f}:(c?.deidentified_fields||{})}
 function originalFields(c){const f=c?.deidentified_core_context?.learning_layers?.original_ai?.fields;return f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).length?f:null}
@@ -264,11 +338,18 @@ function showSuccess(decision){
 
 function closeDrawer(){q('#nexaMobileDrawer')?.classList.remove('open');q('#nexaMobileDrawerOverlay')?.classList.remove('open');document.documentElement.classList.remove('nm-drawer-lock')}
 function hideLegacy(){['nexaAuditWorkspace','coreAuditModal','auditModal'].forEach(id=>{const el=$(id);if(el){el.classList.remove('open','show');el.hidden=true;el.style.display='none'}})}
-function open(){if(!privileged()){alert('Auditoria disponível para administrador/revisor.');return}installStyle();ensure();hideLegacy();closeDrawer();$('nexaAuditExact').classList.add('open');document.documentElement.style.overflow='hidden';load()}
-function close(){$('nexaAuditExact')?.classList.remove('open');$('axReview')?.classList.remove('open');document.documentElement.style.overflow=''}
+function open(){if(!privileged()){alert('Auditoria disponível para administrador/revisor.');return}installStyle();ensure();hideLegacy();closeDrawer();$('nexaAuditExact').classList.add('open');document.documentElement.style.overflow='hidden';syncFinanceAccess();load()}
+function close(){resetFinance();if(activeView==='efficiency')activeView='panel';$('nexaAuditExact')?.classList.remove('open');$('axReview')?.classList.remove('open');document.documentElement.style.overflow=''}
 function auditTrigger(el){if(!el)return false;if(el.dataset?.mobileOpen==='audit'||el.dataset?.quick==='auditor'||el.dataset?.go==='audit')return true;const id=el.id||'';if(['navAuditBtn','coreAdminBtn','n9AuditorDrawer','n15Auditor','nexaRoleSwitchBtn','nexaDesktopRoleSwitch'].includes(id))return true;return /^auditoria$/i.test((el.textContent||'').trim())}
 document.addEventListener('click',e=>{const el=e.target.closest('button,a,[role="button"]');if(!auditTrigger(el))return;e.preventDefault();e.stopImmediatePropagation();open()},true);
-installStyle();ensure();
+installStyle();ensure();syncFinanceAccess();
+const financeRoot=$('nexaAuditExact');
+new MutationObserver(()=>{
+ if(!financeRoot.classList.contains('open')&&financeSessionOwner){
+  resetFinance();
+  if(activeView==='efficiency')activeView='panel';
+ }
+}).observe(financeRoot,{attributes:true,attributeFilter:['class']});
 let roleBootChecks=0;const roleBoot=setInterval(()=>{roleBootChecks++;if(document.body.classList.contains('nexa-auditor-view')&&privileged()){clearInterval(roleBoot);open()}else if(roleBootChecks>=24)clearInterval(roleBoot)},250);
 window.nexaOpenProfessionalAudit=open;window.nexaOpenProfessionalAuditExact=open;window.nexaRefreshAuditExact=()=>load(activeView);window.nexaAuditNavigate18101=view=>{filter='all';return load(view)};window.nexaCloseProfessionalAudit=close;
 })();

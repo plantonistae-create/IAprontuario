@@ -1,0 +1,22 @@
+# Coleta de consumo da NEXA Efficiency 2.0
+
+O candidato usa o consumo devolvido pelas chamadas de IA existentes. A coleta adicional fica inativa até configuração explícita do laboratório ou futura implantação aprovada. O coletor registra eventos mínimos por `nexa_efficiency_append` depois da verificação de sessão no servidor e dos controles que já protegem a rota.
+
+| Caminho existente | Registro |
+| --- | --- |
+| `process-consultation` | Transcrição final, estruturação e assistência em linhas independentes. O caminho com transcrição previamente segmentada mantém a ausência da segunda chamada de transcrição. O ramo Gemini registra as contagens que o provedor disponibiliza, com custo sem preço. |
+| `realtime-radar` | Uma linha para a chamada OpenAI efetivamente executada. Se duas requisições coalescidas tiverem escopos de consulta distintos, a despesa permanece atribuída ao médico, com consulta indeterminada. |
+| `realtime-call` | Transcrição em chunks e tentativa de estabelecer a sessão WebRTC. A Edge observa somente a negociação da sessão WebRTC. Tokens e duração transmitidos entre o navegador e o provedor permanecem sem cobertura. |
+| `consultation-speakers` | Processamento complementar com duração devolvida pelo provedor, quando presente. |
+
+A configuração de coleta usa `NEXA_EFFICIENCY_COLLECT=1` no ambiente autorizado, credencial privativa já prevista para a escrita no PostgreSQL e `NEXA_EFFICIENCY_HMAC_KEY` com 32 bytes codificados em hexadecimal para vincular o pseudônimo à consulta. A chave deve ter custódia própria, separada das credenciais clínicas, e estabilidade entre os componentes que compartilham a atribuição. Uma futura rotação exige compatibilidade explícita e não deve reagrupar o histórico silenciosamente. O pseudônimo só é preenchido com grant válido da mesma pessoa autenticada. A ausência de grant verificável ou chave mantém o evento sem consulta atribuída. O serviço envia apenas campos de identificação financeira e medições permitidas. Uma nova resposta do provedor tem chave própria. Uma repetição após perda do ACK usa a mesma chave. O gravador faz a escrita em segundo plano com tempo limitado. A perda definitiva de uma gravação indica cobertura parcial, sem interromper o atendimento.
+
+Falhas observadas por transporte ou HTTP são mantidas como tentativas. A ausência de métricas do provedor deixa a quantidade faturável e o custo indeterminados. O campo de tentativa distingue o que for conhecido pela origem. As rotas atuais não têm uma prova explícita para classificar o clique de reprocessamento, portanto usam `unknown`. O texto das respostas, parâmetros clínicos, SDP, áudio, identificadores brutos de consultas e credenciais ficam fora dos dados financeiros. O componente não importa logs antigos para criar atribuição retrospectiva.
+
+## Catálogo de preços
+
+Versão `openai-public-2026-12-03-v1`. A representação é em inteiro de um bilionésimo de USD. O catálogo calcula estimativas Standard para Luna e Terra em entradas de até 272 mil tokens com a contagem de cache disponível. Para GPT-4o Transcribe, usa tarifa por modalidade quando o provedor devolve a divisão íntegra de tokens. A estimativa pública por minuto exige duração do provedor. Respostas com contexto mais longo, faixa alternativa não validada, tarifas de áudio sem divisão suficiente, WebRTC, diarização sem tarifa verificável para aquela medição e modelos não reconhecidos mantêm custo vazio. O valor calculado não considera descontos negociados, impostos ou cobranças específicas fora das tarifas públicas observadas e só pode ser tratado como efetivamente cobrado após conciliação.
+
+Fontes verificadas em 03/12/2026. [Preços públicos](https://developers.openai.com/api/docs/pricing?latest-pricing-expanded=true) · [Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna) · [Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) · [GPT-4o Transcribe](https://developers.openai.com/api/docs/models/gpt-4o-transcribe) · [GPT-4o Mini Transcribe](https://developers.openai.com/api/docs/models/gpt-4o-mini-transcribe) · [Tarifas por modalidade](https://developers.openai.com/cookbook/examples/realtime_out_of_band_transcription).
+
+A API oficial lista a descontinuação de GPT-4o Transcribe, Mini e Diarize para 26/02/2027. A troca de modelos permanece fora deste lote. [Calendário de descontinuações](https://developers.openai.com/api/docs/deprecations).
