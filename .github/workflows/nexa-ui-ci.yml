@@ -75,6 +75,8 @@ jobs:
         run: node tests/nexa-continuous-soap.e2e.cjs && node tests/nexa-audit-responsive.e2e.cjs
       - name: Owner-scoped local autosave recovery (S11.8 hotfix, real page, encryption applied/inactive measured)
         run: node tests/nexa-s116-owner-recovery.e2e.cjs chromium
+      - name: Legacy plaintext autosave migration with interruption, resume and verified purge (S11.10, synthetic)
+        run: node tests/nexa-s1110-legacy-migration.e2e.cjs chromium
       - name: Recover clinical history after browser restart without remembered login
         run: node tests/nexa-history-audit-recovery.e2e.cjs
       - name: Cross-consultation contamination guard and ten consecutive visits
