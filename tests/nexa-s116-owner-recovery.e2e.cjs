@@ -43,6 +43,11 @@ async function run(kind,flag,mobile){
       const id=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());const m=`MK116-${stamp}-${i}-HDA`;
       await typeField(p,'hda',m);await waitLocal(p,id,m);ids.push(id);marks.push(m);if(new Set(ids).size!==ids.length)throw new Error("test setup: newCase did not rotate encounter "+JSON.stringify(ids));
     }
+    // ---- effective protection, measured on the stored bytes (a configured flag is NOT evidence of applied encryption)
+    const eff=await p.evaluate(async()=>{const api=window.nexaEncounterAutosave18101;const rows=async n=>{if(!(await indexedDB.databases()).some(d=>d.name===n))return 0;const d=await new Promise((ok,bad)=>{const r=indexedDB.open(n);r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});let c=0;for(const st of d.objectStoreNames)c+=await new Promise(ok=>{const q=d.transaction(st,'readonly').objectStore(st).count();q.onsuccess=()=>ok(q.result)});d.close();return c};
+      return{applied:api.atRestEnabled(window.currentProf.id),sealed:await rows(api.ENC_DB),legacy:await rows(api.DB)}});
+    if(flag){assert.equal(eff.applied,true,`${tag}: at-rest protection is actually applied`);assert.ok(eff.sealed>=N,`${tag}: sealed rows present (${JSON.stringify(eff)})`);assert.equal(eff.legacy,0,`${tag}: no plaintext legacy rows`)}
+    else{assert.equal(eff.applied,false,`${tag}: at-rest protection is actually inactive`);assert.ok(eff.legacy>=N,`${tag}: legacy rows present (${JSON.stringify(eff)})`);assert.equal(eff.sealed,0,`${tag}: no sealed rows`)}
     // ---- A -> B in the same tab
     await p.evaluate(b=>window.__qa.switchUser(b),B);await p.waitForFunction(b=>window.currentProf?.id===b,B);await sleep(1200);
     const iso=await p.evaluate(async ids=>{const api=window.nexaEncounterAutosave18101;const all=await api.all();const gets=[];for(const id of ids){try{gets.push(await api.get(id))}catch(e){gets.push({error:String(e.message||e)})}}
