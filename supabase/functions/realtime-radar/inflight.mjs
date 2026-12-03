@@ -17,6 +17,13 @@ export function createRadarInFlightCoalescer(limit = 64, observe = console.info)
     throw new Error('RADAR_INFLIGHT_LIMIT_INVALID');
   }
   const pending = new Map();
+  /**
+   * @template T
+   * @param {string} key
+   * @param {(scope: Promise<string|undefined>) => T|Promise<T>} execute
+   * @param {string} [encounterScope]
+   * @returns {Promise<T>}
+   */
   return function coalesce(key, execute, encounterScope = undefined) {
     if (typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key) ||
         typeof execute !== 'function') throw new Error('RADAR_INFLIGHT_ARGS_INVALID');
