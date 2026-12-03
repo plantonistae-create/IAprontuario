@@ -189,7 +189,7 @@
  }
  function render(){
   style();const host=ensureRoot();if(!host||!api())return;
-  const sc=String(api().state?.encounter||'');if(sc!==scope){scope=sc;focusId=null;manual=false;seenConf=new Set();skipped=new Set();openAlert=null;lastHtml={}}
+  const sc=String(api().state?.encounter||'');if(sc!==scope){$('r3Focus')?.replaceChildren();scope=sc;focusId=null;manual=false;seenConf=new Set();skipped=new Set();openAlert=null;lastHtml={}}
   const st=api().state,on=st.radarEnabled!==false&&gate().isOn(),cov=coverage();
   setHtml('r3Head',headHtml(st,cov));
   doc.body.dataset.nexaRadar3State=on?'on':'off';
@@ -219,6 +219,7 @@
  function answer(value,action='answer'){
   const it=currentItem();if(!it)return;
   try{const ok=api().respond(it.id,value,action);if(ok===false){say('Resposta não aceita para esta pergunta.');return}
+   $('r3Focus')?.replaceChildren();
    undoable=true;focusId=null;manual=false;lastHtml.r3Focus=null;render();
   }catch(e){say(String(e&&e.message||'Resposta não aceita.'))}
  }

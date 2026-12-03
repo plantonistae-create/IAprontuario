@@ -9,6 +9,6 @@
  $('#r3simMin').onclick=()=>box.classList.toggle('min');
  $('#r3simGo').onclick=()=>{location.hash='state='+$('#r3simState').value;location.reload()};
  $('#r3simSpeech').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await window.__r3states.say(speech[+b.dataset.i][1]);msg('')}catch(err){msg('Inicie a consulta primeiro (consentimento + iniciar).')}};
- $('#r3simTheme').onclick=()=>{const h=document.documentElement;h.dataset.nexaTheme=h.dataset.nexaTheme==='dark'?'light':'dark'};
+ $('#r3simTheme').onclick=()=>{const h=document.documentElement;h.dataset.nexaTheme=h.dataset.nexaTheme==='dark'?'light':'dark';h.dataset.theme=h.dataset.nexaTheme;localStorage.setItem('nexa-theme-v340',h.dataset.theme)};
  const m=/state=(\w+)/.exec(location.hash);if(m){$('#r3simState').value=m[1];const go=async()=>{try{const nb=document.getElementById('nexaNewCaseBtn');if(nb&&nb.offsetParent)nb.click();for(let i=0;i<50&&document.body.dataset.nexaClinicalPhase!=='consult';i++)await new Promise(r=>setTimeout(r,200));await window.__r3states.run(m[1]);msg('Estado: '+m[1])}catch(e){msg('Falha: '+e.message)}};setTimeout(go,300)}
 })();

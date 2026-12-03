@@ -19,23 +19,38 @@ async function run(kind,mobile){
     await t('coverage text shows n of m and percent',async()=>{const tx=await p.locator('#r3Head').innerText();assert.match(tx,/\d+ de \d+ aspectos esclarecidos — \d+%/)});
     await t('three essentials present and clickable',async()=>{assert.equal(await p.locator('[data-r3="ess"]').count(),3)});
     await t('focus not moved while typing',async()=>{
-      const before=await focusQ(p);const inp=p.locator('#r3Focus input[data-r3="comp"], #r3Focus textarea').first();
-      if(await inp.count()){await inp.focus();await inp.type('abc',{delay:20});
-        await setField(p,'hda','Paciente refere tosse produtiva, falta de ar e dor torácica.');await sleep(1800);
-        assert.equal(await focusQ(p),before,'question changed while typing');assert.equal(await inp.inputValue(),'abc','typed text lost')}});
+      const inp=p.locator('#r3Focus [data-r3="comp"]:visible').first();
+      for(let i=0;i<16&&await inp.count()===0;i++)await p.locator('#r3Focus [data-r3="skip"]').click();
+      const before=await focusQ(p);
+      await inp.fill('abc');
+      assert.equal(await inp.evaluate(el=>document.activeElement===el),true,'test requires an active field');
+      await setField(p,'hda','Paciente refere tosse produtiva, falta de ar e dor torácica.');await sleep(1800);
+      assert.equal(await focusQ(p),before,'question changed while typing');
+      assert.equal(await inp.inputValue(),'abc','typed text lost');
+      assert.equal(await inp.evaluate(el=>document.activeElement===el),true,'focus left the editing field');});
     await t('one-tap answer registers and next question takes focus',async()=>{
       const before=await focusQ(p);
       const yes=p.locator('#r3Focus [data-r3="v"][data-v="Sim"]').first();const no=p.locator('#r3Focus [data-r3="v"][data-v="Não"]').first();
-      const btn=(await yes.count())?yes:no;if(!(await btn.count()))return;await btn.click();await sleep(900);
-      const after=await focusQ(p);assert.notEqual(after,before)});
+      const btn=(await yes.count())?yes:(await no.count())?no:p.locator('#r3Focus [data-r3="save"]').first();
+      assert.ok(await btn.isVisible(),'answer control must be visible');
+      const prior=await p.evaluate(()=>JSON.stringify(window.nexaRadar.snapshot().ledger));
+      await btn.click();await sleep(900);
+      const after=await focusQ(p);assert.notEqual(after,before);
+      assert.notEqual(await p.evaluate(()=>JSON.stringify(window.nexaRadar.snapshot().ledger)),prior);
+      assert.equal(await p.locator('#r3Focus input[value="abc"]').count(),0)});
     await t('fever: measured temperature and "referred, not measured" are distinct, never invented',async()=>{
       await setField(p,'hda','Paciente com febre há 2 dias e tosse.');await sleep(1500);
       for(let i=0;i<14&&!(await p.locator('#r3Temp').count());i++){await p.locator('[data-r3="skip"]').click();await sleep(200)}
       assert.ok(await p.locator('#r3Temp').count(),'temperature input visible '+JSON.stringify(await p.evaluate(()=>window.nexaRadar.state.items.map(i=>i.concept+':'+i.status))));
+      const before=await p.evaluate(()=>JSON.stringify(window.nexaRadar.snapshot().ledger));
+      await p.locator('#r3Temp').fill('abc');await p.locator('[data-r3="temp-save"]').click();
+      assert.match(await p.locator('#r3Msg').innerText(),/Informe a temperatura/);
+      assert.equal(await p.evaluate(()=>JSON.stringify(window.nexaRadar.snapshot().ledger)),before);
+      assert.ok(await p.locator('[data-r3="v"][data-v="Febre referida, temperatura não aferida"]').isVisible());
       await p.locator('#r3Temp').fill('38,5');await p.locator('[data-r3="temp-save"]').click();await sleep(600);
       const l=await p.evaluate(()=>JSON.stringify(window.nexaRadar.snapshot().ledger).concat(document.querySelector('.field[data-key="hda"] textarea').value,document.querySelector('.field[data-key="exame_fisico"] textarea')?.value||''));
       assert.match(l,/38[.,]5/);
-      await p.locator('#r3Temp').fill('abc').catch(()=>{});await p.locator('[data-r3="temp-save"]').click().catch(()=>{});
+
     });
     await t('Radar OFF from header: contextual UI says desligado, data preserved, no page errors',async()=>{
       const n=(await p.evaluate(()=>window.nexaRadar.snapshot().ledger&&Object.keys(window.nexaRadar.snapshot().ledger).length));

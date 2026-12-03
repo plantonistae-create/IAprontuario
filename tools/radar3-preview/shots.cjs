@@ -7,12 +7,14 @@ const only=process.argv[3]?process.argv[3].split(','):null;
 const ids=['new_on','new_off','started','questions','essentials','fever_measured','fever_referred','alert','ambiguous','contradiction','coverage','off_mid','finished'];let n=0;
 for(const [vn,vp] of [['desktop',{width:1440,height:1000}],['mobile',{width:390,height:844}]])for(const theme of ['light','dark'])for(const id of ids){
  if(only&&!only.includes(id))continue;
+ if(process.env.R3_VIEW&&vn!==process.env.R3_VIEW||process.env.R3_THEME&&theme!==process.env.R3_THEME)continue;
  const p=await h.open(b,port,vp,vp.width<500?{hasTouch:true,isMobile:true}:{});
  await p.evaluate(t=>{localStorage.setItem('nexa-theme',t)},theme).catch(()=>{});
- await p.evaluate(t=>{document.documentElement.dataset.nexaTheme=t},theme);
+ await p.evaluate(t=>{document.documentElement.dataset.nexaTheme=t;document.documentElement.dataset.theme=t},theme);
  await p.evaluate(s=>{const e=document.createElement('script');e.textContent=s;document.head.appendChild(e)},states);
- try{await p.evaluate(i=>window.__r3states.run(i),id)}catch(e){console.log('ERR',id,String(e.message).split('\n')[0])}
+ await p.waitForTimeout(1900); // let the app's startup recovery scan finish before introducing a synthetic draft
+ await p.evaluate(i=>window.__r3states.run(i),id);
  await p.evaluate(()=>{const c=document.getElementById('nexaR3')||document.getElementById('r3PreToggle');if(window.innerWidth<1100)c?.scrollIntoView({block:'start'});else window.scrollTo(0,0)});
  await new Promise(r=>setTimeout(r,400));
- await p.screenshot({path:path.join(out,`${String(ids.indexOf(id)+1).padStart(2,'0')}-${id}-${vn}-${theme}.png`)});n++;await p.context().close()}
-console.log('shots',n,out);await b.close();server.close()})();
+ await p.screenshot({path:path.join(out,`${String(ids.indexOf(id)+1).padStart(2,'0')}-${id}-${vn}-${theme}.png`)});n++;console.log(id,vn,theme);await p.context().close()}
+console.log('shots',n,out);await b.close();server.close()})().catch(e=>{console.error(e);process.exit(1)});
