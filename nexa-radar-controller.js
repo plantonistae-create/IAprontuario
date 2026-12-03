@@ -136,7 +136,17 @@
     }
     function invalidate(){revision++;controller?.abort();controller=null;busy=false;clearTimeout(aiTimer);}
     function publish(){adapter.publish?.(state);listeners.forEach(fn=>fn(state));}
+    // S11.11 Radar 3.0: single on/off switch. OFF = no contextual processing at all: no timers, no remote (AI) call, in-flight request aborted, state frozen as registered.
+    let enabled=true;
+    function setEnabled(value){
+      const next=value!==false;if(next===enabled)return enabled;enabled=next;
+      if(!enabled){clearTimeout(timer);clearTimeout(aiTimer);timer=null;aiTimer=null;try{controller?.abort()}catch{}controller=null;busy=false;state.radarEnabled=false;state.busy=false;
+        if(state.remote)state.remote={status:'idle',local_checks:'off'};publish();}
+      else{state.radarEnabled=true;recalculate({remote:true,force:true});}
+      return enabled;
+    }
     function recalculate({remote=false,force=false}={}){
+      if(!enabled){state.radarEnabled=false;return state;}
       const context=adapter.context(),key=remoteKey(context);
       if(key!==lastKey){
         if(!(busy&&appendOnly(lastContext,context)))invalidate();
@@ -183,7 +193,7 @@
     // S10.1: optional, slow-only spacing between remote Radar calls (never below the historical 1500 ms; max 120 s). Default = identical behaviour.
     function radarGapMs(){const v=Number(adapter.minIntervalMs?.());return Number.isFinite(v)?Math.min(120000,Math.max(1500,v)):1500;}
     async function analyzeRemote(){
-      if(busy)return;
+      if(busy||!enabled)return;
       lastRequestAt=Date.now();dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;
       invalidate();
       const epoch=revision,encounterAtStart=encounter,context=adapter.context(),key=remoteKey(context);
@@ -211,6 +221,7 @@
       }}
     }
     function respond(id,value,action='answer'){
+      if(!enabled)return false;
       const item=state.items.find(i=>i.id===id);if(!item)return false;
       const core=['comorbidities','allergies','medicines'].includes(item.concept);
       if(action!=='answer'&&(core||item.category==='contradiction'))return false;
@@ -259,7 +270,7 @@
       logAction(entry.id,'alert_reviewed');
       recalculate();adapter.persist?.();return true;
     }
-    function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;state=E.analyze({});publish();}
+    function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;publish();}
     function restore(saved,user){reset(user);if(saved?.version===1&&saved.owner===user&&user){ledger=saved.ledger||{};encounter=saved.encounter||encounter;
       for(const e of Array.isArray(saved.clinicalAudit)?saved.clinicalAudit.slice(-80):[]){
         if(!validId(e?.id)||!['medical_response','evaluated','dismissed','not_applicable','undo','alert_reviewed'].includes(e?.action)||
@@ -279,8 +290,8 @@
           status:String(x.status||'to_ask'),redFlag:x.redFlag===true,category:String(x.category||'')});
       }}recalculate();}
     function setOwner(user){if(owner!==user)reset(user);}
-    function schedule(){clearTimeout(timer);timer=setTimeout(()=>recalculate({remote:true}),150);}
-    return {get state(){return state;},snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
+    function schedule(){if(!enabled)return;clearTimeout(timer);timer=setTimeout(()=>recalculate({remote:true}),150);}
+    return {get state(){return state;},get enabled(){return enabled},setEnabled,snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
   }
   function mount(adapter){
     const api=create(adapter),q=id=>document.getElementById(id);

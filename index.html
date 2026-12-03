@@ -2596,6 +2596,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-radar-engine.js?v=20261202-s113-engine"></script>
 <script src="./nexa-radar-cadence-s103.js?v=20261202-s103"></script>
 <script src="./nexa-radar-quick-answers-s103.js?v=20261202-s103c"></script>
+<script src="./nexa-radar3-gate.js?v=20261203-r3"></script>
 <script src="./nexa-radar-controller.js?v=20261202-s113-ui"></script>
 <script src="./nexa-assist-authority-v514.js?v=20261127-v517"></script>
 <script src="./nexa-core-audit-learning-v2.js?v=20261017"></script>
@@ -2610,6 +2611,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-audio-storage-v524.js?v=20261126-v524"></script>
 <script src="./nexa-transcript-v524.js?v=20261126-v524"></script>
 <script src="./nexa-radar-capture-v524.js?v=20261202-s103"></script>
+<script src="./nexa-radar3.js?v=20261203-r3"></script>
 <script src="./nexa-admin-preservation-v525.js?v=20261127-v525"></script>
 <script src="./nexa-storage-risk-v528.js?v=20261128-v528"></script>
 <script src="./nexa-local-export-s90.js?v=20261201-s91"></script>
@@ -3808,6 +3810,7 @@ function handleRealtimeEvent(evt,revision=radarTransportRevision){
   }
 }
 async function startRealtimeRadar(mediaStream){
+  if(window.nexaRadarGate&&!window.nexaRadarGate.isOn())return;   /* Radar 3.0: OFF never opens the Radar-exclusive realtime session or its chunk fallback */
   const revision=++radarTransportRevision;radarTransportAbort?.abort();radarTransportAbort=new AbortController();const signal=radarTransportAbort.signal;
   const current=()=>revision===radarTransportRevision&&recording;
   try{
@@ -3820,7 +3823,7 @@ async function startRealtimeRadar(mediaStream){
     dc.onclose=()=>{if(current()&&!radarFallbackActive)startRadarChunkFallback(mediaStream,revision);};
     radarConnectTimeout=setTimeout(()=>{if(current()&&!opened)startRadarChunkFallback(mediaStream,revision);},10000);
     const offer=await pc.createOffer();if(!current())return;await pc.setLocalDescription(offer);
-    const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeCallPath,{method:'POST',signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json',...nexaEncounterHeader()},body:JSON.stringify({sdp:offer.sdp,device_hint:matchMedia('(max-width:760px)').matches?'near_field':'far_field',app_version:APP_CONFIG.appVersion})});
+    window.nexaRadarGate?.meter.record('radar_media_session');const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeCallPath,{method:'POST',signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json',...nexaEncounterHeader()},body:JSON.stringify({sdp:offer.sdp,device_hint:matchMedia('(max-width:760px)').matches?'near_field':'far_field',app_version:APP_CONFIG.appVersion})});
     const d=await r.json();if(!current()||radarFallbackActive)return;if(!r.ok)throw new Error('REALTIME_SESSION_FAILED');await pc.setRemoteDescription({type:'answer',sdp:d.sdp});
   }catch{if(current()&&!radarFallbackActive)startRadarChunkFallback(mediaStream,revision);}
 }
@@ -3834,7 +3837,7 @@ async function drainRadarChunks(revision){
       try{
         const {data:{session}}=await sb.auth.getSession();if(!session?.access_token)throw new Error('Sessão expirada');
         if(revision!==radarTransportRevision)return;
-        const fd=new FormData();fd.append('audio',blob,blob.type.includes('mp4')?'radar.mp4':'radar.webm');fd.append('mode','chunk');
+        const fd=new FormData();fd.append('audio',blob,blob.type.includes('mp4')?'radar.mp4':'radar.webm');fd.append('mode','chunk');window.nexaRadarGate?.meter.record('radar_fallback_chunk');
         const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeCallPath,{method:'POST',signal:timeout.signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY,...nexaEncounterHeader()},body:fd});
         const d=await r.json();if(!r.ok)throw new Error('RADAR_CHUNK_FAILED');radarChunkFails=0;
         if(revision!==radarTransportRevision||!recording)return;
@@ -5740,10 +5743,11 @@ const vitalField=document.createElement('div');vitalField.className='field';vita
   apply:fields=>{for(const [key,value] of Object.entries(fields)){const el=ta(key);if(el&&el.value!==value){el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))}}},
   publish:state=>{radarState=state;window.radarState=state;window.dispatchEvent(new CustomEvent('nexa:radar-state',{detail:{state,reason:'context'}}));},
   persist:nexaPersistSession,
-  retryTranscript:()=>{if(recording&&stream){stopRealtimeRadar({wipe:false});void startRealtimeRadar(stream);}},
-  analyze:async(context,signal)=>{const headers={...await sessionHeaders(),...nexaEncounterHeader()};if(signal.aborted)throw new DOMException('Aborted','AbortError');const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeRadarPath,{method:'POST',headers,signal,body:JSON.stringify({transcript:context.transcript,clinical_context:context.fields,radar_contract:1,previous_state:NexaRadarController.remoteState(window.nexaRadar?.snapshot()),app_version:APP_CONFIG.appVersion})});if(!r.ok)throw new Error('Radar indisponível');return r.json();}
+  retryTranscript:()=>{if(window.nexaRadarGate&&!window.nexaRadarGate.isOn())return;if(recording&&stream){stopRealtimeRadar({wipe:false});void startRealtimeRadar(stream);}},
+  analyze:async(context,signal)=>{window.nexaRadarGate?.meter.record('radar_remote_analysis');const headers={...await sessionHeaders(),...nexaEncounterHeader()};if(signal.aborted)throw new DOMException('Aborted','AbortError');const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeRadarPath,{method:'POST',headers,signal,body:JSON.stringify({transcript:context.transcript,clinical_context:context.fields,radar_contract:1,previous_state:NexaRadarController.remoteState(window.nexaRadar?.snapshot()),app_version:APP_CONFIG.appVersion})});if(!r.ok)throw new Error('Radar indisponível');return r.json();}
 });
 window.nexaRadar.setOwner(currentProf?.id||'');
+window.nexaRadarTransport=Object.freeze({stop:()=>stopRealtimeRadar({wipe:false}),start:()=>{if(recording&&stream&&window.nexaRadarGate?.isOn())void startRealtimeRadar(stream)},transcript:()=>String(realtimeTranscript||''),recording:()=>!!recording,paused:()=>!!sessionPaused});   /* Radar 3.0 seam: only the Radar-exclusive transport; the main recording and final transcription are untouched */
 
 flat();updateWorkflow();
 })();
