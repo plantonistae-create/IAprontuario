@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { assistGateStopped, assistanceGate } from "../_shared/nexa-assist-gate.mjs";
 import { capabilityProviderFromEnv, executeCapability, withTechnicalExecutionHeaders } from "../_shared/nexa-ai-capability.mjs";
 import { emitUsage } from "../_shared/nexa-ai-usage.mjs";
+import { efficiencyRecorder, observeTransport } from "../_shared/nexa-efficiency-collector.mjs";
 import { emitRealtimeUpstreamStatus } from "../_shared/nexa-realtime-upstream-status.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -166,6 +167,7 @@ async function getAuthenticatedUser(
 
 async function createRealtimeCall(
   body: Record<string, unknown>,
+  finance: ReturnType<typeof efficiencyRecorder>,
 ) {
   const sdp =
     String(
@@ -285,7 +287,7 @@ async function createRealtimeCall(
   );
 
   const upstream =
-    await fetch(
+    await observeTransport(fetch(
       "https://api.openai.com/v1/realtime/calls",
       {
         method:
@@ -300,8 +302,10 @@ async function createRealtimeCall(
         body:
           form,
       },
-    );
+    ), finance, {feature:"realtime.transcription", model:REALTIME_MODEL});
 
+  // The media connection is direct browser/provider, so the handshake does not attest usage.
+  finance({feature:"realtime.transcription", model:REALTIME_MODEL, upstream});
   const answerSdp =
     await upstream.text();
 
@@ -349,6 +353,7 @@ async function createRealtimeCall(
 
 async function transcribeFallback(
   req: Request,
+  finance: ReturnType<typeof efficiencyRecorder>,
 ) {
   const form =
     await req.formData();
@@ -409,7 +414,7 @@ async function transcribeFallback(
   );
 
   const upstream =
-    await fetch(
+    await observeTransport(fetch(
       "https://api.openai.com/v1/audio/transcriptions",
       {
         method:
@@ -424,16 +429,18 @@ async function transcribeFallback(
         body:
           upstreamForm,
       },
-    );
+    ), finance, {feature:"realtime.transcription", model:TRANSCRIBE_MODEL});
 
+  const meter = {feature:"realtime.transcription", model:TRANSCRIBE_MODEL, upstream};
   const raw =
-    await upstream.text();
+    await upstream.text().catch(error=>{ finance(meter); throw error; });
 
   if (
     !upstream.ok
   ) {
     // Only log the provider status on a failed chunk; never the audio or text.
     emitRealtimeUpstreamStatus("chunk", upstream.status);
+    finance(meter);
     // Do not log consultation audio, transcript or upstream bodies.
 
     return json(
@@ -455,6 +462,7 @@ async function transcribeFallback(
     parsed =
       JSON.parse(raw);
   } catch {
+    finance(meter);
     return json(
       {
         error:
@@ -464,6 +472,7 @@ async function transcribeFallback(
     );
   }
 
+  finance({ ...meter, usage:parsed.usage });
   emitUsage("realtime.transcription", TRANSCRIBE_MODEL, parsed.usage);
 
   return json({
@@ -540,6 +549,9 @@ Deno.serve(async (req: Request) => {
       req, createClient, env: (n: string) => Deno.env.get(n), provider: REALTIME_PROVIDER, fn: "realtime-call",
     });
     if (!assistGate.allow) return json(assistGate.body, assistGate.status);
+    const actorId=authResult.user.id;
+    const finance=efficiencyRecorder({ actorId, encounterId:assistGate.userId===actorId?assistGate.encounterId:undefined,
+      createClient, env:(name:string)=>Deno.env.get(name) });
 
     const contentType =
       req.headers.get(
@@ -567,7 +579,7 @@ Deno.serve(async (req: Request) => {
         capability: "realtime.call",
         provider: REALTIME_PROVIDER,
         model: TRANSCRIBE_MODEL,
-        execute: () => transcribeFallback(req),
+        execute: () => transcribeFallback(req, finance),
         validate: (value: unknown) => value instanceof Response,
       });
 
@@ -595,7 +607,7 @@ Deno.serve(async (req: Request) => {
       capability: "realtime.call",
       provider: REALTIME_PROVIDER,
       model: `${REALTIME_MODEL} + ${TRANSCRIBE_MODEL}`,
-      execute: () => createRealtimeCall(body),
+      execute: () => createRealtimeCall(body, finance),
       validate: (value: unknown) => value instanceof Response,
     });
 

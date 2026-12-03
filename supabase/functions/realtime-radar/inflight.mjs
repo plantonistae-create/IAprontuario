@@ -17,20 +17,27 @@ export function createRadarInFlightCoalescer(limit = 64, observe = console.info)
     throw new Error('RADAR_INFLIGHT_LIMIT_INVALID');
   }
   const pending = new Map();
-  return function coalesce(key, execute) {
+  return function coalesce(key, execute, encounterScope = undefined) {
     if (typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key) ||
         typeof execute !== 'function') throw new Error('RADAR_INFLIGHT_ARGS_INVALID');
     const existing = pending.get(key);
     if (existing) {
       // Aggregate counter only. Never log the hash or patient context.
       try { observe('NEXA_RADAR_COALESCED_v1'); } catch {}
-      return existing;
+      if (encounterScope !== existing.encounterScope) existing.attributionAmbiguous = true;
+      return existing.promise;
     }
     // If the isolate is busy, fail open: execute the clinical request separately.
-    const promise = Promise.resolve().then(execute);
-    if (pending.size >= limit) return promise;
-    pending.set(key, promise);
-    const release = () => { if (pending.get(key) === promise) pending.delete(key); };
+    const entry = { encounterScope, attributionAmbiguous: false, promise: null };
+    let publishScope;
+    const finalEncounterScope = new Promise(resolve => { publishScope = resolve; });
+    const promise = Promise.resolve().then(() => execute(finalEncounterScope));
+    entry.promise = promise;
+    if (pending.size < limit) pending.set(key, entry);
+    const release = () => {
+      if (pending.get(key) === entry) pending.delete(key);
+      publishScope(entry.attributionAmbiguous ? undefined : entry.encounterScope);
+    };
     promise.then(release, release);
     return promise;
   };

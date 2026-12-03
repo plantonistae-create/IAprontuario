@@ -5,6 +5,7 @@ import { normalizeHdaSource } from "../_shared/nexa-hda-source-guard.mjs";
 import { capabilityProviderFromEnv, executeCapability, withTechnicalExecutionHeaders } from "../_shared/nexa-ai-capability.mjs";
 import { reviewMedicationVolume } from "../_shared/nexa-medication-review.mjs";
 import { emitUsage } from "../_shared/nexa-ai-usage.mjs";
+import { efficiencyRecorder, observeTransport } from "../_shared/nexa-efficiency-collector.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -1049,11 +1050,13 @@ async function openAIResponse(
   model: string,
   prompt: string,
   schema: any,
-  name: string
+  name: string,
+  finance: ReturnType<typeof efficiencyRecorder>
 ) {
+  const feature = name === "clinical_documentation" ? "clinical.documentation" : "clinical.assistance";
 
   const resp =
-    await fetch(
+    await observeTransport(fetch(
       "https://api.openai.com/v1/responses",
       {
         method: "POST",
@@ -1116,13 +1119,14 @@ async function openAIResponse(
           })
 
       }
-    );
+    ), finance, {feature, model});
 
 
+  const meter = { feature, model, upstream:resp };
   if (
     !resp.ok
   ) {
-
+    finance(meter);
     console.error(
       "OpenAI structured error:",
       resp.status
@@ -1135,7 +1139,9 @@ async function openAIResponse(
 
 
   const response =
-    await resp.json();
+    await resp.json().catch(error=>{ finance(meter); throw error; });
+  finance({ ...meter, usage:response.usage, actualModel:response.model, providerId:response.id,
+    serviceTier:response.service_tier });
 
   // Aggregate provider counters only; never log prompts or response text.
   if (name === "clinical_documentation") {
@@ -1173,6 +1179,7 @@ async function processOpenAI(
   audio: File,
   caseMode: string,
   examples: any[],
+  finance: ReturnType<typeof efficiencyRecorder>,
   verifiedTranscript = ""
 ) {
 
@@ -1242,7 +1249,7 @@ async function processOpenAI(
 
 
   const tr =
-    await fetch(
+    await observeTransport(fetch(
       "https://api.openai.com/v1/audio/transcriptions",
       {
         method:
@@ -1256,13 +1263,14 @@ async function processOpenAI(
         body:
           fd
       }
-    );
+    ), finance, {feature:"final.transcription", model:transcribeModel});
 
 
+  const meter = { feature:"final.transcription", model:transcribeModel, upstream:tr };
   if (
     !tr.ok
   ) {
-
+    finance(meter);
     console.error(
       "OpenAI transcription error:",
       tr.status
@@ -1275,7 +1283,8 @@ async function processOpenAI(
 
 
   const transcriptionData =
-    await tr.json();
+    await tr.json().catch(error=>{ finance(meter); throw error; });
+  finance({ ...meter, usage:transcriptionData.usage, actualModel:transcriptionData.model });
 
   emitUsage("final.transcription", transcribeModel, transcriptionData.usage);
 
@@ -1311,7 +1320,8 @@ async function processOpenAI(
 
       documentationSchema,
 
-      "clinical_documentation"
+      "clinical_documentation",
+      finance
 
     );
 
@@ -1335,7 +1345,8 @@ async function processOpenAI(
 
       assistanceSchema,
 
-      "clinical_assistance"
+      "clinical_assistance",
+      finance
 
     );
 
@@ -1412,11 +1423,13 @@ function bytesToBase64(
 async function geminiGenerate(
   key: string,
   model: string,
-  body: any
+  body: any,
+  finance: ReturnType<typeof efficiencyRecorder>,
+  feature: string
 ) {
 
   const resp =
-    await fetch(
+    await observeTransport(fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
 
@@ -1439,13 +1452,14 @@ async function geminiGenerate(
           )
 
       }
-    );
+    ), finance, {feature, model, provider:"gemini"});
 
 
+  const meter = { feature, model, provider:"gemini", upstream:resp };
   if (
     !resp.ok
   ) {
-
+    finance(meter);
     console.error(
       "Gemini error:",
       resp.status
@@ -1458,8 +1472,8 @@ async function geminiGenerate(
 
 
   const data =
-    await resp.json();
-
+    await resp.json().catch(error=>{ finance(meter); throw error; });
+  finance({ ...meter, usage:data.usageMetadata, providerId:data.responseId, actualModel:data.modelVersion });
 
   const text =
     data
@@ -1490,7 +1504,9 @@ async function geminiJson(
   key: string,
   model: string,
   prompt: string,
-  schema: any
+  schema: any,
+  finance: ReturnType<typeof efficiencyRecorder>,
+  feature: string
 ) {
 
   const properties =
@@ -1550,7 +1566,9 @@ async function geminiJson(
 
         }
 
-      }
+      },
+      finance,
+      feature
     );
 
 
@@ -1567,7 +1585,8 @@ async function geminiJson(
 async function processGemini(
   audio: File,
   caseMode: string,
-  examples: any[]
+  examples: any[],
+  finance: ReturnType<typeof efficiencyRecorder>
 ) {
 
   const key =
@@ -1651,7 +1670,9 @@ async function processGemini(
 
         ]
 
-      }
+      },
+      finance,
+      "final.transcription"
     );
 
 
@@ -1670,8 +1691,9 @@ async function processGemini(
         examples
       ),
 
-      documentationSchema
-
+      documentationSchema,
+      finance,
+      "clinical.documentation"
     );
 
 
@@ -1692,8 +1714,9 @@ async function processGemini(
         docs
       ),
 
-      assistanceSchema
-
+      assistanceSchema,
+      finance,
+      "clinical.assistance"
     );
 
 
@@ -1812,14 +1835,14 @@ Deno.serve(
 
       /* AUTENTICAÇÃO */
 
-      await requireUser(
-        req
-      );
+      const user = await requireUser(req);
       const assistGate = await assistanceGate({
         req, createClient, env: (n: string) => Deno.env.get(n),
         providers: AI_PROVIDER === "gemini" ? ["openai", "gemini"] : ["openai"], fn: "process-consultation"
       });
       if (!assistGate.allow) return json(req, assistGate.body, assistGate.status);
+      const finance=efficiencyRecorder({ actorId:user.id, encounterId:assistGate.userId===user.id?assistGate.encounterId:undefined,
+        createClient, env:(name:string)=>Deno.env.get(name) });
       // Separate authenticated review stage: speaker roles were confirmed in the UI.
       // No raw audio or transcript is persisted here; the generated clinical fields
       // remain subject to the physician's normal review.
@@ -1842,7 +1865,7 @@ Deno.serve(
           capability:"consultation.processing",
           provider:"openai",
           model:"diarized input + clinical structuring",
-          execute: () => processOpenAI(new File([""],"verified-speaker-transcript.txt"),caseMode,reviewedExamples,verified.transcript),
+          execute: () => processOpenAI(new File([""],"verified-speaker-transcript.txt"),caseMode,reviewedExamples,finance,verified.transcript),
           validate: (value) => Boolean(value && typeof value === "object" && value.fields)
         });
         return withTechnicalExecutionHeaders(json(req,{
@@ -1989,12 +2012,14 @@ Deno.serve(
             ? processGemini(
                 audio,
                 caseMode,
-                examples
+                examples,
+                finance
               )
             : processOpenAI(
                 audio,
                 caseMode,
-                examples
+                examples,
+                finance
               ),
         validate: (value) =>
           Boolean(
