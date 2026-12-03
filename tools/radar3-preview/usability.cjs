@@ -14,6 +14,7 @@ const SC=[
 async function once(b,port,vp,mobile,sc){
  const begun=Date.now();
  const p=await h.open(b,port,vp,mobile?{hasTouch:true,isMobile:true}:{});
+ p.setDefaultTimeout(6500);
  const m={clicks:0,outside:0,scrollPx:0,registerMs:[],repeats:0,answers:0,alertInViewport:null,typingStable:null,speechUpdateMs:[],persistence:null,errors:0};
  await p.evaluate(()=>{window.__sc=0;const positions=new WeakMap();window.addEventListener('scroll',e=>{const node=e.target,y=node===document?window.scrollY:node.scrollTop;if(!Number.isFinite(y))return;window.__sc+=Math.abs(y-(positions.get(node)??0));positions.set(node,y)},true);window.__clicks=0;window.__out=0;document.addEventListener('click',e=>{const t=e.target;if(t.closest('#nexaR3,.nexa-quick18160,#realtimeRadarCard'))window.__clicks++;else window.__out++},true)});
  const field=(k,v)=>p.evaluate(([k,v])=>{const el=document.querySelector(`.field[data-key="${k}"] textarea`);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))},[k,v]);
@@ -34,13 +35,13 @@ async function once(b,port,vp,mobile,sc){
  if(flavor==='r3'){
   const q=()=>p.evaluate(()=>document.getElementById('r3Q')?.textContent||'');
   const before=await q();const inp=p.locator('#r3Focus input[data-r3="comp"]:visible').first();
-  if(await inp.count()){await inp.focus();await inp.type('xx',{delay:10});await field('hda',sc.hda+' Sem outras queixas.');await sleep(1700);m.typingStable=(await q())===before&&(await inp.inputValue())==='xx';await inp.fill('')}
+  if(await inp.count()){await inp.fill('xx');await field('hda',sc.hda+' Sem outras queixas.');await sleep(1700);m.typingStable=(await q())===before&&await p.evaluate(()=>{const a=document.activeElement;return a?.matches('#r3Focus [data-r3=comp]')&&a.value==='xx'});if(await inp.count())await inp.fill('')}
   for(let n=0;n<sc.answers;n++){
    const qt=await q();if(!qt)break;asked.set(qt,(asked.get(qt)||0)+1);
    const t0=Date.now(), prior=await ledger();
    const temp=await p.locator('#r3Temp').count();
    const btn=temp?p.locator('[data-r3="v"][data-v="Febre referida, temperatura não aferida"]'):((await p.locator('#r3Focus [data-r3="v"][data-v="Não"]').count())?p.locator('#r3Focus [data-r3="v"][data-v="Não"]').first():p.locator('#r3Focus [data-r3="s"][data-a="does_not_know"]').first());
-   if(!(await btn.count())){const c=p.locator('#r3Focus input[data-r3="comp"]:visible').first();if(await c.count()){await c.fill('Não informado');await p.locator('#r3Focus [data-r3="save"]').first().click()}else break}else await btn.click();
+   if(!(await btn.count())){const c=p.locator('#r3Focus [data-r3="comp"]:visible').first(),save=p.locator('#r3Focus [data-r3="save"]:visible').first();if(await c.count()&&await save.count()){await c.fill('Não informado');await save.click()}else break}else await btn.click();
    if(!await record(prior,t0))break}
 
  }else{
@@ -63,5 +64,5 @@ async function once(b,port,vp,mobile,sc){
  m.avgRegisterMs=m.registerMs.length?Math.round(m.registerMs.reduce((a,c)=>a+c,0)/m.registerMs.length):null;m.avgSpeechUpdateMs=m.speechUpdateMs.length?Math.round(m.speechUpdateMs.reduce((a,c)=>a+c,0)/m.speechUpdateMs.length):null;
  await p.context().close();return m}
 (async()=>{const {server,port}=await h.serve();const b=await h.chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});const res={flavor,root,head:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),runs:[]};
- for(const [vn,vp,mob] of [['desktop',{width:1440,height:1000},false],['mobile',{width:390,height:844},true]])for(const sc of SC){try{res.runs.push({viewport:vn,scenario:sc.id,...await once(b,port,vp,mob,sc)})}catch(e){res.runs.push({viewport:vn,scenario:sc.id,error:String(e.message).split('\n')[0]})}console.log(vn,sc.id,JSON.stringify(res.runs.at(-1)).slice(0,200))}
+ for(const [vn,vp,mob] of [['desktop',{width:1440,height:1000},false],['mobile',{width:390,height:844},true]])for(const sc of SC){try{res.runs.push({viewport:vn,scenario:sc.id,...await once(b,port,vp,mob,sc)})}catch(e){res.runs.push({viewport:vn,scenario:sc.id,error:String(e.stack??e).slice(0,900)})}console.log(vn,sc.id,JSON.stringify(res.runs.at(-1)).slice(0,200))}
  fs.writeFileSync(out,JSON.stringify(res,null,1));await b.close();server.close()})();
