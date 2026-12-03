@@ -619,7 +619,7 @@
     const clarified=[...expected.values()].filter(i=>!known[i.id].conflict&&['known_present','known_absent'].includes(known[i.id].state)).map(i=>({...i,label:concepts[i.id].label,status:'clarified',...known[i.id]}));
     return {version:1,demographics:patient,clarified,confirm:list.filter(i=>i.status==='confirm'),focus:activated.map(p=>concepts[p.id].label),stage:post?'post_hypothesis':'pre_hypothesis',items:list,facts:known,alerts,criticalCount:critical.length,unresolvedSafety,chief_complaint:fields.queixa_principal||'',covered:Object.entries(known).filter(([,f])=>f.state!=='not_asked').map(([id])=>concepts[id].label),missing:list.map(i=>i.question),questions:list.map(i=>i.question),dispositionCaution:critical.length>0||alerts.length>0||unresolvedSafety.length>0,hasContext:currentText.length>0||hypothesis.length>0};
   }
-  function answer(context,ledger,item,value,action='answer'){
+  function answer(context,ledger,item,value,action='answer',opts={}){
     if(!item||!concepts[item.concept])throw new Error('Sugestão inválida.');
     value=String(value??'').trim();if(!value)throw new Error('Informe a resposta.');
     const fields={...(context.fields||{})},next={...ledger},concept=concepts[item.concept];
@@ -638,7 +638,8 @@
         const f=facts(context)[item.concept];record.superseded=f.evidence;
         statement='Retificação sobre '+statement;
       }
-      if(!norm(previous).includes(norm(statement))){
+      if(opts&&opts.write===false){/* Radar 3.2: consultive only — the answer lives in the auxiliary ledger; clinical fields are never composed here */}
+      else if(!norm(previous).includes(norm(statement))){
         previous=previous.replace(/\s*sem demais queixas\.?\s*$/i,'').trim();
         fields[record.section]=[previous,statement,record.section==='hda'?'Sem demais queixas.':''].filter(Boolean).join(' ');
       }

@@ -228,7 +228,7 @@
       if(item.category==='contradiction'&&(action!=='answer'||String(value||'').trim().length<12||
         /^(?:sim|não|nao|não sei|nao sei)$/i.test(String(value).trim())))throw new Error('Informe retificação médica explícita, com justificativa.');
       const before=adapter.context(),beforeLedger=structuredClone(ledger),beforeFields=structuredClone(before.fields||{});
-      const result=E.answer(before,ledger,item,value,action);
+      const result=E.answer(before,ledger,item,value,action,{write:false});   // Radar 3.2: consultive only, never composes clinical fields
       ledger=result.ledger;
       if(action!=='answer'&&(item.redFlag||item.priority==='critical')){
         // Status-only acknowledgement is not evidence: preserve safety review.

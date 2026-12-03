@@ -38,8 +38,9 @@ test('required history accepts an explicit no without turning it into a positive
   assert.throws(()=>api.respond('allergies','Sim'),/descreva/i);
   assert.equal(api.state.facts.allergies.state,'not_asked');
   assert.equal(api.respond('allergies','Não'),true);
-  assert.equal(api.state.facts.allergies.state,'known_absent');
-  assert.ok(!api.state.items.some(i=>i.concept==='allergies'));
+  // Radar 3.2: consultive only — the answer lives in the auxiliary ledger and never becomes a clinical fact or a record line
+  assert.equal(api.state.facts.allergies.state,'not_asked');
+  assert.equal(api.snapshot().ledger.allergies.action,'answer');
   api.reset();
 });
 
