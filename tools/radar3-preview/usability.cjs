@@ -58,7 +58,7 @@ async function once(b,port,vp,mobile,sc){
  m.repeats=[...asked.values()].reduce((sum,n)=>sum+Math.max(0,n-1),0);
  m.operationalMs=Date.now()-begun;
  m.essentials=await p.evaluate(()=>document.querySelectorAll('#r3Ess button:not([hidden])').length);
- const snap=await p.evaluate(()=>{const r=window.nexaRadar,s=r.snapshot();const l=JSON.stringify(s.ledger);r.restore&&r.restore(JSON.parse(JSON.stringify(s)));return{same:JSON.stringify(window.nexaRadar.snapshot().ledger)===l,n:Object.keys(s.ledger||{}).length}});m.persistence=snap;
+ const snap=await p.evaluate(()=>{const r=window.nexaRadar,s=r.snapshot();const l=JSON.stringify(s.ledger);r.restore&&r.restore(JSON.parse(JSON.stringify(s)),s.owner);return{ownerPresent:Boolean(s.owner),same:JSON.stringify(window.nexaRadar.snapshot().ledger)===l,n:Object.keys(s.ledger||{}).length}});m.persistence=snap;
  const ui=await p.evaluate(()=>{const vis=e=>e.offsetParent!==null&&e.getBoundingClientRect().height>0;const card=document.getElementById('realtimeRadarCard');return{visibleButtons:[...card.querySelectorAll('button,[role="tab"],input,select')].filter(vis).length,tabs:[...card.querySelectorAll('[role="tab"],[data-mode],[data-view]')].filter(vis).length,cardHeight:Math.round(card.getBoundingClientRect().height),vh:innerHeight}});
  Object.assign(m,ui);m.clicks=await p.evaluate(()=>window.__clicks);m.outside=await p.evaluate(()=>window.__out);m.scrollPx=Math.round(await p.evaluate(()=>window.__sc));m.errors=p.__errs.length;
  m.avgRegisterMs=m.registerMs.length?Math.round(m.registerMs.reduce((a,c)=>a+c,0)/m.registerMs.length):null;m.avgSpeechUpdateMs=m.speechUpdateMs.length?Math.round(m.speechUpdateMs.reduce((a,c)=>a+c,0)/m.speechUpdateMs.length):null;
