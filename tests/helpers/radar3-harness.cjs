@@ -7,6 +7,12 @@ exports.serve=async()=>{const server=http.createServer((req,res)=>{let f=decodeU
 exports.open=async(browser,port,vp,opts={})=>{const ctx=await browser.newContext({viewport:vp,permissions:['microphone'],serviceWorkers:'block',...opts}),page=await ctx.newPage();page.setDefaultTimeout(40000);page.on('dialog',d=>d.accept());page.__errs=[];page.on('pageerror',e=>page.__errs.push(e.message));
   const origin='http://127.0.0.1:'+port;await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await ctx.routeWebSocket('**/*',ws=>ws.close());
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&document.getElementById('nfStart'));
-  try{await page.locator('#nexaNewCaseBtn').click({timeout:4000})}catch{}
+  if(process.env.R3_REFERENCE==='1'){
+    await page.waitForFunction(()=>window.nexaRadarVisualFlow18130&&window.nexaRadarAutoReview1812&&window.nexaRadarPsMode18131);
+    if(await page.evaluate(()=>document.body.dataset.nexaClinicalPhase!=='consult'))
+      await page.evaluate(()=>document.getElementById('nexaNewCaseBtn').click());
+  }else if(await page.evaluate(()=>document.body.dataset.nexaClinicalPhase!=='consult')){
+    await page.locator('#nexaNewCaseBtn').click({timeout:4000});
+  }
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');return page};
 exports.chromium=chromium;exports.webkit=webkit;
