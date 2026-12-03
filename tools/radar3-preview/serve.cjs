@@ -13,4 +13,4 @@ const srv=http.createServer((req,res)=>{let f;try{f=decodeURIComponent(req.url.s
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'none'; frame-ancestors 'none'; form-action 'self'");
   res.setHeader('Permissions-Policy','microphone=(), camera=()');
   res.setHeader('Content-Type',mime[path.extname(f)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');res.end(b)}catch{res.writeHead(404).end()}});
-const port=process.argv[2]===undefined?54740:Number(process.argv[2]);srv.listen(port,'127.0.0.1',()=>console.log('NEXA Radar 3.0 preview: http://127.0.0.1:'+port+'/'));
+const port=process.argv[2]===undefined?54740:Number(process.argv[2]);srv.listen(port,'127.0.0.1',()=>console.log('NEXA Radar 3.0 preview: http://127.0.0.1:'+srv.address().port+'/'));
