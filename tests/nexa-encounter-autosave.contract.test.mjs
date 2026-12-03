@@ -219,7 +219,12 @@ console.log('NEXA continuous-edit autosave max-wait regression: PASS');
  assert.equal(ctx.__NEXA_ACTIVE_ENCOUNTER_ID__,'');
  await assert.rejects(scoped.preserve('input',{sync:false}),/OWNER_SWITCH_REQUIRES_NEW_OR_RECOVERED_ENCOUNTER/);
  await assert.rejects(scoped.startNew('synthetic_B'),/OWNER_SWITCH_REQUIRES_CLEAR_FORM/);
- assert.equal((await scoped.get(a.encounter_id)).fields.hda,'Consulta sintética da médica A');
+ // S11.6 (Codex S10.16 finding): while B is the active owner the facade returns A's row only as a content-free stub; A's draft stays durable in the store.
+ const seenByB=await scoped.get(a.encounter_id);
+ assert.equal(seenByB.hidden_other_owner,true);
+ assert.equal(seenByB.fields,undefined,'B must not read A\'s clinical content through the facade');
+ assert.deepEqual((await scoped.all()).map(r=>r.encounter_id),[],'B lists none of A\'s consultations');
+ assert.equal(saved.get(a.encounter_id).fields.hda,'Consulta sintética da médica A','A\'s draft remains durable');
  await assert.rejects(
    scoped.adoptExisting({encounter_id:a.encounter_id,owner_user_id:'doctor-B',fields:{hda:'Fake B'}}),
    /ENCOUNTER_OWNER_MISMATCH/,
