@@ -265,7 +265,7 @@ function renderFinalPending(state=lastState){
 function render(state){
  lastState=state||lastState||window.nexaRadar?.state||{};
  ensureLayout();ensureReview();renderMetrics(lastState);renderNext(lastState);renderPriorities(lastState);captureVitals(lastState);renderVitals();if(phase==='review')renderFinalPending(lastState);
- const live=q('#nexaFlowLive .nexa-flow-section-head h2');if(live)live.textContent='Consulta em andamento · Radar automático';
+ const live=q('#nexaFlowLive .nexa-flow-section-head h2');if(live)live.textContent=(document.body.dataset.nexaRadar3==='1'&&document.body.dataset.r3Phase==='pre')?'Nova consulta':'Consulta em andamento · Radar automático';
  const desc=q('#nexaFlowLive .nexa-flow-section-head p');if(desc)desc.textContent='Atenda normalmente. O NEXA acompanha a conversa e mostra apenas o que merece atenção agora.';
 }
 function mergePreProcessVitals(){

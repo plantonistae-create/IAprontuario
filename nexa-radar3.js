@@ -69,7 +69,7 @@
  .r3-empty{border:1px dashed var(--r3-line);border-radius:14px;padding:16px;color:var(--r3-mute);text-align:center;font-size:13px}
  .r3-toggle-pre{display:flex;align-items:center;gap:10px;width:min(760px,100%);margin:0 0 12px;padding:9px 12px;border:1px solid var(--nexa-line,#dbe4ea);border-radius:12px;background:var(--nexa-surface,#fff)}
  .r3-toggle-pre span{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:11px}.r3-toggle-pre small{font-size:10px;color:var(--nexa-muted,#667785)}
- .r3-toggle-pre .r3-switch{margin-left:auto}
+ .r3-toggle-pre .r3-seg{flex-direction:row;margin-left:auto}.r3-toggle-pre{margin-left:auto!important;margin-right:auto!important}
  .r3-tr{display:grid;gap:6px}.r3-tr h4{margin:0;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--nexa-muted,#667785)}
  .r3-tr-box{max-height:230px;overflow:auto;font-size:13px;line-height:1.5;border:1px solid var(--nexa-line,#dbe4ea);border-radius:12px;padding:10px 12px;background:var(--nexa-surface-2,#f8fbfd);color:var(--nexa-text,#102333);white-space:pre-wrap}
  .r3-tr-box:empty:before{content:"A transcrição aparece aqui durante a consulta.";color:var(--nexa-muted,#667785)}
@@ -103,10 +103,37 @@
  /* initial screen + operational bar: one consent, one start action, one timer/pause/finish bar (the existing top bar) */
  body[data-nexa-radar3="1"] #nfConsent,body[data-nexa-radar3="1"] #nfRecHead .nf-rec-title~*,body[data-nexa-radar3="1"] #nexaRecordingKicker{display:none!important}
  body[data-nexa-radar3="1"] #nfRecHead{min-height:0!important;padding:0!important;height:0!important;border:0!important;overflow:hidden}
- body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecBody,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfPause,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfFinish,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfProcess,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfClear{display:none!important}
- body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecMain{min-height:0!important;height:auto!important;padding:0!important;gap:0!important}
- body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecActions{display:flex!important;margin:6px 0 10px}body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfStart{width:100%;min-height:56px;font-size:16px}
+ /* pre-consultation ("Nova consulta"): big round mic + label, consent, Radar ON/OFF, quick access. No timer / pause / finish / pendency indicators until recording starts. */
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfPause,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfFinish,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfProcess,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfClear,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecBody #status,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecBody #timer,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecBody .wave-wrap,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecBody #nfRecMeta,body[data-r3-phase="pre"][data-nexa-radar3="1"] .nf-score,body[data-r3-phase="pre"][data-nexa-radar3="1"] .nf-top-metric,body[data-r3-phase="pre"][data-nexa-radar3="1"] .nf-timer,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfTopEnd,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfTopProcess,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfTopClear,body[data-r3-phase="pre"][data-nexa-radar3="1"] .nexa-desktop-session-actions,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaDesktopRecording,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaFlowLive .nf-protected,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecHead,body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaFlowLive .nexa-flow-section-head p{display:none!important}body[data-r3-phase="rec"][data-nexa-radar3="1"] #nexaFlowLive .nexa-flow-section-head p{display:none!important}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaUnifiedFlow,body[data-r3-phase="rec"][data-nexa-radar3="1"] #nexaUnifiedFlow{padding-top:12px!important}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaFlowLive .nexa-flow-section-head{margin:0 0 8px!important;min-height:0!important}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecMain{min-height:0!important;height:auto!important;padding:0!important;gap:0!important;display:flex!important;flex-direction:column;align-items:center}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecBody{display:flex!important;flex-direction:column;align-items:center;padding:6px 0 0!important;min-height:0!important}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #recBtn{display:grid!important;width:112px!important;height:112px!important;min-width:112px!important;margin:0 auto 4px!important;box-shadow:0 10px 30px color-mix(in srgb,var(--accent,#0b9d8a) 35%,transparent)}body[data-r3-phase="pre"][data-nexa-radar3="1"] #recBtn svg{width:46px!important;height:46px!important}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfRecActions{display:flex!important;justify-content:center;margin:0 0 8px}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfStart{background:none!important;border:0!important;box-shadow:none!important;min-height:36px;width:auto!important;font-size:0!important;color:var(--accent,#0b9d8a)}body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfStart:after{content:"Iniciar gravação";font-size:17px;font-weight:800}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaFlowLive .rec-zone{padding:14px 16px!important;min-height:0!important;border:0!important;box-shadow:none!important;background:none!important}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaFlowLive .nexa-flow-body{gap:8px!important}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaUnifiedConsent{max-width:720px;margin:0 auto 8px!important;width:100%}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfQuick{margin-top:8px!important;border:0!important;background:none!important;padding:0!important}body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfQuickGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfQuickGrid button{min-height:64px!important;height:auto!important;padding:8px!important}
  body[data-r3-phase="pre"][data-nexa-radar3="1"] #realtimeRadarCard{display:none!important}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaMobileHeader ~ div:has(>div>#nmRadarValue),body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaMobileHeader ~ div:has(>div>#nmPendingValue),body[data-r3-phase="pre"][data-nexa-radar3="1"] :is(div):has(>#nmRadarValue),body[data-r3-phase="pre"][data-nexa-radar3="1"] :is(div):has(>#nmPendingValue),body[data-r3-phase="pre"][data-nexa-radar3="1"] :is(div):has(>#nmAlertValue){display:none!important}
+ @media(max-width:700px){.r3-toggle-pre{flex-direction:column;align-items:stretch!important}.r3-toggle-pre .r3-seg{margin:0;width:100%}.r3-seg button{flex:1;min-width:0}.r3-toggle-pre>span:first-child{width:100%!important}.r3-toggle-pre>span:first-child strong{display:block!important;height:auto}}
+ body[data-r3-phase="pre"][data-nexa-radar3="1"]{--nm-header:56px}body[data-r3-phase="pre"][data-nexa-radar3="1"] #nexaMobileHeader{height:56px!important}body[data-r3-phase="pre"][data-nexa-radar3="1"] .nm-metrics{display:none!important}
+ @media(max-width:820px){body[data-r3-phase="pre"][data-nexa-radar3="1"] #mainApp>main{padding-top:64px!important}}
+ html.nexa-mobile-v1867 body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfQuick{display:block!important}
+ @media(max-width:700px){body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfQuickGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfQuickGrid button{min-height:52px!important}body[data-r3-phase="pre"][data-nexa-radar3="1"] #nfQuick h3{margin:0 0 6px!important}}
+ /* mobile: during the consultation the single operational bar (timer, pause, finish) sits under the header */
+ @media(max-width:820px){body[data-r3-phase="rec"][data-nexa-radar3="1"] #nfTop{display:flex!important;position:fixed;left:0;right:0;top:var(--r3-hdr,116px);z-index:17900;height:48px;padding:0 10px;gap:8px;align-items:center;justify-content:space-between;background:var(--nexa-surface,#fff);border-bottom:1px solid var(--nexa-line,#dbe4ea)}
+  body[data-r3-phase="rec"][data-nexa-radar3="1"] #nfTop>*{display:none!important}body[data-r3-phase="rec"][data-nexa-radar3="1"] #nfTop>.nf-timer,body[data-r3-phase="rec"][data-nexa-radar3="1"] #nfTop>#nfTopEnd{display:flex!important;align-items:center;gap:10px}body[data-r3-phase="rec"][data-nexa-radar3="1"] #nfTop .nf-timer strong{font-size:20px}body[data-r3-phase="rec"][data-nexa-radar3="1"] #nfTop .nf-top-btn{min-height:36px;height:36px;font-size:12px}
+  body[data-r3-phase="rec"][data-nexa-radar3="1"] #mainApp>main{padding-top:calc(var(--r3-hdr,116px) + 56px)!important}}
+ /* Radar ON/OFF segmented control: the active side is filled */
+ .r3-seg{display:inline-flex;border:1.5px solid var(--nexa-brand,#087ca7);border-radius:12px;overflow:hidden;flex:none}
+ .r3-seg button{min-height:44px;min-width:104px;padding:0 14px;border:0!important;border-radius:0!important;font-weight:800;font-size:13px;background:transparent!important;color:var(--nexa-muted,#667785);cursor:pointer}
+ .r3-seg button[aria-checked="true"]{background:var(--nexa-brand,#087ca7)!important;color:#fff!important}
+ .r3-seg button[data-r3pre="off"][aria-checked="true"]{background:#5b6472!important}
+ .r3-seg button[aria-checked="true"]:before{content:"✓ "}
+ .r3-seg button:disabled{opacity:.5}
  body[data-r3-phase="rec"][data-nexa-radar3="1"] #nexaFlowLive .rec-zone,body[data-nexa-radar3="1"]:not([data-r3-phase="post"]) #nexaFlowLive .field.suggestions{display:none!important}
  .r3-toggle-pre{width:100%!important}
  body[data-r3-phase="post"][data-nexa-radar3="1"] #nfRecBody,body[data-r3-phase="post"][data-nexa-radar3="1"] #nfStart,body[data-r3-phase="post"][data-nexa-radar3="1"] #nfPause,body[data-r3-phase="post"][data-nexa-radar3="1"] #nexaUnifiedConsent,body[data-r3-phase="post"][data-nexa-radar3="1"] #r3PreToggle{display:none!important}
@@ -331,11 +358,11 @@
   const consent=$('nexaUnifiedConsent');if(!consent||$('r3PreToggle')||!gate())return;
   const w=doc.createElement('div');w.id='r3PreToggle';w.className='r3-toggle-pre';
   const on=gate().preferenceFor();
-  w.innerHTML=`<span><strong>Utilizar Radar clínico nesta consulta</strong><small>Independente do consentimento. A sua escolha é lembrada para a próxima consulta.</small></span><button type="button" class="r3-switch" role="switch" aria-checked="${on}" data-r3pre="1" aria-label="Utilizar Radar clínico nesta consulta"><i></i><span>${on?'Ligado':'Desligado'}</span></button>`;
+  w.innerHTML=`<span><strong>Radar clínico nesta consulta</strong><small>Independente do consentimento. A escolha é lembrada para a próxima consulta.</small></span><span class="r3-seg" role="radiogroup" aria-label="Utilizar Radar clínico nesta consulta"><button type="button" role="radio" aria-checked="${on}" data-r3pre="on">Radar ligado</button><button type="button" role="radio" aria-checked="${!on}" data-r3pre="off">Desligado</button></span>`;
   consent.after(w);
-  w.addEventListener('click',e=>{const b=e.target.closest('[data-r3pre]');if(!b)return;const next=b.getAttribute('aria-checked')!=='true';gate().set(next,{persist:true,mid:!!root.nexaRadarTransport?.recording?.()});syncPre()});
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-r3pre]');if(!b)return;const next=b.dataset.r3pre==='on';gate().set(next,{persist:true,mid:!!root.nexaRadarTransport?.recording?.()});syncPre()});
  }
- function syncPre(){const b=doc.querySelector('#r3PreToggle [data-r3pre]');if(!b||!gate())return;const on=gate().isOn();b.setAttribute('aria-checked',String(on));const s=b.querySelector('span');if(s)s.textContent=on?'Ligado':'Desligado';const cap=gate().capability('radar');b.disabled=!cap}
+ function syncPre(){if(!gate())return;const on=gate().isOn(),cap=gate().capability('radar');doc.querySelectorAll('#r3PreToggle [data-r3pre]').forEach(b=>{const act=(b.dataset.r3pre==='on')===on;b.setAttribute('aria-checked',String(act));b.disabled=!cap&&b.dataset.r3pre==='on'})}
  // ---------------------------------------------------------------- live transcript (read only; left column on desktop)
  function mountTranscript(){
   const tp=$('r3TrPanel');if(!tp||$('r3TrBox'))return;
@@ -343,14 +370,18 @@
  }
  let lastTr='';
  function syncTranscript(){const tx=root.nexaRadarTransport?root.nexaRadarTransport.transcript():'';if(tx.length!==trLen){trLen=tx.length;lastTrAt=Date.now();if(tx.length)lastHtml.r3Head=null}const box=$('r3TrBox');if(!box)return;if(tx===lastTr)return;lastTr=tx;const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-24;box.textContent=tx;if(atEnd)box.scrollTop=box.scrollHeight}
- function phase(){const T=root.nexaRadarTransport,ts=api()?.state?.transcriptStatus;return T?.recording?.()?'rec':(ts==='stopped'||ts==='structured')?'post':'pre'}
- function tick(){try{mountPreToggle();mountTranscript();syncPre();syncTranscript();const ph=phase();if(doc.body.dataset.r3Phase!==ph){doc.body.dataset.r3Phase=ph;lastHtml.r3Head=null;render()}else if(ph==='rec'){const h=$('r3Head');if(h)render()}}catch{}}
+ let everRec=false;   // 'post' needs a recording that really happened; toggling the Radar OFF/ON before recording also reports 'stopped'
+ function phase(){const T=root.nexaRadarTransport,ts=api()?.state?.transcriptStatus;if(T?.recording?.()){everRec=true;return 'rec'}return(ts==='structured'||(ts==='stopped'&&everRec))?'post':'pre'}
+ function syncTitle(ph){const h=doc.querySelector('#nexaFlowLive .nexa-flow-section-head h2');if(!h)return;if(ph==='pre'){if(h.textContent!=='Nova consulta')h.textContent='Nova consulta'}else if(h.textContent==='Nova consulta')h.textContent='Consulta em andamento · Radar automático'}
+ function syncHdr(){const h=$('nexaMobileHeader');if(h&&h.offsetHeight)doc.body.style.setProperty('--r3-hdr',Math.round(h.getBoundingClientRect().bottom)+'px')}
+ function setPhase(ph){syncHdr();const b=doc.body,prev=b.dataset.r3Phase;if(prev===ph){syncTitle(ph);return false}b.dataset.r3Phase=ph;syncTitle(ph);if(prev==='pre'&&ph==='rec'){const up=()=>{try{root.scrollTo(0,0);['nexaStageHost','mainApp'].forEach(i=>{const e=$(i);if(e)e.scrollTop=0})}catch{}};up();setTimeout(up,350);setTimeout(up,1000)}return true}
+ function tick(){try{mountPreToggle();mountTranscript();syncPre();syncTranscript();const ph=phase();if(setPhase(ph)){lastHtml.r3Head=null;render()}else if(ph==='rec'){const h=$('r3Head');if(h)render()}}catch{}}
  function boot(){
   if(!api()||!gate()||!$('realtimeRadarCard')){setTimeout(boot,300);return}
   style();root.addEventListener('nexa:radar-state',()=>{try{render()}catch(e){console.warn('radar3',e)}});root.addEventListener('nexa:radar-enabled',()=>{lastHtml={};try{render();syncPre()}catch{}});
-  root.addEventListener('nexa:consultation-reset',()=>{undoable=false;focusId=null;manual=false;seenConf=new Set();skipped=new Map();openAlert=null;lastHtml={};lastTr='';setTimeout(()=>{try{render();syncPre()}catch{}},0)});
+  root.addEventListener('nexa:consultation-reset',()=>{everRec=false;undoable=false;focusId=null;manual=false;seenConf=new Set();skipped=new Map();openAlert=null;lastHtml={};lastTr='';setTimeout(()=>{try{render();syncPre()}catch{}},0)});
   root.addEventListener('nexa:continuous-soap-mounted',()=>setTimeout(tick,0));
-  render();tick();setInterval(tick,1000);setInterval(()=>{try{const ph=phase();if(doc.body.dataset.r3Phase!==ph){doc.body.dataset.r3Phase=ph}}catch{}},250);
+  render();tick();setInterval(tick,1000);setInterval(()=>{try{setPhase(phase())}catch{}},250);
  }
  root.nexaRadar3=Object.freeze({render,coverage:()=>coverage(),queue:()=>queue().map(i=>i.id),shown:()=>shown.slice(),exam:()=>examItems().map(i=>i.id),essentialState});
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot,{once:true});else boot();

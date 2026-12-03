@@ -11,3 +11,6 @@ Base: bundle Codex Radar 3.1 (SHA-256 3247e4d1…, `git bundle verify` OK) impor
 9. Testes (Chromium+WebKit, desktop+mobile): `nexa-radar32.e2e.cjs` PASS; ON/OFF 4/4; unitários Radar/engine/S10.3 PASS (3 testes legados atualizados ao contrato consultivo); contratos de cache PASS (tokens `r32`); `nexa-s116-owner-recovery` (autosave/recuperação) Chromium PASS. Teste 3.1 de UI aposentado (layout superado).
 10. Entrega: launcher `~/Documents/NEXA/S103-CLAUDE/Visualizar-NEXA-Radar-3.command` (mesmo arquivo, aponta para este worktree; estados novos "Exame físico" e "Falas progressivas"); seis capturas em `~/Documents/NEXA/S103-CLAUDE/radar32-capturas/`.
 Limitações: "Não, nenhuma alergia." (resposta composta) segue como "a confirmar" por contrato conservador do motor; teclado virtual físico e avaliação médica NOT_RUN; suíte completa e 23 cenários não reexecutados (aguardam aprovação visual); WebKit só no e2e focal; Gate C NO-GO 0/19, HTTP 423; sem merge/deploy/chamada paga.
+
+## 3.2.1 — tela inicial
+Título "Nova consulta", microfone circular grande + "Iniciar gravação", seletor Radar ligado/Desligado segmentado, controles de gravação ocultos até iniciar, workspace direto após iniciar. Teste: tests/nexa-radar321.e2e.cjs (Chromium+WebKit, desktop+mobile, clique real).
