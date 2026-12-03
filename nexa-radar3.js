@@ -10,7 +10,7 @@
  const PR={critical:0,high:1,moderate:2,low:3};
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const api=()=>root.nexaRadar,gate=()=>root.nexaRadarGate;
- let focusId=null,manual=false,skipped=new Set(),scope='',lastHtml={},tempMode=false,openAlert=null,undoable=false;
+ let focusId=null,manual=false,seenConf=new Set(),skipped=new Set(),scope='',lastHtml={},tempMode=false,openAlert=null,undoable=false;
  // ---------------------------------------------------------------- style
  const CSS=`
  #nexaR3{--r3-bg:var(--nexa-surface,#fff);--r3-bg2:var(--nexa-surface-2,#f8fbfd);--r3-ink:var(--nexa-text,#102333);--r3-mute:var(--nexa-muted,#667785);--r3-line:var(--nexa-line,#dbe4ea);--r3-brand:var(--nexa-brand,#087ca7);--r3-brand2:var(--nexa-brand-2,#05a6c7);--r3-ok:var(--nexa-ok,#1b9a68);--r3-warn:var(--nexa-warn,#d98a12);--r3-danger:var(--nexa-danger,#df3d43);
@@ -189,7 +189,7 @@
  }
  function render(){
   style();const host=ensureRoot();if(!host||!api())return;
-  const sc=String(api().state?.encounter||'');if(sc!==scope){scope=sc;focusId=null;manual=false;skipped=new Set();openAlert=null;lastHtml={}}
+  const sc=String(api().state?.encounter||'');if(sc!==scope){scope=sc;focusId=null;manual=false;seenConf=new Set();skipped=new Set();openAlert=null;lastHtml={}}
   const st=api().state,on=st.radarEnabled!==false&&gate().isOn(),cov=coverage();
   setHtml('r3Head',headHtml(st,cov));
   doc.body.dataset.nexaRadar3State=on?'on':'off';
@@ -197,8 +197,10 @@
   const f=$('r3Focus');if(f&&f.dataset.off){delete f.dataset.off;lastHtml.r3Focus=null}
   const v=alertsView(),q=queue();
   setHtml('r3Alerts',alertHtml(v));setHtml('r3Ess',essHtml(st));
-  let cur=q.find(i=>i.id===focusId);
   const editing=editingNow();
+  const fresh=q.find(i=>i.status==='confirm'&&!seenConf.has(i.id));q.forEach(i=>{if(i.status==='confirm')seenConf.add(i.id)});
+  if(fresh&&!editing&&!manual){focusId=fresh.id;lastHtml.r3Focus=null}   /* new ambiguity/contradiction takes the focus once; never while typing or after a deliberate choice */
+  let cur=q.find(i=>i.id===focusId);
   if(!cur&&!(editing&&focusId)){cur=q[0]||null;focusId=cur?cur.id:null;manual=false}
   if(!editing||!f.innerHTML){const html=focusHtml(cur,st)+(undoable?'<!--u-->':'');if(lastHtml.r3Focus!==html){lastHtml.r3Focus=html;f.innerHTML=html}}
   setHtml('r3Next',nextHtml(q,cur));setHtml('r3Clar',clarHtml(st));setHtml('r3Close',closeHtml(st,cov));
@@ -257,7 +259,7 @@
  function boot(){
   if(!api()||!gate()||!$('realtimeRadarCard')){setTimeout(boot,300);return}
   style();root.addEventListener('nexa:radar-state',()=>{try{render()}catch(e){console.warn('radar3',e)}});root.addEventListener('nexa:radar-enabled',()=>{lastHtml={};try{render();syncPre()}catch{}});
-  root.addEventListener('nexa:consultation-reset',()=>{undoable=false;focusId=null;manual=false;skipped=new Set();openAlert=null;lastHtml={};lastTr='';setTimeout(()=>{try{render();syncPre()}catch{}},0)});
+  root.addEventListener('nexa:consultation-reset',()=>{undoable=false;focusId=null;manual=false;seenConf=new Set();skipped=new Set();openAlert=null;lastHtml={};lastTr='';setTimeout(()=>{try{render();syncPre()}catch{}},0)});
   root.addEventListener('nexa:continuous-soap-mounted',()=>setTimeout(tick,0));
   render();tick();setInterval(tick,1000);
  }
