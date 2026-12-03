@@ -43,7 +43,7 @@ test('deduplicates financial events, scopes consultation identity to physician a
   assert.equal(report.coverage.duplicates, 1);
   assert.equal(report.totals.consultations, 3);
   assert.equal(report.totals.events, 5);
-  assert.equal(report.totals.transcriptions, 4);
+  assert.equal(report.totals.transcriptions, 3);
   assert.equal(report.totals.additional, 1);
   assert.equal(report.totals.estimated_nusd, 750_000_005);
   assert.equal(report.totals.audio_ms, 120_000);
@@ -54,6 +54,18 @@ test('deduplicates financial events, scopes consultation identity to physician a
   assert.equal(report.doctors.length, 2);
   assert.equal(report.doctors[0].share, 0.8);
   assert.equal(report.models[0].estimated_nusd, report.totals.estimated_nusd);
+});
+
+test('a WebRTC handshake is retained without inflating observed transcriptions or hiding the known unit cost', () => {
+  const connected = charge(2, { feature:'realtime.transcription', audio_ms:null, input_tokens:null, output_tokens:null,
+    usage_source:'unreported', estimated_nusd:null, price_version:null, billable_requests:null });
+  const report = buildReport(data([charge(1),connected]),current);
+  assert.equal(report.totals.events,2);
+  assert.equal(report.totals.unpriced,1);
+  assert.equal(report.totals.transcriptions,1);
+  assert.equal(report.totals.avg_transcription_nusd,150_000_001);
+  assert.equal(report.totals.avg_audio_minute_nusd,150_000_001);
+  assert.equal(report.budget.week.projected_nusd,null);
 });
 
 test('unknown amounts and conflicting IDs stay distinguishable from true zero, and coverage flags corruption', () => {

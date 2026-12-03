@@ -93,9 +93,9 @@ function metrics(report) {
     ['Mês atual', periods.month.estimated_nusd, true, periods.month.complete],
     ['Acumulado no recorte', periods.accumulated.estimated_nusd, true, periods.accumulated.complete],
     ['Consultas no período', count(totals.consultations), false],
-    ['Transcrições no período', count(totals.transcriptions), false],
+    ['Transcrições observadas', count(totals.transcriptions), false],
     ['Média por consulta', totals.avg_consultation_nusd, true],
-    ['Média por transcrição', totals.avg_transcription_nusd, true],
+    ['Média por transcrição observada', totals.avg_transcription_nusd, true],
     ['Média por minuto', totals.avg_audio_minute_nusd, true],
     ['Duração média', duration(totals.avg_duration_ms), false],
     ['Projeção semanal', budget.week.projected_nusd, true],
@@ -202,7 +202,7 @@ function doctorsCard(report) {
       const stats = [
         ['Consultas', count(row.consultations)], ['Transcrições', count(row.transcriptions)],
         ['Tempo de áudio observado', duration(row.audio_ms)], ['Média por consulta', amount(row.avg_consultation_nusd)],
-        ['Média por transcrição', amount(row.avg_transcription_nusd)],
+        ['Média por transcrição observada', amount(row.avg_transcription_nusd)],
       ];
       return '<details class="ef-data-row"><summary><span class="ef-row-summary"><span>' + esc(row.name) +
         '</span><small>' + esc(percent(row.share)) + ' do total estimado</small><span>' +

@@ -127,7 +127,11 @@ function metrics(rows) {
   const byVisit = byValue(rows, visitKey);
   byVisit.delete(null);
   const visits = [...byVisit.values()];
-  const transcriptions = rows.filter(transcript);
+  const transcriptionEvents = rows.filter(transcript);
+  // The live transport handshake has no measured transcription. Failed
+  // attempts remain in spend and request totals, outside completed counts.
+  const transcriptions = transcriptionEvents.filter(row => row.status === 'success' &&
+    row.usage_source === 'provider' && [row.audio_ms,row.input_tokens,row.output_tokens].some(value => value !== null));
   const duration = visits.map(durationForVisit).filter(value => value !== null);
   const attributable = rows.filter(visitKey);
   const estimated_nusd = sum(rows, 'estimated_nusd');
@@ -139,7 +143,7 @@ function metrics(rows) {
     unpriced: rows.filter(row => row.estimated_nusd === null).length,
     unattributed: rows.length - attributable.length, unattributed_nusd: sum(rows.filter(row => !visitKey(row)), 'estimated_nusd'),
     consultations: visits.length, transcriptions: transcriptions.length, audio_ms: pricedDuration,
-    charged_audio_ms: sum(transcriptions, 'audio_ms'), measured_consultations: duration.length,
+    charged_audio_ms: sum(transcriptionEvents, 'audio_ms'), measured_consultations: duration.length,
     billable_requests: sum(rows, 'billable_requests'), input_tokens: sum(rows, 'input_tokens'),
     output_tokens: sum(rows, 'output_tokens'), cached_tokens: sum(rows, 'cached_tokens'),
     additional: rows.filter(row => row.attempt_kind === 'retry' || row.attempt_kind === 'reprocess').length,
