@@ -14,7 +14,14 @@ for(const [vn,vp] of [['desktop',{width:1440,height:1000}],['mobile',{width:390,
  await p.evaluate(s=>{const e=document.createElement('script');e.textContent=s;document.head.appendChild(e)},states);
  await p.waitForTimeout(1900); // let the app's startup recovery scan finish before introducing a synthetic draft
  await p.evaluate(i=>window.__r3states.run(i),id);
- await p.evaluate(()=>{const c=document.getElementById('nexaR3')||document.getElementById('r3PreToggle');if(window.innerWidth<1100)c?.scrollIntoView({block:'start'});else window.scrollTo(0,0)});
+ await p.evaluate(current=>{
+   const lookup=key=>document.getElementById(key);
+   if(current==='fever_referred'){const details=lookup('r3Clar')?.querySelector('details');if(details)details.open=true}
+   if(window.innerWidth<1100){
+    const target=current.startsWith('new_')?'r3PreToggle':current==='finished'?'r3Close':'nexaR3';
+    lookup(target)?.scrollIntoView({block:current==='finished'?'center':'start'});
+   }else window.scrollTo(0,0);
+ },id);
  await new Promise(r=>setTimeout(r,400));
  await p.screenshot({path:path.join(out,`${String(ids.indexOf(id)+1).padStart(2,'0')}-${id}-${vn}-${theme}.png`)});n++;console.log(id,vn,theme);await p.context().close()}
 console.log('shots',n,out);await b.close();server.close()})().catch(e=>{console.error(e);process.exit(1)});
