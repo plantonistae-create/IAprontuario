@@ -71,8 +71,14 @@ html:is([data-theme="dark"],[data-nexa-theme="dark"]) .nexa-efficiency {
   flex-wrap: wrap;
   gap: 12px;
 }
-.nexa-efficiency .ef-header { margin-bottom: 19px; }
-.nexa-efficiency .ef-header p { margin-top: 5px; }
+.nexa-efficiency .ef-header {
+  margin-bottom: 19px;
+  padding: 18px 20px 20px;
+  border-radius: 11px;
+  background: #092b3d;
+  color: #fff;
+}
+.nexa-efficiency .ef-header p { margin-top: 5px; color: #bfd3de; }
 .nexa-efficiency .ef-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .nexa-efficiency .ef-actions button { flex: 0 0 auto; }
 .nexa-efficiency .ef-source {
@@ -123,6 +129,7 @@ html:is([data-theme="dark"],[data-nexa-theme="dark"]) .nexa-efficiency {
   margin-bottom: 15px;
   padding: 12px;
 }
+.nexa-efficiency label { margin: 0; }
 .nexa-efficiency .ef-filters label {
   display: grid;
   flex: 1 1 125px;
@@ -353,7 +360,7 @@ html:is([data-theme="dark"],[data-nexa-theme="dark"]) .nexa-efficiency {
 }
 @media (max-width: 730px) {
   .nexa-efficiency { padding: 14px 10px 92px; }
-  .nexa-efficiency .ef-header { margin-bottom: 11px; }
+  .nexa-efficiency .ef-header { margin-bottom: 11px; padding: 13px 14px 15px; }
   .nexa-efficiency .ef-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nexa-efficiency :is(.ef-overview,.ef-split) { grid-template-columns: minmax(0, 1fr); }
 }

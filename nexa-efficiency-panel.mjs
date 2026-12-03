@@ -45,6 +45,7 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: zone });
 const day = (date) => date ? esc(String(date).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1')) : '—';
 const count = (value) => Number.isFinite(value) ? number.format(value) : '—';
+const eventCount = (value) => count(value) + (value === 1 ? ' evento' : ' eventos');
 const amount = (value) => {
   if (!Number.isFinite(value)) return '—';
   const dollars = value / 1e9;
@@ -141,8 +142,8 @@ function totalsRibbon(report) {
   return '<div class="ef-source">' + (synthetic ? '<span class="ef-chip">Dados fictícios</span>' : '') +
     '<span>Estimado no período <strong>' + esc(amount(totals.estimated_nusd)) + '</strong></span>' +
     '<span>Conciliado e atribuído <strong>' + esc(amount(totals.billed_nusd)) + '</strong></span>' +
-    '<span>Sem preço <strong>' + esc(count(totals.unpriced)) + ' eventos</strong></span>' +
-    '<span>Sem atribuição <strong>' + esc(count(totals.unattributed)) + ' eventos</strong>' +
+    '<span>Sem preço <strong>' + esc(eventCount(totals.unpriced)) + '</strong></span>' +
+    '<span>Sem atribuição <strong>' + esc(eventCount(totals.unattributed)) + '</strong>' +
     (Number.isFinite(totals.unattributed_nusd) ? ' · ' + esc(amount(totals.unattributed_nusd)) : '') + '</span>' +
     '<span>Eventos com medição do provedor <strong>' + esc(count(totals.provider_events)) + '/' +
     esc(count(totals.events)) + '</strong></span>' +
