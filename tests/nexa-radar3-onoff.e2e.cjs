@@ -23,7 +23,7 @@ async function session(b,port,startOn,midOff){
     const {p,calls,snap}=await session(b,port,false,false);
     assert.equal(calls.call,0,'realtime-call');assert.equal(calls.radar,0,'realtime-radar');
     assert.equal(snap.m.radar_media_session+snap.m.radar_fallback_chunk+snap.m.radar_remote_analysis,0);assert.equal(snap.rec,true);assert.equal(snap.en,false);
-    await p.evaluate(()=>window.nexaRadar.recalculate({remote:true,force:true}));await sleep(500);assert.equal(calls.radar,0,'no re-enable via recalculate');await p.context().close()});
+    await p.evaluate(()=>window.nexaRadar.recalculate({remote:true,force:true}));await sleep(500);assert.equal(await p.evaluate(()=>window.__c.radar),0,'no re-enable via recalculate');await p.context().close()});
   await t('ON: Radar-exclusive session preserved',async()=>{
     const {p,calls,snap}=await session(b,port,true,false);
     assert.ok(snap.m.radar_media_session>=1,'media session '+JSON.stringify(snap.m));assert.ok(calls.call>=1);assert.equal(snap.en,true);await p.context().close()});
