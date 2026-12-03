@@ -1,4 +1,4 @@
-const CACHE_NAME="nexa-v18-15-0-20261203-efficiency20";
+const CACHE_NAME="nexa-v18-15-0-20261202-s101-gap";
 const HOTFIX_URL="./nexa-hotfix.js?v=20261203-efficiency20";
 const INDEX_URL="./index.html";
 

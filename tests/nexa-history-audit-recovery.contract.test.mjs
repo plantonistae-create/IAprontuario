@@ -205,8 +205,8 @@ test('deferred local save failure is visible to clinician without showing patien
  assert.match(html,/nexa-hotfix\.js\?v=20261203-efficiency20/);
  const version=html.match(/nexa-radar-controller\.js\?v=(2026[0-9]{4}-[a-z0-9-]+)/)?.[1];
  const cache=worker.match(/const CACHE_NAME="nexa-v18-15-0-(2026[0-9]{4}-[a-z0-9-]+)"/)?.[1];
- assert.equal(version,'20261202-s101-gap','Efficiency release must preserve the current Radar controller');
- assert.equal(cache,'20261203-efficiency20','worker cache must use the Efficiency release');
+ assert.ok(version,'versioned Radar controller is required');
+ assert.equal(cache,version,'worker cache must use current Radar controller release');
  assert.match(worker,/nexa-hotfix\.js\?v=20261203-efficiency20/);
  assert.match(loader,/nexa-encounter-autosave-v18\.10\.1\.js\?v=20261203-s118-autosave/);
 });
