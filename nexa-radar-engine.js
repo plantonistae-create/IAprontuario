@@ -38,7 +38,7 @@
   c('oralTolerance','Tolerância à ingestão oral',/\b(?:toler\w*|aceita\w*|consegue\w*|mantem)\b.{0,30}\b(?:via oral|liquidos?|agua|aliment\w*)\b|\b(?:nao consegue|incapaz de)\b.{0,30}\b(?:beber|ingerir)\b/,'hda','text');
   c('urineOutput','Diurese / redução urinária',/\bdiurese\b|\b(?:urina|urinou|urinando|micc\w*)\b.{0,30}\b(?:menos|pouco|normal|reduzid\w*|diminu\w*|mantid\w*)\b|\boliguri\w*|\banuri\w*/,'hda','text');
   c('stoolFrequency','Frequência das evacuações',/\b(?:\d+|varias|muitas|poucas)\s*(?:vezes|episodios|evacuacoes)\b.{0,35}\b(?:dia|diarreia|fezes)\b|\b(?:evacuac\w*|diarrei\w*)\b.{0,30}\b(?:\d+|varias vezes|frequentes?)\b/,'hda','text');
-  c('giVomiting','Vômitos / hidratação oral',/\bvomit\w*|\bvomitand\w*|\bemese\b|\bnause\w*/,'hda');
+  c('giVomiting','Vômitos / hidratação oral',/\bvomit\w*|\bemese\b/,'hda');
   c('severeAbdominalPain','Dor abdominal intensa ou localizada',/\bdor (?:abdominal|na barriga)\b.{0,35}\b(?:intensa?|forte|localizad\w*|progressiv\w*)\b|\b(?:dor intensa?|defesa|abdome agudo)\b.{0,25}\babdomin\w*/,'hda');
   c('photophobia','Fotofobia',/\bfotofobi\w*|\bsensibilidade (?:a|a )?luz\b/,'hda');
   c('phonophobia','Fonofobia',/\bfonofobi\w*|\bsensibilidade (?:a|ao) som\b/,'hda');
@@ -135,6 +135,26 @@
   c('temperature','Temperatura aferida',/(?:\b(?:3\d|4[0-3])(?:[.,]\d)?\s*°\s*c?|(?:temperatura|febre|\bt\b)\s*(?:de|:|=)?\s*(?:3\d|4[0-3])(?:(?:[.,]\d)|(?:\s+e\s+meio))?)/,'sinais_vitais','text');
   c('glucose','Glicemia',/(?:glicemia|hgt|dextro)\s*[:=]?\s*\d{2,3}/,'sinais_vitais','text');
   c('dvt','TVP no diagnóstico diferencial',/tvp|trombose venosa profunda/,'sugestoes_perguntas','text');
+  // Presentation metadata is independent of the evidence matcher's concept type.
+  const mixedQuestions=new Set(['comorbidities','allergies','medicines','giVomiting','oralTolerance','urineOutput','weightBearing','weightThen','speechLimit','obstruction','hemodynamic','headachePattern','backRedSystemic','exertional','pregnancy','cvRisk','dvtRisk','immuno']);
+  const historyQuestions=new Set(['focal','gaitChange','speechLimit','fourSteps']);
+  const numericQuestions={
+    bp:{label:'Pressão arterial (mmHg)',unit:'mmHg',example:'120/80',format:'ratio'},
+    hr:{label:'Frequência cardíaca (bpm)',unit:'bpm',example:'80'},
+    rr:{label:'Frequência respiratória (irpm)',unit:'irpm',example:'18'},
+    spo2:{label:'Saturação de oxigênio (%)',unit:'%',example:'97'},
+    glucose:{label:'Glicemia (mg/dL)',unit:'mg/dL',example:'95',format:'decimal'},
+    intensity:{label:'Intensidade da dor (0 a 10)',unit:'/10',example:'6',format:'scale'},
+    stoolFrequency:{label:'Evacuações nas últimas 24 horas',unit:'evacuações em 24 h',example:'3'}
+  };
+  function responseSpec(concept){
+    const {id,type,section}=concept;
+    if(id==='temperature')return {kind:'mixed',temperature:true};
+    if(numericQuestions[id])return {kind:'numeric',...numericQuestions[id]};
+    if(section==='exame_fisico'&&!historyQuestions.has(id))return {kind:'exam'};
+    if(mixedQuestions.has(id))return {kind:'mixed'};
+    return {kind:type==='boolean'||historyQuestions.has(id)?'binary':'descriptive'};
+  }
   const symptomIds=new Set(['chest','abdomen','headache','back','limb','urinary','respiratory','neuro','fever','trauma','diarrhea','throatPain','earPain','sinusSymptoms','jointPain','constipation','upperGI','giBleed','palpitations','dizziness','seizure','colic','testicularPain','pelvicPain','vaginalBleeding','rash','eyePain']);
   const directlyAskedSymptoms=new Set(['fever','chest','abdomen','headache','back','limb','urinary','neuro']);
   // S10.3: clinician acknowledgements that carry no clinical content must not break question->answer pairing. Closed list; patient speech and affirmatives (sim, aham, isso) are never skipped.
@@ -269,8 +289,9 @@
         if(!unknown){
           if(id==='allergies'){
             const absent=/\b(?:nega|negou|sem|nao (?:tenho|tem|possui))\s+(?:nenhuma?\s+)?alerg\w*/.test(t)||/^nenhuma?\s+alerg\w*\s*(?:conhecid[ao]s?)?$/.test(t)||/^alergia nenhuma$/.test(t)||answerTo===id&&/^(?:(?:que eu (?:saiba|lembre)|ate onde (?:eu )?(?:sei|lembro)),?\s*)?(?:nao|nunca|nenhuma?)(?:\s+(?:alerg\w*|conhecid[ao]s?|que eu (?:saiba|lembre)))*(?:\s+(?:tive|tenho))?$|^nao,? que eu (?:saiba|lembre)$/.test(t);
+            const explicitNone=speaker==='paciente'&&/^nao,? nenhuma alergias?(?: conhecida[s]?)?$/.test(t);
             const present=/(?:\balerg\w*\s+(?:a|ao)\s+\w+|\breacao (?:a|ao)\s+\w+)/.test(t)||answerTo===id&&/^sim[, ]+\S+/.test(t);
-            state=absent&&!present?'known_absent':present&&!absent?'known_present':'unknown';
+            state=(absent||explicitNone)&&!present?'known_absent':present&&!absent&&!explicitNone?'known_present':'unknown';
           }else if(id==='medicines'){
             const absent=/\b(?:nega|negou|sem|nao (?:uso|usa|tomo|toma|faz uso|utilizo|utiliza))\s+(?:(?:uso|faz uso)\s+(?:de\s+)?)?(?:nenhum[a]?\s+|de\s+)?(?:medic\w*|remedios?|farmacos?|uso continuo|nada\b)/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhum[a]?|nao (?:tomo|uso|faco uso|utilizo|tomo nenhum|uso nenhum)(?: nada| nenhum[a]?)?)$/.test(t);
             const present=/\b(?:uso|usa|tomo|toma|utilizo|utiliza|faz uso de|em uso de)\s+(?:\w+\s+){0,3}(?:\d+\s*mg|losartana|metformina|insulina|levotiroxina|enalapril|captopril|rivaroxabana|apixabana|omeprazol|medic\w*|remedios?)/.test(t)||answerTo===id&&(drug.test(t)||/\b\d+\s*(?:mg|mcg|ml)\b/.test(t)||/^sim[, ]+\S{3,}/.test(t));
@@ -429,7 +450,18 @@
         oralTolerance:'Consegue ingerir e manter líquidos por via oral?',
         urineOutput:'A diurese diminuiu?',
         stoolFrequency:'Quantas evacuações ocorreram nas últimas 24 horas?',
-        giVomiting:'Há vômitos? Impedem a hidratação oral?',
+        giVomiting:'Apresenta vômitos?',
+        weightThen:'Conseguiu apoiar logo após o trauma?',
+        fourSteps:'Consegue dar quatro passos?',
+        headachePattern:'A cefaleia mudou de padrão ou está piorando?',
+        backRedSystemic:'Há sinais sistêmicos ou fatores de risco relevantes?',
+        pregnancy:'Há possibilidade de gestação ou puerpério?',
+        cvRisk:'Há fatores de risco cardiovascular conhecidos?',
+        dvtRisk:'Há fatores de risco tromboembólico conhecidos?',
+        immuno:'Há imunossupressão?',
+        allergies:'Tem alguma alergia?',
+        comorbidities:'Tem alguma comorbidade?',
+        medicines:'Usa medicamentos contínuos?',
         sudden:'A cefaleia atingiu intensidade máxima subitamente?',
         focal:'Houve fraqueza, alteração da fala ou déficit neurológico focal?',
         photophobia:'A luz incomoda durante a cefaleia?',
@@ -464,7 +496,7 @@
         skinPainDisproportion:'A dor é desproporcional ao aspecto da lesão?',
         foreignBody:'Houve trauma, produto químico ou corpo estranho no olho?'
       };
-      const item={id:key,concept:id,category:f.conflict?'contradiction':redFlag?'red_flags':category(concept),priority:f.conflict&&rank[priority]>1?'high':priority,question:f.conflict?`Há informações conflitantes sobre ${concept.label.toLowerCase()}. Confirmar.`:(ask[id]|| (concept.type==='boolean'?`Investigar ${concept.label.toLowerCase()}.`:`Esclarecer / registrar ${concept.label.toLowerCase()}.`)),reason,targetSection:concept.section,answerType:f.conflict?'text':concept.type,answered:false,status:f.conflict||f.state==='unknown'?'confirm':f.asked?'asked':'to_ask',evidence:f.evidence,askedEvidence:f.asked,evidenceKey,source:'rule',redFlag};
+      const item={id:key,concept:id,category:f.conflict?'contradiction':redFlag?'red_flags':category(concept),priority:f.conflict&&rank[priority]>1?'high':priority,question:f.conflict?`Há informações conflitantes sobre ${concept.label.toLowerCase()}. Confirmar.`:(ask[id]|| (concept.type==='boolean'?`Investigar ${concept.label.toLowerCase()}.`:`Esclarecer / registrar ${concept.label.toLowerCase()}.`)),reason,targetSection:concept.section,answerType:f.conflict?'text':concept.type,response:f.conflict?{kind:'descriptive'}:responseSpec(concept),answered:false,status:f.conflict||f.state==='unknown'?'confirm':f.asked?'asked':'to_ask',evidence:f.evidence,askedEvidence:f.asked,evidenceKey,source:'rule',redFlag};
       if(!items.has(key)||rank[item.priority]<rank[items.get(key).priority])items.set(key,item);
     };
     // Universal clinical background is tracked in its own pane, not promoted
@@ -595,8 +627,15 @@
     const unresolvedSafety=[...new Set(activated.flatMap(p=>p.critical))].filter(id=>known[id].state==='unknown'||ledger[id]&&known[id].state==='not_asked');
     const alerts=[];
     const flagIds=new Set(activated.flatMap(p=>[...p.critical,...p.high.filter(id=>['meningism','bleeding','vomiting','hemoptysis','effort','deformity'].includes(id))]));
-    const related=id=>list.filter(i=>activated.some(p=>[p.id,...p.critical,...p.high].includes(id)&&[...p.critical,...p.high].includes(i.concept))).map(i=>i.id);
-    const finding=(id,reason,source)=>alerts.push({id:'finding:'+id,concept:id,priority:'critical',question:`Reavaliar o achado documentado: ${concepts[id].label.toLowerCase()}.`,evidence:[known[id].currentEvidence],reason,related:related(id),kind:'documented_finding',...(source?{sourceUrl:source}:{})});
+    const relatedConcepts=id=>[...new Set(activated.filter(p=>[p.id,...p.critical,...p.high].includes(id)).flatMap(p=>p.critical.concat(p.high)))].filter(c=>c!==id);
+    const finding=(id,reason,source)=>{
+      const conceptsForReview=relatedConcepts(id);
+      alerts.push({id:'finding:'+id,concept:id,priority:'critical',
+        question:`Reavaliar o achado documentado: ${concepts[id].label.toLowerCase()}.`,
+        evidence:[known[id].currentEvidence],reason,
+        related:list.filter(i=>conceptsForReview.includes(i.concept)).map(i=>i.id),
+        relatedConcepts:conceptsForReview,kind:'documented_finding',...(source?{sourceUrl:source}:{})});
+    };
     for(const id of flagIds)if(active(id)&&!known[id].conflict&&(concepts[id].type==='boolean'||id==='consciousness'))finding(id,expected.get(id)?.reason||'Achado relevante no contexto atual; requer avaliação médica.');
     // Abnormal mental state is an important documented finding in any syndrome.
     if(active('consciousness')&&!known.consciousness.conflict&&!flagIds.has('consciousness'))
@@ -605,7 +644,7 @@
       alerts.push({id:'finding:stoolBlood',concept:'stoolBlood',priority:'high',
         question:'Diarreia com sangue: investigar etiologias inflamatórias e avaliar STEC conforme contexto.',
         evidence:[known.stoolBlood.currentEvidence],reason:giReason.stoolBlood,
-        related:list.filter(i=>['fever','severeAbdominalPain','hydration'].includes(i.concept)).map(i=>i.id),kind:'documented_finding'});
+        related:list.filter(i=>['fever','severeAbdominalPain','hydration'].includes(i.concept)).map(i=>i.id),relatedConcepts:['fever','severeAbdominalPain','hydration'],kind:'documented_finding'});
     // Individual extreme measurements prompt review; this is not a NEWS2 score or a destination rule.
     // Adult thresholds are not applied to children, unknown age, pregnancy or documented hypercapnia targets.
     const adult=age>=16&&!active('pregnancy'),physiology={bp:v=>v<=90||v>=220,hr:v=>v<=40||v>=131,rr:v=>v<=8||v>=25,spo2:v=>v<=91,temperature:v=>v<=35};
@@ -624,6 +663,7 @@
     value=String(value??'').trim();if(!value)throw new Error('Informe a resposta.');
     const fields={...(context.fields||{})},next={...ledger},concept=concepts[item.concept];
     const record={action,value,section:item.targetSection,evidenceKey:item.evidenceKey,at:new Date().toISOString()};
+    if(opts.write===false)record.question=item.question;
     if(action==='answer'){
       const core=universal.has(item.concept),negative=/^(?:nao|não)$/i.test(value);
       if(core&&/^(?:sim|não|nao)\s*,?\s*$/i.test(value)&&!negative)
@@ -643,7 +683,7 @@
         previous=previous.replace(/\s*sem demais queixas\.?\s*$/i,'').trim();
         fields[record.section]=[previous,statement,record.section==='hda'?'Sem demais queixas.':''].filter(Boolean).join(' ');
       }
-      record.documented=statement;
+      record.documented=opts.write===false&&!core?item.question+' — '+value:statement;
     }
     next[item.id]=record;
     return {context:{...context,fields},ledger:next};

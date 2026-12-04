@@ -29,7 +29,7 @@ done
 [[ -n $url ]] || { cat "$log" >&2; exit 1; }
 headers=$(/usr/bin/curl --noproxy '*' -fsS -D - -o /dev/null --max-time 4 "$url")
 [[ $headers == *'microphone=(), camera=()'* ]] || exit 1
-print "Radar 3.0 · $(git -C "$repo" rev-parse --short HEAD) · $url"
+print "Radar 3.2.2 · $(git -C "$repo" rev-parse --short HEAD) · $url"
 if [[ ${1:-} == --test ]]; then exit 0; fi
 /usr/bin/open "${url}#state=new_on"
 print 'Feche esta janela do Terminal para encerrar o simulador.'

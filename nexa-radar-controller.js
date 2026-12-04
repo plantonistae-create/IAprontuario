@@ -93,10 +93,11 @@
     // Clinician-owned, encounter-bound action history. No separate clinical datastore.
     const clinicalAudit=[];let undoEntry=null;const alertJournal=new Map();
     const validId=x=>typeof x==='string'&&/^(?:conflict:|finding:)?[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(x);
-    function logAction(id,action){
-      clinicalAudit.push({seq:(clinicalAudit.at(-1)?.seq||0)+1,id,action,at:new Date().toISOString()});
+    function logAction(id,action,details={}){
+      clinicalAudit.push({seq:(clinicalAudit.at(-1)?.seq||0)+1,id,action,at:new Date().toISOString(),...details});
       if(clinicalAudit.length>80)clinicalAudit.shift();
     }
+    const alertContext=ids=>Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&Object.hasOwn(E.concepts,id)).slice(0,20):[];
     function reconcileAlerts(alerts){
       const active=new Set();
       for(const item of alerts||[]){
@@ -104,11 +105,19 @@
         if(!validId(id))continue;
         active.add(id);
         const old=alertJournal.get(id);
-        if(old)old.status='active';
-        else if(alertJournal.size<80)alertJournal.set(id,{id,concept:String(item.concept||'').slice(0,65),status:'active',firstSeen:new Date().toISOString(),reason:'',
-          kind:'finding',evidence:(Array.isArray(item.evidence)?item.evidence:[]).slice(0,2).filter(e=>e&&typeof e.quote==='string').map(e=>({quote:e.quote.slice(0,240),section:String(e.section||'').slice(0,50)}))});
+        if(old){
+          if(old.status!=='reviewed'||old.observedActive===false)old.status='active';
+          old.observedActive=true;
+          old.relatedConcepts=alertContext(item.relatedConcepts);
+          old.priority=item.priority==='critical'?'critical':'high';
+        }
+        else if(alertJournal.size<80)alertJournal.set(id,{id,concept:String(item.concept||'').slice(0,65),status:'active',observedActive:true,firstSeen:new Date().toISOString(),reason:'',
+          kind:'finding',relatedConcepts:alertContext(item.relatedConcepts),priority:item.priority==='critical'?'critical':'high',evidence:(Array.isArray(item.evidence)?item.evidence:[]).slice(0,2).filter(e=>e&&typeof e.quote==='string').map(e=>({quote:e.quote.slice(0,240),section:String(e.section||'').slice(0,50)}))});
       }
-      for(const item of alertJournal.values())if(item.status==='active'&&!active.has(item.id))item.status='pending';
+      for(const item of alertJournal.values())if(!active.has(item.id)){
+        item.observedActive=false;
+        if(item.status==='active')item.status='pending';
+      }
       return [...alertJournal.values()].filter(item=>item.status==='pending').map(item=>({...item}));
     }
 
@@ -235,7 +244,7 @@
         const safetyId='finding:'+item.concept;
         if(!alertJournal.has(safetyId)&&alertJournal.size<80){
           alertJournal.set(safetyId,{id:safetyId,concept:item.concept,status:'pending',
-            firstSeen:new Date().toISOString(),reason:'',kind:'critical_question',
+            firstSeen:new Date().toISOString(),reason:'',kind:'critical_question',priority:'critical',
             evidence:(item.evidence||[]).slice(0,2)
               .filter(e=>e&&typeof e.quote==='string')
               .map(e=>({quote:e.quote.slice(0,240),section:String(e.section||'').slice(0,50)}))});
@@ -247,7 +256,7 @@
       if(action!=='answer'&&remoteKey(before)===remoteKey(result.context)){
         recalculate();adapter.persist?.();return true;
       }
-      invalidate();aiItems=[];observations=[];adapter.apply(result.context.fields);lastKey='';recalculate({remote:true});adapter.persist?.();return true;
+      invalidate();aiItems=[];observations=[];lastKey='';recalculate({remote:true});adapter.persist?.();return true;
     }
     function undoLast(){
       const entry=undoEntry;
@@ -265,21 +274,28 @@
     }
     function reviewAlert(id,reason){
       const entry=alertJournal.get(id),text=String(reason||'').trim();
-      if(!entry||entry.status!=='pending'||text.length<12||text.length>240)return false;
+      if(!enabled||!owner||!entry||!['active','pending'].includes(entry.status)||text.length<12||text.length>240)return false;
       entry.status='reviewed';entry.reason=text;
-      logAction(entry.id,'alert_reviewed');
+      logAction(entry.id,'alert_reviewed',{source:'physician',reason:text});
+      recalculate();adapter.persist?.();return true;
+    }
+    function reopenAlert(id){
+      const entry=alertJournal.get(id);
+      if(!enabled||!owner||entry?.status!=='reviewed')return false;
+      entry.status='pending';
+      logAction(id,'alert_reopened',{source:'physician'});
       recalculate();adapter.persist?.();return true;
     }
     function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;publish();}
     function restore(saved,user){reset(user);if(saved?.version===1&&saved.owner===user&&user){ledger=saved.ledger||{};encounter=saved.encounter||encounter;
       for(const e of Array.isArray(saved.clinicalAudit)?saved.clinicalAudit.slice(-80):[]){
-        if(!validId(e?.id)||!['medical_response','evaluated','dismissed','not_applicable','undo','alert_reviewed'].includes(e?.action)||
+        if(!validId(e?.id)||!['medical_response','evaluated','dismissed','not_applicable','undo','alert_reviewed','alert_reopened'].includes(e?.action)||
            !Number.isSafeInteger(e?.seq)||e.seq<1||typeof e?.at!=='string'||!/^\d{4}-\d\d-\d\dT/.test(e.at))continue;
-        clinicalAudit.push({id:e.id,action:e.action,seq:e.seq,at:e.at.slice(0,32)});
+        clinicalAudit.push({id:e.id,action:e.action,seq:e.seq,at:e.at.slice(0,32),...(['alert_reviewed','alert_reopened'].includes(e.action)&&e.source==='physician'?{source:'physician',...(e.action==='alert_reviewed'&&typeof e.reason==='string'?{reason:e.reason.slice(0,240)}:{})}:{})});
       }
       for(const e of Array.isArray(saved.alertJournal)?saved.alertJournal.slice(0,80):[]){
         if(!validId(e?.id)||!validId(e?.concept)||!['active','pending','reviewed'].includes(e.status))continue;
-        alertJournal.set(e.id,{id:e.id,concept:e.concept,status:e.status,firstSeen:String(e.firstSeen||'').slice(0,32),reason:typeof e.reason==='string'?e.reason.slice(0,240):'',kind:e.kind==='critical_question'?'critical_question':'finding',evidence:Array.isArray(e.evidence)?e.evidence.slice(0,2).filter(x=>x&&typeof x.quote==='string'&&typeof x.section==='string').map(x=>({quote:x.quote.slice(0,240),section:x.section.slice(0,50)})):[]});
+        alertJournal.set(e.id,{id:e.id,concept:e.concept,status:e.status,observedActive:e.observedActive===true||e.status==='active',firstSeen:String(e.firstSeen||'').slice(0,32),reason:typeof e.reason==='string'?e.reason.slice(0,240):'',kind:e.kind==='critical_question'?'critical_question':'finding',relatedConcepts:alertContext(e.relatedConcepts),priority:e.kind==='critical_question'||e.priority==='critical'?'critical':e.priority==='high'?'high':null,evidence:Array.isArray(e.evidence)?e.evidence.slice(0,2).filter(x=>x&&typeof x.quote==='string'&&typeof x.section==='string').map(x=>({quote:x.quote.slice(0,240),section:x.section.slice(0,50)})):[]});
       }
       questionTraceTruncated=saved.questionTraceTruncated===true||Array.isArray(saved.questionTrace)&&saved.questionTrace.length>150;
       for(const x of Array.isArray(saved.questionTrace)?saved.questionTrace.slice(0,150):[]){
@@ -291,7 +307,7 @@
       }}recalculate();}
     function setOwner(user){if(owner!==user)reset(user);}
     function schedule(){if(!enabled)return;clearTimeout(timer);timer=setTimeout(()=>recalculate({remote:true}),150);}
-    return {get state(){return state;},get enabled(){return enabled},setEnabled,snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
+    return {get state(){return state;},get enabled(){return enabled},setEnabled,snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,reopenAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
   }
   function mount(adapter){
     const api=create(adapter),q=id=>document.getElementById(id);
@@ -395,7 +411,7 @@
       setHtml('ngClarified',clarified.length?clarified.map(i=>`<details class="ng-evidence-row"><summary><span>${esc(i.label)}</span><span data-evidence-state="${esc(state.evidenceStates?.[i.id]?.code||'not_asked')}">${esc(state.evidenceStates?.[i.id]?.label||'Informado · origem não atribuída')}${i.temporal==='resolved'?' · resolvido':i.temporal==='prior'?' · prévio':''}${state.alerts.some(a=>a.concept===i.id)?' · Alerta':''}</span></summary>${evidenceHtml(i.evidence)}</details>`).join(''):'<p class="ng-muted">Os esclarecimentos aparecerão conforme a conversa evolui.</p>');
       setText('ngConfirmTitle',`A confirmar (${confirm.length})`);
       setHtml('ngConfirm',confirm.length?confirm.map(i=>`<div class="ng-confirm-row"><button type="button" data-question="${esc(i.id)}">${esc(E.concepts[i.concept].label)}</button><span>${i.category==='contradiction'?'Contradição: exige retificação e confirmação médica.':'Resposta incerta: não resolve a pendência.'}</span>${i.evidence?.length?`<details class="ng-evidence-context"><summary>Evidências e origem</summary>${evidenceHtml(i.evidence)}</details>`:''}</div>`).join(''):'<p class="ng-muted">Nenhum ponto a confirmar identificado.</p>');
-      setHtml('ngAuditTrail',(state.clinicalAudit||[]).slice(-4).reverse().map(a=>`<div class="ng-audit-event">${esc(E.concepts[a.id.replace(/^conflict:/,'').replace(/^finding:/,'')]?.label||'Dado clínico')} · ${esc(({medical_response:'registrado pelo médico',undo:'ação desfeita',alert_reviewed:'alerta revisado',evaluated:'avaliado',does_not_know:'registrado como não sabe',dismissed:'dispensado',not_applicable:'não aplicável'}[a.action]||'ação registrada'))}</div>`).join('')||'<small>Sem ações manuais nesta consulta.</small>');
+      setHtml('ngAuditTrail',(state.clinicalAudit||[]).slice(-4).reverse().map(a=>`<div class="ng-audit-event">${esc(E.concepts[a.id.replace(/^conflict:/,'').replace(/^finding:/,'')]?.label||'Dado clínico')} · ${esc(({medical_response:'registrado pelo médico',undo:'ação desfeita',alert_reviewed:'alerta revisado',alert_reopened:'alerta reaberto',evaluated:'avaliado',does_not_know:'registrado como não sabe',dismissed:'dispensado',not_applicable:'não aplicável'}[a.action]||'ação registrada'))}</div>`).join('')||'<small>Sem ações manuais nesta consulta.</small>');
       q('ngUndoLast').disabled=!state.undoAvailable;
       setHtml('ngFindings',state.alerts.length?state.alerts.map(a=>`<article class="ng-finding"><span class="ng-priority">Achado identificado</span><h4>${esc(E.concepts[a.concept].label)}</h4>${evidenceHtml(a.evidence)}<p>${esc(a.reason)}</p>${a.related?.length?`<button type="button" data-question="${esc(a.related[0])}">Ver perguntas relacionadas</button>`:''}</article>`).join(''):`<p class="ng-muted">${!state.hasContext||stale||state.error?'Dados insuficientes ou análise indisponível para avaliar alertas.':'Nenhum achado de alerta identificado nos dados disponíveis. Isso não determina o destino.'}</p>`);
       const gaps=state.items.filter(i=>i.redFlag||i.priority==='critical'||i.status==='confirm');

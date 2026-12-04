@@ -33,9 +33,9 @@
  .r3-bar{flex:1;height:6px;border-radius:99px;background:var(--r3-line);overflow:hidden}.r3-bar b{display:block;height:100%;background:linear-gradient(90deg,var(--r3-brand),var(--r3-brand2));transition:width .25s}
  .r3-alerts{display:flex;flex-direction:column;gap:8px}
  .r3-alert{border:1px solid color-mix(in srgb,var(--r3-danger) 45%,var(--r3-line));background:color-mix(in srgb,var(--r3-danger) 7%,var(--r3-bg));border-radius:12px;padding:10px 12px;display:grid;gap:4px}
- .r3-alert[data-kind="pending"]{border-color:color-mix(in srgb,var(--r3-warn) 50%,var(--r3-line));background:color-mix(in srgb,var(--r3-warn) 8%,var(--r3-bg))}
+ .r3-alert[data-priority="attention"]{border-color:color-mix(in srgb,var(--r3-warn) 50%,var(--r3-line));background:color-mix(in srgb,var(--r3-warn) 8%,var(--r3-bg))}
  .r3-alert strong{font-size:14px}.r3-alert q{color:var(--r3-mute);font-size:12px;quotes:"“" "”"}.r3-alert .r3-need{font-size:11px;font-weight:800;color:var(--r3-danger)}
- .r3-alert[data-kind="pending"] .r3-need{color:var(--r3-warn)}
+ .r3-alert[data-priority="attention"] .r3-need{color:var(--r3-warn)}
  .r3-alert .r3-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
  .r3-alert button{min-height:40px;font-size:12.5px}
  .r3-reviewed{font-size:12px;color:var(--r3-mute)}.r3-reviewed summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
@@ -82,9 +82,9 @@
  .r3-note{font-size:11px;color:var(--r3-warn);font-weight:700;flex:1 1 100%}
  .r3-ind{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--r3-mute)}.r3-ind b{color:var(--r3-ink);font-weight:800;margin-right:4px}.r3-ind [data-w="1"] b{color:var(--r3-danger)}
  .r3-chip[data-s="waiting"],.r3-chip[data-s="connecting"]{color:var(--r3-warn)}.r3-chip[data-s="idle"],.r3-chip[data-s="ended"]{color:var(--r3-mute)}
- .r3-main{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:12px;align-items:start}
+ .r3-main{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:10px;align-items:start}.r3-main:has(.r3-exam-box:empty){grid-template-columns:minmax(0,1fr)}
  .r3-focus{display:grid;gap:10px;border:0!important;background:none!important;padding:0!important;box-shadow:none!important}
- .r3-card{border:1px solid color-mix(in srgb,var(--r3-brand) 30%,var(--r3-line));background:var(--r3-bg);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+ .r3-card{border:1px solid color-mix(in srgb,var(--r3-brand) 30%,var(--r3-line));background:var(--r3-bg);border-radius:14px;padding:9px 12px;display:grid;gap:5px}
  .r3-card[data-idx="0"]{box-shadow:0 6px 18px color-mix(in srgb,var(--r3-brand) 9%,transparent);border-color:color-mix(in srgb,var(--r3-brand) 45%,var(--r3-line))}
  .r3-card:not([data-idx="0"]) .r3-q{font-size:16px}
  .r3-big.four{grid-template-columns:repeat(4,minmax(0,1fr))}.r3-big.four button{font-size:13.5px;padding:0 6px}
@@ -97,6 +97,13 @@
  .r3-sec2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}.r3-sec2:not(:has(*:not(:empty))){display:none}
  .r3-pend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--r3-mute);font-weight:700}.r3-pend [data-w="1"]{color:var(--r3-danger)}
  .r3-pendbox{display:grid;gap:6px}.r3-pendbox h4{margin:0}.r3-pendbox button{display:flex;justify-content:space-between;gap:8px;text-align:left;font-size:12.5px;min-height:40px}.r3-pendbox em{font-style:normal;font-size:10.5px;color:var(--r3-mute)}
+ .r3-card .r3-big button{min-height:44px}.r3-card .r3-msg:empty{display:none}
+ .r3-clar ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+ .r3-clar li{border-radius:9px;overflow-wrap:anywhere}
+ .r3-sec2:has(> #r3Clar:not(:empty)){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #r3Clar{grid-column:1 / -1;grid-row:2}
+ .r3-related{margin:0;padding-left:18px;font-size:12px;overflow-wrap:anywhere}
+ .r3-reviewed-state{font-weight:700;color:var(--r3-mute)}
  .r3-clar li small{margin-left:6px;opacity:.7;font-size:10px;text-transform:uppercase}
  .r3-trp{border:1px solid var(--r3-line);border-radius:12px;padding:10px 12px;background:var(--r3-bg2);display:grid;gap:6px}.r3-trp h4{margin:0;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--r3-mute)}
  .r3-trp[hidden]{display:none}
@@ -146,7 +153,8 @@
  @media(max-width:1099px){
   body[data-nexa-radar3="1"] #realtimeRadarCard{padding:8px 0!important;scroll-margin-bottom:110px}
   #nexaR3{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-  .r3-main,.r3-sec2{grid-template-columns:minmax(0,1fr)}
+  .r3-main,.r3-sec2,.r3-sec2:has(> #r3Clar:not(:empty)){grid-template-columns:minmax(0,1fr)}
+  #r3Clar{grid-row:auto}
   .r3-q{font-size:19px}.r3-ess small{font-size:9.5px}.r3-ess span{font-size:11.5px}
   .r3-big.four{grid-template-columns:repeat(2,minmax(0,1fr))}
  }
@@ -167,11 +175,10 @@
   if(clar)return clar.state==='known_absent'?{k:'denied',t:'Negado'}:{k:'informed',t:'Informado'};
   return{k:'pending',t:'Pendente'};
  }
- const isExam=i=>i.targetSection==='exame_fisico';
+ const isExam=i=>i.response?.kind==='exam';
  const ekey=i=>String(i.evidenceKey||'');
  function openItems(){
   const st=api().state;return (st.items||[]).filter(i=>{
-   if(i.status==='asked')return false;
    const r=ledgerOf(i.id);if(r&&i.status!=='confirm'&&ESS_IDS.has(i.concept))return false;   // essentials answered in the Radar stay closed until a contradiction (separate item) reopens them
    return true});
  }
@@ -185,27 +192,41 @@
  function isDeferred(i){if(!skipped.has(i.id))return false;return skipped.get(i.id)===ekey(i)}
  function queue(){return ordered().filter(i=>!isDeferred(i)&&!isExam(i))}
  function deferred(){return ordered().filter(isDeferred)}
- function examItems(){return ordered().filter(i=>isExam(i)&&!isDeferred(i)&&i.status!=='confirm').slice(0,4)}
+ function examItems(){return ordered().filter(i=>isExam(i)&&!isDeferred(i))}
+ const isUnknown=e=>e?.action==='does_not_know'||e?.action==='answer'&&/^não sabe(?: informar)?$/i.test(e.value);
  function manualList(){
-  const led=api().state.ledger||{};return Object.entries(led).filter(([,e])=>e&&e.action==='answer').map(([id,e])=>({id,label:labelOf(id.replace(/^conflict:/,''))||id,value:String(e.value||'')}));
+  const led=api().state.ledger||{};return Object.entries(led).filter(([,e])=>e?.action==='answer'&&!isUnknown(e)).map(([id,e])=>({id,label:labelOf(id.replace(/^conflict:/,''))||id,question:e.question,value:String(e.value||'')}));
  }
  function coverage(){
   const st=api().state,led=st.ledger||{};
   const act=id=>(led[id]||{}).action;
   const man=manualList(),manIds=new Set(man.map(m=>m.id.replace(/^conflict:/,'')));
-  const autoIds=(st.clarified||[]).filter(c=>act(c.id)!=='does_not_know'&&!manIds.has(c.id)).map(c=>c.id);
+  const autoIds=(st.clarified||[]).filter(c=>!isUnknown(led[c.id])&&!manIds.has(c.id)).map(c=>c.id);
   const clar=autoIds.length+manIds.size;
   const open=openItems().filter(i=>!['not_applicable','dismissed','evaluated','does_not_know'].includes(act(i.id))||i.status==='confirm');
   const openIds=open.filter(i=>!manIds.has(i.concept)||i.status==='confirm');
-  const unknownAnswered=Object.entries(led).filter(([id,e])=>e&&e.action==='does_not_know'&&!openIds.some(i=>i.id===id)).length;
+  const unknownAnswered=Object.entries(led).filter(([id,e])=>isUnknown(e)&&!openIds.some(i=>i.id===id)).length;
   const d=clar+openIds.length+unknownAnswered;
-  const al=(st.alerts||[]).length+(st.reviewAlerts||[]).length;
+  const al=alertsView().filter(a=>a.status!=='reviewed').length;
   return{clarified:clar,auto:autoIds.length,manual:manIds.size,open:openIds.length,deferred:deferred().length,unknown:unknownAnswered,alerts:al,total:d,pct:d?Math.round(clar/d*100):0,autoPct:clar?Math.round(autoIds.length/clar*100):0};
  }
  function alertsView(){
-  const st=api().state,active=(st.alerts||[]).map(a=>({...a,_k:'active'})),pend=(st.reviewAlerts||[]).map(a=>({...a,_k:'pending'}));
-  let reviewed=[];try{reviewed=(api().snapshot().alertJournal||[]).filter(a=>a.status==='reviewed')}catch{}
-  return{active,pend,reviewed};
+  const st=api().state, journal=new Map((st.alertJournal||[]).map(a=>[a.id,a]));
+  const active=(st.alerts||[]).map(a=>({...journal.get(a.id),...a,status:journal.get(a.id)?.status||'active',active:true}));
+  const activeIds=new Set(active.map(a=>a.id));
+  return [...active,...journal.values()].filter(a=>a.active||!activeIds.has(a.id));
+ }
+ const respiratoryAlerts=new Set(['respiratory','dyspnea','effort','speechLimit','cyanosis','spo2','rr','hemoptysis','stridor','chest','wheeze']);
+ function relatedFindings(a){
+  const st=api().state,ids=new Set(a.relatedConcepts||[]);
+  if(respiratoryAlerts.has(a.concept))for(const id of ['spo2','rr','auscultation'])ids.add(id);
+  return [...ids].flatMap(id=>{
+   const recorded=ledgerOf(id),fact=st.facts?.[id],ev=fact?.currentEvidence;
+   if(recorded?.action==='answer'&&!isUnknown(recorded))return [{id,text:recorded.value,source:'registro manual no Radar'}];
+   if(!fact?.conflict&&['known_present','known_absent'].includes(fact?.state)&&ev?.quote)
+    return [{id,text:ev.quote,source:ev.section==='transcript'?'transcrição':'registro da consulta'}];
+   return [];
+  });
  }
  // ---------------------------------------------------------------- render
  function setHtml(id,html){const el=$(id);if(!el)return;if(lastHtml[id]===html)return;lastHtml[id]=html;el.innerHTML=html}
@@ -227,17 +248,21 @@
    <button type="button" class="r3-link" data-r3="tr-toggle" aria-expanded="${trOpen}">Transcrição ao vivo</button>
    <button type="button" class="r3-switch" role="switch" aria-checked="${on}" data-r3="switch" aria-label="Radar clínico nesta consulta"><i></i><span>${on?'Ligado':'Desligado'}</span></button></div>
    ${on?`<div class="r3-cov"><span>Cobertura contextual: ${cov.clarified} de ${cov.total} aspectos esclarecidos — ${cov.pct}%</span><div class="r3-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${cov.pct}"><b style="width:${cov.pct}%"></b></div></div>${ind}`:''}`}
- function alertHtml(v){
-  const card=(a,kind)=>{const lab=esc(labelOf(a.concept)||a.label||a.question||a.concept),q=(a.evidence||[])[0],open=openAlert===a.id;
-   const need=kind==='pending'?'Alerta não revisado — necessita revisão':'Necessita avaliação clínica';
-   const related=(a.related||[]).find(id=>(api().state.items||[]).some(i=>i.id===id&&i.status!=='asked'));
-   return `<div class="r3-alert" role="alert" data-kind="${kind}" data-alert="${esc(a.id)}"><strong>${lab}${kind==='pending'?' — não revisado':''}</strong>
-    ${q?`<q>${esc(String(q.quote||'').slice(0,160))}</q>`:''}<span class="r3-need">${need}</span>
-    <div class="r3-row">${kind==='active'?(related?`<button type="button" data-r3="evaluate" data-q="${esc(related)}">Avaliar agora</button>`:''):`<button type="button" data-r3="review-open" data-a="${esc(a.id)}">Revisar</button>`}</div>
-    ${open&&kind==='pending'?`<div class="r3-row"><input type="text" maxlength="240" data-r3="review-reason" aria-label="Justificativa da revisão (mínimo 12 caracteres)" placeholder="Justificativa da revisão (mín. 12 caracteres)"><button type="button" class="r3-primary" data-r3="review-save" data-a="${esc(a.id)}">Registrar revisão</button></div>`:''}
-   </div>`};
-  const rev=v.reviewed.length?`<details class="r3-reviewed"><summary>${v.reviewed.length} alerta(s) revisado(s) — revisão não significa condição resolvida</summary>${v.reviewed.map(a=>`<div>• ${esc(labelOf(a.concept)||a.concept)} — ${esc(a.reason||'')}</div>`).join('')}</details>`:'';
-  return v.active.map(a=>card(a,'active')).join('')+v.pend.map(a=>card(a,'pending')).join('')+rev;
+ function alertHtml(alerts){
+  return alerts.map(a=>{
+   const lab=esc(labelOf(a.concept)||a.label||a.concept),q=(a.evidence||[])[0],reviewed=a.status==='reviewed';
+   const severity=a.priority==='critical'?'Alerta crítico':a.priority==='high'?'Achado que requer atenção':'Alerta anterior';
+   const related=(a.related||[]).find(id=>itemById(id));
+   const findings=relatedFindings(a);
+   return `<div class="r3-alert" data-priority="${a.priority==='critical'?'critical':'attention'}" data-alert="${esc(a.id)}">
+    <strong>${severity} · ${lab}</strong>${q?.quote?`<q>${esc(String(q.quote).slice(0,160))}</q>`:''}
+    ${reviewed?`<span class="r3-reviewed-state">Revisado pelo médico · revisão não indica resolução${a.active?' · achado ainda ativo':''}</span>${a.reason?`<span>${esc(a.reason)}</span>`:''}`:`<span class="r3-need">Aguardando revisão médica</span>`}
+    ${findings.length?`<ul class="r3-related" aria-label="Informações relacionadas registradas">${findings.map(f=>`<li><b>${esc(labelOf(f.id)||f.id)}</b> — ${esc(String(f.text).slice(0,160))} <small>(${f.source})</small></li>`).join('')}</ul>`:''}
+    <div class="r3-row">${related?`<button type="button" data-r3="evaluate" data-q="${esc(related)}">Avaliar agora</button>`:''}
+    <button type="button" data-r3="${reviewed?'review-reopen':'review-open'}" data-a="${esc(a.id)}">${reviewed?'Reabrir revisão':'Marcar como revisado'}</button></div>
+    ${openAlert===a.id&&!reviewed?`<div class="r3-row"><input type="text" maxlength="240" data-r3="review-reason" aria-label="Justificativa da revisão (mínimo 12 caracteres)" placeholder="Justificativa da revisão (mín. 12 caracteres)"><button type="button" class="r3-primary" data-r3="review-save" data-a="${esc(a.id)}">Registrar revisão</button><small role="status" class="r3-review-msg"></small></div>`:''}
+   </div>`;
+  }).join('');
  }
  function essHtml(st){
   return ESS.map(([c,l])=>{const s=essentialState(c),item=(st.items||[]).find(i=>i.concept===c);const target=item?item.id:c;
@@ -245,7 +270,8 @@
  }
  function cardHtml(item,st,idx){
   if(!item)return `<div class="r3-empty">${(st.hasContext?'Sem perguntas abertas no momento. O Radar acompanha a conversa.':'O Radar começa a sugerir perguntas quando houver contexto da consulta.')}</div>`;
-  const core=ESS_IDS.has(item.concept),confirm=item.status==='confirm',contra=item.category==='contradiction',fever=item.concept==='temperature';
+  const core=ESS_IDS.has(item.concept),confirm=item.status==='confirm',contra=item.category==='contradiction',spec=item.response||{},fever=spec.temperature;
+  const quick=['binary','mixed'].includes(spec.kind);
   const tag=confirm?(contra?'Contradição — confirmar':conceptLabel(item).toUpperCase()+' — A CONFIRMAR'):(item.priority==='critical'?'Prioridade crítica':item.priority==='high'?'Prioridade alta':'Pergunta em foco');
   const q=(item.evidence||[]).find(e=>e&&e.quote),ev=st.evidenceStates?.[item.concept];
   const quote=confirm&&q?`<div class="r3-quote"><b>${esc(ev?.label||(q.attribution?.source==='companion'?'Relato de acompanhante':'Origem a confirmar'))}</b>“${esc(String(q.quote).slice(0,220))}”</div>`:'';
@@ -255,12 +281,13 @@
   else if(core)main=`<div class="r3-big"><button type="button" data-r3="detail" data-prefix="" class="r3-yes">SIM — descrever</button><button type="button" data-r3="v" data-v="Não">NÃO</button><button type="button" data-r3="v" data-v="Não sabe informar">Não sabe</button></div><input type="text" data-r3="comp" maxlength="400" hidden aria-label="Descrição" placeholder="${item.concept==='medicines'?'Nome, dose, frequência, contínuo/pontual, suspenso':item.concept==='allergies'?'Substância e reação':'Qual condição'}">`;
   else if(fever)main=`<div class="r3-big four"><button type="button" data-r3="v" data-v="Febre: sim">SIM</button><button type="button" data-r3="v" data-v="Nega febre">NÃO</button><button type="button" data-r3="v" data-v="Febre referida, temperatura não aferida">Referida, não aferida</button><button type="button" data-r3="s" data-a="does_not_know" data-v="Não sabe">Não sabe</button></div>
     <div class="r3-temp"><div><label for="r3Temp">Temperatura aferida (°C)</label><input id="r3Temp" type="text" inputmode="decimal" autocomplete="off" maxlength="5" data-r3="temp" placeholder="38,5"></div><button type="button" class="r3-primary" data-r3="temp-save">Registrar</button></div>`;
-  else if(item.answerType==='boolean')main=`<div class="r3-big"><button type="button" data-r3="v" data-v="Sim" data-yes="1">SIM</button><button type="button" data-r3="v" data-v="Não">NÃO</button><button type="button" data-r3="s" data-a="not_applicable" data-v="Não se aplica">NSA</button></div><input type="text" data-r3="comp" maxlength="400" aria-label="Complemento" placeholder="Complemento (local, intensidade, duração…)">`;
-  else main=`<input type="text" data-r3="comp" maxlength="400" aria-label="Resposta" placeholder="Resposta (valor, achado, observação)"><div class="r3-sec"><button type="button" class="r3-primary" data-r3="save">Registrar</button></div>`;
-  const unk=(!core&&!confirm&&!fever)?`<button type="button" data-r3="s" data-a="does_not_know" data-v="Não sabe">Não sabe</button>`:'';
-  const save=(!confirm&&!core&&!fever&&item.answerType==='boolean')?`<button type="button" class="r3-primary" data-r3="save">Salvar complemento</button>`:(confirm&&contra?`<button type="button" class="r3-primary" data-r3="save">Registrar retificação</button>`:'');
-  return `<div class="r3-card" data-r3item="${esc(item.id)}" data-idx="${idx}"><div class="r3-tag" data-p="${esc(item.priority)}" data-confirm="${confirm?1:0}">${esc(tag)}</div><div class="r3-q"${idx===0?' id="r3Q"':''}>${esc(item.question)}</div>${quote}${main}
-   <div class="r3-sec">${save}${unk}<button type="button" data-r3="skip">Avançar sem responder</button>${idx===0?`<button type="button" data-r3="undo" ${undoable?'':'disabled'}>Desfazer</button>`:''}</div><div class="r3-msg" role="status" aria-live="polite"${idx===0?' id="r3Msg"':''}></div></div>`;
+  else if(quick)main=`<div class="r3-big four"><button type="button" data-r3="v" data-v="Sim" data-complement="1">SIM</button><button type="button" data-r3="v" data-v="Não" data-complement="1">NÃO</button><button type="button" data-r3="s" data-a="not_applicable" data-v="Não se aplica">NSA</button><button type="button" data-r3="s" data-a="does_not_know" data-v="Não sabe">Não sabe</button></div>${spec.kind==='mixed'?'<input type="text" data-r3="comp" maxlength="400" hidden aria-label="Complemento opcional" placeholder="Complemento opcional">':''}`;
+  else if(spec.kind==='numeric')main=`<div class="r3-temp"><label>${esc(spec.label)}<input type="text" data-r3="number" inputmode="${spec.format==='decimal'?'decimal':spec.format==='ratio'?'text':'numeric'}" maxlength="12" placeholder="${esc(spec.example)}"></label><button type="button" class="r3-primary" data-r3="number-save">Registrar</button></div>`;
+  else main='<input type="text" data-r3="comp" maxlength="400" aria-label="Resposta" placeholder="Descreva a resposta"><div class="r3-sec"><button type="button" class="r3-primary" data-r3="save">Registrar</button></div>';
+  const unk=(!core&&!contra&&!fever&&!quick)?'<button type="button" data-r3="s" data-a="does_not_know" data-v="Não sabe">Não sabe</button>':'';
+  const save=confirm&&contra?'<button type="button" class="r3-primary" data-r3="save">Registrar retificação</button>':'';
+  return `<div class="r3-card" data-r3item="${esc(item.id)}" data-idx="${idx}" data-response="${esc(spec.kind||'descriptive')}"><div class="r3-tag" data-p="${esc(item.priority)}" data-confirm="${confirm?1:0}">${esc(tag)}</div><div class="r3-q"${idx===0?' id="r3Q"':''}>${esc(item.question)}</div>${quote}${main}
+   <div class="r3-sec">${save}${unk}${spec.kind==='mixed'&&!core&&!fever?'<button type="button" data-r3="detail">Adicionar complemento</button>':''}<button type="button" data-r3="skip">Avançar sem responder</button>${idx===0?`<button type="button" data-r3="undo" ${undoable?'':'disabled'}>Desfazer</button>`:''}</div><div class="r3-msg" role="status" aria-live="polite"${idx===0?' id="r3Msg"':''}></div></div>`;
  }
  function focusHtml(list,st){
   if(!list.length)return `<div class="r3-empty">${(st.hasContext?'Sem perguntas prioritárias no momento. O Radar acompanha a conversa.':'O Radar começa a sugerir perguntas quando houver contexto da consulta.')}</div>${undoable?'<div class="r3-sec"><button type="button" data-r3="undo">Desfazer última resposta</button></div>':''}`;
@@ -276,13 +303,13 @@
  }
  function clarHtml(st){
   const man=manualList(),manIds=new Set(man.map(m=>m.id.replace(/^conflict:/,'')));
-  const auto=(st.clarified||[]).filter(c=>!manIds.has(c.id)&&(st.ledger?.[c.id]||{}).action!=='does_not_know');
-  const unk=Object.entries(st.ledger||{}).filter(([,e])=>e&&e.action==='does_not_know').length;
+  const auto=(st.clarified||[]).filter(c=>!manIds.has(c.id)&&!isUnknown(st.ledger?.[c.id]));
+  const unk=Object.entries(st.ledger||{}).filter(([,e])=>isUnknown(e)).length;
   if(!auto.length&&!man.length&&!unk)return'';
-  return `<details class="r3-clar" open><summary>Informações esclarecidas (${auto.length+man.length})${unk?` · ${unk} sem esclarecimento`:''}</summary><ul>${auto.map(c=>`<li data-o="auto">${esc(c.label||labelOf(c.id)||c.id)}${c.state==='known_absent'?' — negado':''}${c.temporal==='prior'?' — prévio':c.temporal==='resolved'?' — resolvido':''}<small>automático</small></li>`).join('')}${man.map(m=>`<li data-o="manual">${esc(m.label)} — ${esc(m.value.slice(0,40))}<small>manual</small></li>`).join('')}</ul></details>`;
+  return `<details class="r3-clar" open><summary>Informações esclarecidas (${auto.length+man.length})${unk?` · ${unk} sem esclarecimento`:''}</summary><ul>${auto.map(c=>`<li data-o="auto">${esc(c.label||labelOf(c.id)||c.id)}${c.state==='known_absent'?' — negado':''}${c.temporal==='prior'?' — prévio':c.temporal==='resolved'?' — resolvido':''}<small>automático</small></li>`).join('')}${man.map(m=>`<li data-o="manual">${esc(m.question||m.label)} — ${esc(m.value.slice(0,80))}<small>manual</small></li>`).join('')}</ul></details>`;
  }
  function pendHtml(cov,def){
-  if(!cov.open&&!def.length)return'';
+  if(!cov.open&&!cov.alerts&&!def.length)return'';
   return `<h4>Resumo das pendências</h4><div class="r3-pend"><span>${cov.open} pendente(s)</span>${cov.alerts?`<span data-w="1">${cov.alerts} alerta(s) não revisado(s)</span>`:''}${def.length?`<span>${def.length} adiada(s)</span>`:''}</div>${def.slice(0,4).map(i=>`<button type="button" data-r3="pick" data-q="${esc(i.id)}"><span>${esc(i.question)}</span><em>adiada — reabrir</em></button>`).join('')}`;
  }
  function closeHtml(st,cov){
@@ -340,18 +367,26 @@
   const card=b.closest('[data-r3item]'),cid=card?.dataset.r3item||focusId;
   const comp=card?card.querySelector('[data-r3="comp"]'):null;
   if(k==='ess'||k==='pick'||k==='evaluate'){const id=b.dataset.q;if(itemById(id)){skipped.delete(id);pinned=[id,...pinned.filter(x=>x!==id)].slice(0,3);focusId=id;manual=true;lastHtml.r3Focus=null;render();doc.querySelector('#r3Focus [data-r3item="'+(CSS_.escape?CSS_.escape(id):id)+'"] input,#r3Focus [data-r3item] button')?.focus({preventScroll:true})}else if(k==='ess'){say('')}return}
-  if(k==='v'){let v=b.dataset.v;const t=String(comp?.value||'').trim();if(t&&b.dataset.yes)v='Sim, '+t;answer(cid,v);return}
+  if(k==='v'){const t=String(comp?.value||'').trim(),v=b.dataset.v;answer(cid,t&&b.dataset.complement?v+', '+t:v);return}
   if(k==='s'){answer(cid,b.dataset.v,b.dataset.a);return}
   if(k==='ex'){answer(cid,b.dataset.v);return}
   if(k==='ex-alt'){const row=b.closest('.r3-exam');if(!row.querySelector('input')){const w=doc.createElement('div');w.className='r3-row2';w.innerHTML='<input type="text" data-r3="comp" maxlength="300" aria-label="Descrição do achado" placeholder="Descreva o achado (apenas auxílio; não vai ao prontuário)"><button type="button" class="r3-primary" data-r3="ex-save">Registrar</button>';row.appendChild(w)}row.querySelector('input').focus({preventScroll:true});return}
   if(k==='ex-save'){const t=String(comp?.value||'').trim();if(!t){comp?.focus();return}answer(cid,'Alterado: '+t);return}
-  if(k==='detail'){if(comp){comp.hidden=false;comp.focus({preventScroll:true});let s2=card.querySelector('[data-r3="save"]');if(!s2){s2=doc.createElement('button');s2.type='button';s2.className='r3-primary';s2.dataset.r3='save';s2.textContent='Registrar';card.querySelector('.r3-sec').prepend(s2)}}return}
+  if(k==='detail'){if(comp){comp.hidden=false;comp.focus({preventScroll:true});let s2=card.querySelector('[data-r3="save"]');if(!s2&&(card.dataset.response!=='mixed'||ESS_IDS.has(itemById(cid)?.concept))){s2=doc.createElement('button');s2.type='button';s2.className='r3-primary';s2.dataset.r3='save';s2.textContent='Registrar';card.querySelector('.r3-sec').prepend(s2)}}return}
   if(k==='save'){const t=String(comp?.value||'').trim();if(!t){say('Digite o complemento.',cid);comp?.focus();return}answer(cid,t);return}
+  if(k==='number-save'){
+   const field=card?.querySelector('[data-r3="number"]'),spec=itemById(cid)?.response,raw=String(field?.value||'').trim();
+   if(!field||!spec)return;
+   const valid=spec.format==='ratio'?/^\d{2,3}\s*\/\s*\d{2,3}$/.test(raw):spec.format==='decimal'?/^\d+(?:[.,]\d+)?$/.test(raw):/^\d+$/.test(raw);
+   if(!valid||(spec.format==='scale'&&Number(raw)>10)||(spec.unit==='%'&&Number(raw)>100)){say('Informe um valor no formato indicado.',cid);field.focus();return}
+   answer(cid,raw.replace(/\s/g,'')+(spec.unit==='/10'?'/10':' '+spec.unit));return
+  }
   if(k==='temp-save'){const raw=String($('r3Temp')?.value||'').trim().replace(',','.');if(!/^\d{2}(\.\d)?$/.test(raw)){say('Informe a temperatura em °C (ex.: 38,5).',cid);$('r3Temp')?.focus();return}const n=Number(raw);if(n<30||n>45){say('Valor fora do intervalo plausível (30–45 °C).',cid);return}answer(cid,'Febre aferida: '+raw.replace('.',',')+' °C');return}
   if(k==='skip'){card?.querySelectorAll('input,textarea').forEach(x=>{x.value=''});if(cid){const it=itemById(cid);skipped.set(cid,it?ekey(it):'');pinned=pinned.filter(x=>x!==cid);manual=false;lastHtml.r3Focus=null;render()}return}
   if(k==='undo'){try{const ok=api().undoLast();undoable=false;lastHtml.r3Focus=null;lastHtml.r3Exam=null;shown=[];render();if(ok===false)say('Nada para desfazer.')}catch{}return}
   if(k==='review-open'){openAlert=b.dataset.a;lastHtml.r3Alerts=null;render();$('r3Alerts').querySelector('[data-r3="review-reason"]')?.focus();return}
-  if(k==='review-save'){const inp=$('r3Alerts').querySelector('[data-r3="review-reason"]');const ok=api().reviewAlert(b.dataset.a,String(inp?.value||''));if(ok===false){inp?.focus();return}openAlert=null;lastHtml={};render();return}
+  if(k==='review-save'){const inp=b.closest('[data-alert]')?.querySelector('[data-r3="review-reason"]');const ok=api().reviewAlert(b.dataset.a,String(inp?.value||''));if(ok===false){const msg=b.closest('[data-alert]')?.querySelector('.r3-review-msg');if(msg)msg.textContent='Informe uma justificativa de pelo menos 12 caracteres.';inp?.focus();return}openAlert=null;lastHtml={};render();return}
+  if(k==='review-reopen'){if(api().reopenAlert(b.dataset.a)){openAlert=null;lastHtml.r3Alerts=null;render()}return}
  }
  // ---------------------------------------------------------------- pre-consultation switch (next to the consent; independent of it)
  function mountPreToggle(){
@@ -383,6 +418,6 @@
   root.addEventListener('nexa:continuous-soap-mounted',()=>setTimeout(tick,0));
   render();tick();setInterval(tick,1000);setInterval(()=>{try{setPhase(phase())}catch{}},250);
  }
- root.nexaRadar3=Object.freeze({render,coverage:()=>coverage(),queue:()=>queue().map(i=>i.id),shown:()=>shown.slice(),exam:()=>examItems().map(i=>i.id),essentialState});
+ root.nexaRadar3=Object.freeze({render,coverage:()=>api()?.state&&gate()?.isOn()&&api().state.radarEnabled!==false?coverage():{pct:0,open:0,alerts:0},queue:()=>queue().map(i=>i.id),shown:()=>shown.slice(),exam:()=>examItems().map(i=>i.id),essentialState});
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(window);
