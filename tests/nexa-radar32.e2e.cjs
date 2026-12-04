@@ -58,7 +58,7 @@ async function runMsk(kind,view){
   try{await p.waitForTimeout(1500);await p.locator('#consent').check();await p.locator('#nfStart').click();await p.waitForFunction(()=>window.nexaRadarTransport.recording());await sleep(1200);
    await say(p,'Paciente: Torci o joelho jogando futebol ontem.');
    const seen=[];for(let i=0;i<14;i++){const q=await p.evaluate(()=>document.querySelector('#r3Focus .r3-q')?.textContent||'');if(!q)break;seen.push(q);
-     const no=p.locator('#r3Focus [data-r3="v"][data-v="Não"]').first();if(await no.count())await no.click();else await p.locator('#r3Focus [data-r3="skip"]').first().click();await sleep(250)}
+     const first=p.locator('#r3Focus .r3-card').first(),no=first.locator('[data-r3="v"][data-v="Não"]').first();if(await no.count())await no.click();else await first.locator('[data-r3="skip"]').first().click();await sleep(250)}
    const dup=seen.filter((q,i)=>seen.indexOf(q)!==i);assert.deepEqual(dup,[],'repeated: '+dup.join('|'));assert.ok(seen.length>=3,'questions seen '+seen.length);console.log('PASS',tag,'musculoskeletal recurrence (14 steps, '+seen.length+' distinct questions)')}
   catch(e){ok=false;console.log('FAIL',tag,'musculoskeletal recurrence',String(e.message).split('\n')[0])}finally{await b.close();server.close()}return ok}
 (async()=>{let ok=true;for(const k of which==='both'?['chromium','webkit']:[which])for(const v of ['desktop','mobile']){ok=(await run(k,v))&&ok;ok=(await runMsk(k,v))&&ok}console.log(ok?'RADAR32_PASS':'RADAR32_FAIL');process.exit(ok?0:1)})();

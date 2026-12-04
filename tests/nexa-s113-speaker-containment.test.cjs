@@ -34,7 +34,7 @@ test('G1 — analysis alone NEVER documents anything: the note is written only b
   let applied=0,written=null;const fields={hda:'x'};
   const ad={context:()=>({fields,transcript:'Ele tem diabetes.\nTenho alergia a dipirona.\nAlergia?\nNenhuma.'}),publish(){},apply:(f)=>{applied++;written=f},analyze:()=>new Promise(()=>{})};
   const api=C.create(ad);api.setOwner('dr');api.recalculate();api.recalculate({force:true});assert.equal(applied,0,'analysis wrote to the note');assert.deepEqual(fields,{hda:'x'});
-  api.respond('allergies','Sem alergias conhecidas (confirmado com o paciente)');assert.equal(applied,1,'only the physician action writes');
+  api.respond('allergies','Sem alergias conhecidas (confirmado com o paciente)');assert.equal(applied,0,'Radar 3.2: consultive, respond never writes the note');assert.deepEqual(fields,{hda:'x'});
 });
 test('transcript is preserved byte for byte and no speaker label is invented',()=>{
   const ctx={fields:FIELDS,transcript:'Ele tem diabetes.\nNenhuma.\nLosartana 50 mg.'},before=JSON.stringify(ctx);E.analyze(ctx);assert.equal(JSON.stringify(ctx),before);assert.ok(!/Paciente:|Acompanhante:/.test(ctx.transcript));

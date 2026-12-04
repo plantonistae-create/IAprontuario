@@ -54,6 +54,7 @@
  .r3-big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.r3-big.two{grid-template-columns:repeat(2,minmax(0,1fr))}
  .r3-big button{min-height:56px;font-size:16px;letter-spacing:.02em}
  .r3-big [data-r3="yes"]{border-color:color-mix(in srgb,var(--r3-brand) 55%,var(--r3-line))}
+ .r3-note{font-size:11px;color:var(--r3-mute);margin-top:4px}
  .r3-temp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.r3-temp label{font-size:12px;font-weight:800;color:var(--r3-mute);display:block;margin-bottom:4px}
  .r3-sec{display:flex;gap:8px;flex-wrap:wrap}.r3-sec button{min-height:44px;font-size:13px;color:var(--r3-mute)}
  .r3-primary{background:var(--r3-brand)!important;border-color:var(--r3-brand)!important;color:#fff!important}
@@ -281,6 +282,10 @@
   else if(core)main=`<div class="r3-big"><button type="button" data-r3="detail" data-prefix="" class="r3-yes">SIM — descrever</button><button type="button" data-r3="v" data-v="Não">NÃO</button><button type="button" data-r3="v" data-v="Não sabe informar">Não sabe</button></div><input type="text" data-r3="comp" maxlength="400" hidden aria-label="Descrição" placeholder="${item.concept==='medicines'?'Nome, dose, frequência, contínuo/pontual, suspenso':item.concept==='allergies'?'Substância e reação':'Qual condição'}">`;
   else if(fever)main=`<div class="r3-big four"><button type="button" data-r3="v" data-v="Febre: sim">SIM</button><button type="button" data-r3="v" data-v="Nega febre">NÃO</button><button type="button" data-r3="v" data-v="Febre referida, temperatura não aferida">Referida, não aferida</button><button type="button" data-r3="s" data-a="does_not_know" data-v="Não sabe">Não sabe</button></div>
     <div class="r3-temp"><div><label for="r3Temp">Temperatura aferida (°C)</label><input id="r3Temp" type="text" inputmode="decimal" autocomplete="off" maxlength="5" data-r3="temp" placeholder="38,5"></div><button type="button" class="r3-primary" data-r3="temp-save">Registrar</button></div>`;
+  else if(spec.kind==='pain')main=`<div class="r3-big" role="group" aria-label="Intensidade qualitativa da dor"><button type="button" data-r3="pain-lvl" data-lvl="fraca">FRACA</button><button type="button" data-r3="pain-lvl" data-lvl="moderada">MODERADA</button><button type="button" data-r3="pain-lvl" data-lvl="forte">FORTE</button></div>
+    <div class="r3-temp"><div><label for="r3Pain${idx}">Escala numérica 0 a 10 (opcional; 0 = sem dor)</label><input id="r3Pain${idx}" type="text" inputmode="numeric" autocomplete="off" maxlength="2" data-r3="pain-num" placeholder="0–10"></div><button type="button" class="r3-primary" data-r3="pain-save">Registrar</button></div>
+    <input type="text" data-r3="comp" maxlength="300" aria-label="Complemento opcional" placeholder="Complemento (local, caráter, piora…)">
+    <div class="r3-note">Qualitativa e numérica são registradas separadamente; uma não converte a outra.</div>`;
   else if(quick)main=`<div class="r3-big four"><button type="button" data-r3="v" data-v="Sim" data-complement="1">SIM</button><button type="button" data-r3="v" data-v="Não" data-complement="1">NÃO</button><button type="button" data-r3="s" data-a="not_applicable" data-v="Não se aplica">NSA</button><button type="button" data-r3="s" data-a="does_not_know" data-v="Não sabe">Não sabe</button></div>${spec.kind==='mixed'?'<input type="text" data-r3="comp" maxlength="400" hidden aria-label="Complemento opcional" placeholder="Complemento opcional">':''}`;
   else if(spec.kind==='numeric')main=`<div class="r3-temp"><label>${esc(spec.label)}<input type="text" data-r3="number" inputmode="${spec.format==='decimal'?'decimal':spec.format==='ratio'?'text':'numeric'}" maxlength="12" placeholder="${esc(spec.example)}"></label><button type="button" class="r3-primary" data-r3="number-save">Registrar</button></div>`;
   else main='<input type="text" data-r3="comp" maxlength="400" aria-label="Resposta" placeholder="Descreva a resposta"><div class="r3-sec"><button type="button" class="r3-primary" data-r3="save">Registrar</button></div>';
@@ -351,9 +356,9 @@
   return h;
  }
  function itemById(id){return (api().state.items||[]).find(i=>i.id===id)||null}
- function answer(id,value,action='answer'){
+ function answer(id,value,action='answer',extra){
   const it=itemById(id);if(!it)return;
-  try{const ok=api().respond(it.id,value,action);if(ok===false){say('Resposta não aceita para esta pergunta.',id);return}
+  try{const ok=api().respond(it.id,value,action,extra);if(ok===false){say('Resposta não aceita para esta pergunta.',id);return}
    undoable=true;pinned=pinned.filter(x=>x!==id);manual=false;lastHtml.r3Focus=null;lastHtml.r3Exam=null;$('r3Focus')?.replaceChildren();render();
   }catch(e){say(String(e&&e.message||'Resposta não aceita.'),id)}
  }
@@ -381,8 +386,16 @@
    if(!valid||(spec.format==='scale'&&Number(raw)>10)||(spec.unit==='%'&&Number(raw)>100)){say('Informe um valor no formato indicado.',cid);field.focus();return}
    answer(cid,raw.replace(/\s/g,'')+(spec.unit==='/10'?'/10':' '+spec.unit));return
   }
+  if(k==='pain-lvl'||k==='pain-save'){
+   const numRaw=String(card?.querySelector('[data-r3="pain-num"]')?.value||'').trim(),extra=String(comp?.value||'').trim();
+   if(numRaw&&!/^\d{1,2}$/.test(numRaw)||numRaw&&Number(numRaw)>10){say('A escala numérica vai de 0 a 10.',cid);card.querySelector('[data-r3="pain-num"]')?.focus();return}
+   const lvl=k==='pain-lvl'?b.dataset.lvl:'';
+   if(!lvl&&numRaw===''&&!extra){say('Escolha FRACA, MODERADA ou FORTE, ou informe a escala de 0 a 10.',cid);return}
+   const parts=[lvl&&'Intensidade da dor: '+lvl,numRaw!==''&&'Escala numérica: '+Number(numRaw)+'/10',extra&&'Complemento: '+extra].filter(Boolean);
+   answer(cid,parts.join('; '),'answer',{pain:{qualitative:lvl||undefined,numeric:numRaw===''?undefined:Number(numRaw),complement:extra||undefined}});return
+  }
   if(k==='temp-save'){const raw=String($('r3Temp')?.value||'').trim().replace(',','.');if(!/^\d{2}(\.\d)?$/.test(raw)){say('Informe a temperatura em °C (ex.: 38,5).',cid);$('r3Temp')?.focus();return}const n=Number(raw);if(n<30||n>45){say('Valor fora do intervalo plausível (30–45 °C).',cid);return}answer(cid,'Febre aferida: '+raw.replace('.',',')+' °C');return}
-  if(k==='skip'){card?.querySelectorAll('input,textarea').forEach(x=>{x.value=''});if(cid){const it=itemById(cid);skipped.set(cid,it?ekey(it):'');pinned=pinned.filter(x=>x!==cid);manual=false;lastHtml.r3Focus=null;render()}return}
+  if(k==='skip'){card?.querySelectorAll('input,textarea').forEach(x=>{x.value=''});if(cid){try{api().noteDeferred&&api().noteDeferred(cid)}catch{}const it=itemById(cid);skipped.set(cid,it?ekey(it):'');pinned=pinned.filter(x=>x!==cid);manual=false;lastHtml.r3Focus=null;render()}return}
   if(k==='undo'){try{const ok=api().undoLast();undoable=false;lastHtml.r3Focus=null;lastHtml.r3Exam=null;shown=[];render();if(ok===false)say('Nada para desfazer.')}catch{}return}
   if(k==='review-open'){openAlert=b.dataset.a;lastHtml.r3Alerts=null;render();$('r3Alerts').querySelector('[data-r3="review-reason"]')?.focus();return}
   if(k==='review-save'){const inp=b.closest('[data-alert]')?.querySelector('[data-r3="review-reason"]');const ok=api().reviewAlert(b.dataset.a,String(inp?.value||''));if(ok===false){const msg=b.closest('[data-alert]')?.querySelector('.r3-review-msg');if(msg)msg.textContent='Informe uma justificativa de pelo menos 12 caracteres.';inp?.focus();return}openAlert=null;lastHtml={};render();return}

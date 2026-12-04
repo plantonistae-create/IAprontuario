@@ -31,3 +31,14 @@ test('events already recorded (seen set, e.g. after a reload) are not duplicated
   assert.deepEqual(diff(null, new Set(), mem(), ctx), []); assert.deepEqual(diff({ items: [{ nope: 1 }, null] }, new Set(), mem(), ctx), []);
   const big = diff({ items: [Q({ question: 'x'.repeat(5000), reason: 'y'.repeat(5000) })] }, new Set(), mem(), ctx)[0].payload; assert.ok(big.question.length <= 400 && big.reason.length <= 400, 'payloads are bounded');
 });
+
+test('Radar 3.3: capture carries question origin/pathway and physician pain answers (qualitative and numeric apart); manual answers only are physician-validated', () => {
+  const m = mem(), seen = new Set(), pain = { qualitative: { value: 'moderada', origin: 'physician_manual', at: ctx.at }, numeric: { value: 6, origin: 'physician_manual', at: ctx.at } };
+  const state = { version: 1, items: [Q({ id: 'intensity', concept: 'intensity', origin: 'library', pathway: { id: 'pw.cervicalgia', version: '1.0.0' }, response: { kind: 'pain' } })],
+    ledger: { intensity: { action: 'answer', value: 'Intensidade da dor: moderada; Escala numérica: 6/10', section: 'hda', at: ctx.at, origin: 'physician_manual', validated_by_physician: true, pain, revisions: [{ action: 'answer' }] } } };
+  const p = apply(diff(state, seen, m, ctx), seen);
+  const q = p.find((x) => x.event === 'suggestion_displayed'), r = p.find((x) => x.event === 'physician_response');
+  assert.equal(q.question_origin, 'library'); assert.deepEqual(q.pathway, { id: 'pw.cervicalgia', version: '1.0.0' }); assert.equal(q.response_kind, 'pain');
+  assert.equal(r.origin, 'physician_manual'); assert.equal(r.validated_by_physician, true); assert.equal(r.pain.qualitative.value, 'moderada'); assert.equal(r.pain.numeric.value, 6); assert.equal(r.revisions, 1);
+  const legacy = apply(diff({ version: 1, items: [Q()] }, new Set(), mem(), ctx), new Set())[0]; assert.ok(!('question_origin' in legacy) && !('pathway' in legacy), 'legacy items unchanged');
+});

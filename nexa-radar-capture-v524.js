@@ -27,6 +27,8 @@ function suggestionPayload(list,it,state,ctx){
     question:clip(it.question,400),reason:clip(it.reason,400),status:clip(it.status||'',30),target_section:clip(it.targetSection||'',40),answer_type:clip(it.answerType||'',20),
     source:clip(it.source||(list==='alerts'?it.kind:'')||'unreported',40),
     evidence:(Array.isArray(it.evidence)?it.evidence:[]).slice(0,4).map(e=>({quote:clip(e?.quote,240),section:clip(e?.section,50),state:clip(e?.state,30),temporal:clip(e?.temporal,30)})),
+    // Radar 3.3: origin of the question (library|engine_rule|ai), pathway+version and response kind; additive, absent for legacy items
+    ...(it.origin?{question_origin:clip(it.origin,20)}:{}),...(it.pathway&&it.pathway.id?{pathway:{id:clip(it.pathway.id,60),version:clip(it.pathway.version,16)}}:{}),...(it.response&&it.response.kind?{response_kind:clip(it.response.kind,20)}:{}),
     related:(Array.isArray(it.related)?it.related:[]).slice(0,12).map(x=>clip(x,60)),
     radar_state_version:state.version??null,radar_meta:state.radarMeta&&typeof state.radarMeta==='object'?JSON.parse(JSON.stringify(state.radarMeta)):null,evidence_library_version:ctx.evidenceLibraryVersion||null,
     view_mode:ctx.viewMode||null,transcript_status:clip(state.transcriptStatus,20),displayed_at:ctx.at,transcript_revision:ctx.transcriptRevision??null,generated_by:/^ai|openai|nexa-core/i.test(String(it.source||''))?'ai':'local_rule',ai_output_is_clinical_truth:false};
@@ -52,7 +54,9 @@ function diff(state,seen,memory,ctx){
     const cur=ledger[id],js=stable(cur),prev=memory.entries.get(id);if(prev===js)continue;
     const key='r|'+id+'|'+h(js);if(seen.has(key)){memory.entries.set(id,js);continue}
     out.push({key,payload:{schema:SCHEMA,...answerClass(cur),transcript_revision:ctx.transcriptRevision??null,event:'physician_response',suggestion_id:clip(id,80),action:clip(cur?.action,30),value:clip(cur?.value,2000),section:clip(cur?.section,40),responded_at:clip(cur?.at,40),
-      previous:prev?JSON.parse(prev):null,is_correction:!!prev,superseded:cur?.superseded?JSON.parse(JSON.stringify(cur.superseded)):null,evidence_key:clip(cur?.evidenceKey,300)},commit:()=>memory.entries.set(id,js)});
+      previous:prev?JSON.parse(prev):null,is_correction:!!prev,superseded:cur?.superseded?JSON.parse(JSON.stringify(cur.superseded)):null,evidence_key:clip(cur?.evidenceKey,300),
+      // Radar 3.3: who answered (manual physician vs recognised), structured pain (qualitative and numeric kept apart) and how many earlier answers are preserved
+      ...(cur?.origin?{origin:clip(cur.origin,30),validated_by_physician:cur.validated_by_physician===true}:{}),...(cur?.pain?{pain:JSON.parse(JSON.stringify(cur.pain))}:{}),...(Array.isArray(cur?.revisions)&&cur.revisions.length?{revisions:cur.revisions.length}:{})},commit:()=>memory.entries.set(id,js)});
   }
   for(const [id,js] of [...memory.entries])if(!(id in ledger)){
     const key='u|'+id+'|'+h(js);if(seen.has(key)){memory.entries.delete(id);continue}

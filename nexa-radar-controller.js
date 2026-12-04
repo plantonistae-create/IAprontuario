@@ -128,10 +128,14 @@
         if(questionTrace.size>=150){questionTraceTruncated=true;continue;}
         questionTrace.set(id,{id,concept,question:String(item.question||'').slice(0,360),
           reason:String(item.reason||'').slice(0,360),priority:String(item.priority||'moderate'),
-          status:String(item.status||'to_ask'),redFlag:item.redFlag===true,category:String(item.category||'')});
+          status:String(item.status||'to_ask'),redFlag:item.redFlag===true,category:String(item.category||''),
+          // Radar 3.3: origin (library|engine_rule|ai), pathway+version, order of appearance and first-seen time
+          origin:['library','engine_rule','ai'].includes(item.origin)?item.origin:'engine_rule',
+          ...(item.pathway&&/^pw\.[a-z0-9-]+$/.test(String(item.pathway.id))?{pathway:{id:String(item.pathway.id),version:String(item.pathway.version||'').slice(0,16)}}:{}),
+          order:questionTrace.size+1,at:new Date().toISOString()});
       }
     }
-    function snapshot(){return {version:1,owner,encounter,ledger:structuredClone(ledger),questionTrace:[...questionTrace.values()].map(x=>({...x})),questionTraceTruncated,clinicalAudit:clinicalAudit.map(x=>({...x})),alertJournal:[...alertJournal.values()].map(x=>({...x}))};}
+    function snapshot(){return {version:1,radar:{engine:E.ENGINE_VERSION||'unknown',library:E.pathways?E.pathways.LIBRARY_VERSION:null,pathways:(state.pathways||[]).map(w=>({...w})),painRecognized:state.painRecognized||null},owner,encounter,ledger:structuredClone(ledger),questionTrace:[...questionTrace.values()].map(x=>({...x})),questionTraceTruncated,clinicalAudit:clinicalAudit.map(x=>({...x})),alertJournal:[...alertJournal.values()].map(x=>({...x}))};}
     // A streaming transcript usually grows monotonically. Retain one in-flight
     // analysis when new completed utterances only append text, then refresh it.
     // Changing clinical fields, owner, or encounter still invalidates immediately.
@@ -229,7 +233,7 @@
         busy=false;controller=null;recalculate({remote:true});
       }}
     }
-    function respond(id,value,action='answer'){
+    function respond(id,value,action='answer',extra={}){
       if(!enabled)return false;
       const item=state.items.find(i=>i.id===id);if(!item)return false;
       const core=['comorbidities','allergies','medicines'].includes(item.concept);
@@ -237,7 +241,7 @@
       if(item.category==='contradiction'&&(action!=='answer'||String(value||'').trim().length<12||
         /^(?:sim|não|nao|não sei|nao sei)$/i.test(String(value).trim())))throw new Error('Informe retificação médica explícita, com justificativa.');
       const before=adapter.context(),beforeLedger=structuredClone(ledger),beforeFields=structuredClone(before.fields||{});
-      const result=E.answer(before,ledger,item,value,action,{write:false});   // Radar 3.2: consultive only, never composes clinical fields
+      const result=E.answer(before,ledger,item,value,action,{write:false,...(extra&&extra.pain?{pain:extra.pain}:{})});   // Radar 3.2: consultive only, never composes clinical fields
       ledger=result.ledger;
       if(action!=='answer'&&(item.redFlag||item.priority==='critical')){
         // Status-only acknowledgement is not evidence: preserve safety review.
@@ -258,6 +262,7 @@
       }
       invalidate();aiItems=[];observations=[];lastKey='';recalculate({remote:true});adapter.persist?.();return true;
     }
+    function noteDeferred(id){if(!enabled||!validId(id)||!state.items.some(i=>i.id===id))return false;logAction(id,'deferred');adapter.persist?.();return true}
     function undoLast(){
       const entry=undoEntry;
       if(!entry||entry.owner!==owner||entry.encounter!==encounter)return false;
@@ -289,7 +294,7 @@
     function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;publish();}
     function restore(saved,user){reset(user);if(saved?.version===1&&saved.owner===user&&user){ledger=saved.ledger||{};encounter=saved.encounter||encounter;
       for(const e of Array.isArray(saved.clinicalAudit)?saved.clinicalAudit.slice(-80):[]){
-        if(!validId(e?.id)||!['medical_response','evaluated','dismissed','not_applicable','undo','alert_reviewed','alert_reopened'].includes(e?.action)||
+        if(!validId(e?.id)||!['medical_response','evaluated','dismissed','not_applicable','undo','alert_reviewed','alert_reopened','deferred'].includes(e?.action)||
            !Number.isSafeInteger(e?.seq)||e.seq<1||typeof e?.at!=='string'||!/^\d{4}-\d\d-\d\dT/.test(e.at))continue;
         clinicalAudit.push({id:e.id,action:e.action,seq:e.seq,at:e.at.slice(0,32),...(['alert_reviewed','alert_reopened'].includes(e.action)&&e.source==='physician'?{source:'physician',...(e.action==='alert_reviewed'&&typeof e.reason==='string'?{reason:e.reason.slice(0,240)}:{})}:{})});
       }
@@ -303,11 +308,14 @@
         if(!/^(?:conflict:)?[a-z][A-Za-z0-9_]{0,63}$/.test(id)||!E.concepts[concept]||questionTrace.has(id))continue;
         questionTrace.set(id,{id,concept,question:String(x.question||'').slice(0,360),
           reason:String(x.reason||'').slice(0,360),priority:String(x.priority||'moderate'),
-          status:String(x.status||'to_ask'),redFlag:x.redFlag===true,category:String(x.category||'')});
+          status:String(x.status||'to_ask'),redFlag:x.redFlag===true,category:String(x.category||''),
+          origin:['library','engine_rule','ai'].includes(x.origin)?x.origin:'engine_rule',
+          ...(x.pathway&&/^pw\.[a-z0-9-]+$/.test(String(x.pathway.id))?{pathway:{id:String(x.pathway.id),version:String(x.pathway.version||'').slice(0,16)}}:{}),
+          order:Number.isSafeInteger(x.order)&&x.order>0?x.order:questionTrace.size+1,at:typeof x.at==='string'&&/^\d{4}-\d\d-\d\dT/.test(x.at)?x.at.slice(0,32):new Date().toISOString()});
       }}recalculate();}
     function setOwner(user){if(owner!==user)reset(user);}
     function schedule(){if(!enabled)return;clearTimeout(timer);timer=setTimeout(()=>recalculate({remote:true}),150);}
-    return {get state(){return state;},get enabled(){return enabled},setEnabled,snapshot,restore,reset,setOwner,recalculate,respond,undoLast,reviewAlert,reopenAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
+    return {get state(){return state;},get enabled(){return enabled},setEnabled,snapshot,restore,reset,setOwner,recalculate,respond,noteDeferred,undoLast,reviewAlert,reopenAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
   }
   function mount(adapter){
     const api=create(adapter),q=id=>document.getElementById(id);

@@ -3,12 +3,14 @@
   'use strict';
   const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
   const rank={critical:0,high:1,moderate:2,low:3};
+  // Radar 3.3: local pathway library (priority source of questions). Optional: absence leaves the validated engine untouched.
+  const P=(()=>{try{return typeof module==='object'&&typeof require==='function'?require('./nexa-radar-pathways.js'):globalThis.NexaRadarPathways||null}catch{return null}})();
   const sections=['queixa_principal','hda','alergias','comorbidades','medicacoes','antecedentes','exame_fisico','sinais_vitais'];
   const universal=new Set(['comorbidities','allergies','medicines']);
   // Each concept has evidence aliases and an explicit documentation destination.
   const concepts={};
   function c(id,label,pattern,section='hda',type='boolean'){concepts[id]={id,label,pattern,section,type};}
-  c('trauma','Trauma recente',/\b(?:trauma\w*|entorse|torc[ei]\w*|torceu|queda|caiu|impacto|acidente|bat(?:i|eu|eram|emos) (?:a|na) cabeca|pancada na cabeca)\b/);
+  c('trauma','Trauma recente',/\b(?:trauma\w*|entorse|torc(?!icol)[ei]\w*|torceu|queda|caiu|impacto|acidente|bat(?:i|eu|eram|emos) (?:a|na) cabeca|pancada na cabeca)\b/);
   c('chest','Dor torácica',/dor (?:toracica|no peito|precordial)/);
   c('abdomen','Dor abdominal',/dor (?:abdominal|na barriga|em (?:fossa|hipocondrio|epigastrio))|abdominalgia/);
   c('headache','Cefaleia',/cefaleia|dor de cabeca/);
@@ -135,6 +137,7 @@
   c('temperature','Temperatura aferida',/(?:\b(?:3\d|4[0-3])(?:[.,]\d)?\s*°\s*c?|(?:temperatura|febre|\bt\b)\s*(?:de|:|=)?\s*(?:3\d|4[0-3])(?:(?:[.,]\d)|(?:\s+e\s+meio))?)/,'sinais_vitais','text');
   c('glucose','Glicemia',/(?:glicemia|hgt|dextro)\s*[:=]?\s*\d{2,3}/,'sinais_vitais','text');
   c('dvt','TVP no diagnóstico diferencial',/tvp|trombose venosa profunda/,'sugestoes_perguntas','text');
+  if(P)for(const d of P.concepts)c(d.id,d.label,new RegExp(d.pattern),d.section,d.type);
   // Presentation metadata is independent of the evidence matcher's concept type.
   const mixedQuestions=new Set(['comorbidities','allergies','medicines','giVomiting','oralTolerance','urineOutput','weightBearing','weightThen','speechLimit','obstruction','hemodynamic','headachePattern','backRedSystemic','exertional','pregnancy','cvRisk','dvtRisk','immuno']);
   const historyQuestions=new Set(['focal','gaitChange','speechLimit','fourSteps']);
@@ -150,6 +153,7 @@
   function responseSpec(concept){
     const {id,type,section}=concept;
     if(id==='temperature')return {kind:'mixed',temperature:true};
+    if(id==='intensity')return {kind:'pain',label:'Intensidade da dor',levels:['fraca','moderada','forte'],scale:{min:0,max:10,optional:true,zeroMeans:'sem dor'},convertsAutomatically:false};
     if(numericQuestions[id])return {kind:'numeric',...numericQuestions[id]};
     if(section==='exame_fisico'&&!historyQuestions.has(id))return {kind:'exam'};
     if(mixedQuestions.has(id))return {kind:'mixed'};
@@ -430,6 +434,7 @@
     {id:'fever',critical:[],high:['temperature','onset','immuno']},
     {id:'neuro',critical:['focal'],high:['glucose','bp','onset']}
   ];
+  if(P)for(const pk of P.packs)packs.push({...pk});
   const category=concept=>concept.section==='sinais_vitais'?'vitals':concept.section==='exame_fisico'?'exam':concept.section==='medicacoes'?'medications':['comorbidades','antecedentes','alergias'].includes(concept.section)?'risk':'history';
   function analyze(context={},ledger={},aiItems=[],observations=[]){
     const known=facts(context,observations),items=new Map(),expected=new Map(),fields=context.fields||{};
@@ -496,7 +501,7 @@
         skinPainDisproportion:'A dor é desproporcional ao aspecto da lesão?',
         foreignBody:'Houve trauma, produto químico ou corpo estranho no olho?'
       };
-      const item={id:key,concept:id,category:f.conflict?'contradiction':redFlag?'red_flags':category(concept),priority:f.conflict&&rank[priority]>1?'high':priority,question:f.conflict?`Há informações conflitantes sobre ${concept.label.toLowerCase()}. Confirmar.`:(ask[id]|| (concept.type==='boolean'?`Investigar ${concept.label.toLowerCase()}.`:`Esclarecer / registrar ${concept.label.toLowerCase()}.`)),reason,targetSection:concept.section,answerType:f.conflict?'text':concept.type,response:f.conflict?{kind:'descriptive'}:responseSpec(concept),answered:false,status:f.conflict||f.state==='unknown'?'confirm':f.asked?'asked':'to_ask',evidence:f.evidence,askedEvidence:f.asked,evidenceKey,source:'rule',redFlag};
+      const item={id:key,concept:id,category:f.conflict?'contradiction':redFlag?'red_flags':category(concept),priority:f.conflict&&rank[priority]>1?'high':priority,question:f.conflict?`Há informações conflitantes sobre ${concept.label.toLowerCase()}. Confirmar.`:(ask[id]||(P&&P.ask[id])|| (concept.type==='boolean'?`Investigar ${concept.label.toLowerCase()}.`:`Esclarecer / registrar ${concept.label.toLowerCase()}.`)),reason,targetSection:concept.section,answerType:f.conflict?'text':concept.type,response:f.conflict?{kind:'descriptive'}:responseSpec(concept),answered:false,status:f.conflict||f.state==='unknown'?'confirm':f.asked?'asked':'to_ask',evidence:f.evidence,askedEvidence:f.asked,evidenceKey,source:'rule',redFlag};
       if(!items.has(key)||rank[item.priority]<rank[items.get(key).priority])items.set(key,item);
     };
     // Universal clinical background is tracked in its own pane, not promoted
@@ -527,6 +532,7 @@
       rash:/\br21\b|exantema|urticaria/,
       eyePain:/\bh57\b|dor ocular/
     };
+    if(P)for(const [k,rx] of Object.entries(P.hypothesisHints))codeHints[k]=rx;
     const activated=packs.filter(p=>p.id==='diarrhea'?giContext:p.id==='headache'?headacheContext:
       p.id==='respiratory'?respiratoryContext:p.id==='jointPain'&&active('trauma')?false:
       active(p.id)||!!codeHints[p.id]?.test(hypothesis));
@@ -563,7 +569,7 @@
       for(const id of pack[priority]||[]){
         const cranialTrauma=pack.id==='trauma'&&/\b(?:cranio|craniano|craniana|crani\w*|tce|cabeca)\b/.test(preliminary);
         if(cranialTrauma&&['neurovascular','deformity'].includes(id))continue;
-        const reason=pack.id==='diarrhea'?giReason[id]:pack.id==='headache'?headacheReason[id]:
+        const reason=pack.id==='diarrhea'?giReason[id]:pack.id==='headache'?headacheReason[id]:pack.pathway?P.reason[pack.id+':'+id]:
           'Investigar diferencial e sinais de gravidade pertinentes à síndrome '+concepts[pack.id].label.toLowerCase()+'.';
         add(id,priority,reason||'Avaliação dirigida a '+concepts[pack.id].label.toLowerCase()+'.',priority==='critical');
       }
@@ -592,12 +598,15 @@
       ['localization','onset','intensity','character'].forEach(id=>add(id,id==='localization'?'high':'moderate','Caracterização útil da dor atual.'));
       if(!active('trauma')&&!headacheContext)['radiation','aggravation','relief','evolution'].forEach(id=>add(id,'low','Complementar a caracterização da dor conforme pertinência.'));
     }
+    // Library: every painful context gets the standardised pain-intensity question (qualitative + optional 0-10), without redundancy.
+    if(P&&activated.some(p=>P.paintCtx.has(p.id)))add('intensity','moderate','Intensidade padronizada: fraca, moderada ou forte, com escala 0 a 10 opcional.');
     // A reported but unmeasured fever is known information, not a missing temperature question.
     if(active('fever')&&/nao aferi\w*|nao mediu|nao mensurad\w*|(?:ainda\s+)?nao (?:foi\s+)?(?:aferid\w*|medid\w*|mensurad\w*)/.test(currentText))items.delete('temperature');
     for(const [id,f] of Object.entries(known))if(f.conflict)add(id,'high','Confirmar cronologia e conteúdo antes de manter afirmações incompatíveis.');
     const post=!!fields.hipotese_diagnostica;
     // Universal checks above do not depend on a recorded hypothesis.
     // AI is additive: it cannot remove/downgrade deterministic gaps or create factual findings.
+    const aiAdded=new Set();
     for(const raw of Array.isArray(aiItems)?aiItems.slice(0,24):[]){
       if(!raw||typeof raw!=='object'||!concepts[raw.concept])continue;
       const evidence=String(raw.contextEvidence||'');
@@ -607,7 +616,7 @@
       if(!expected.has(id))continue;
       // Render our question and destination; never inject a model assertion into the record.
       const approved=expected.get(id);
-      add(id,approved.priority,'Sugestão contextual sujeita às regras clínicas; confirmar pertinência.',approved.redFlag);
+      const had=items.has(id);add(id,approved.priority,'Sugestão contextual sujeita às regras clínicas; confirmar pertinência.',approved.redFlag);if(!had&&items.has(id))aiAdded.add(id);
     }
     // Actionable discrimination first, not alphabetical sorting or checklist length.
     const decisionOrder=giContext?['stoolBlood','hydration','oralTolerance','urineOutput','fever','severeAbdominalPain','giVomiting','onset','stoolFrequency','stoolMucus','stoolPus']:
@@ -618,8 +627,12 @@
       active('throatPain')?['stridor','swallowDifficulty','fever','exudate','cervicalNodes']:
       active('dizziness')?['focal','gaitChange','syncope','onset']:
       active('giBleed')?['hemodynamic','syncope','bp','hr','anticoagulant']:
-      active('eyePain')?['visionChange','foreignBody','photopsia']:[];
+      active('eyePain')?['visionChange','foreignBody','photopsia']:
+      P&&P.pathways.find(w=>w.engine==='library'&&active(w.contextId))?P.order[P.pathways.find(w=>w.engine==='library'&&active(w.contextId)).contextId]:[];
     const decisionRank=id=>{const i=decisionOrder.indexOf(id);return i<0?999:i};
+    const activePathways=P?P.match({text:currentText,hypothesis,activeContexts:activated.map(p=>p.id)}):[];
+    const pathOf=new Map();for(const w of activePathways)for(const x of w.questions)if(!pathOf.has(x.id))pathOf.set(x.id,w);
+    for(const it of items.values()){const w=pathOf.get(it.concept);it.origin=aiAdded.has(it.id)?'ai':w?'library':'engine_rule';if(w&&it.origin==='library')it.pathway={id:w.id,version:w.version};}
     const list=[...items.values()].sort((a,b)=>rank[a.priority]-rank[b.priority]||
       Number(universal.has(a.concept))-Number(universal.has(b.concept))||
       decisionRank(a.concept)-decisionRank(b.concept)||a.id.localeCompare(b.id));
@@ -656,7 +669,7 @@
       finding(id,'Medida extrema documentada em adulto. Confirmar medida, contexto e evolução; requer avaliação médica.','https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/');
     }
     const clarified=[...expected.values()].filter(i=>!known[i.id].conflict&&['known_present','known_absent'].includes(known[i.id].state)).map(i=>({...i,label:concepts[i.id].label,status:'clarified',...known[i.id]}));
-    return {version:1,demographics:patient,clarified,confirm:list.filter(i=>i.status==='confirm'),focus:activated.map(p=>concepts[p.id].label),stage:post?'post_hypothesis':'pre_hypothesis',items:list,facts:known,alerts,criticalCount:critical.length,unresolvedSafety,chief_complaint:fields.queixa_principal||'',covered:Object.entries(known).filter(([,f])=>f.state!=='not_asked').map(([id])=>concepts[id].label),missing:list.map(i=>i.question),questions:list.map(i=>i.question),dispositionCaution:critical.length>0||alerts.length>0||unresolvedSafety.length>0,hasContext:currentText.length>0||hypothesis.length>0};
+    return {version:1,painRecognized:P?P.painFromText(String(context.transcript||'')):null,pathways:activePathways.map(w=>({id:w.id,version:w.version,context:w.contextId,library:P&&P.LIBRARY_VERSION})),demographics:patient,clarified,confirm:list.filter(i=>i.status==='confirm'),focus:activated.map(p=>concepts[p.id].label),stage:post?'post_hypothesis':'pre_hypothesis',items:list,facts:known,alerts,criticalCount:critical.length,unresolvedSafety,chief_complaint:fields.queixa_principal||'',covered:Object.entries(known).filter(([,f])=>f.state!=='not_asked').map(([id])=>concepts[id].label),missing:list.map(i=>i.question),questions:list.map(i=>i.question),dispositionCaution:critical.length>0||alerts.length>0||unresolvedSafety.length>0,hasContext:currentText.length>0||hypothesis.length>0};
   }
   function answer(context,ledger,item,value,action='answer',opts={}){
     if(!item||!concepts[item.concept])throw new Error('Sugestão inválida.');
@@ -664,6 +677,11 @@
     const fields={...(context.fields||{})},next={...ledger},concept=concepts[item.concept];
     const record={action,value,section:item.targetSection,evidenceKey:item.evidenceKey,at:new Date().toISOString()};
     if(opts.write===false)record.question=item.question;
+    // Radar 3.3: origin of the information (manual physician answer by default) and append-only revisions: a changed answer never silently overwrites the earlier one.
+    record.origin=opts.origin||'physician_manual';record.validated_by_physician=record.origin==='physician_manual';
+    if(item.origin)record.question_origin=item.origin;if(item.pathway)record.pathway=item.pathway;record.priority=item.priority;
+    if(opts.pain){if(item.concept!=='intensity'||!P)throw new Error('Intensidade só se aplica à pergunta de dor.');record.pain=P.painRecord(opts.pain,{origin:record.origin,at:record.at})}
+    const prevRec=ledger[item.id];if(prevRec)record.revisions=[...(prevRec.revisions||[]),(({revisions,...r})=>r)(prevRec)].slice(-20);
     if(action==='answer'){
       const core=universal.has(item.concept),negative=/^(?:nao|não)$/i.test(value);
       if(core&&/^(?:sim|não|nao)\s*,?\s*$/i.test(value)&&!negative)
@@ -688,5 +706,6 @@
     next[item.id]=record;
     return {context:{...context,fields},ledger:next};
   }
-  return {analyze,facts,answer,conversation,demographics,concepts,packs,norm,rank};
+  const ENGINE_VERSION='radar-engine-3.3.0';
+  return {ENGINE_VERSION,analyze,facts,answer,conversation,demographics,concepts,packs,norm,rank,pathways:P,painFromText:P&&P.painFromText};
 });
