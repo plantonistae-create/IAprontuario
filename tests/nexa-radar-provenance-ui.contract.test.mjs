@@ -7,7 +7,11 @@ test('provenance is explicit, text transcript remains hidden while recording',()
 test('color and cache rules align',()=>{
  const css=read('nexa-radar.css');
  assert.match(css,/\.ng-cyan/);assert.match(css,/data-evidence-state="confirmed_by_physician"/);assert.match(css,/data-quality="incomplete"/);
- assert.match(read('index.html'),/nexa-radar-controller\.js\?v=20261204-r33-ui/);
- assert.match(read('index.html'),/nexa-radar\.css\?v=20261204-r33-ui/);
- assert.match(read('sw.js'),/nexa-v18-15-0-20261204-r33-ui/);
+ const html=read('index.html'),worker=read('sw.js');
+ const loader=html.match(/nexa-hotfix\.js\?v=(\d{8}-[a-z0-9-]+)"/)?.[1];
+ assert.ok(loader,'the shell loader must carry a release version');
+ assert.ok(worker.includes('HOTFIX_URL="./nexa-hotfix.js?v='+loader+'"'));
+ assert.ok(worker.includes('CACHE_NAME="nexa-v18-15-0-'+loader+'-ui"'));
+ assert.ok(html.includes('nexa-radar-controller.js?v='+loader+'-ui"'));
+ assert.ok(html.includes('nexa-radar.css?v='+loader+'-ui"'));
 });

@@ -236,7 +236,7 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   await page.locator('#conductRecordText').evaluate(el=>{el.value='Conduta revisada do caso sintético.';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.equal(await copied('copyConductBtn'),'Conduta revisada do caso sintético.');
   const note=await copied('copyBtn');assert.match(note,/CONDUTAS:[\s\S]*Conduta revisada/);assert.doesNotMatch(note,/RASCUNHO DE MODELO/);
-  for(const section of ['QUEIXA PRINCIPAL','HISTÓRIA DA DOENÇA ATUAL','ALERGIAS','COMORBIDADES','MEDICAÇÕES','ANTECEDENTES','EXAME FÍSICO','HIPÓTESE DIAGNÓSTICA','CONDUTAS'])assert.ok(note.includes(section),section);
+  for(const section of ['QUEIXA PRINCIPAL','HISTÓRIA DA DOENÇA ATUAL','ALERGIAS','COMORBIDADES','MEDICAÇÕES','HMP — HISTÓRIA MÓRBIDA PREGRESSA','EXAME FÍSICO','HIPÓTESE DIAGNÓSTICA','CONDUTAS'])assert.ok(note.includes(section),section);
   console.log('Summary, hypothesis, plan and copies checked',viewport.width);
   // Reopening a saved consultation during recording must also stop the primary recorder.
   await page.evaluate(()=>{document.querySelector('.nexa-session-tab[data-stage="radar"]')?.click();window.nexaRadarAutoReview1812?.setPhase('consult','history-reopen-regression');});

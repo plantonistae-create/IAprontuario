@@ -1,5 +1,5 @@
-const CACHE_NAME="nexa-v18-15-0-20261204-r33-ui";
-const HOTFIX_URL="./nexa-hotfix.js?v=20261204-r33";
+const CACHE_NAME="nexa-v18-15-0-20261211-plantao-ui";
+const HOTFIX_URL="./nexa-hotfix.js?v=20261211-plantao";
 const INDEX_URL="./index.html";
 
 async function injectHotfix(response){

@@ -41,7 +41,7 @@
       ['known_present','known_absent'].includes(factState);
     let code='not_asked';
     if(fact.conflict)code='contradictory';
-    else if(confirmed)code='confirmed_by_physician';
+    else if(confirmed||source==='radar_manual'&&record?.validated_by_physician===true)code='confirmed_by_physician';
     else if(record?.action==='not_applicable'&&!['known_present','known_absent'].includes(factState))code='not_applicable';
     else if(record?.action==='does_not_know'&&!['known_present','known_absent'].includes(factState))code='does_not_know';   // S10.3: status only, never a negative finding
     else if(uncertain&&source==='transcript')code='does_not_know';
@@ -153,7 +153,7 @@
     let enabled=true;
     function setEnabled(value){
       const next=value!==false;if(next===enabled)return enabled;enabled=next;
-      if(!enabled){clearTimeout(timer);clearTimeout(aiTimer);timer=null;aiTimer=null;try{controller?.abort()}catch{}controller=null;busy=false;state.radarEnabled=false;state.busy=false;
+      if(!enabled){clearTimeout(timer);timer=null;invalidate();aiTimer=null;dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;state.radarEnabled=false;state.busy=false;
         if(state.remote)state.remote={status:'idle',local_checks:'off'};publish();}
       else{state.radarEnabled=true;recalculate({remote:true,force:true});}
       return enabled;
@@ -166,7 +166,8 @@
         {const t=Date.now();if(!dirtyFirstAt)dirtyFirstAt=t;dirtyLastAt=t;const C=root.NexaRadarCadence;if(C&&adapter.cadence?.()&&C.isRelevantChange(lastContext,context))dirtyRelevant=true;}
         lastKey=key;lastContext=JSON.parse(JSON.stringify(context));aiKey='';
       }
-      state=E.analyze(context,ledger,aiItems,observations);
+      state=E.analyze(context,ledger,aiItems,observations,{adaptiveManual:adapter.adaptiveManual?.()===true});
+      state.radarEnabled=enabled;
       const previousAlerts=JSON.stringify([...alertJournal.values()].map(a=>[a.id,a.status]));
       state.reviewAlerts=reconcileAlerts(state.alerts);
       // Derived labels are not copied into snapshots or submitted to AI.
@@ -291,7 +292,7 @@
       logAction(id,'alert_reopened',{source:'physician'});
       recalculate();adapter.persist?.();return true;
     }
-    function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;publish();}
+    function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;publish();}
     function restore(saved,user){reset(user);if(saved?.version===1&&saved.owner===user&&user){ledger=saved.ledger||{};encounter=saved.encounter||encounter;
       for(const e of Array.isArray(saved.clinicalAudit)?saved.clinicalAudit.slice(-80):[]){
         if(!validId(e?.id)||!['medical_response','evaluated','dismissed','not_applicable','undo','alert_reviewed','alert_reopened','deferred'].includes(e?.action)||

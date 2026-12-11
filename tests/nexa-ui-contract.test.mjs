@@ -47,7 +47,7 @@ assert.ok(radarBridge.includes('#resetBtn,#nexaRadarResetBtn,#nexaRadarClearProx
 const summaryKeys=['queixa_principal','hda','comorbidades','antecedentes','medicacoes','alergias','exame_fisico'];
 for(const key of summaryKeys)assert.ok(html.includes(`data-key="${key}"`),`Resumo sem campo ${key}`);
 for(const id of ['copyFieldChiefBtn','copyFieldHdaBtn','copyFieldComorbBtn','copyFieldAntecedentsBtn','copyFieldMedsBtn','copyFieldAllergiesBtn','copyExamBtn','downloadBtn','updateHistoryBtn','saveState'])assert.ok(html.includes(`id="${id}"`),`Resumo sem controle ${id}`);
-assert.ok(html.includes("['queixa_principal','hda','alergias','comorbidades','medicacoes','antecedentes']"));
+assert.ok(html.includes("['queixa_principal','hda','antecedentes','comorbidades','medicacoes','alergias']"));
 assert.ok(html.includes("if(q('examPhysicalBlock')) summaryGrid.appendChild(q('examPhysicalBlock'))"));
 assert.ok(html.includes("if(q('clinicalPlanBlock')) views.plan.appendChild(q('clinicalPlanBlock'))"));
 assert.ok(html.includes("if(q('finalRecordActions')) views.plan.appendChild(q('finalRecordActions'))"));

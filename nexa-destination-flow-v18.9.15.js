@@ -156,7 +156,7 @@
   }
 
   function contextText(){
-    const fields=[['QP','queixa_principal'],['HDA','hda'],['COMORBIDADES','comorbidades'],['ANTECEDENTES','antecedentes'],['MEDICAÇÕES','medicacoes'],['ALERGIAS','alergias'],['HIPÓTESE','hipotese_diagnostica'],['EXAME FÍSICO','exame_fisico'],['CONDUTAS','conduta']];
+    const fields=[['QP','queixa_principal'],['HDA','hda'],['COMORBIDADES','comorbidades'],['HMP','antecedentes'],['MEDICAÇÕES','medicacoes'],['ALERGIAS','alergias'],['HIPÓTESE','hipotese_diagnostica'],['EXAME FÍSICO','exame_fisico'],['CONDUTAS','conduta']];
     const parts=fields.map(([label,key])=>{const v=ta(key)?.value?.trim();return v?`${label}: ${v}`:''}).filter(Boolean);
     const exams=q('suggestedExams')?.value?.trim();const rx=q('suggestedPrescription')?.value?.trim();
     if(exams)parts.push(`EXAMES SUGERIDOS: ${exams}`);if(rx)parts.push(`PRESCRIÇÃO: ${rx}`);
@@ -233,7 +233,7 @@
   };
 
   function noteTextWithDestination(){
-    const labels={queixa_principal:'QUEIXA PRINCIPAL',hda:'HISTÓRIA DA DOENÇA ATUAL',alergias:'ALERGIAS',comorbidades:'COMORBIDADES',medicacoes:'MEDICAÇÕES EM USO',antecedentes:'ANTECEDENTES',exame_fisico:'EXAME FÍSICO',hipotese_diagnostica:'HIPÓTESE DIAGNÓSTICA',conduta:'CONDUTAS'};
+    const labels={queixa_principal:'QUEIXA PRINCIPAL',hda:'HISTÓRIA DA DOENÇA ATUAL',alergias:'ALERGIAS',comorbidades:'COMORBIDADES',medicacoes:'MEDICAÇÕES EM USO',antecedentes:'HMP — HISTÓRIA MÓRBIDA PREGRESSA',exame_fisico:'EXAME FÍSICO',hipotese_diagnostica:'HIPÓTESE DIAGNÓSTICA',conduta:'CONDUTAS'};
     const keys=['queixa_principal','hda','alergias','comorbidades','medicacoes','antecedentes','exame_fisico'];keys.push('hipotese_diagnostica');keys.push('conduta');
     const parts=keys.filter(k=>ta(k)?.value?.trim()).map(k=>`${labels[k]}:\n${ta(k).value.trim()}`);
     // Final record follows the requested nine clinical sections. Destination remains separately documented.

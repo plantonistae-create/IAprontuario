@@ -97,3 +97,16 @@ test('S10.3 "Não sabe" is status-only: no field written, no negative finding, i
   assert.match(src,/action!=='answer'&&\(core\|\|item\.category==='contradiction'\)\)return false/,'core/contradiction require a written answer');
   assert.match(src,/data-action="does_not_know"/);assert.match(src,/Febre referida, temperatura não aferida/);
 });
+
+test('OFF invalidates even a transport that resolves after cancellation; ON recalculates',async()=>{
+ const {api,calls}=fixture();
+ const request=api.analyzeRemote();
+ api.setEnabled(false);
+ assert.ok(calls[0].signal.aborted);
+ calls[0].resolve({items:[],provider:'openai',model:'stale'});
+ await request;
+ api.setEnabled(true);
+ assert.notEqual(api.state.radarMeta.model_version,'stale');
+ assert.equal(api.state.radarEnabled,true);
+ api.setEnabled(false);
+});

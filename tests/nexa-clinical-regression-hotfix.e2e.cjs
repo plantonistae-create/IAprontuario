@@ -175,7 +175,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
 
       await page.evaluate(()=>{const values={queixa_principal:'DOR ABDOMINAL',hda:'DOR HÁ 2 DIAS',antecedentes:'HAS',alergias:'NEGA',comorbidades:'',medicacoes:''};for(const[k,v]of Object.entries(values)){const el=document.querySelector('.field[data-key="'+k+'"] textarea');el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}});
       const copiedS=await page.evaluate(()=>window.nexaContinuousSoap1811.composeS());
-      assert.equal(copiedS,'QP:\nDOR ABDOMINAL\n\nHDA:\nDOR HÁ 2 DIAS\n\nANTECEDENTES:\nHAS\n\nALERGIAS:\nNEGA');
+      assert.equal(copiedS,'QP:\nDOR ABDOMINAL\n\nHDA:\nDOR HÁ 2 DIAS\n\nHMP — HISTÓRIA MÓRBIDA PREGRESSA:\nHAS\n\nALERGIAS:\nNEGA');
       assert.doesNotMatch(await page.evaluate(()=>window.nexaContinuousSoap1811.composeA()),/CID:/);
       await page.evaluate(()=>window.nexaContinuousSoap1811.setMode('soap'));
       await page.locator('.nexa-flow-copy[data-copy="S"]').click();

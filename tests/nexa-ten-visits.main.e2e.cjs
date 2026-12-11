@@ -23,6 +23,11 @@ async function run(kind,viewport,port){
     // WebKit only resumes an AudioContext from a driver-initiated call
     const pump=(async()=>{while(!page.isClosed()){await page.evaluate(()=>Promise.all((window.__ctxs||[]).map(c=>c.resume().catch(()=>{})))).catch(()=>{});await sleep(250)}})();
     await page.addInitScript(()=>{window.__qaAuthority={calls:[],attest:async(e)=>{window.__qaAuthority.calls.push(['attest',e]);return{evidence_only:true,external_ai_authorized:false}},grant:async(e,p)=>{window.__qaAuthority.calls.push(['grant',e,p]);return{authorized:true,grant_id:'cccccccc-0000-4000-8000-0000000000c1',purpose:p,encounter_id:e,external_ai_authorized:false}},verify:async(e,p)=>{window.__qaAuthority.calls.push(['verify',e,p]);return{authorized:true,grant_id:'cccccccc-0000-4000-8000-0000000000c1',purpose:p,encounter_id:e,server_now:new Date().toISOString(),expires_at:new Date(Date.now()+3600e3).toISOString()}}}});
+    if(process.env.NEXA_PLANTAO==='1'){
+      const origin='http://127.0.0.1:'+port;
+      await page.context().route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+      await page.context().routeWebSocket('**/*',ws=>ws.close());
+    }
     await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&window.nexaAuditOutbox18919&&document.getElementById('nfStart'));
     if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
@@ -45,20 +50,47 @@ async function run(kind,viewport,port){
       assert.equal(pre.ledger,0,label+' visit '+k+': Radar ledger must start empty');assert.equal(pre.meta,false,label+' visit '+k+': no processed meta carried over');
       assert.equal(pre.rec,'idle',label+' visit '+k+': recorder idle');assert.equal(pre.timer,'00:00');assert.equal(pre.phase,'consult');
       
+      if(process.env.NEXA_PLANTAO==='1'){
+        await page.evaluate(marker=>{
+          if(!window.__plantaoFetch){
+            const original=window.fetch;
+            window.fetch=async function(url,...args){
+              const response=await original.call(this,url,...args);
+              if(!String(url).includes('process-consultation')||!response.ok)return response;
+              const data=await response.json();
+              Object.assign(data.fields,{
+                hda:'Cefaleia há 6 horas. Cirurgia prévia na região temporal esquerda há 2 anos.',
+                antecedentes:'Cirurgia na região temporal esquerda há 2 anos. '+window.__plantaoMarker,
+                comorbidades:'Nega.',medicacoes:'Uso eventual informado.',alergias:'Nega.'
+              });
+              return Response.json(data);
+            };
+            window.__plantaoFetch=true;
+          }
+          window.__plantaoMarker=marker;
+        },mark);
+      }
       // ---- record
       if(!(await page.locator('#consent').isChecked()))await page.locator('#consent').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
       await page.locator('#nfStart').click();await page.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));
       await page.locator('.field[data-key="sinais_vitais"] textarea').evaluate((el,m)=>{el.value='PA 120x80 '+m;el.dispatchEvent(new Event('input',{bubbles:true}))},mark);
       const vid=await page.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());assert.ok(vid&&!ids.includes(vid),label+' visit '+k+': this visit must have its OWN encounter id (got '+vid+')');ids.push(vid);
-      await sleep(1300);await page.locator('#nfFinish').click();
+      await sleep(1300);await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
       await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
       // ---- structure
-      await page.locator('#nfProcess').click();
+      await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
       // Review UI can appear while the initial local checkpoint is still being verified.
       await page.waitForFunction(id=>window.__verifiedStructuredEncounters.has(id)&&
         document.body.dataset.nexaClinicalPhase==='review'&&document.body.dataset.nexaProcessing!=='1'&&
         document.getElementById('recBtn')?.dataset.recordingState==='idle'&&
         /cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''),vid);
+      if(process.env.NEXA_PLANTAO==='1'){
+        const note=await page.evaluate(()=>window.nexaContinuousSoap1811.composeContinuous());
+        assert.match(note,/HMP — HISTÓRIA MÓRBIDA PREGRESSA:\n/);
+        assert.ok(note.includes(mark));
+        assert.match(note,/HÁ 6 HORAS/);
+        assert.match(note,/ESQUERDA/);
+      }
       const exam='Exame '+mark;
       await page.locator('.field[data-key="exame_fisico"] textarea').evaluate((el,value)=>{
         el.value=value;

@@ -608,5 +608,70 @@
     "id": "dvt",
     "label": "TVP no diagnóstico diferencial",
     "section": "sugestoes_perguntas"
+  },
+  {
+    "id": "neck",
+    "label": "Cervicalgia",
+    "section": "hda"
+  },
+  {
+    "id": "myalgia",
+    "label": "Mialgia",
+    "section": "hda"
+  },
+  {
+    "id": "contusion",
+    "label": "Contusão",
+    "section": "hda"
+  },
+  {
+    "id": "neckRadicular",
+    "label": "Irradiação para membro superior / parestesia",
+    "section": "hda"
+  },
+  {
+    "id": "neckSystemic",
+    "label": "Sinais sistêmicos ou história oncológica",
+    "section": "hda"
+  },
+  {
+    "id": "darkUrine",
+    "label": "Urina escura / colúrica",
+    "section": "hda"
+  },
+  {
+    "id": "muscleWeakness",
+    "label": "Fraqueza muscular",
+    "section": "hda"
+  },
+  {
+    "id": "myotoxic",
+    "label": "Uso de estatina ou outro agente miotóxico",
+    "section": "medicacoes"
+  },
+  {
+    "id": "compartment",
+    "label": "Dor desproporcional ou tensão local",
+    "section": "hda"
+  },
+  {
+    "id": "neckRom",
+    "label": "Amplitude de movimento cervical",
+    "section": "exame_fisico"
+  },
+  {
+    "id": "neckNeuro",
+    "label": "Força, reflexos e sensibilidade de membros superiores",
+    "section": "exame_fisico"
+  },
+  {
+    "id": "muscleExam",
+    "label": "Força e palpação muscular",
+    "section": "exame_fisico"
+  },
+  {
+    "id": "contusionExam",
+    "label": "Inspeção local: hematoma, equimose e edema",
+    "section": "exame_fisico"
   }
 ]

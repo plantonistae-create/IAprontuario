@@ -11,7 +11,7 @@ fi
   exit 1
 }
 log=$(mktemp /private/tmp/nexa-r31-launch.XXXXXXXX)
-"$node_bin" "$repo/tools/radar3-preview/serve.cjs" 0 >"$log" 2>&1 &
+"$node_bin" "$repo/tools/radar3-preview/serve.cjs" "${NEXA_PREVIEW_PORT:-0}" >"$log" 2>&1 &
 own=$!
 cleanup() {
   if kill -0 "$own" 2>/dev/null; then kill "$own" 2>/dev/null || true; fi
@@ -27,10 +27,11 @@ for ((i=0;i<40;i++)); do
   /bin/sleep 0.15
 done
 [[ -n $url ]] || { cat "$log" >&2; exit 1; }
-headers=$(/usr/bin/curl --noproxy '*' -fsS -D - -o /dev/null --max-time 4 "$url")
+target="${url}${NEXA_PREVIEW_ROUTE:-\#state=new_on}"
+headers=$(/usr/bin/curl --noproxy '*' -fsS -D - -o /dev/null --max-time 4 "$target")
 [[ $headers == *'microphone=(), camera=()'* ]] || exit 1
-print "Radar 3.2.2 · $(git -C "$repo" rev-parse --short HEAD) · $url"
+print "Radar 3.2.2 · $(git -C "$repo" rev-parse --short HEAD) · $target"
 if [[ ${1:-} == --test ]]; then exit 0; fi
-/usr/bin/open "${url}#state=new_on"
+/usr/bin/open "$target"
 print 'Feche esta janela do Terminal para encerrar o simulador.'
 wait "$own"

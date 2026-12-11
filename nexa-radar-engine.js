@@ -436,8 +436,23 @@
   ];
   if(P)for(const pk of P.packs)packs.push({...pk});
   const category=concept=>concept.section==='sinais_vitais'?'vitals':concept.section==='exame_fisico'?'exam':concept.section==='medicacoes'?'medications':['comorbidades','antecedentes','alergias'].includes(concept.section)?'risk':'history';
-  function analyze(context={},ledger={},aiItems=[],observations=[]){
+  function analyze(context={},ledger={},aiItems=[],observations=[],options={}){
     const known=facts(context,observations),items=new Map(),expected=new Map(),fields=context.fields||{};
+    // Explicit physician answers stay in the consultive ledger. Only the
+    // direct, unambiguous dyspnea binary response is homologated here.
+    const dyspnea=known.dyspnea,answer=ledger.dyspnea;
+    if(options.adaptiveManual===true&&answer?.action==='answer'&&answer.origin==='physician_manual'&&answer.validated_by_physician===true){
+      const response=norm(answer.value);
+      if(['sim','nao'].includes(response)&&!dyspnea.conflict){
+        const state=response==='sim'?'known_present':'known_absent';
+        const manual={state,temporal:'current',section:'radar_manual',quote:answer.value};
+        if(answer.evidenceKey===JSON.stringify(dyspnea.evidence)&&['not_asked','unknown'].includes(dyspnea.state)){
+          known.dyspnea={...dyspnea,state,temporal:'current',evidence:[...dyspnea.evidence,manual],currentEvidence:manual};
+        }else if(['known_present','known_absent'].includes(dyspnea.state)&&!['prior','resolved'].includes(dyspnea.temporal)&&dyspnea.state!==state){
+          known.dyspnea={...dyspnea,conflict:true,evidence:[...dyspnea.evidence,manual]};
+        }
+      }
+    }
     const active=id=>known[id].state==='known_present'&&!['prior','resolved'].includes(known[id].temporal);
     const add=(id,priority='moderate',reason='',redFlag=false)=>{
       const concept=concepts[id],f=known[id];if(!concept)return;
@@ -514,7 +529,7 @@
     // A provisional ICD-10 is a routing hint, not proof of any clinical finding.
     const giContext=active('diarrhea')||/\b(?:a09|gastroenterite|diarreia|enterocolite)\b/.test(hypothesis);
     const headacheContext=active('headache')||/\b(?:r51|g43|g44|cefaleia|enxaqueca|migranea)\b/.test(hypothesis);
-    const respiratoryContext=active('respiratory')||/\b(?:j0[0-6]|j20|j40|j45|j46|j18|tosse|broncospasmo|asma|pneumonia|infeccao respiratoria)\b/.test(hypothesis);
+    const respiratoryContext=active('respiratory')||active('dyspnea')||/\b(?:j0[0-6]|j20|j40|j45|j46|j18|tosse|broncospasmo|asma|pneumonia|infeccao respiratoria)\b/.test(hypothesis);
     const codeHints={
       throatPain:/\bj0[23]\b|faringite|amigdalite/,
       earPain:/\bh6[056]\b|otite/,
@@ -698,8 +713,9 @@
       }
       if(opts&&opts.write===false){/* Radar 3.2: consultive only — the answer lives in the auxiliary ledger; clinical fields are never composed here */}
       else if(!norm(previous).includes(norm(statement))){
-        previous=previous.replace(/\s*sem demais queixas\.?\s*$/i,'').trim();
-        fields[record.section]=[previous,statement,record.section==='hda'?'Sem demais queixas.':''].filter(Boolean).join(' ');
+        const closing=record.section==='hda'?previous.match(/(?:^|\s)(sem demais queixas\.?)$/i):null;
+        if(closing)previous=previous.slice(0,closing.index).trim();
+        fields[record.section]=[previous,statement,closing?.[1]].filter(Boolean).join(' ');
       }
       record.documented=opts.write===false&&!core?item.question+' — '+value:statement;
     }
