@@ -2612,7 +2612,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-audio-storage-v524.js?v=20261126-v524"></script>
 <script src="./nexa-transcript-v524.js?v=20261126-v524"></script>
 <script src="./nexa-radar-capture-v524.js?v=20261202-s103"></script>
-<script src="./nexa-radar3.js?v=20261204-r33"></script>
+<script src="./nexa-radar3.js?v=20261211-plantao-cta"></script>
 <script src="./nexa-admin-preservation-v525.js?v=20261127-v525"></script>
 <script src="./nexa-storage-risk-v528.js?v=20261128-v528"></script>
 <script src="./nexa-local-export-s90.js?v=20261201-s91"></script>
@@ -4078,6 +4078,9 @@ function nexaScrollToProcessCta(){
     setTimeout(settle,32);
   });
 }
+window.addEventListener('nexa:radar3-post-recording',()=>{
+  if(!$('processBtn')?.disabled)nexaScrollToProcessCta();
+});
 const canvas=$('wave'),ctx=canvas.getContext('2d');function flat(){cancelAnimationFrame(raf);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--hair');ctx.beginPath();ctx.moveTo(0,canvas.height/2);ctx.lineTo(canvas.width,canvas.height/2);ctx.stroke()}function wave(){if(!analyser)return;analyser.getByteTimeDomainData(dataArray);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent');ctx.beginPath();let x=0,s=canvas.width/dataArray.length;dataArray.forEach((v,i)=>{let y=v/128*canvas.height/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);x+=s});ctx.stroke();raf=requestAnimationFrame(wave)}function fmt(s){return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}async function startRec(){
   if(recording||recordingStarting||!$('consent').checked||!currentProf?.clinical_access)return;
   recordingStarting=true;try{

@@ -37,9 +37,9 @@ async function main(){
     await p.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));
     const enc=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());await p.waitForFunction(()=>window.__qa.channels.length>0,null,{timeout:20000});
     await p.evaluate(([t,id])=>{const ch=window.__qa.channels.at(-1);ch.receive({data:JSON.stringify({type:'input_audio_buffer.committed',item_id:id})});ch.receive({data:JSON.stringify({type:'conversation.item.input_audio_transcription.completed',item_id:id,transcript:t})})},['Paciente refere cefaleia desde ontem. Nega febre. ('+tag+')','i'+tag]);
-    await sleep(400);await p.locator('#nfFinish').click();
+    await sleep(400);await p.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
     await p.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
-    await p.locator('#nfProcess').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
+    await p.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
     let orig='',c1='';if(!plain){
     await p.evaluate(()=>{document.getElementById('nexaTranscriptPanel').open=true});orig=await p.locator('#nexaTranscriptText').inputValue();
     await p.locator('#nexaTranscriptEdit').click();c1=orig.replace('cefaleia desde hoje','cefaleia desde ontem')+' (corr '+tag+')';await p.locator('#nexaTranscriptText').fill(c1);await p.locator('#nexaTranscriptSave').click();

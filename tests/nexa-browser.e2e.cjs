@@ -192,7 +192,7 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   assert.equal(await page.evaluate(()=>window.nexaRadar.state.transcriptStatus),'stale','A later utterance cannot hide a lost audio segment');
   assert.equal(await page.evaluate(()=>window.__qa.track.readyState),'live');
   console.log('Recording and Radar views checked',viewport.width);
-  await page.locator('#nfFinish').click();await page.waitForFunction(()=>!document.getElementById('processBtn').disabled);
+  await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();await page.waitForFunction(()=>!document.getElementById('processBtn').disabled);
   await page.locator('#processBtn').click();await page.waitForFunction(()=>/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea').value));
   assert.match(await page.locator('.field[data-key="hipotese_diagnostica"] textarea').inputValue(),/cefaleia/i);
   assert.doesNotMatch(await page.locator('.field[data-key="hda"] textarea').inputValue(),/teve febre\?/i);

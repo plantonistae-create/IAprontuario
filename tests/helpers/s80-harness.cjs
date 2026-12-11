@@ -70,9 +70,9 @@ async function advance(page, virtualMs, { step = 2000, real = 40, onTick } = {})
 const UTTER = ['Paciente com dor de cabeça há três dias.', 'Nega febre e vômitos.', 'Refere uso de dipirona sem melhora.', 'Pressão arterial cento e vinte por oitenta.', 'Sem alergias conhecidas.', 'Nega comorbidades.'];
 const speak = (page, i) => page.evaluate(([i, t]) => { const q = window.__qa; const ch = q.channels[q.channels.length - 1]; ch?.receive?.({ data: JSON.stringify({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'u' + i, transcript: t }) }); }, [i, UTTER[i % UTTER.length] + ' ' + i]);
 async function finishAndProcess(page) {
-  await page.locator('#nfFinish').click();
+  await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
   await page.waitForFunction(() => !document.getElementById('processBtn').disabled && /pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent || ''));
-  await page.locator('#nfProcess').click();
+  await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
   await page.waitForFunction(() => document.body.dataset.nexaClinicalPhase === 'review' && /cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value || ''));
 }
 async function newConsultation(page) {

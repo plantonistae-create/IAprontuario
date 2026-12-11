@@ -77,7 +77,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
 
    await page.screenshot({path:path.join(root,'test-results',`radar-auto-${viewport.width}.png`),fullPage:true});
 
-   await page.locator('#nfFinish').click();
+   await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
    await page.waitForFunction(()=>!document.getElementById('processBtn').disabled);
    await page.locator('#processBtn').click();
    await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));

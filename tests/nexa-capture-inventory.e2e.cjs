@@ -43,9 +43,9 @@ async function run(kind,viewport,port){
       await page.locator('#consent').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
       await page.locator('#nfStart').click();await page.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));
       const enc=await page.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());encs.push(enc);
-      await sleep(1300);await page.locator('#nfFinish').click();
+      await sleep(1300);await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
       await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
-      await page.locator('#nfProcess').click();
+      await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
       // The review phase can appear before the structured checkpoint is confirmed.
       await page.waitForFunction(id=>window.__structuredCheckpoints.has(id)&&
         document.body.dataset.nexaClinicalPhase==='review'&&document.body.dataset.nexaProcessing!=='1'&&
