@@ -4351,10 +4351,11 @@ async function processAudio(){
     }else payload=await invoke(audioBlob);
     if(epoch!==clinicalEpoch)return;
     const generated=normalizeOutput(payload.fields||payload);
-    const originalNexaFields={...generated};delete originalNexaFields.exame_fisico;
+    const originalNexaFields={...generated};delete originalNexaFields.exame_fisico;delete originalNexaFields.sinais_vitais;
     const parsed={...generated},current=collect();for(const [key,value] of Object.entries(current)){if(value!==prior[key])parsed[key]=value;}
-    // Exame físico é um campo manual: processamento não preenche nem sobrescreve achados.
+    // Exame físico e sinais vitais pertencem ao médico. O processamento não os preenche nem sobrescreve.
     parsed.exame_fisico=current.exame_fisico;
+    parsed.sinais_vitais=current.sinais_vitais;
     activeHistoryId=null;/* Radar 3.2: the auxiliary Radar ledger is never appended to the record */
     void nexaCaptureProvisional(true);
     fill(parsed,{preserveExam:true});nexaShowMedicationReview(payload.medication_review);radarTranscriptBuffer.clear();realtimeTranscript='';realtimeTranscriptDelta='';window.nexaRadar?.setTranscriptStatus('structured');window.nexaRadar?.recalculate({remote:true});

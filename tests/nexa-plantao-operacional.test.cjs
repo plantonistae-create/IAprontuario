@@ -39,6 +39,7 @@ test('structured formatting preserves evidence, HMP key and time/laterality word
  assert.equal(result.exame_fisico,'');
  assert.match(html,/antecedentes:'HMP — HISTÓRIA MÓRBIDA PREGRESSA'/);
  assert.match(html,/parsed\.exame_fisico=current\.exame_fisico/);
+ assert.match(html,/parsed\.sinais_vitais=current\.sinais_vitais/);
 });
 
 test('recovery discovery does not display actions over a meaningful active consultation',()=>{
