@@ -4,13 +4,18 @@ const root=path.resolve(__dirname,'..');const fixture=fs.readFileSync(path.join(
 const MIME={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'};
 function serve(){return http.createServer((req,res)=>{let f=decodeURIComponent(req.url.split('?')[0]);if(f==='/')f='/index.html';const full=path.join(root,f);if(!full.startsWith(root+path.sep)){res.writeHead(403).end();return}
  try{let b=fs.readFileSync(full);if(f==='/index.html')b=b.toString().replace(/<script[^>]+src="https:\/\/[^"]*supabase[^"]*"[^>]*><\/script>/g,'').replace('<head>','<head><script>'+(req.url.includes('admin=1')?fixture.replace('is_admin:false,is_reviewer:false','is_admin:true,is_reviewer:false'):fixture)+'</script>');res.setHeader('Content-Type',MIME[path.extname(f)]||'application/octet-stream');res.end(b)}catch{res.writeHead(404).end()}})}
-async function openStudio(p){await p.evaluate(()=>{if(!document.body.classList.contains('nexa-auditor-view'))document.getElementById('nexaRoleSwitchBtn')?.click()});await p.waitForFunction(()=>document.body.classList.contains('nexa-auditor-view'));await p.evaluate(()=>document.getElementById('nexaRadarStudioQuickBtn').click())}
-async function run(engine,name,port){
- const browser=await engine.launch();const ctx=await browser.newContext({viewport:{width:1280,height:900}});const p=await ctx.newPage();p.setDefaultTimeout(20000);const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept('Validação clínica de teste com casos sintéticos autorizados'));
+// Caminho real do médico administrador: o painel de auditoria abre sozinho para admin; "Protocolos" o fecha e abre o NEXA Core,
+// onde o botão do Radar Studio é clicado com clique real (sem evaluate/force).
+async function openStudio(p){await p.waitForSelector('#nexaAuditExact.open');
+ await p.locator('#nexaAuditExact [data-ax-view="protocols"]:visible').first().click();
+ await p.waitForSelector('#coreAdminModal.open');await p.waitForFunction(()=>!document.querySelector('#nexaAuditExact.open'));
+ await p.click('#openRadarStudioBtn');await p.waitForSelector('#rsFamilies')}
+async function run(engine,name,port,vp={width:1280,height:900},mobile=false){name+=mobile?'-mobile':'-desktop';
+ const browser=await engine.launch();const ctx=await browser.newContext(mobile?{viewport:vp,hasTouch:true,isMobile:engine===chromium}:{viewport:vp});const p=await ctx.newPage();p.setDefaultTimeout(20000);const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept('Validação clínica de teste com casos sintéticos autorizados'));
  await p.addInitScript(()=>{});await p.goto(`http://127.0.0.1:${port}/?admin=1`);
  await p.waitForFunction(()=>window.currentProf?.is_admin&&window.NexaRadarStudioUI);
  // não administrador: Studio só leitura; qualquer edição é negada e auditada
- await p.evaluate(()=>{const d=document.createElement('div');d.id='rsRO';document.body.appendChild(d);return window.NexaRadarStudioUI.mount(d,{owner:'medico-ro',isAdmin:false})});await p.waitForSelector('#rsRO #rsFamilies');
+ await p.waitForSelector('#nexaAuditExact.open');await p.evaluate(()=>{const d=document.createElement('div');d.id='rsRO';d.style.cssText='position:fixed;inset:0;z-index:200000;background:#fff;overflow:auto';document.body.appendChild(d);return window.NexaRadarStudioUI.mount(d,{owner:'medico-ro',isAdmin:false})});await p.waitForSelector('#rsRO #rsFamilies');
  await p.click('#rsRO #rsNewDraft');await p.waitForSelector('#rsRO #rsMsg.bad');assert.match(await p.textContent('#rsRO #rsMsg'),/somente o médico administrador/i);await p.evaluate(()=>{window.NexaRadarStudioUI.unmount();document.getElementById('rsRO').remove()});
  // administrador
  await openStudio(p);await p.waitForSelector('#rsFamilies');
@@ -46,7 +51,7 @@ async function run(engine,name,port){
  await p.locator('[data-act="publish"]').first().click();assert.match(await p.textContent('#rsMsg'),/publicada/);
  assert.ok(await p.locator('.rs-badge.ok',{hasText:'Ativo'}).count()>=1);
  // persistência: recarregar mantém a versão ativa e a auditoria íntegra
- await p.reload();await p.waitForFunction(()=>window.NexaRadarStudioUI);await openStudio(p);await p.waitForSelector('#rsFamilies');
+ await p.reload();await p.waitForFunction(()=>window.NexaRadarStudioUI);await openStudio(p);
  await p.click('[data-rs-tab="versions"]');assert.ok(await p.locator('.rs-badge.ok',{hasText:'Ativo'}).count()>=1,'versão ativa persistiu');assert.match(await p.textContent('#rsVersions'),/cadeia íntegra/);
  // fila médica
  await p.click('[data-rs-tab="queue"]');await p.waitForSelector('#rsQueue [data-qkey]');const k=await p.locator('#rsQueue [data-qkey]').first().getAttribute('data-qkey');
@@ -55,8 +60,8 @@ async function run(engine,name,port){
  // rollback
  await p.click('[data-rs-tab="versions"]');
  // responsivo: sem overflow horizontal em celular
- await p.setViewportSize({width:390,height:844});const over=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(over<=1,'sem overflow horizontal no celular: '+over);
+ if(!mobile)await p.setViewportSize({width:390,height:844});const over=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(over<=1,'sem overflow horizontal no celular: '+over);
  assert.deepEqual(errs,[],name+' erros de página: '+errs.join('|'));
  await browser.close();console.log('OK',name);
 }
-(async()=>{const s=serve();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;try{await run(chromium,'chromium',port);if(process.env.NEXA_ENGINES!=='chromium')await run(webkit,'webkit',port)}finally{s.close()}process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{const s=serve();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;try{await run(chromium,'chromium',port);await run(chromium,'chromium',port,{width:390,height:844},true);if(process.env.NEXA_ENGINES!=='chromium'){await run(webkit,'webkit',port);await run(webkit,'webkit',port,{width:390,height:844},true)}}finally{s.close()}process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
