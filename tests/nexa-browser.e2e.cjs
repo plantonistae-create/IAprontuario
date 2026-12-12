@@ -96,39 +96,25 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   await page.locator('.field[data-key="hda"] textarea').evaluate(el=>{el.value='Dor no tornozelo esquerdo há dois dias.';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.waitForFunction(()=>window.radarState?.items?.some(i=>i.id==='trauma'));
   console.log('Fields and local Radar initialized',viewport.width);
-  // Navigation is through production controls, not a mocked view.
+  // Navigation is through production controls, not a mocked view. Radar 3.3 shows its cards only while recording (the retained Radar 2 markup is hidden and is never clicked);
+  // before recording the same consultive engine call that the visible Radar 3 buttons make (nexaRadar.respond) is exercised directly. UI buttons are covered in nexa-s103-visual.e2e.cjs.
   await page.evaluate(()=>document.querySelector('.nexa-session-tab[data-stage="radar"]')?.click());
-  if(await page.locator('#nexaRadarModeComplete18131').count())await page.locator('#nexaRadarModeComplete18131').click();
-  if(await page.locator('#nexaRadarFullDetails').count())await page.locator('#nexaRadarFullDetails').evaluate(el=>{el.open=true;});
-  // Syndromic ordering may put mechanism beyond the first five suggestions.
-  // Navigate through the real "Ver outras sugestões" control.
-  const exposeQuestion=async id=>{
-    const selector=`#radarQuestions [data-item="${id}"]`;
-    await page.waitForFunction(id=>window.radarState?.items?.some(x=>x.id===id),id);
-    if(!await page.locator(selector).count()){
-      const more=page.locator('#nexaRadarMore');
-      assert.equal(await more.isVisible(),true,'off-screen clinical question must remain reachable via More');
-      await more.click();
-    }
-    await page.locator(selector).waitFor({state:'visible'});
-    return page.locator(selector);
-  };
-  const trauma=await exposeQuestion('trauma');await trauma.locator('.ng-manual summary').click();
-  await trauma.locator('textarea').fill('Sim, queda da própria altura ontem.');await trauma.getByRole('button',{name:'Registrar resposta',exact:true}).click();
+  const noteFields=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.field[data-key] textarea')].map(e=>[e.closest('.field').dataset.key,e.value])));
+  const before=await noteFields();
+  const answer=async(id,value)=>{await page.waitForFunction(id=>window.radarState?.items?.some(x=>x.id===id),id);return page.evaluate(([id,v])=>window.nexaRadar.respond(id,v,'answer'),[id,value]);};
+  assert.notEqual(await answer('trauma','Sim, queda da própria altura ontem.'),false);
   await page.waitForFunction(()=>!window.radarState.items.some(i=>i.id==='trauma'));
-  assert.match(await page.locator('.field[data-key="hda"] textarea').inputValue(),/queda da própria altura/);
-  assert.ok(await page.evaluate(()=>window.radarState.items.some(i=>i.id==='fourSteps')));
-  // Restore the compact view explicitly before testing the More toggle;
-  // the mechanism question may already have expanded the list above.
-  if(await page.evaluate(()=>window.nexaRadar?.expanded))await page.locator('#nexaRadarMore').click();
-  assert.ok(await page.locator('#radarQuestions .ng-item').count()<=5);
-  await page.locator('#nexaRadarMore').click();assert.ok(await page.locator('#radarQuestions .ng-item').count()>5);
-  const neuro=await exposeQuestion('neurovascular');await neuro.locator('.ng-manual summary').click();await neuro.locator('textarea').fill('Pulsos presentes, sensibilidade e motricidade preservadas');await neuro.getByRole('button',{name:'Registrar resposta',exact:true}).click();
-  assert.match(await page.locator('.field[data-key="exame_fisico"] textarea').inputValue(),/sensibilidade e motricidade/);
+  const led=await page.evaluate(()=>window.nexaRadar.snapshot().ledger.trauma);
+  assert.equal(led.action,'answer');assert.equal(led.origin,'physician_manual');assert.equal(led.validated_by_physician,true);assert.match(led.documented,/Sim/);
+  assert.deepEqual(await noteFields(),before,'Radar answers never write into the clinical note');
+  // Consultive contract: the answer no longer enters the note, so it cannot derive new questions from note text (legacy Radar 2 did).
+  assert.notEqual(await answer('neurovascular','Não'),false);
+  assert.equal(await page.evaluate(()=>window.nexaRadar.snapshot().ledger.neurovascular?.action),'answer');
+  assert.deepEqual(await noteFields(),before,'neurovascular answer stays in the ledger');
   await page.evaluate(()=>window.nexaDestinationFlow18915.setPhysicianFinal('internacao'));
   // Cancelling reset preserves both the clinical record and destination.
   page.once('dialog',d=>d.dismiss());await page.locator('#resetBtn').evaluate(el=>el.click());
-  assert.match(await page.locator('.field[data-key="hda"] textarea').inputValue(),/queda/);
+  assert.match(await page.locator('.field[data-key="hda"] textarea').inputValue(),/tornozelo esquerdo/);
   assert.equal(await page.evaluate(()=>window.nexaDestinationFlow18915.state.final),'internacao');
   const resetApprovals=[];
   const acceptResetDialog=d=>{resetApprovals.push(d.message());void d.accept()};
@@ -154,8 +140,8 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   await page.evaluate(()=>window.__qa.speak('2','Paciente: Não.'));
   await page.waitForFunction(()=>window.radarState.facts.fever.state==='known_absent');
   assert.equal(await page.locator('.field[data-key="hda"] textarea').inputValue(),'','Live Radar must not write transcript or questions into the record');
-  await page.locator('#nfPause').click();assert.equal(await page.evaluate(()=>window.__qa.track.enabled),false);assert.equal(await page.evaluate(()=>window.nexaRadar.state.transcriptStatus),'paused');
-  await page.locator('#nfPause').click();assert.equal(await page.evaluate(()=>window.__qa.track.enabled),true);
+  await page.locator('#nfTopPause:visible,#nfPause:visible').first().click();assert.equal(await page.evaluate(()=>window.__qa.track.enabled),false);assert.equal(await page.evaluate(()=>window.nexaRadar.state.transcriptStatus),'paused');
+  await page.locator('#nfTopPause:visible,#nfPause:visible').first().click();assert.equal(await page.evaluate(()=>window.__qa.track.enabled),true);
   await page.evaluate(()=>window.__qa.speak('3','A dor começou de repente.'));
   await page.waitForFunction(()=>window.radarState.alerts.some(a=>a.concept==='sudden'));
   const total=await page.evaluate(()=>window.radarState.clarified.length);
@@ -166,27 +152,24 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   assert.equal(await page.evaluate(()=>window.radarState.facts.consciousness.state),'known_absent');
   await page.evaluate(()=>window.__qa.speak('3c','Corrigindo, PA 120/80.'));
   await page.waitForFunction(()=>!window.radarState.alerts.some(a=>a.concept==='bp'));
-  const widths=await page.evaluate(()=>{const r=document.getElementById('realtimeRadarCard'),c=document.querySelector('.card.rec-zone'),rs=getComputedStyle(r),cs=getComputedStyle(c),node=x=>x?{tag:x.tagName,id:x.id,cls:x.className,width:x.getBoundingClientRect().width}:null,anc=x=>{const a=[];for(let n=x?.parentElement;n&&a.length<5;n=n.parentElement)a.push(node(n));return a};return{radar:r.getBoundingClientRect().width,recorder:c.getBoundingClientRect().width,radarParent:r.parentElement?.getBoundingClientRect().width,recorderParent:c.parentElement?.getBoundingClientRect().width,radarAncestors:anc(r),recorderAncestors:anc(c),radarCss:{width:rs.width,maxWidth:rs.maxWidth,marginLeft:rs.marginLeft,marginRight:rs.marginRight,display:rs.display},recorderCss:{width:cs.width,maxWidth:cs.maxWidth,marginLeft:cs.marginLeft,marginRight:cs.marginRight,display:cs.display}}});
+  // Radar 3.3 layout: the workspace is visible, never wider than the viewport, and the page has no horizontal overflow.
+  const widths=await page.evaluate(()=>{const r=document.getElementById('nexaR3').getBoundingClientRect();return{radar:r.width,left:r.left,right:r.right,vw:innerWidth,overflowX:document.documentElement.scrollWidth-innerWidth}});
   console.log('Radar/recorder sizing',JSON.stringify(widths));
-  assert.ok(Math.abs(widths.radar-widths.recorder)<4,'Radar occupies the same available width as the recorder');
+  assert.ok(widths.radar>200&&widths.left>=-1&&widths.right<=widths.vw+1,'Radar 3 fits the viewport');
+  assert.ok(widths.overflowX<=1,'no horizontal overflow');
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
-  // Capture the rendered card without clipping it inside the application's scrolling stage.
-  // Resize the real viewport, wait for transient notifications to expire, then restore the test viewport.
-  const captureHeight=await page.evaluate(()=>Math.ceil(document.getElementById('realtimeRadarCard').getBoundingClientRect().height+document.querySelector('.card.rec-zone').getBoundingClientRect().height+500));
-  await page.setViewportSize({width:viewport.width,height:Math.max(viewport.height,captureHeight)});
   await page.locator('#nexaAuditOutboxToast').waitFor({state:'hidden'});
-  await page.locator('#realtimeRadarCard').screenshot({path:path.join(root,`test-results/radar-questions-${viewport.width}.png`)});
-  await page.getByRole('tab',{name:'Alertas',exact:true}).click();
-  assert.equal(await page.locator('#ngAlertBanner').isVisible(),true);assert.match(await page.locator('#ngFindings').innerText(),/de repente/);
-  await page.locator('#realtimeRadarCard').screenshot({path:path.join(root,`test-results/radar-risks-${viewport.width}.png`)});
-  const related=await page.locator('#ngFindings [data-question]').first().getAttribute('data-question');
-  await page.locator('#ngFindings [data-question]').first().click();
-  assert.equal(await page.getByRole('tab',{name:'Perguntas',exact:true}).getAttribute('aria-selected'),'true');
-  assert.equal(await page.evaluate(()=>document.activeElement.dataset.item),related);
-  assert.equal(await page.locator('#ngAlertBanner').isVisible(),true,'Clarified findings remain visible in the question tab');
+  await page.locator('#nexaR3').screenshot({path:path.join(root,`test-results/radar-questions-${viewport.width}.png`)});
+  // Alerts are shown inline in Radar 3 (no tab): sudden onset awaits medical review; "Avaliar agora" focuses the related question.
+  await page.locator('#r3Alerts .r3-alert').first().waitFor({state:'visible'});
+  assert.match(await page.locator('#r3Alerts').innerText(),/de repente|Aguardando revisão médica/i);
+  await page.locator('#nexaR3').screenshot({path:path.join(root,`test-results/radar-risks-${viewport.width}.png`)});
+  const evalBtn=page.locator('#r3Alerts [data-r3="evaluate"]').first();
+  if(await evalBtn.count()){const related=await evalBtn.getAttribute('data-q');await evalBtn.click();await page.locator(`#r3Focus [data-r3item="${related}"]`).waitFor({state:'visible'});}
+  assert.equal(await page.locator('#r3Alerts .r3-alert').first().isVisible(),true,'Findings remain visible while questions are answered');
   await page.setViewportSize(viewport);
   await page.evaluate(()=>{window.__qa.failRadar=true;});await page.evaluate(()=>window.nexaRadar.analyzeRemote());
-  assert.match(await page.locator('#ngAnalysisStatus').innerText(),/indisponível/);assert.equal(await page.evaluate(()=>window.__qa.track.readyState),'live');
+  assert.equal(await page.evaluate(()=>window.nexaRadar.state.remote?.status),'unavailable');assert.equal(await page.evaluate(()=>window.__qa.track.readyState),'live');
   await page.evaluate(()=>window.__qa.channels.at(-1).receive({data:JSON.stringify({type:'conversation.item.input_audio_transcription.failed',item_id:'failed-audio'})}));
   await page.evaluate(()=>window.__qa.speak('4','Nega trauma recente.'));
   assert.equal(await page.evaluate(()=>window.nexaRadar.state.transcriptStatus),'stale','A later utterance cannot hide a lost audio segment');
@@ -235,11 +218,16 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   await page.locator('#conductContentInput').evaluate(el=>{el.value='RASCUNHO DE MODELO NÃO INCORPORADO';});
   await page.locator('#conductRecordText').evaluate(el=>{el.value='Conduta revisada do caso sintético.';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.equal(await copied('copyConductBtn'),'Conduta revisada do caso sintético.');
+  // Physical exam is physician-entered (Radar 3.3 never writes it): fill it so that all nine sections are exercised in the final copy.
+  await page.locator('.field[data-key="exame_fisico"] textarea').evaluate(el=>{el.value='Exame físico sintético: sensibilidade e motricidade preservadas.';el.dispatchEvent(new Event('input',{bubbles:true}));});
   const note=await copied('copyBtn');assert.match(note,/CONDUTAS:[\s\S]*Conduta revisada/);assert.doesNotMatch(note,/RASCUNHO DE MODELO/);
   for(const section of ['QUEIXA PRINCIPAL','HISTÓRIA DA DOENÇA ATUAL','ALERGIAS','COMORBIDADES','MEDICAÇÕES','HMP — HISTÓRIA MÓRBIDA PREGRESSA','EXAME FÍSICO','HIPÓTESE DIAGNÓSTICA','CONDUTAS'])assert.ok(note.includes(section),section);
   console.log('Summary, hypothesis, plan and copies checked',viewport.width);
   // Reopening a saved consultation during recording must also stop the primary recorder.
   await page.evaluate(()=>{document.querySelector('.nexa-session-tab[data-stage="radar"]')?.click();window.nexaRadarAutoReview1812?.setPhase('consult','history-reopen-regression');});
+  // Radar 3.3 hides "start" after a finished consultation: a new recording begins from a fresh encounter (production reset control), with consent given again.
+  if(!await page.locator('#nfStart').isVisible()){const ack=d=>{void d.accept()};page.on('dialog',ack);await page.locator('#resetBtn').evaluate(el=>el.click());await page.waitForFunction(()=>window.nexaRadar.state.transcriptStatus!=='stopped');page.off('dialog',ack);await page.evaluate(()=>{document.querySelector('.nexa-session-tab[data-stage="radar"]')?.click();window.nexaRadarAutoReview1812?.setPhase('consult','history-reopen-regression');});}
+  if(!await page.locator('#consent').isChecked())await page.locator('#consent').check();
   await page.locator('#nfStart').click();
   await page.waitForFunction(()=>window.__qa.channels.length===2);
   await page.evaluate(()=>{window.__qa.previousTrack=window.__qa.track;window.fill({hda:'Disúria há dois dias.'});});

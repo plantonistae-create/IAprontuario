@@ -25,9 +25,9 @@ function serve(){
   });
 }
 async function openNewCase(page){
-  await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&window.nexaRadarVisualFlow18130&&window.nexaRadarAutoReview1812&&window.nexaRadarPsMode18131&&document.getElementById('nfStart'));
+  await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&window.nexaRadarAutoReview1812&&window.nexaRadarPsMode18131&&document.getElementById('nfStart'));
   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
-  await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&document.getElementById('nexaRadarOpsHeader18130')&&document.getElementById('nexaRadarVisualGrid18130'));
+  await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&document.getElementById('nexaR3'));
 }
 async function chromiumFlow(browser,port,viewport){
   const page=await browser.newPage({viewport,permissions:['microphone']});page.setDefaultTimeout(24000);
@@ -41,80 +41,43 @@ async function chromiumFlow(browser,port,viewport){
   });
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
   await openNewCase(page);
-  await page.locator('#nexaRadarModeComplete18131').click();
-
-  assert.equal(await page.locator('#nexaRadarOpsHeader18130').isVisible(),true,'Radar operational header must be visible');
-  assert.equal(await page.locator('#nexaRadarVisualQuestions18130').isVisible(),true,'Suggested questions must have a high-visibility panel');
-  assert.equal(await page.locator('#nexaRadarCoverageProgress18130').getAttribute('role'),'progressbar');
-  assert.match(await page.locator('#nexaRadarCoverageProgress18130').getAttribute('aria-label'),/Cobertura/i);
-
-  if(viewport.width<=820){
-    const positions=await page.evaluate(()=>({
-      q:document.getElementById('nexaRadarVisualQuestions18130').getBoundingClientRect().top,
-      a:document.getElementById('nexaRadarVisualAttention18130').getBoundingClientRect().top,
-      p:document.getElementById('nexaRadarVisualPending18130').getBoundingClientRect().top,
-      c:document.getElementById('nexaRadarVisualCovered18130').getBoundingClientRect().top
-    }));
-    assert.ok(positions.q<positions.a&&positions.a<positions.p&&positions.p<positions.c,'Mobile Radar order must prioritize questions before secondary panels');
-  }
+  // Radar 3.3: one visible layout (the Radar 2 ops header/grid/mode switch remain in the DOM, hidden, and are not driven).
+  const pre=await page.evaluate(()=>({phase:document.body.dataset.r3Phase,overflow:document.documentElement.scrollWidth-innerWidth}));
+  assert.equal(pre.phase,'pre');assert.ok(pre.overflow<=1,'no overflow before recording');
 
   if(!(await page.locator('#consent').isChecked()))await page.locator('#consent').check();
-  const radarWasVisible=await page.evaluate(()=>{
-    const el=document.getElementById('realtimeRadarCard'),r=el.getBoundingClientRect();
-    return r.top>=0&&r.top<innerHeight&&r.bottom>0;
-  });
   await page.evaluate(()=>window.__nexaVisualScrolls.length=0);
   await page.locator('#nfStart').click();
-  await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='recording');
+  await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='recording'&&window.nexaRadarTransport.recording());
   await page.waitForFunction(()=>document.body.dataset.nexaStage==='radar'&&!document.body.classList.contains('doctor-home-open'));
-  await page.waitForFunction(()=>/AO VIVO/i.test(document.getElementById('nexaRadarLiveSuffix18130')?.textContent||'')&&/GRAVANDO/i.test(document.getElementById('nexaRadarRecordingState18130')?.textContent||''));
-  await page.waitForFunction(()=>/Gravação contínua ativa/i.test(document.getElementById('nexaRadarOpsSubtitle18131')?.textContent||''));
-  await page.waitForFunction(()=>document.getElementById('nexaRadarRecordingTimer18130')?.textContent===document.getElementById('timer')?.textContent);
-
-  await page.waitForFunction(()=>{
-    const el=document.getElementById('realtimeRadarCard');if(!el)return false;
-    const r=el.getBoundingClientRect(),offset=innerWidth<=820?82:88;
-    return r.bottom>offset&&r.top<innerHeight;
-  });
-  const radarNowVisible=await page.evaluate(()=>{
-    const el=document.getElementById('realtimeRadarCard'),r=el.getBoundingClientRect(),offset=innerWidth<=820?82:88;
-    return r.bottom>offset&&r.top<innerHeight;
-  });
-  assert.equal(radarNowVisible,true,'Recording start must leave the Radar in a comfortable visible area after the smooth scroll settles');
-  if(!radarWasVisible){
-    assert.equal(await page.evaluate(()=>window.__nexaVisualScrolls.some(x=>x.kind==='window'&&x.value?.behavior==='smooth')),true,'Off-screen Radar must receive smooth auto-scroll');
-  }
-
-  await page.locator('#nexaRadarLivePause18130').click();
-  await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='paused'&&/PAUSADO/i.test(document.getElementById('nexaRadarRecordingState18130')?.textContent||''));
-  assert.match(await page.locator('#nexaRadarLivePause18130').getAttribute('aria-label'),/Retomar/i);
-  await page.locator('#nexaRadarLivePause18130').click();
+  await page.locator('#nexaR3').waitFor({state:'visible'});
+  assert.ok(await page.locator('#r3Head .r3-chip').isVisible(),'status chip visible while recording');
+  assert.match(await page.locator('#r3Head').innerText(),/AO VIVO|GRAVANDO|Gravando|ao vivo/i);
+  const pause=page.locator('#nfTopPause:visible,#nfPause:visible').first();
+  await pause.click();
+  await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='paused');
+  await page.locator('#nfTopPause:visible,#nfPause:visible').first().click();
   await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='recording');
 
   await page.waitForFunction(()=>window.__qa.channels.length>0&&window.nexaRadar.state.transcriptStatus==='live');
   await page.evaluate(()=>window.__qa.speak('visual-flow-1','Cefaleia desde hoje.'));
-  await page.waitForFunction(()=>document.querySelectorAll('#nexaRadarQuestionGroups18130 .nexa-radar-question-link18130').length>0);
-  assert.match(await page.locator('#nexaRadarUpdated18130').innerText(),/Atualizado agora/i);
-  assert.equal(await page.locator('#nexaRadarVisualQuestions18130').isVisible(),true);
-  const explicitPriority=await page.locator('#nexaRadarQuestionGroups18130 [data-priority="critical"],#nexaRadarQuestionGroups18130 [data-priority="high"]').count();
-  assert.ok(explicitPriority>=1,'Existing Radar priority must be represented when the engine supplies it');
+  await page.waitForFunction(()=>document.querySelectorAll('#r3Focus .r3-card').length>0);
+  assert.ok(await page.locator('#r3Focus .r3-card').count()<=3,'at most three priority questions');
+  assert.ok(await page.locator('#r3Ess').isVisible(),'essential pending items visible');
 
-  const coverageLabel=await page.locator('#nexaRadarCoverageText18130').innerText();
-  assert.ok(coverageLabel==='—'||/^\d{1,3}%$/.test(coverageLabel),'Coverage must be derived or explicitly unavailable');
-
-  await page.locator('#nexaRadarLiveFinish18130').click();
+  await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
   await page.waitForFunction(()=>!document.getElementById('processBtn')?.disabled&&document.getElementById('recBtn')?.dataset.recordingState==='stopped');
-  assert.equal(await page.locator('#nexaRadarPost18130').count(),0,'Floating post-recording CTA must not exist');
+  // The visible processing action in Radar 3.3 is the shell control (#nfProcess / #nfTopProcess); #processBtn is the retained legacy element.
+  const processCta=page.locator('#nfTopProcess:visible,#nfProcess:visible,#processBtn:visible').first();
+  await processCta.waitFor({state:'visible'});
   await page.waitForFunction(()=>{
-    const process=document.getElementById('processBtn'),reset=document.getElementById('resetBtn');
-    if(!process||!reset)return false;
-    const pr=process.getBoundingClientRect(),rr=reset.getBoundingClientRect();
-    return pr.top>=0&&pr.bottom<=innerHeight&&rr.top>=0&&rr.bottom<=innerHeight;
+    const el=[...document.querySelectorAll('#nfTopProcess,#nfProcess,#processBtn')].find(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden');
+    if(!el)return false;const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;
   });
-  assert.equal(await page.locator('#processBtn').isVisible(),true,'Canonical Transcrever e estruturar action must be visible after finalization');
-  assert.equal(await page.locator('#resetBtn').isVisible(),true,'Canonical Limpar e começar nova consulta action must be visible after finalization');
+  assert.equal(await processCta.isVisible(),true,'Canonical Transcrever e estruturar action must be visible after finalization');
+  assert.equal(await processCta.isEnabled(),true,'processing action enabled after finalization');
 
-  await page.locator('#processBtn').click();
+  await processCta.click();
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='processing');
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
   assert.equal(await page.locator('#nexaFlowHistory').isVisible(),true,'Existing structured review must remain the destination');
@@ -143,14 +106,8 @@ async function webkitSmoke(browser,port,viewport){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
   await openNewCase(page);
-  await page.locator('#nexaRadarModeComplete18131').click();
-  assert.equal(await page.locator('#nexaRadarOpsHeader18130').isVisible(),true);
-  assert.equal(await page.locator('#nexaRadarVisualQuestions18130').isVisible(),true);
-  assert.equal(await page.locator('#nexaRadarLivePause18130').evaluate(el=>el.tagName),'BUTTON');
-  assert.equal(await page.locator('#nexaRadarLiveFinish18130').evaluate(el=>el.tagName),'BUTTON');
-  if(viewport.width<=820){
-    assert.equal(await page.locator('#nexaRadarVisualGrid18130').evaluate(el=>getComputedStyle(el).flexDirection),'column');
-  }
+  await page.locator('#nexaR3').waitFor({state:'attached'});
+  assert.equal(await page.locator('#nfStart').evaluate(el=>el.tagName),'BUTTON');
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
   assert.ok(overflow<=1,`WebKit must not overflow at ${viewport.width}px`);
   assert.deepEqual(errors,[],`WebKit must have no unhandled errors at ${viewport.width}px`);

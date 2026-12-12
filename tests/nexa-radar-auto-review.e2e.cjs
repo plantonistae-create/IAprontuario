@@ -30,19 +30,22 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&window.nexaContinuousSoap1811&&window.nexaRadarAutoReview1812&&window.nexaRadarPsMode18131&&document.getElementById('nfStart'));
    if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
    await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&document.getElementById('nexaAutoRadarWorkspace'));
-   await page.locator('#nexaRadarModeComplete18131').click();
+   // Radar 3.3 has a single visible layout; the Radar 2 mode switch is retained but hidden and is not driven.
+   if(await page.locator('#nexaRadarModeComplete18131').isVisible())await page.locator('#nexaRadarModeComplete18131').click();
 
    assert.equal(await page.locator('#nexaFlowHistory').isVisible(),false,'Structured review must stay out of the primary consultation flow');
    assert.equal(await page.locator('#nexaFlowAssessment').isVisible(),false);
    assert.equal(await page.locator('#nexaFlowPlan').isVisible(),false);
-   assert.equal(await page.locator('#nexaNextBest').isVisible(),true,'Next-best-question block must be visible during consultation');
 
    await page.locator('#consent').check();
    await page.locator('#nfStart').click();
    await page.waitForFunction(()=>window.__qa.channels.length>0&&window.nexaRadar.state.transcriptStatus==='live');
+   await page.waitForFunction(()=>window.nexaRadarTransport?.recording?.());
+   await page.locator('#nexaR3').waitFor({state:'visible'});
+   assert.equal(await page.locator('#nexaR3').isVisible(),true,'Radar 3 question block must be visible during consultation');
 
    await page.evaluate(()=>window.__qa.speak('auto-1','Cefaleia desde hoje. Médico: Teve febre?'));
-   await page.waitForFunction(()=>window.radarState.items.some(i=>i.concept==='fever'&&i.status==='asked')&&/Forma sugerida/i.test(document.getElementById('nexaNextBest')?.innerText||''));
+   await page.waitForFunction(()=>window.radarState.items.some(i=>i.concept==='fever'&&i.status==='asked')&&document.querySelectorAll('#r3Focus .r3-card').length>=1);
    await page.waitForFunction(()=>window.__qa.requests.some(r=>r.url.includes('realtime-radar')));
    const radarRequest=await page.evaluate(()=>JSON.parse(window.__qa.requests.find(r=>r.url.includes('realtime-radar')).body));
    assert.match(radarRequest.transcript,/Cefaleia desde hoje/);
@@ -50,14 +53,14 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    assert.equal(radarRequest.clinical_context.orientacoes_alta,undefined);
    assert.equal(radarRequest.previous_state.owner,undefined);
    assert.equal(radarRequest.previous_state.encounter,undefined);
-   assert.doesNotMatch(await page.locator('#nexaNextBest h3').innerText(),/Nenhuma pergunta prioritária/i,'Radar must expose a next-best question while relevant gaps remain');
-   assert.match(await page.locator('#nexaNextBest').innerText(),/Forma sugerida/i,'Next question must include practical phrasing');
+   assert.ok(await page.locator('#r3Focus .r3-card').count()>=1&&await page.locator('#r3Focus .r3-card').count()<=3,'Radar must expose 1-3 priority questions while relevant gaps remain');
+   assert.ok(await page.locator('#r3Focus .r3-card').first().locator('button').count()>=2,'Priority question must offer one-tap response controls');
 
    const clarifiedBefore=await page.evaluate(()=>window.radarState.clarified.length);
    await page.evaluate(()=>window.__qa.speak('auto-2','Paciente: Não.'));
    await page.waitForFunction(()=>window.radarState.facts.fever.state==='known_absent');
    assert.ok(await page.evaluate(n=>window.radarState.clarified.length>n,clarifiedBefore),'Spontaneous answer must move an item to clarified');
-   assert.doesNotMatch(await page.locator('#nexaNextBest').innerText(),/teve febre nas últimas horas ou dias/i,'Resolved item must no longer be the next-best question');
+   assert.equal(await page.locator('#r3Focus [data-r3item="fever"]').count(),0,'Resolved item must no longer be a priority question');
 
    await page.evaluate(()=>window.__qa.speak('auto-3','Médico: Teve rigidez de nuca? Paciente: Não entendi.'));
    await page.waitForFunction(()=>window.radarState.confirm.some(i=>i.concept==='meningism'));
@@ -68,12 +71,12 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    assert.doesNotMatch(await page.locator('#nexaVitalSigns').inputValue(),/SpO2\s*:/i,'Ambiguous saturation must not be silently written');
 
    await page.evaluate(()=>window.__qa.speak('auto-5','Corrigindo, saturação 97. Pressão 120 por 80. Frequência cardíaca 88. Frequência respiratória 20. Temperatura 37 e meio.'));
-   await page.waitForFunction(()=>{
-    const v=document.getElementById('nexaVitalSigns')?.value||'';
-    return /PA:\s*120\/80/.test(v)&&/FC:\s*88/.test(v)&&/SpO2:\s*97%/.test(v)&&/FR:\s*20/.test(v)&&/T:\s*37,5/.test(v);
-   });
-   const spokenVitals=await page.locator('#nexaVitalSigns').inputValue();
-   for(const expected of ['PA: 120/80','FC: 88','SpO2: 97%','FR: 20','T: 37,5'])assert.match(spokenVitals,new RegExp(expected.replace('/','\\/')));
+   // Radar 3.2+: spoken vitals are recognised as facts but NEVER written into the record. The physician enters/confirms them.
+   await page.waitForFunction(()=>window.radarState.facts.spo2?.state==='known_present'||window.radarState.facts.spo2?.value!=null||window.radarState.facts.bp?.state==='known_present');
+   assert.equal(await page.locator('#nexaVitalSigns').inputValue(),'','Spoken vitals must not be written into the record (consultive Radar)');
+   const physicianVitals='PA: 120/80\nFC: 88\nSpO2: 97%\nFR: 20\nT: 37,5';
+   await page.locator('#nexaVitalSigns').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))},physicianVitals);
+   for(const expected of ['PA: 120/80','FC: 88','SpO2: 97%','FR: 20','T: 37,5'])assert.match(await page.locator('#nexaVitalSigns').inputValue(),new RegExp(expected.replace('/','\\/')));
 
    await page.screenshot({path:path.join(root,'test-results',`radar-auto-${viewport.width}.png`),fullPage:true});
 
@@ -81,7 +84,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await page.waitForFunction(()=>!document.getElementById('processBtn').disabled);
    await page.locator('#processBtn').click();
    await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
-   await page.waitForFunction(()=>/PA:\s*120\/80/.test(document.getElementById('nexaVitalSigns')?.value||'')&&/SpO2:\s*97%/.test(document.getElementById('nexaVitalSigns')?.value||''));
+   await page.waitForFunction(()=>/PA:\s*120\/80/.test(document.getElementById('nexaVitalSigns')?.value||'')&&/SpO2:\s*97%/i.test(document.getElementById('nexaVitalSigns')?.value||''));   // documentation upper-cases (SPO2); the physician's values survive processing
 
    assert.equal(await page.locator('#nexaFlowHistory').isVisible(),true,'Structured content must become visible after transcription');
    assert.equal(await page.locator('#nexaFlowAssessment').isVisible(),true);

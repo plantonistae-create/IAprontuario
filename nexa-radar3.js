@@ -421,7 +421,9 @@
  let everRec=false;   // 'post' needs a recording that really happened; toggling the Radar OFF/ON before recording also reports 'stopped'
  function phase(){const T=root.nexaRadarTransport,ts=api()?.state?.transcriptStatus;if(T?.recording?.()){everRec=true;return 'rec'}return(ts==='structured'||(ts==='stopped'&&everRec))?'post':'pre'}
  function syncTitle(ph){const h=doc.querySelector('#nexaFlowLive .nexa-flow-section-head h2');if(!h)return;if(ph==='pre'){if(h.textContent!=='Nova consulta')h.textContent='Nova consulta'}else if(h.textContent==='Nova consulta')h.textContent='Consulta em andamento · Radar automático'}
- function syncHdr(){const h=$('nexaMobileHeader');if(h&&h.offsetHeight)doc.body.style.setProperty('--r3-hdr',Math.round(h.getBoundingClientRect().bottom)+'px')}
+ function syncHdr(){const h=$('nexaMobileHeader');if(h&&h.offsetHeight)doc.body.style.setProperty('--r3-hdr',Math.max(0,Math.round(h.getBoundingClientRect().bottom))+'px')}   /* clamped: a scrolled-away header must never push the fixed toolbar (Finalizar) off-screen */
+ var hdrRaf=0;function hdrSoon(){if(hdrRaf)return;hdrRaf=requestAnimationFrame(function(){hdrRaf=0;if(doc.body.dataset.r3Phase==='rec')syncHdr()})}
+ try{window.addEventListener('scroll',hdrSoon,{passive:true});window.addEventListener('resize',hdrSoon,{passive:true})}catch(e){}
  function setPhase(ph){syncHdr();const b=doc.body,prev=b.dataset.r3Phase;if(prev===ph){syncTitle(ph);return false}b.dataset.r3Phase=ph;syncTitle(ph);if(ph==='post'&&everRec)root.dispatchEvent(new Event('nexa:radar3-post-recording'));if(prev==='pre'&&ph==='rec'){const up=()=>{try{root.scrollTo(0,0);['nexaStageHost','mainApp'].forEach(i=>{const e=$(i);if(e)e.scrollTop=0})}catch{}};up();setTimeout(up,350);setTimeout(up,1000)}return true}
  function tick(){try{mountPreToggle();mountTranscript();syncPre();syncTranscript();const ph=phase();if(setPhase(ph)){lastHtml.r3Head=null;render()}else if(ph==='rec'){const h=$('r3Head');if(h)render()}}catch{}}
  function boot(){
