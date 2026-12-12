@@ -24,24 +24,26 @@
     function diffVersions(a, b) { var da = {}, db = {}; (a.versions || []).forEach(function (v) { da[C.digest(strip(v))] = v.version; }); (b.versions || []).forEach(function (v) { db[C.digest(strip(v))] = v.version; });
       return { only_local: Object.keys(da).filter(function (d) { return !db[d]; }).map(function (d) { return da[d]; }), only_remote: Object.keys(db).filter(function (d) { return !da[d]; }).map(function (d) { return db[d]; }), active_local: a.active || null, active_remote: b.active || null }; }
     function strip(v) { var c = clone(v); delete c.changes; delete c.tests; delete c.approvals; delete c.state; delete c.version; delete c.parent; delete c.high_risk_validation; return c; }
+    // perda de conexão nunca derruba o Studio: a configuração local segue valendo e o envio fica pendente (dirty)
+    function guarded(p) { return p.catch(function (e) { var m = String(e && e.message || e); if (/NETWORK|OFFLINE|Failed to fetch|timeout/i.test(m)) return { ok: false, offline: true, pending_local_changes: api.status().dirty }; throw e; }); }
     var api = {
       status: function () { var S = localState(), m = meta(); return { owner: owner, last_synced_rev: m.rev, dirty: !!S && digestOf(S) !== m.digest, local_digest: S ? digestOf(S) : null }; },
       backup: backup,
       backups: function () { return (rd(BAK(owner)) || []).map(function (b) { return { at: b.at, reason: b.reason, digest: b.digest, audit_ok: verifyChain(b.state).ok }; }); },
       /** recupera o backup mais recente cuja cadeia de auditoria esteja íntegra (ou o índice informado) */
       recover: function (idx) { var b = rd(BAK(owner)) || [], i = idx != null ? idx : b.length - 1; for (; i >= 0; i--) { if (verifyChain(b[i].state).ok) { backup('antes_da_recuperacao'); wr(KEY(owner), b[i].state); return { ok: true, from: b[i].at, digest: b[i].digest }; } if (idx != null) break; } return { ok: false, reason: 'NO_VALID_BACKUP' }; },
-      push: function () { return Promise.resolve().then(function () { var S = localState(); if (!S) return { ok: false, reason: 'NOTHING_TO_PUSH' }; if (S.owner !== owner) return { ok: false, reason: 'OWNER_MISMATCH' };
+      push: function () { return guarded(Promise.resolve().then(function () { var S = localState(); if (!S) return { ok: false, reason: 'NOTHING_TO_PUSH' }; if (S.owner !== owner) return { ok: false, reason: 'OWNER_MISMATCH' };
         var bad = scanPatientKeys(S); if (bad.length) return { ok: false, reason: 'PATIENT_DATA_KEYS', keys: bad.slice(0, 5) };
         if (!verifyChain(S).ok) return { ok: false, reason: 'AUDIT_CHAIN_BROKEN' };
-        var m = meta(); return remote.push(m.rev, S, digestOf(S)).then(function (r) { if (r.ok) { wr(META(owner), { rev: r.rev, digest: digestOf(S), synced_at: now() }); return { ok: true, rev: r.rev }; } return { ok: false, conflict: true, remote_rev: r.rev }; }); }); },
-      pull: function () { return Promise.resolve().then(function () { return remote.pull(); }).then(function (r) { var m = meta(), S = localState();
+        var m = meta(); return remote.push(m.rev, S, digestOf(S)).then(function (r) { if (r.ok) { wr(META(owner), { rev: r.rev, digest: digestOf(S), synced_at: now() }); return { ok: true, rev: r.rev }; } return { ok: false, conflict: true, remote_rev: r.rev }; }); })); },
+      pull: function () { return guarded(Promise.resolve().then(function () { return remote.pull(); }).then(function (r) { var m = meta(), S = localState();
         if (!r) return { ok: true, empty: true };
         if (S && digestOf(S) !== m.digest && r.rev !== m.rev) return { ok: false, conflict: true, remote_rev: r.rev, diff: diffVersions(S, r.state) };
         if (S && digestOf(S) !== m.digest) return { ok: true, unchanged: true, dirty: true };
         if (r.digest !== digestOf(r.state)) return { ok: false, reason: 'REMOTE_DIGEST_MISMATCH' };
         if (r.state.owner !== owner) return { ok: false, reason: 'OWNER_MISMATCH' };
         if (!verifyChain(r.state).ok) return { ok: false, reason: 'REMOTE_AUDIT_CHAIN_BROKEN' };
-        backup('antes_do_pull'); wr(KEY(owner), r.state); wr(META(owner), { rev: r.rev, digest: digestOf(r.state), synced_at: now() }); return { ok: true, rev: r.rev }; }); },
+        backup('antes_do_pull'); wr(KEY(owner), r.state); wr(META(owner), { rev: r.rev, digest: digestOf(r.state), synced_at: now() }); return { ok: true, rev: r.rev }; })); },
       /** vista de conflito: local x remoto, sem alterar nada */
       conflict: function () { return Promise.resolve().then(function () { return remote.pull(); }).then(function (r) { var S = localState(); return r ? { remote_rev: r.rev, diff: diffVersions(S || { versions: [] }, r.state), options: ['keep_remote', 'keep_local', 'merge_as_drafts'] } : null; }); },
       resolve: function (choice) { return Promise.resolve().then(function () { return remote.pull(); }).then(function (r) { var S = localState(); if (!r) return { ok: false, reason: 'NO_REMOTE' };
@@ -65,7 +67,14 @@
     return api;
   }
   function memoryRemote() { var rows = {}; return { _rows: rows, forOwner: function (owner, admin) { return { pull: function () { var r = rows[owner]; return Promise.resolve(r ? { rev: r.rev, state: JSON.parse(JSON.stringify(r.state)), digest: r.digest } : null); }, push: function (exp, state, digest) { if (!admin) return Promise.reject(new Error('ADMIN_REQUIRED')); var cur = rows[owner] ? rows[owner].rev : 0; if (exp !== cur) return Promise.resolve({ ok: false, conflict: true, rev: cur }); rows[owner] = { rev: cur + 1, state: JSON.parse(JSON.stringify(state)), digest: digest }; return Promise.resolve({ ok: true, rev: cur + 1 }); } }; } }; }
+  /** Remoto de LABORATÓRIO: persiste no próprio storage do navegador (compartilhado entre abas = 'dois dispositivos'). Chave de offline simula perda de conexão. */
+  function labRemote(storage, owner, admin) { var K = 'nexa.radarstudio.labremote.v1:' + owner, OFF = 'nexa.radarstudio.laboffline';
+    var off = function () { if (storage.getItem(OFF) === '1') throw new Error('NETWORK_OFFLINE'); };
+    var rd = function () { try { return JSON.parse(storage.getItem(K) || 'null'); } catch (e) { return null; } };
+    return { pull: function () { return Promise.resolve().then(function () { off(); var r = rd(); return r ? { rev: r.rev, state: r.state, digest: r.digest } : null; }); },
+      push: function (exp, state, digest) { return Promise.resolve().then(function () { off(); if (!admin) throw new Error('ADMIN_REQUIRED'); var cur = rd(), c = cur ? cur.rev : 0; if (exp !== c) return { ok: false, conflict: true, rev: c }; storage.setItem(K, JSON.stringify({ rev: c + 1, state: JSON.parse(JSON.stringify(state)), digest: digest })); return { ok: true, rev: c + 1 }; }); },
+      setOffline: function (v) { if (v) storage.setItem(OFF, '1'); else storage.removeItem(OFF); }, isOffline: function () { return storage.getItem(OFF) === '1'; } }; }
   /** adapter para o cliente Supabase (RPCs da proposta RS11). Não é usado até haver migração autorizada. */
   function supabaseRemote(sb) { return { pull: function () { return sb.rpc('radar_studio_pull').then(function (r) { if (r.error) throw new Error(r.error.message); var row = Array.isArray(r.data) ? r.data[0] : r.data; return row ? { rev: Number(row.rev), state: row.state, digest: row.state_digest } : null; }); }, push: function (exp, state, digest) { return sb.rpc('radar_studio_push', { p_expected_rev: exp, p_state: state, p_digest: digest }).then(function (r) { if (r.error) throw new Error(r.error.message); var row = Array.isArray(r.data) ? r.data[0] : r.data; return row.ok ? { ok: true, rev: Number(row.rev) } : { ok: false, conflict: true, rev: Number(row.rev) }; }); } }; }
-  return { BUNDLE: BUNDLE, create: create, memoryRemote: memoryRemote, supabaseRemote: supabaseRemote, scanPatientKeys: scanPatientKeys };
+  return { BUNDLE: BUNDLE, create: create, labRemote: labRemote, memoryRemote: memoryRemote, supabaseRemote: supabaseRemote, scanPatientKeys: scanPatientKeys };
 });

@@ -2623,6 +2623,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
  try{window.nexaStudioRuntime=window.NexaRadarStudioRuntime.createRuntime({seed:seed,differentials:diffs,core:window.NexaRadarStudio,storage:window.localStorage})}catch(e){window.nexaStudioRuntime=null}
 }).catch(function(){window.nexaStudioRuntime=null})})();
 </script>
+<script src="./nexa-radar-studio-sync.js?v=20261212-studio"></script>
 <script src="./nexa-radar-studio-ui.js?v=20261212-studio"></script>
 <script src="./nexa-admin-preservation-v525.js?v=20261127-v525"></script>
 <script src="./nexa-storage-risk-v528.js?v=20261128-v528"></script>
@@ -3273,7 +3274,7 @@ async function openCorePane(pane){
   const meta=titles[pane]||['NEXA Core','Administração clínica e governança.'];$('coreModalTitle').textContent=meta[0];$('coreModalSubtitle').textContent=meta[1];
   if(pane==='coreAuditPane'){setNexaNavActive('navAuditBtn');await loadAuditQueue()}
   else if(pane==='coreProtocolsPane'){setNexaNavActive('navProtocolsBtn');await loadProtocolsAdmin()}
-  else if(pane==='coreRadarStudioPane'){setNexaNavActive('navAdminBtn');try{await window.NexaRadarStudioUI.mount($('rsMount'),{owner:currentProf?.id,isAdmin:!!currentProf?.is_admin})}catch(e){$('rsMount').textContent='Radar Studio indisponível: '+(e&&e.message||e)}}
+  else if(pane==='coreRadarStudioPane'){setNexaNavActive('navAdminBtn');try{await window.NexaRadarStudioUI.mount($('rsMount'),{owner:currentProf?.id,isAdmin:!!currentProf?.is_admin,syncLab:/[?&]studioSync=lab\b/.test(location.search)})}catch(e){$('rsMount').textContent='Radar Studio indisponível: '+(e&&e.message||e)}}
   else {setNexaNavActive('navAdminBtn');await Promise.all([loadCoreUsers(),loadCoreSlots()])}
 }
 $('navClinicalBtn').onclick=()=>{setNexaNavActive('navClinicalBtn');$('coreAdminModal').classList.remove('open');if(currentProf?.clinical_access)document.querySelector('main').style.display='grid'};
