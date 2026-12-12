@@ -1,0 +1,71 @@
+{
+ "schema": "nexa-radar-studio-differentials-1",
+ "status": "HIPÓTESE EXPERIMENTAL — proposta de Claude Code, NÃO revisada pelo médico, SEM fonte atribuída. Não é regra operacional nem diagnóstico; serve só para o simulador e para a fila de revisão. Nenhuma referência é atribuída aqui: a fundamentação por regra continua nas fontes lidas registradas no seed.",
+ "families": {
+  "ivas": [
+   {"hypothesis":"resfriado comum","favors":["coriza","congestão nasal","febre baixa ou ausente","evolução curta"],"disfavors":["dispneia","febre alta persistente"],"limit":"história e exame físico não distinguem sempre de síndrome gripal"},
+   {"hypothesis":"síndrome gripal/influenza/COVID-19","favors":["febre","mialgia","tosse","início abrupto"],"disfavors":["evolução > 10 dias sem piora"],"limit":"diferenciação etiológica exige teste, quando pertinente"},
+   {"hypothesis":"faringoamigdalite","favors":["odinofagia intensa","febre","ausência de tosse"],"disfavors":["tosse e coriza proeminentes"],"limit":"secreção ou exsudato isolado não prova etiologia bacteriana"},
+   {"hypothesis":"rinossinusite","favors":["dor/pressão facial","congestão persistente","piora após melhora inicial"],"disfavors":["duração curta com melhora"],"limit":"secreção purulenta isolada não prova etiologia bacteriana"},
+   {"hypothesis":"pneumonia","favors":["dispneia","febre","dor pleurítica","taquipneia","hipoxemia"],"disfavors":["ausência de sinais respiratórios"],"limit":"ausculta e sinais vitais orientam; imagem pode ser necessária"}
+  ],
+  "dispneia": [
+   {"hypothesis":"tromboembolismo pulmonar (suspeita)","favors":["início súbito","fator de risco tromboembólico","dor pleurítica","edema/dor unilateral de perna"],"disfavors":["febre com tosse produtiva"],"limit":"exige estratificação e exame complementar"},
+   {"hypothesis":"insuficiência cardíaca","favors":["ortopneia","dispneia paroxística noturna","edema"],"disfavors":["febre","sibilância isolada"],"limit":"ausência de edema não exclui"},
+   {"hypothesis":"asma/DPOC","favors":["sibilância","gatilhos","antecedente"],"disfavors":["início súbito sem antecedente"],"limit":"sobreposição frequente"},
+   {"hypothesis":"pneumonia","favors":["febre","tosse com expectoração"],"disfavors":["edema bilateral isolado"],"limit":"imagem pode ser necessária"}
+  ],
+  "diarreia": [
+   {"hypothesis":"gastroenterite aguda","favors":["início agudo","vômitos","contato com casos"],"disfavors":["sangue nas fezes persistente","febre alta"],"limit":"etiologia raramente definida na consulta"},
+   {"hypothesis":"diarreia invasiva (suspeita)","favors":["sangue","febre","dor abdominal intensa"],"disfavors":["fezes aquosas sem febre"],"limit":"coprocultura/avaliação quando indicada"},
+   {"hypothesis":"desidratação associada","favors":["baixa diurese","sede","mucosas secas"],"disfavors":["boa aceitação oral"],"limit":"sinal de gravidade, não diagnóstico etiológico"}
+  ],
+  "dor_abdominal": [
+   {"hypothesis":"apendicite (suspeita)","favors":["migração periumbilical → fossa ilíaca direita","anorexia","febre baixa","dor à descompressão"],"disfavors":["dor difusa de longa data"],"limit":"apresentação atípica em crianças, idosos e gestantes"},
+   {"hypothesis":"abdome agudo/peritonite (suspeita)","favors":["rigidez","descompressão dolorosa","febre","piora ao movimento"],"disfavors":["abdome flácido indolor"],"limit":"exige avaliação cirúrgica"},
+   {"hypothesis":"cólica renal/urinária","favors":["dor em flanco irradiada","hematúria"],"disfavors":["peritonismo"],"limit":"imagem pode ser necessária"},
+   {"hypothesis":"gastroenterite","favors":["diarreia","vômitos"],"disfavors":["peritonismo"],"limit":"diagnóstico de exclusão em dor intensa"}
+  ],
+  "cefaleia": [
+   {"hypothesis":"cefaleia primária (enxaqueca/tensional)","favors":["padrão recorrente","fotofobia/náusea","história prévia semelhante"],"disfavors":["início súbito","déficit focal","febre com rigidez"],"limit":"diagnóstico de exclusão na primeira crise grave"},
+   {"hypothesis":"hemorragia subaracnóidea (suspeita)","favors":["início súbito e máximo","pior dor da vida","vômitos"],"disfavors":["padrão crônico estável"],"limit":"ausência da apresentação clássica não exclui suspeita"},
+   {"hypothesis":"meningite (suspeita)","favors":["febre","rigidez de nuca","alteração de consciência","petéquias/púrpura"],"disfavors":["afebril e sem sinais meníngeos"],"limit":"ausência da tríade clássica não exclui suspeita"},
+   {"hypothesis":"lesão intracraniana/AVC (suspeita)","favors":["déficit focal","convulsão","alteração de consciência"],"disfavors":["exame neurológico normal"],"limit":"exame complementar necessário"}
+  ],
+  "lombalgia": [
+   {"hypothesis":"lombalgia mecânica inespecífica","favors":["relação com movimento/esforço","sem déficit"],"disfavors":["febre","déficit progressivo","retenção"],"limit":"maioria dos casos; não tratar tudo como cauda equina"},
+   {"hypothesis":"lombociatalgia/radiculopatia","favors":["irradiação abaixo do joelho","parestesia dermatomérica"],"disfavors":["dor apenas axial"],"limit":"imagem só se déficit ou falha terapêutica"},
+   {"hypothesis":"síndrome da cauda equina (suspeita)","favors":["anestesia em sela","retenção/incontinência","déficit bilateral"],"disfavors":["dor sem alteração esfincteriana"],"limit":"emergência cirúrgica quando suspeita"},
+   {"hypothesis":"causa infecciosa/oncológica (suspeita)","favors":["febre","perda de peso","imunossupressão","dor noturna"],"disfavors":["quadro mecânico claro"],"limit":"exames laboratoriais/imagem"}
+  ],
+  "artralgia": [
+   {"hypothesis":"artrite séptica (suspeita)","favors":["monoarticular","calor","febre","incapacidade de mover"],"disfavors":["poliarticular crônica afebril"],"limit":"artrocentese; urgência"},
+   {"hypothesis":"artrite inflamatória (AR/espondiloartrite)","favors":["rigidez matinal prolongada","poliarticular simétrica"],"disfavors":["início agudo pós-trauma"],"limit":"laboratório"},
+   {"hypothesis":"gota/microcristalina","favors":["início agudo noturno","primeira MTF"],"disfavors":["febre alta com toxemia"],"limit":"não excluir séptica"},
+   {"hypothesis":"osteoartrite/mecânica","favors":["piora ao uso","idade"],"disfavors":["calor e eritema"],"limit":"—"}
+  ],
+  "entorse": [
+   {"hypothesis":"entorse ligamentar","favors":["mecanismo de torção","edema localizado"],"disfavors":["deformidade","incapacidade de carga"],"limit":"gravidade por exame"},
+   {"hypothesis":"fratura (suspeita)","favors":["dor óssea localizada","incapacidade de apoio","deformidade"],"disfavors":["apoio preservado"],"limit":"imagem conforme critérios clínicos"}
+  ],
+  "contusao": [
+   {"hypothesis":"contusão simples","favors":["hematoma localizado","dor proporcional"],"disfavors":["dor desproporcional/tensão","déficit neurovascular"],"limit":"—"},
+   {"hypothesis":"síndrome compartimental (suspeita)","favors":["dor desproporcional","tensão","dor à extensão passiva"],"disfavors":["compartimento flácido"],"limit":"emergência cirúrgica"}
+  ],
+  "trauma_extremidades": [
+   {"hypothesis":"fratura/luxação (suspeita)","favors":["deformidade","dor óssea","incapacidade funcional"],"disfavors":["função preservada"],"limit":"imagem"},
+   {"hypothesis":"comprometimento neurovascular","favors":["parestesia","extremidade fria","pulso diminuído"],"disfavors":["perfusão normal"],"limit":"emergência"},
+   {"hypothesis":"lesão de partes moles/ferida","favors":["ferida aberta","sangramento"],"disfavors":["pele íntegra"],"limit":"profilaxia do tétano conforme estado vacinal"}
+  ],
+  "urinario": [
+   {"hypothesis":"cistite (suspeita)","favors":["disúria","polaciúria","sem febre"],"disfavors":["febre e dor em flanco"],"limit":"gestação e homem exigem atenção específica"},
+   {"hypothesis":"pielonefrite (suspeita)","favors":["febre","dor em flanco","calafrios"],"disfavors":["sintomas baixos isolados"],"limit":"avaliar gravidade"},
+   {"hypothesis":"cólica renal (suspeita)","favors":["dor em flanco em cólica","hematúria"],"disfavors":["febre alta"],"limit":"imagem"}
+  ],
+  "sindrome_febril": [
+   {"hypothesis":"infecção viral autolimitada","favors":["sintomas respiratórios/gastrointestinais leves"],"disfavors":["sinais de gravidade"],"limit":"foco nem sempre identificável"},
+   {"hypothesis":"sepse (suspeita)","favors":["hipotensão","taquicardia/taquipneia","alteração de consciência"],"disfavors":["estabilidade hemodinâmica"],"limit":"ausência de sinais não exclui"},
+   {"hypothesis":"meningite/meningococcemia (suspeita)","favors":["petéquias","rigidez de nuca","cefaleia"],"disfavors":["foco evidente alternativo"],"limit":"emergência"}
+  ]
+ }
+}

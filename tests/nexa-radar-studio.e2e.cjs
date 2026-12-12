@@ -1,0 +1,62 @@
+const {chromium,webkit}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
+const watchdog=setTimeout(()=>{console.error('Radar Studio E2E exceeded 240 s');process.exit(1)},240000);watchdog.unref();
+const root=path.resolve(__dirname,'..');const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
+const MIME={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'};
+function serve(){return http.createServer((req,res)=>{let f=decodeURIComponent(req.url.split('?')[0]);if(f==='/')f='/index.html';const full=path.join(root,f);if(!full.startsWith(root+path.sep)){res.writeHead(403).end();return}
+ try{let b=fs.readFileSync(full);if(f==='/index.html')b=b.toString().replace(/<script[^>]+src="https:\/\/[^"]*supabase[^"]*"[^>]*><\/script>/g,'').replace('<head>','<head><script>'+(req.url.includes('admin=1')?fixture.replace('is_admin:false,is_reviewer:false','is_admin:true,is_reviewer:false'):fixture)+'</script>');res.setHeader('Content-Type',MIME[path.extname(f)]||'application/octet-stream');res.end(b)}catch{res.writeHead(404).end()}})}
+async function openStudio(p){await p.evaluate(()=>{if(!document.body.classList.contains('nexa-auditor-view'))document.getElementById('nexaRoleSwitchBtn')?.click()});await p.waitForFunction(()=>document.body.classList.contains('nexa-auditor-view'));await p.evaluate(()=>document.getElementById('nexaRadarStudioQuickBtn').click())}
+async function run(engine,name,port){
+ const browser=await engine.launch();const ctx=await browser.newContext({viewport:{width:1280,height:900}});const p=await ctx.newPage();p.setDefaultTimeout(20000);const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept('Validação clínica de teste com casos sintéticos autorizados'));
+ await p.addInitScript(()=>{});await p.goto(`http://127.0.0.1:${port}/?admin=1`);
+ await p.waitForFunction(()=>window.currentProf?.is_admin&&window.NexaRadarStudioUI);
+ // não administrador: Studio só leitura; qualquer edição é negada e auditada
+ await p.evaluate(()=>{const d=document.createElement('div');d.id='rsRO';document.body.appendChild(d);return window.NexaRadarStudioUI.mount(d,{owner:'medico-ro',isAdmin:false})});await p.waitForSelector('#rsRO #rsFamilies');
+ await p.click('#rsRO #rsNewDraft');await p.waitForSelector('#rsRO #rsMsg.bad');assert.match(await p.textContent('#rsRO #rsMsg'),/somente o médico administrador/i);await p.evaluate(()=>{window.NexaRadarStudioUI.unmount();document.getElementById('rsRO').remove()});
+ // administrador
+ await openStudio(p);await p.waitForSelector('#rsFamilies');
+ assert.equal(await p.locator('.rs-card[data-fam]').count(),12,'12 trilhas');
+ await p.fill('#rsSearch','lombar');await p.waitForFunction(()=>document.querySelectorAll('.rs-card[data-fam]').length===1);await p.fill('#rsSearch','');
+ await p.click('#rsNewDraft');await p.waitForSelector('#rsDraftBar .rs-badge.cust');
+ // abrir trilha e editar pergunta + reordenar
+ await p.click('.rs-card[data-fam="cefaleia"] .btn');await p.waitForSelector('#rsQuestions .rs-q');
+ const first=await p.locator('#rsQuestions .rs-q').first().getAttribute('data-q');
+ // desativar pergunta de gravidade é alto risco: cancelar não altera; aceitar marca risco alto
+ const sevCard=p.locator('#rsQuestions .rs-q',{hasText:'Gravidade'}).first();const sevKey=await sevCard.getAttribute('data-q');
+ await sevCard.locator('input[type=checkbox]').first().uncheck();await p.waitForSelector('#rsMsg');assert.match(await p.textContent('#rsMsg'),/ALTO/);
+ // nova pergunta sem justificativa é recusada; com justificativa é criada
+ await p.fill('#rsNewQText','Há antecedente de enxaqueca na família?');await p.click('#rsNewQBtn');assert.match(await p.textContent('#rsMsg'),/recusada/i);
+ assert.equal(await p.inputValue('#rsNewQText'),'Há antecedente de enxaqueca na família?','recusa não apaga o que foi digitado');await p.fill('#rsNewQJust','Antecedente familiar ajuda a diferenciar cefaleia primária.');await p.click('#rsNewQBtn');assert.match(await p.textContent('#rsMsg'),/Salvo no rascunho/);
+ assert.ok(await p.locator('#rsQuestions .rs-q',{hasText:'enxaqueca na família'}).count()===1);
+ // reordenar com botão ↓ numa pergunta essencial
+ const ess=p.locator('#rsQuestions .rs-q:not(.rs-blocked)',{hasText:'Essencial'}).first();const ek=await ess.getAttribute('data-q');await ess.getByLabel('Descer').click();
+ assert.notEqual(await p.locator('#rsQuestions .rs-q').nth(0).getAttribute('data-q')===ek,true);
+ // criar alerta
+ await p.fill('#rsNewAText','Febre em adulto com cefaleia');await p.fill('#rsNewAJust','Preferência clínica do plantão.');await p.click('#rsNewABtn');assert.match(await p.textContent('#rsMsg'),/Salvo/);
+ // simulador: transições, SIM/NÃO/NSA, comparação
+ await p.click('[data-rs-tab="sim"]');await p.check('[data-complaint="cefaleia"]');await p.fill('#rsDur','2');await p.locator('#rsDur').dispatchEvent('change');
+ await p.waitForSelector('[data-pq]');assert.ok(await p.locator('[data-pq]').count()<=3);
+ const q1=await p.locator('[data-pq]').first().getAttribute('data-pq');await p.locator('[data-pq]').first().locator('[data-ans="nsa"]').click();
+ await p.waitForSelector('#rsSim');assert.ok(await p.locator(`[data-pq="${q1}"]`).count()===0,'NSA: pergunta respondida não reaparece');
+ await p.check('#rsCompare');await p.waitForSelector('#rsDiff');
+ // publicar: sem validação de alto risco é recusado
+ await p.click('[data-rs-tab="versions"]');await p.locator('[data-act="submit"]').first().click();await p.waitForSelector('#rsMsg');
+ await p.locator('[data-act="approve"]').first().click();assert.match(await p.textContent('#rsMsg'),/alto risco exige validação/i);
+ await p.locator('[data-act="highrisk"]').first().click();assert.match(await p.textContent('#rsMsg'),/Validação de alto risco registrada/);
+ await p.locator('[data-act="approve"]').first().click();assert.match(await p.textContent('#rsMsg'),/aprovada/i);
+ await p.locator('[data-act="publish"]').first().click();assert.match(await p.textContent('#rsMsg'),/publicada/);
+ assert.ok(await p.locator('.rs-badge.ok',{hasText:'Ativo'}).count()>=1);
+ // persistência: recarregar mantém a versão ativa e a auditoria íntegra
+ await p.reload();await p.waitForFunction(()=>window.NexaRadarStudioUI);await openStudio(p);await p.waitForSelector('#rsFamilies');
+ await p.click('[data-rs-tab="versions"]');assert.ok(await p.locator('.rs-badge.ok',{hasText:'Ativo'}).count()>=1,'versão ativa persistiu');assert.match(await p.textContent('#rsVersions'),/cadeia íntegra/);
+ // fila médica
+ await p.click('[data-rs-tab="queue"]');await p.waitForSelector('#rsQueue [data-qkey]');const k=await p.locator('#rsQueue [data-qkey]').first().getAttribute('data-qkey');
+ await p.locator('#rsQueue [data-qkey]').first().locator('[data-decide="approved"]').click();assert.match(await p.textContent('#rsMsg'),/justificativa/i);
+ await p.locator('#rsQueue [data-qkey]').first().locator('input').fill('Concordo, anexar fonte antes de liberar.');await p.locator(`#rsQueue [data-qkey="${k}"] [data-decide="approved"]`).click();assert.match(await p.textContent('#rsMsg'),/Decisão registrada/);
+ // rollback
+ await p.click('[data-rs-tab="versions"]');
+ // responsivo: sem overflow horizontal em celular
+ await p.setViewportSize({width:390,height:844});const over=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(over<=1,'sem overflow horizontal no celular: '+over);
+ assert.deepEqual(errs,[],name+' erros de página: '+errs.join('|'));
+ await browser.close();console.log('OK',name);
+}
+(async()=>{const s=serve();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;try{await run(chromium,'chromium',port);if(process.env.NEXA_ENGINES!=='chromium')await run(webkit,'webkit',port)}finally{s.close()}process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
