@@ -294,6 +294,9 @@
       archive: function (n) { need('archive'); var v = byVer(n); if (!v || v.state === 'active' || !canGo(v.state, 'archived')) throw new Error('BAD_TRANSITION'); v.state = 'archived'; audit('archived', { version: n }); save(); },
       // versão fixa por consulta: mudanças publicadas durante o atendimento só valem para a próxima consulta
       // Chave de aplicação ao Radar operacional (homologação). Desligada por padrão: publicar uma versão NÃO altera o Radar até o médico ligar.
+      // importação autorizada de configuração clínica (sem dados de paciente): entra SEMPRE como rascunho, nunca ativa
+      importDraft: function (cfg, note) { need('importDraft'); var c = clone(cfg); if (!c || c.schema !== SCHEMA) throw new Error('BAD_SCHEMA'); if ((c.base_seed || null) !== (seed.digest || digest(seed.families))) throw new Error('SEED_MISMATCH'); var chk = validateConfig(seed, c); if (!chk.ok) throw new Error('INVALID_CONFIG'); c.owner = owner; c.version = ++S.seq; c.parent = null; c.state = 'draft'; c.tests = null; c.approvals = []; c.high_risk_validation = null; c.changes = [{ at: now(), by: owner, note: note || 'importado', origin: 'import', risk: riskReport(seed, c).level }]; S.versions.push(c); audit('imported', { version: c.version, digest: digest(stripVolatile(c)) }); save(); return c.version; },
+      rawState: function () { return clone(S); },
       runtimeEnabled: function () { return !!(S.runtime && S.runtime.enabled); },
       setRuntime: function (on) { need('setRuntime'); S.runtime = { enabled: on === true, at: now() }; audit('runtime_switch', { enabled: on === true, active: S.active }); save(); return S.runtime.enabled; },
       pinEncounter: function (encId) { var n = S.pins[encId] != null ? S.pins[encId] : (S.active || 0); S.pins[encId] = n; save(); return n; },
@@ -314,6 +317,6 @@
   function memStorage() { var m = {}; return { getItem: function (k) { return m[k] == null ? null : m[k]; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; } }; }
 
   return { VERSION: VERSION, SCHEMA: SCHEMA, STATES: STATES, RESPONSES: RESPONSES, MAX_PRIORITY: MAX_PRIORITY, LEVELS: LEVELS, FINDING_STATES: FINDING_STATES, VITALS: VITALS,
-    sha256: sha256, digest: digest, validateCondition: validateCondition, evalCondition: evalCondition, describeCondition: describeCondition, okCondition: okCondition,
+    sha256: sha256, canon: canon, digest: digest, validateCondition: validateCondition, evalCondition: evalCondition, describeCondition: describeCondition, okCondition: okCondition,
     emptyConfig: emptyConfig, effective: effective, validateConfig: validateConfig, riskReport: riskReport, conflicts: conflicts, reviewQueue: reviewQueue, reviewDossiers: reviewDossiers, simulate: simulate, compareConfigs: compareConfigs, autoTests: autoTests, createStore: createStore, memStorage: memStorage };
 });
