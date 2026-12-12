@@ -36,6 +36,13 @@ async function run(engine,name,port,vp={width:1280,height:900},mobile=false){nam
  // reordenar com botão ↓ numa pergunta essencial
  const ess=p.locator('#rsQuestions .rs-q:not(.rs-blocked)',{hasText:'Essencial'}).first();const ek=await ess.getAttribute('data-q');await ess.getByLabel('Descer').click();
  assert.notEqual(await p.locator('#rsQuestions .rs-q').nth(0).getAttribute('data-q')===ek,true);
+ // as 3 prioritárias: escolha direta (vaga 1) persiste e muda a ordem; padrão restaurável
+ await p.selectOption('#rsTop3Slots select >> nth=0','patternChange');await p.waitForSelector('#rsMsg');assert.equal(await p.inputValue('#rsTop3Slots select >> nth=0'),'patternChange','preferência 1 persistiu');
+ await p.click('#rsTop3 [data-act="top3-reset"]');assert.equal(await p.inputValue('#rsTop3Slots select >> nth=0'),'','padrão restaurado');
+ // arrastar para reorganizar (HTML5 drag-and-drop real, cartões adjacentes visíveis): 2ª pergunta solta sobre a 1ª
+ const qs0=await p.locator('#rsQuestions .rs-q').evaluateAll(n=>n.map(x=>x.dataset.q));
+ await p.locator('#rsQuestions .rs-q').nth(1).scrollIntoViewIfNeeded();await p.locator('#rsQuestions .rs-q').nth(1).locator('.rs-handle').dragTo(p.locator('#rsQuestions .rs-q').nth(0).locator('.rs-handle'));
+ await p.waitForFunction(k=>document.querySelector('#rsQuestions .rs-q')?.dataset.q===k,qs0[1]);
  // criar alerta
  await p.fill('#rsNewAText','Febre em adulto com cefaleia');await p.fill('#rsNewAJust','Preferência clínica do plantão.');await p.click('#rsNewABtn');assert.match(await p.textContent('#rsMsg'),/Salvo/);
  // simulador: transições, SIM/NÃO/NSA, comparação
