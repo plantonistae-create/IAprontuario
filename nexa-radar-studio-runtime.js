@@ -18,7 +18,11 @@
   var PATH_FAMILY = { 'pw.cefaleia': ['cefaleia'], 'pw.lombalgia': ['lombalgia'], 'pw.artralgia': ['artralgia'], 'pw.entorse': ['entorse'], 'pw.contusao': ['contusao'], 'pw.trauma-extremidades': ['trauma_extremidades'], 'pw.respiratorio': ['dispneia', 'ivas'], 'pw.gastrointestinal': ['diarreia'] };
   // conceito do catálogo -> conceito do motor, SOMENTE onde a equivalência é inequívoca (nomenclatura). Os demais conceitos do catálogo sem par no motor ficam fora (relatório de cobertura).
   var ALIAS = { headTrauma: 'trauma', patternChange: 'headachePattern', confusion: 'consciousness' };
-  var UNWIRED = ['dor_abdominal', 'urinario', 'sindrome_febril'];
+  var UNWIRED = [];
+  // Trilhas ativadas por contexto sintomático do motor (sem pathway pw.*): equivalência declarada, não inferida.
+  // abdomen -> dor_abdominal; urinary -> urinario (colic NÃO é mapeado: cólica renal não é a trilha de cistite não complicada);
+  // fever -> sindrome_febril (contexto 'fever' do próprio motor). Conceitos da trilha sem equivalente no motor (ex.: giVomiting x vomiting) NÃO são mapeados.
+  var PACK_FAMILY = { abdomen: ['dor_abdominal'], urinary: ['urinario'], fever: ['sindrome_febril'] };
   var TIER_PRIORITY = { severity: 'critical', severity_conditional: 'critical', essential: 'high', complementary: 'moderate' };
   var LEVEL_PRIORITY = { prioritario: 'critical', atencao: 'high', informativo: 'moderate' };
   var RANK = { critical: 0, high: 1, moderate: 2, low: 3 };
@@ -77,6 +81,8 @@
     var out = clone(state), rep = { contract: CONTRACT, version: rc.source.version, config_digest: rc.source.config_digest, removed: [], reordered: [], reworded: [], retiered: [], alerts_changed: [], alerts_added: [], families: [], forced: [], track_suppressed: [], blocked_ignored: rc.blocked_ignored, unwired: rc.unwired };
     var ctx = ctxFromState(state), act = [], ev = function (n) { return n ? core.evalCondition(n, ctx) : null; };
     (state.pathways || []).forEach(function (w) { (PATH_FAMILY[w.id] || []).forEach(function (fid) { if (rc.families[fid] && act.indexOf(fid) < 0) act.push(fid); }); });
+    // trilhas por contexto do motor entram DEPOIS das de pathway: se um conceito pertence às duas, vale a trilha do pathway (mais específica)
+    (state.activePacks || []).forEach(function (pk) { (PACK_FAMILY[pk] || []).forEach(function (fid) { if (rc.families[fid] && act.indexOf(fid) < 0) act.push(fid); }); });
     var anySev = function (fid) { var F = rc.families[fid]; return Object.keys(F.questions).some(function (c) { var q = F.questions[c]; return (q.tier === 'severity') && ctx.findings[c] === 'confirmed'; }); };
     var suppressed = {}, byConcept = {};
     act.forEach(function (fid) { var F = rc.families[fid]; var off = F.enabled === false; var exit = F.exit_if && ev(F.exit_if) === true, re = F.reactivate_if && ev(F.reactivate_if) === true;
@@ -177,5 +183,5 @@
     };
   }
 
-  return { CONTRACT: CONTRACT, VERSION: VERSION, PATH_FAMILY: PATH_FAMILY, ALIAS: ALIAS, UNWIRED: UNWIRED, compile: compile, apply: apply, analyzeWith: analyzeWith, createRuntime: createRuntime, ctxFromState: ctxFromState };
+  return { CONTRACT: CONTRACT, VERSION: VERSION, PATH_FAMILY: PATH_FAMILY, ALIAS: ALIAS, PACK_FAMILY: PACK_FAMILY, UNWIRED: UNWIRED, compile: compile, apply: apply, analyzeWith: analyzeWith, createRuntime: createRuntime, ctxFromState: ctxFromState };
 });

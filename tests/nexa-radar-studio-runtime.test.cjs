@@ -112,15 +112,24 @@ test('NSA/Não sabe continuam sem virar negativa e o Radar continua consultivo',
  const base=E.analyze(CTX,{},[],[],{});assert.deepEqual(r.facts,base.facts,'fatos clínicos não são alterados');
 });
 
-test('trilhas sem pathway operacional são declaradas e ignoradas',()=>{
- assert.deepEqual(RT.UNWIRED.sort(),['dor_abdominal','sindrome_febril','urinario']);
- const {admin}=mk();publish(admin,c=>{c.q['dor_abdominal:fever']={enabled:false}});const c=RT.compile(seed,admin.active(),Core);assert.ok(c.ok);assert.ok(!c.config.families.dor_abdominal);
+test('dor abdominal, urinário e síndrome febril: fiação por contexto do motor; personalização altera o motor integrado e o rollback restaura',()=>{
+ assert.deepEqual(RT.UNWIRED,[]);assert.deepEqual(RT.PACK_FAMILY,{abdomen:['dor_abdominal'],urinary:['urinario'],fever:['sindrome_febril']});
+ const T={ab:'Paciente de 40 anos, mulher. Dor abdominal há dois dias, com vômitos.',ur:'Paciente de 30 anos, mulher. Disúria e polaciúria há dois dias.',fe:'Paciente de 35 anos, homem. Febre há três dias, calafrios.'};
+ const mkc=t=>({transcript:t,fields:{hda:t}});
+ for(const [k,fam,concept,edit] of [['ab','dor_abdominal','peritonism',{enabled:false}],['ur','urinario','fever',{enabled:false}],['fe','sindrome_febril','immuno',{enabled:false}]]){
+  const {admin,rt}=mk();const c0=mkc(T[k]);const base=E.analyze(c0,{},[],[],{});assert.ok(base.items.some(i=>i.concept===concept),k+': motor gera '+concept);
+  const v1=publish(admin,c=>{c.q['cefaleia:patternChange']={priority_eligible:false}});
+  const v2=publish(admin,c=>{c.q[fam+':'+concept]=edit});admin.setRuntime(true);
+  const r=rt.analyze(E,k+'1','dr1',c0,{},[],[],{});assert.ok(!r.items.some(i=>i.concept===concept),k+': '+concept+' removida pelo Studio');assert.ok(r.studio.families.includes(fam),k+': trilha ativada');
+  admin.rollback(v1);const r2=rt.analyze(E,k+'2','dr1',c0,{},[],[],{});assert.ok(r2.items.some(i=>i.concept===concept),k+': rollback restaura');
+  // contexto errado não é afetado: mesma edição, consulta de cefaleia
+  const h=rt.analyze(E,k+'3','dr1',mkc('Paciente de 40 anos. Dor lombar há dois dias, sem febre.'),{},[],[],{});assert.ok(!(h.studio&&h.studio.families.includes(fam)),k+': trilha não ativa em outro contexto');}
 });
 
 test('diferenciais consultivos com fonte aparecem só para trilhas ativas e só com a versão aplicada',()=>{
  const diffs=require('../studio/differentials-proposal.json');const {admin,storage}=mk();publish(admin,c=>{c.q['cefaleia:headTrauma']={order:-2}});admin.setRuntime(true);
  const rt=RT.createRuntime({seed,core:Core,storage,differentials:diffs});
- const r=rt.analyze(E,'d1','dr1',CTX,{},[],[],{});assert.ok(r.studioDifferentials.length>0);assert.ok(r.studioDifferentials.every(d=>d.family==='cefaleia'&&d.consultive_only&&d.sources.length>0),'só cefaleia e todos com fonte');
+ const r=rt.analyze(E,'d1','dr1',CTX,{},[],[],{});assert.ok(r.studioDifferentials.length>0);assert.ok(r.studioDifferentials.some(d=>d.family==='cefaleia'),'cefaleia presente');assert.ok(r.studioDifferentials.every(d=>['cefaleia','sindrome_febril'].includes(d.family)&&d.consultive_only&&d.sources.length>0),'só trilhas ativas (cefaleia; febril porque há febre) e todos com fonte');
  const lomb=rt.analyze(E,'d2','dr1',{transcript:'Paciente de 40 anos. Dor lombar há dois dias.',fields:{queixa_principal:'dor lombar',hda:'Dor lombar há dois dias'}},{},[],[],{});
  const ces=lomb.studioDifferentials.find(d=>/cauda equina/.test(d.hypothesis));assert.ok(ces&&/NÃO é o diagnóstico padrão/.test(ces.limit),'CES não é padrão da lombalgia');
  assert.ok(!('studioDifferentials' in E.analyze(CTX,{},[],[],{})),'motor original não muda');
