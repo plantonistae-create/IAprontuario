@@ -81,3 +81,35 @@ Consolidada em 12 fichas por patologia (100 itens do médico; 11 pendências de 
 
 ## Reversão
 Desligar `store.setRuntime(false)` (ou rollback da versão) devolve o motor original; RS11 tem `rollback.RS11.NON-DESTRUCTIVE.sql`; cada módulo reverte por commit.
+
+---
+
+# Radar Studio 1.2 — fechamento operacional
+
+## Arrastar com mouse, toque e caneta
+O HTML5 drag-and-drop não é confiável em telas de toque (falhou no WebKit mobile da CI). A alça `⠿` agora usa **Pointer Events** (`touch-action:none`, captura de ponteiro, rolagem automática); os botões ↑↓ e a validação/persistência da ordem continuam. O e2e cobre arrasto real com mouse (`dragTo`), sequência de Pointer Events `touch` e os botões ↑↓, em Chromium/WebKit × desktop/mobile.
+
+## Cobertura das 12 trilhas (gerada por `scripts/radar-engine-coverage.mjs` → `studio/engine-coverage.json`)
+| trilha | ligada ao motor via | perguntas efetivas/total | bloqueadas | sem equivalente no motor |
+|---|---|---|---|---|
+| ivas | pathway `pw.respiratorio` | 4/9 | 4 | weightLoss |
+| dispneia | pathway `pw.respiratorio` | 6/15 | 5 | orthopnea, pnd, vteRisk, weightLoss |
+| diarreia | pathway `pw.gastrointestinal` | 5/10 | 2 | exposure, antibiotic, weightLoss |
+| dor_abdominal | contexto do motor `abdomen` | 4/9 | 4 | weightLoss |
+| cefaleia | pathway `pw.cefaleia` | 8/10 | 2 | — |
+| lombalgia | pathway `pw.lombalgia` | 4/10 | 3 | bowel, cancerHistory, weightLoss |
+| artralgia | pathway `pw.artralgia` | 4/9 | 5 | — |
+| entorse / contusão / trauma de extremidades | pathways correspondentes | 1/8 · 1/6 · 1/8 | 7 · 5 · 7 | — |
+| urinario | contexto do motor `urinary` | 3/7 | 3 | weightLoss |
+| sindrome_febril | contexto do motor `fever` | 6/10 | 3 | nightSweats |
+
+Equivalência = mesmo id de conceito (ou alias declarado `headTrauma→trauma`, `patternChange→headachePattern`, `confusion→consciousness`); **nada é inferido** (ex.: `giVomiting` da Factory ≠ `vomiting` do contexto abdominal, então não é mapeado). Regras bloqueadas e conceitos sem equivalente ficam sem efeito operacional. Cólica renal (`colic`) NÃO é mapeada à trilha urinária. Se um conceito pertence a duas trilhas ativas, vale a do pathway (mais específica). As 18 trilhas de expansão nunca são ativadas.
+
+## Bibliografia (rodada 2)
+37 fontes registradas. Lidas nesta rodada (aberto, com profundidade e limites em `studio/sources-consulted.json`): TEP (2 revisões + comentário da diretriz AHA/ACC 2026), IC (4 revisões), dengue (páginas OMS/OPAS/Ministério da Saúde), ITU (EAU 2026 parcial, classificação EAU 2025, IDSA/ESCMID 2011, CDC 2024, revisão BMJ), pediatria (revisão de diretrizes de febre, coorte semáforo NICE), gestação (CDC HEAR HER), imunossupressão (coorte pediátrica de TMO). **Não lidas/bloqueadas:** diretrizes AHA/ACC 2026 de TEP, ESC 2019/2021, SBC 2018, manual de dengue do Ministério da Saúde (PDF não decodificável), AAP 2021, ASCO/IDSA 2018, caderno de pré-natal; NICE/CKS (HTTP 403, não contornado). Consequência: TEP, IC, dengue, ITU e os modificadores populacionais (pediatria, gestação, imunossupressão) **não geram regras operacionais novas** — entram só como diferenciais consultivos com fonte lida, pendentes de revisão médica. Nenhuma decisão foi aprovada em nome do médico.
+
+## Sincronização na interface
+Aba "Versões e publicação" › "Sincronização entre dispositivos": enviar, receber, resolver conflito (manter remoto / manter local / mesclar como rascunhos), simular perda de conexão, cópias locais e recuperação, exportar/importar configuração clínica (sem dados de paciente). Em produção o remoto não está configurado (a configuração local continua independente); o modo laboratório (`?studioSync=lab` ou `/studio` do servidor de homologação) simula o remoto no navegador. O adapter Supabase (`supabaseRemote`) e a migração RS11 estão prontos e **não aplicados**; plano de reversão: `rollback.RS11.NON-DESTRUCTIVE.sql`.
+
+## Homologação física
+`delivery/Homologar-NEXA-Plantao.command` (porta 54747, confere o commit de código, serve o candidato, abre o roteiro e `/studio`). Instruções em `delivery/LEIA-ME.md`.
