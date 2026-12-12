@@ -1,6 +1,55 @@
 {
  "schema": "nexa-radar-studio-sources-consulted-1",
  "consulted_on": "2026-12-12",
+ "seed_source_status": {
+  "opas-ottawa": {
+   "status": "supersedida_por_fonte_lida",
+   "by": "bachmann-ottawa-2003",
+   "detail": "a ferramenta online não foi aberta; a revisão sistemática da regra de Ottawa foi lida"
+  },
+  "ottawa-ankle-1993": {
+   "status": "supersedida_por_fonte_lida",
+   "by": "bachmann-ottawa-2003",
+   "detail": "o artigo original (JAMA) segue sem acesso aberto; a meta-análise foi lida"
+  },
+  "bsr-hotjoint-2006": {
+   "status": "parcialmente_coberta",
+   "by": "khodadadi-sa-2026",
+   "detail": "diretriz BSR não acessada; revisão de artrite séptica lida parcialmente"
+  },
+  "aha-chestpain-2021": {
+   "status": "bloqueada_acesso",
+   "detail": "ahajournals.org HTTP 403; fora do PMC; diretriz brasileira de dor torácica (PMC12981354) localizada e NÃO lida"
+  },
+  "acr-lbp": {
+   "status": "pendente_leitura",
+   "detail": "não tentada nesta rodada"
+  },
+  "cdc-uti": {
+   "status": "pendente_leitura",
+   "detail": "não tentada nesta rodada"
+  },
+  "acg-diarrhea-2016": {
+   "status": "pendente_leitura",
+   "detail": "não tentada nesta rodada"
+  },
+  "east-lower-arterial-2012": {
+   "status": "pendente_leitura",
+   "detail": "não tentada nesta rodada"
+  },
+  "nejm-fuo-2022": {
+   "status": "pendente_leitura",
+   "detail": "não tentada nesta rodada"
+  },
+  "acp-lbp-2017": {
+   "status": "pendente_leitura",
+   "detail": "só resumo disponível; texto completo não tentado"
+  },
+  "idsa-uti-2011": {
+   "status": "bloqueada_acesso",
+   "detail": "sem acesso aberto (só resumo)"
+  }
+ },
  "note": "Registro do que foi efetivamente lido. \"access\" descreve a profundidade real da leitura. Trechos marcados \"resumo de modelo\" pelo leitor automático NÃO foram verificados verbatim.",
  "sources": [
   {

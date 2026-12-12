@@ -2618,9 +2618,9 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-radar-studio-runtime.js?v=20261212-studio"></script>
 <script>
 /* Radar Studio -> motor operacional. Só ativa com versão ATIVA aprovada + chave "aplicar ao Radar" ligada pelo médico administrador; qualquer falha = motor original. */
-(function(){fetch('./studio/radar-studio-seed.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(seed){
+(function(){Promise.all([fetch('./studio/radar-studio-seed.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}),fetch('./studio/differentials-proposal.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})]).then(function(a){var seed=a[0],diffs=a[1];
  if(!seed||!window.NexaRadarStudioRuntime||!window.NexaRadarStudio)return;
- try{window.nexaStudioRuntime=window.NexaRadarStudioRuntime.createRuntime({seed:seed,core:window.NexaRadarStudio,storage:window.localStorage})}catch(e){window.nexaStudioRuntime=null}
+ try{window.nexaStudioRuntime=window.NexaRadarStudioRuntime.createRuntime({seed:seed,differentials:diffs,core:window.NexaRadarStudio,storage:window.localStorage})}catch(e){window.nexaStudioRuntime=null}
 }).catch(function(){window.nexaStudioRuntime=null})})();
 </script>
 <script src="./nexa-radar-studio-ui.js?v=20261212-studio"></script>

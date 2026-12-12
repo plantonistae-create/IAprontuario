@@ -20,6 +20,7 @@ async function run(engine,name,port,vp={width:1280,height:900},mobile=false){nam
  // administrador
  await openStudio(p);await p.waitForSelector('#rsFamilies');
  assert.equal(await p.locator('.rs-card[data-fam]').count(),12,'12 trilhas');
+ assert.equal(await p.locator('#rsExpansion details[data-exp]').count(),18,'18 propostas de expansão (não operacionais)');await p.fill('#rsSearch','apendic');await p.waitForFunction(()=>document.querySelectorAll('#rsExpansion details[data-exp]').length===1);await p.locator('#rsExpansion details[data-exp] summary').click();assert.match(await p.textContent('#rsExpansion details[data-exp]'),/Perguntas prioritárias[\s\S]*humes-bmj-2006/);await p.fill('#rsSearch','');
  await p.fill('#rsSearch','lombar');await p.waitForFunction(()=>document.querySelectorAll('.rs-card[data-fam]').length===1);await p.fill('#rsSearch','');
  await p.click('#rsNewDraft');await p.waitForSelector('#rsDraftBar .rs-badge.cust');
  // abrir trilha e editar pergunta + reordenar
@@ -57,6 +58,10 @@ async function run(engine,name,port,vp={width:1280,height:900},mobile=false){nam
  await p.click('[data-rs-tab="queue"]');await p.waitForSelector('#rsQueue [data-qkey]');const k=await p.locator('#rsQueue [data-qkey]').first().getAttribute('data-qkey');
  await p.locator('#rsQueue [data-qkey]').first().locator('[data-decide="approved"]').click();assert.match(await p.textContent('#rsMsg'),/justificativa/i);
  await p.locator('#rsQueue [data-qkey]').first().locator('input').fill('Concordo, anexar fonte antes de liberar.');await p.locator(`#rsQueue [data-qkey="${k}"] [data-decide="approved"]`).click();assert.match(await p.textContent('#rsMsg'),/Decisão registrada/);
+ // ficha por patologia: decisão em grupo grava uma decisão auditada por item
+ await p.waitForSelector('#rsQueue [data-dossier]');assert.ok(await p.locator('#rsQueue [data-dossier]').count()>=12,'fichas por patologia');
+ const grp=p.locator('#rsQueue [data-dossier][open] [data-group]').first();const gn=await grp.locator('[data-qkey]').count().catch(()=>0);const nitems=Number((await grp.locator('b').first().textContent()).match(/(\d+) item/)[1]);
+ await grp.locator('input').fill('Decisão equivalente registrada em grupo');await grp.locator('[data-gdecide="deferred"]').click();assert.match(await p.textContent('#rsMsg'),new RegExp('Decisão registrada para '+nitems+' itens'));
  // rollback
  await p.click('[data-rs-tab="versions"]');
  // responsivo: sem overflow horizontal em celular

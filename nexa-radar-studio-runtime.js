@@ -140,7 +140,7 @@
   }
 
   // ---------------------------------------------------------------- análise com o motor (2 passagens quando há gatilho)
-  function analyzeWith(E, rc, context, ledger, aiItems, obs, opts, core) {
+  function analyzeWith(E, rc, context, ledger, aiItems, obs, opts, core, diffs) {
     var s1 = E.analyze(context, ledger, aiItems, obs, opts || {});
     if (!rc) return s1;
     try {
@@ -149,7 +149,10 @@
         var s2 = E.analyze(context, ledger, aiItems, obs, Object.assign({}, opts || {}, { studio: { force: r.studio_force } }));
         r = apply(s2, rc, core); r.studio.forced = r.studio.forced.length ? r.studio.forced : [];
       }
-      delete r.studio_force; return r;
+      delete r.studio_force;
+      // diferenciais CONSULTIVOS (com fonte lida) das trilhas ativas; nunca viram diagnóstico nem entram no prontuário
+      if (diffs && diffs.families) { var out = []; (r.studio.families || []).forEach(function (fid) { (diffs.families[fid] || []).forEach(function (d) { out.push({ family: fid, hypothesis: d.hypothesis, favors: d.favors, disfavors: d.disfavors, limit: d.limit, sources: (d.support || []).map(function (x) { return x.source; }), consultive_only: true }); }); }); r.studioDifferentials = out; }
+      return r;
     } catch (e) { s1.studio = { contract: CONTRACT, status: 'fallback', error: String(e && e.message || e).slice(0, 120) }; return s1; }
   }
 
@@ -169,7 +172,7 @@
       begin: function (encounter, owner) { var l = load(owner); pins[encounter] = { rc: l.rc, reason: l.reason, owner: owner }; status = { enabled: !!l.rc, reason: l.reason, version: l.rc ? l.rc.source.version : null, encounter: encounter }; return status; },
       end: function (encounter) { delete pins[encounter]; },
       pinned: function (encounter) { var p = pins[encounter]; return p ? { version: p.rc ? p.rc.source.version : null, reason: p.reason } : null; },
-      analyze: function (E, encounter, owner, context, ledger, aiItems, obs, opts) { if (!pins[encounter]) this.begin(encounter, owner); return analyzeWith(E, pins[encounter].rc, context, ledger, aiItems, obs, opts, core); },
+      analyze: function (E, encounter, owner, context, ledger, aiItems, obs, opts) { if (!pins[encounter]) this.begin(encounter, owner); return analyzeWith(E, pins[encounter].rc, context, ledger, aiItems, obs, opts, core, o.differentials || null); },
       status: function () { return clone(status); }
     };
   }

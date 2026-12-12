@@ -116,3 +116,27 @@ test('trilhas sem pathway operacional são declaradas e ignoradas',()=>{
  assert.deepEqual(RT.UNWIRED.sort(),['dor_abdominal','sindrome_febril','urinario']);
  const {admin}=mk();publish(admin,c=>{c.q['dor_abdominal:fever']={enabled:false}});const c=RT.compile(seed,admin.active(),Core);assert.ok(c.ok);assert.ok(!c.config.families.dor_abdominal);
 });
+
+test('diferenciais consultivos com fonte aparecem só para trilhas ativas e só com a versão aplicada',()=>{
+ const diffs=require('../studio/differentials-proposal.json');const {admin,storage}=mk();publish(admin,c=>{c.q['cefaleia:headTrauma']={order:-2}});admin.setRuntime(true);
+ const rt=RT.createRuntime({seed,core:Core,storage,differentials:diffs});
+ const r=rt.analyze(E,'d1','dr1',CTX,{},[],[],{});assert.ok(r.studioDifferentials.length>0);assert.ok(r.studioDifferentials.every(d=>d.family==='cefaleia'&&d.consultive_only&&d.sources.length>0),'só cefaleia e todos com fonte');
+ const lomb=rt.analyze(E,'d2','dr1',{transcript:'Paciente de 40 anos. Dor lombar há dois dias.',fields:{queixa_principal:'dor lombar',hda:'Dor lombar há dois dias'}},{},[],[],{});
+ const ces=lomb.studioDifferentials.find(d=>/cauda equina/.test(d.hypothesis));assert.ok(ces&&/NÃO é o diagnóstico padrão/.test(ces.limit),'CES não é padrão da lombalgia');
+ assert.ok(!('studioDifferentials' in E.analyze(CTX,{},[],[],{})),'motor original não muda');
+});
+test('todo diferencial e fonte do registro é rastreável: cada support aponta para fonte registrada',()=>{
+ const diffs=require('../studio/differentials-proposal.json'),reg=require('../studio/sources-consulted.json');const ids=new Set(reg.sources.map(s=>s.id));
+ for(const [f,a] of Object.entries(diffs.families))for(const d of a){assert.ok(d.support.length>0,f+':'+d.hypothesis+' sem fonte');for(const s of d.support)assert.ok(ids.has(s.source),'fonte desconhecida '+s.source)}
+ for(const s of reg.sources){assert.ok(['full_text_read','full_page_read','partial_text','partial_page_read','abstract_only'].includes(s.access));assert.ok(s.url&&s.population&&s.limits&&s.claim_type,s.id)}
+});
+
+test('expansão do catálogo: propostas não operacionais, toda pergunta com fonte lida/registrada ou marcada pendente, sem perguntas onde não há fonte',()=>{
+ const ex=require('../studio/catalog-expansion.json'),reg=require('../studio/sources-consulted.json');const ids=new Set(reg.sources.map(x=>x.id)),fac=new Set(Object.keys(seed.sources));
+ assert.ok(ex.tracks.length>=18);
+ for(const t of ex.tracks){assert.equal(t.operational,false);assert.equal(t.homologation,'proposta');
+  for(const x of [...t.priority_questions,...t.complementary_questions,...t.red_flags]){if(x.basis==='pendente_sem_fonte')assert.equal(x.source,null);else{assert.ok(ids.has(x.source)||fac.has(x.source),x.source)}}
+  for(const r of t.references)assert.ok(ids.has(r)||fac.has(r),'ref '+r);
+  if(t.evidence_status==='sem_fonte_lida'){assert.equal(t.priority_questions.length,0,t.id+': sem fonte lida não pode ter perguntas');assert.ok(t.blocking.length>0)}}
+ assert.ok(ex.tracks.filter(t=>t.evidence_status==='sem_fonte_lida').map(t=>t.id).sort().join()==='dengue,insuficiencia_cardiaca,itu,tep');
+});

@@ -169,10 +169,28 @@
     });
     var hiAlert = {}; out.forEach(function (i) { if (i.kind === 'alert_high_risk') hiAlert[i.id] = 1; });
     var titleOf = {}; Object.keys(seed.families).forEach(function (fid) { var F = seed.families[fid]; F.questions.forEach(function (q) { titleOf[(q.tier === 'severity' ? 'sev:' : q.tier === 'severity_conditional' ? 'sevif:' : 'q:') + fid + ':' + q.id] = [fid, q.text, q.readiness.reason, q.readiness.source, q.tier]; }); F.alerts.forEach(function (a) { titleOf[a.id] = [fid, 'Alerta: ' + a.title, a.readiness.reason, a.readiness.source, a.base_level]; }); });
-    ((seed.rule_totals || {}).blocked || []).forEach(function (rid) { if (hiAlert[rid]) return; var t = titleOf[rid], fam = t ? t[0] : (rid.split(':')[1] || null); if (fam && !seed.families[fam]) fam = null; add('blocked_rule', fam, rid, t ? t[1] : 'Regra ' + rid, 'Regra bloqueada: ' + ((t && t[2]) || 'pendente de validação (corte de duração, escopo, demografia ou transição)') + (t && t[3] ? ' (fonte: ' + t[3] + ')' : ' (sem fonte lida)'), { tier: t ? t[4] : null, decision_effect: 'registrar decisão; NÃO desbloqueia o perfil operacional' }); });
-    Object.keys(seed.sources || {}).forEach(function (k) { if (seed.sources[k].access && seed.sources[k].access !== 'full_text_read') add('source_gap', null, k, seed.sources[k].cite.slice(0, 100), 'Fonte não lida na íntegra (' + seed.sources[k].access + '): divergência/fundamentação a resolver antes de qualquer liberação.'); });
+    ((seed.rule_totals || {}).blocked || []).forEach(function (rid) { if (hiAlert[rid]) return; var t = titleOf[rid], fam = t ? t[0] : (rid.split(':')[1] || null); var pr = prettyRule(seed, rid); if (!t && pr.family) fam = pr.family; if (fam && !seed.families[fam]) fam = null; add('blocked_rule', fam, rid, t ? t[1] : pr.title, 'Regra bloqueada: ' + ((t && t[2]) || 'pendente de validação (corte de duração, escopo, demografia ou transição)') + (t && t[3] ? ' (fonte: ' + t[3] + ')' : ' (sem fonte lida)'), { tier: t ? t[4] : null, decision_effect: 'registrar decisão; NÃO desbloqueia o perfil operacional' }); });
+    Object.keys(seed.sources || {}).forEach(function (k) { if (seed.sources[k].access && seed.sources[k].access !== 'full_text_read') add('source_gap', null, k, seed.sources[k].cite.slice(0, 100), 'Fonte não lida na íntegra (' + seed.sources[k].access + '): tarefa de pesquisa do NEXA, não decisão do médico.', { owner: 'research' }); });
     ((cfg && cfg.changes) || []).length && riskReport(seed, cfg).high.forEach(function (h, i) { add('pending_high_risk', null, 'cfg:' + i + ':' + h.item, h.item, 'Alteração de alto risco em rascunho: ' + h.why); });
     return out.sort(function (a, b) { return a.risk_rank - b.risk_rank; });
+  }
+
+  // nomes legíveis para regras de corte/escopo/demografia/transição (antes apareciam como ids crus)
+  function prettyRule(seed, rid) { var p = rid.split(':'), lab = function (f) { return seed.families[f] ? seed.families[f].label : f; };
+    if (p[0] === 'cut') return { family: p[1], title: 'Corte de duração (fase aguda/subaguda/crônica) — ' + lab(p[1]) };
+    if (p[0] === 'scope') return { family: p[1], title: 'Escopo e população da trilha — ' + lab(p[1]) };
+    if (p[0] === 'demo') return { family: p[3] || null, title: 'Limite demográfico (idade) — ' + lab(p[3]) };
+    if (p[0] === 'trans') return { family: p[2] || null, title: 'Transição por achado confirmado: ' + p[1] + ' → ' + lab(p[2]) };
+    return { family: null, title: 'Regra ' + rid }; }
+  // Fichas por patologia: UMA ficha por trilha com todas as decisões relacionadas; cada item mantém sua chave e auditoria individuais.
+  function reviewDossiers(seed, cfg, decisions, extra) {
+    extra = extra || {}; var all = reviewQueue(seed, cfg, decisions), phys = all.filter(function (i) { return i.owner !== 'research'; }), res = all.filter(function (i) { return i.owner === 'research'; });
+    var cons = extra.consulted || { sources: [], seed_source_status: {} }, st = cons.seed_source_status || {}, diffs = (extra.differentials || {}).families || {};
+    var backlog = res.map(function (i) { var s = st[i.id] || { status: 'pendente_leitura', detail: 'sem tentativa registrada' }; return { key: i.key, source: i.id, cite: i.title, status: s.status, by: s.by || null, detail: s.detail, needs_physician: false }; });
+    var dos = {}, ensure = function (fid) { var k = fid || '_transversal'; if (!dos[k]) { var F = fid && seed.families[fid]; dos[k] = { family: fid || null, label: F ? F.label : 'Regras transversais (sem trilha única)', items: [], groups: {}, counts: { total: 0, decided: 0, high_risk: 0 }, questions: F ? F.questions.map(function (q) { return { id: q.id, text: q.text, tier: q.tier, status: q.readiness.status, source: q.source }; }) : [], alerts: F ? F.alerts.map(function (a) { return { id: a.id, title: a.title, level: a.base_level, status: a.readiness.status }; }) : [], differentials: fid ? (diffs[fid] || []).map(function (d) { return { hypothesis: d.hypothesis, sources: (d.support || []).map(function (x) { return x.source; }) }; }) : [], sources_read: (cons.sources || []).filter(function (x) { return fid && (x.tracks || []).indexOf(fid) >= 0; }).map(function (x) { return { id: x.id, access: x.access }; }) }; } return dos[k]; };
+    phys.forEach(function (i) { var D = ensure(i.family), gk = i.kind + '|' + i.why; D.items.push(i); (D.groups[gk] = D.groups[gk] || { key: gk, kind: i.kind, why: i.why, keys: [] }).keys.push(i.key); D.counts.total++; if (i.decision) D.counts.decided++; if (i.kind === 'alert_high_risk' || i.kind === 'blocked_rule') D.counts.high_risk++; });
+    var list = Object.keys(dos).map(function (k) { var D = dos[k]; D.groups = Object.keys(D.groups).map(function (g) { return D.groups[g]; }); return D; }).sort(function (a, b) { return b.counts.high_risk - a.counts.high_risk || a.label.localeCompare(b.label); });
+    return { dossiers: list, research_backlog: backlog, totals: { physician_items: phys.length, dossiers: list.length, research_items: backlog.length, decided: phys.filter(function (i) { return i.decision; }).length }, note: 'Cada item mantém chave, justificativa e auditoria próprias; agrupar decisões equivalentes registra uma decisão por item. Nenhuma aprovação desbloqueia regra.' };
   }
 
   // ------------------------------------------------------------ simulador
@@ -282,6 +300,9 @@
       effectiveFor: function (encId) { var n = S.pins[encId] != null ? S.pins[encId] : S.active; var v = n ? byVer(n) : null; return effective(seed, v || emptyConfig(seed, owner)); },
       releaseEncounter: function (encId) { delete S.pins[encId]; save(); },
       decide: function (key, decision, note) { need('decide'); if (['approved', 'edit_requested', 'rejected', 'deferred'].indexOf(decision) < 0) throw new Error('BAD_DECISION'); if (!note || String(note).trim().length < 10) throw new Error('DECISION_NOTE_REQUIRED'); S.decisions[key] = { decision: decision, note: String(note).slice(0, 500), by: owner, at: now(), seed_digest: seed.digest || digest(seed.families) }; audit('medical_decision', { key: key, decision: decision }); save(); return true; },
+      // decisão equivalente para vários itens: uma entrada de decisão (e auditoria) POR item; tudo ou nada
+      decideMany: function (keys, decision, note) { need('decideMany'); if (!Array.isArray(keys) || !keys.length || keys.length > 200) throw new Error('BAD_KEYS'); if (['approved', 'edit_requested', 'rejected', 'deferred'].indexOf(decision) < 0) throw new Error('BAD_DECISION'); if (!note || String(note).trim().length < 10) throw new Error('DECISION_NOTE_REQUIRED'); keys.forEach(function (k) { S.decisions[k] = { decision: decision, note: String(note).slice(0, 500), by: owner, at: now(), seed_digest: seed.digest || digest(seed.families), group: keys.length }; audit('medical_decision', { key: k, decision: decision, group: keys.length }); }); save(); return keys.length; },
+      dossiers: function (extra, n) { return reviewDossiers(seed, n ? byVer(n) : (S.active ? byVer(S.active) : null), S.decisions, extra); },
       decisions: function () { return clone(S.decisions); },
       queue: function (n) { return reviewQueue(seed, n ? byVer(n) : (S.active ? byVer(S.active) : null), S.decisions); },
       effectiveOf: function (n) { return effective(seed, byVer(n)); }, riskOf: function (n) { return riskReport(seed, byVer(n)); }, validate: function (n) { return validateConfig(seed, byVer(n)); },
@@ -294,5 +315,5 @@
 
   return { VERSION: VERSION, SCHEMA: SCHEMA, STATES: STATES, RESPONSES: RESPONSES, MAX_PRIORITY: MAX_PRIORITY, LEVELS: LEVELS, FINDING_STATES: FINDING_STATES, VITALS: VITALS,
     sha256: sha256, digest: digest, validateCondition: validateCondition, evalCondition: evalCondition, describeCondition: describeCondition, okCondition: okCondition,
-    emptyConfig: emptyConfig, effective: effective, validateConfig: validateConfig, riskReport: riskReport, conflicts: conflicts, reviewQueue: reviewQueue, simulate: simulate, compareConfigs: compareConfigs, autoTests: autoTests, createStore: createStore, memStorage: memStorage };
+    emptyConfig: emptyConfig, effective: effective, validateConfig: validateConfig, riskReport: riskReport, conflicts: conflicts, reviewQueue: reviewQueue, reviewDossiers: reviewDossiers, simulate: simulate, compareConfigs: compareConfigs, autoTests: autoTests, createStore: createStore, memStorage: memStorage };
 });

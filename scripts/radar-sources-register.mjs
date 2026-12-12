@@ -31,7 +31,20 @@ const blocked = [
  { source: 'Ministério da Saúde: manual de dengue; Guia de Vigilância (cap. Meningites); Cadernos de Atenção Básica 28; SBC (SCA, IC); SBPT (asma 2020, PAC 2018); consenso brasileiro de cefaleia', problem: 'não localizados, 404, DNS ou PDF binário não legível pelo leitor automático', alternative: 'consenso brasileiro de rinossinusite 2024 (lido); página do MS sobre meningite (lida)', impact: 'lacuna de fontes brasileiras para dengue, SCA, IC, asma, PAC e cefaleia' },
  { source: 'IDSA 2012 sinusite; AAO-HNS 2015/2025; EPOS 2020; AAP 2013 otite; IDSA/ESCMID 2010 ITU; ESCMID 2012 faringite', problem: 'sem acesso aberto', alternative: 'consenso BR 2024 (sinusite), consenso italiano 2025 (otite, crianças), CDC 2024', impact: 'urinário (cistite/pielonefrite/cólica) sem fonte lida; otite só pediátrica' }
 ];
-writeFileSync(new URL('../studio/sources-consulted.json', import.meta.url), JSON.stringify({ schema: 'nexa-radar-studio-sources-consulted-1', consulted_on: TODAY, note: 'Registro do que foi efetivamente lido. "access" descreve a profundidade real da leitura. Trechos marcados "resumo de modelo" pelo leitor automático NÃO foram verificados verbatim.', sources, blocked_or_unread: blocked }, null, 1) + '\n');
+const seed_source_status = {
+ 'opas-ottawa': { status: 'supersedida_por_fonte_lida', by: 'bachmann-ottawa-2003', detail: 'a ferramenta online não foi aberta; a revisão sistemática da regra de Ottawa foi lida' },
+ 'ottawa-ankle-1993': { status: 'supersedida_por_fonte_lida', by: 'bachmann-ottawa-2003', detail: 'o artigo original (JAMA) segue sem acesso aberto; a meta-análise foi lida' },
+ 'bsr-hotjoint-2006': { status: 'parcialmente_coberta', by: 'khodadadi-sa-2026', detail: 'diretriz BSR não acessada; revisão de artrite séptica lida parcialmente' },
+ 'aha-chestpain-2021': { status: 'bloqueada_acesso', detail: 'ahajournals.org HTTP 403; fora do PMC; diretriz brasileira de dor torácica (PMC12981354) localizada e NÃO lida' },
+ 'acr-lbp': { status: 'pendente_leitura', detail: 'não tentada nesta rodada' },
+ 'cdc-uti': { status: 'pendente_leitura', detail: 'não tentada nesta rodada' },
+ 'acg-diarrhea-2016': { status: 'pendente_leitura', detail: 'não tentada nesta rodada' },
+ 'east-lower-arterial-2012': { status: 'pendente_leitura', detail: 'não tentada nesta rodada' },
+ 'nejm-fuo-2022': { status: 'pendente_leitura', detail: 'não tentada nesta rodada' },
+ 'acp-lbp-2017': { status: 'pendente_leitura', detail: 'só resumo disponível; texto completo não tentado' },
+ 'idsa-uti-2011': { status: 'bloqueada_acesso', detail: 'sem acesso aberto (só resumo)' }
+};
+writeFileSync(new URL('../studio/sources-consulted.json', import.meta.url), JSON.stringify({ schema: 'nexa-radar-studio-sources-consulted-1', consulted_on: TODAY, seed_source_status, note: 'Registro do que foi efetivamente lido. "access" descreve a profundidade real da leitura. Trechos marcados "resumo de modelo" pelo leitor automático NÃO foram verificados verbatim.', sources, blocked_or_unread: blocked }, null, 1) + '\n');
 
 const sup = (source, point) => ({ source, point });
 const D = (hypothesis, favors, disfavors, limit, support, population) => ({ hypothesis, favors, disfavors, limit, support, population: population || 'adultos', status: 'sourced_pending_physician_review' });

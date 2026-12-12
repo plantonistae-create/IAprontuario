@@ -113,3 +113,17 @@ test('fila médica: só itens que exigem decisão; decisão exige nota, é audit
   const seed2 = { ...seed, digest: 'novo-digest' }; const st2 = S.createStore({ seed: seed2, owner: 'dr-a', isAdmin: true, storage: S.memStorage() }); assert.equal(st2.queue().find((i) => i.key === item.key).decision, null);
   assert.equal(mk(false).decisions && Object.keys(mk(false, 'dr-z').decisions()).length, 0); assert.throws(() => mk(false, 'dr-z').decide(item.key, 'approved', 'nota suficiente aqui'), /ADMIN_REQUIRED/);
 });
+
+import { test as t2 } from 'node:test';
+t2('fichas por patologia: 100 itens do médico, 11 pendências de pesquisa fora da fila, decisão em grupo grava uma entrada por item e nunca desbloqueia', () => {
+  const consulted = JSON.parse(readFileSync(new URL('../studio/sources-consulted.json', import.meta.url))), diffs = JSON.parse(readFileSync(new URL('../studio/differentials-proposal.json', import.meta.url)));
+  const st = S.createStore({ seed, owner: 'dr', isAdmin: true, storage: S.memStorage() }), R = st.dossiers({ consulted, differentials: diffs });
+  assert.equal(R.totals.physician_items, 100); assert.equal(R.totals.research_items, 11); assert.ok(R.dossiers.length >= 12);
+  const keys = R.dossiers.flatMap((d) => d.items.map((i) => i.key)); assert.equal(new Set(keys).size, 100, 'chaves únicas, rastreabilidade individual');
+  assert.ok(R.dossiers.every((d) => d.items.every((i) => i.owner !== 'research')));
+  const g = R.dossiers[0].groups[0]; assert.throws(() => st.decideMany(g.keys, 'approved', 'curto'), /DECISION_NOTE_REQUIRED/);
+  const n0 = st.auditLog().length; st.decideMany(g.keys, 'deferred', 'Decisão equivalente em grupo de teste');
+  assert.equal(Object.keys(st.decisions()).length, g.keys.length); assert.equal(st.auditLog().length - n0, g.keys.length, 'uma auditoria por item'); assert.equal(st.verifyAudit().ok, true);
+  const ro = S.createStore({ seed, owner: 'x', isAdmin: false, storage: S.memStorage() }); assert.throws(() => ro.decideMany(g.keys, 'approved', 'Justificativa suficiente'), /ADMIN_REQUIRED/);
+  assert.ok(R.research_backlog.some((b) => b.status === 'supersedida_por_fonte_lida') && R.research_backlog.some((b) => b.status === 'bloqueada_acesso'));
+});
