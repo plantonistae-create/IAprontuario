@@ -50,6 +50,16 @@ const server = http.createServer(async (req, res) => {
       const f = fileFor(inf.head), tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(seal(rec), null, 1)); fs.renameSync(tmp, f);
       return send(res, 200, JSON.stringify({ ok: true, arquivo: f }));
     }
+    // acesso direto ao Radar Studio (administrador SINTÉTICO, remoto de sincronização simulado no navegador; nada hospedado é tocado)
+    if (url.pathname === '/studio') {
+      const adminFixture = fixture.replace('is_admin:false,is_reviewer:false', 'is_admin:true,is_reviewer:false');
+      const boot = `<script>(function(){const go=()=>{if(!window.NexaRadarStudioUI||!window.NexaRadarStudioSync){return setTimeout(go,150)}
+        const d=document.createElement('div');d.id='hmlStudio';d.style.cssText='position:fixed;inset:0;z-index:200000;background:#fff;overflow:auto;padding:8px';
+        const b=document.createElement('div');b.style.cssText='font:13px system-ui;padding:6px;background:#fdebc8';b.textContent='HOMOLOGAÇÃO DO RADAR STUDIO — dados sintéticos, nenhum paciente real, nenhuma chamada paga, nenhum serviço hospedado.';d.appendChild(b);const m=document.createElement('div');d.appendChild(m);document.body.appendChild(d);
+        window.NexaRadarStudioUI.mount(m,{owner:'medico-homologacao',isAdmin:true,syncLab:true})};window.addEventListener('load',go)})()</script>`;
+      let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<script[^>]+src="https:\/\/[^"]*supabase[^"]*"[^>]*><\/script>/g, '').replace('<head>', '<head><script>' + adminFixture.replace(/<\/script/gi, '<\\/script') + '</script>').replace('</body>', boot + '</body>');
+      return send(res, 200, html, 'text/html; charset=utf-8');
+    }
     // aplicativo real com serviços simulados
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/') rel = '/homologacao/index.html';
@@ -57,15 +67,20 @@ const server = http.createServer(async (req, res) => {
     if (!full.startsWith(root + path.sep)) return send(res, 403, '{}');
     if (/(^|\/)\.git(\/|$)/.test(rel) || /\.env/.test(rel)) return send(res, 403, '{}');
     let buf; try { buf = fs.readFileSync(full); } catch { return send(res, 404, '{}'); }
-    if (rel === '/app') buf = Buffer.from(buf.toString().replace('<head>', '<head><script>' + fixture.replace(/<\/script/gi, '<\\/script') + '</script>'));
+    if (rel === '/app') buf = Buffer.from(buf.toString().replace(/<script[^>]+src="https:\/\/[^"]*supabase[^"]*"[^>]*><\/script>/g, '').replace('<head>', '<head><script>' + fixture.replace(/<\/script/gi, '<\\/script') + '</script>'));
     return send(res, 200, buf, MIME[path.extname(full)] || 'application/octet-stream');
   } catch (e) { send(res, 500, JSON.stringify({ erro: String(e.message).slice(0, 200) })); }
 });
 module.exports = { server, info, fileFor, canonicalResult, seal, sha256 };
 if (require.main === module) {
-  server.listen(Number(process.env.HML_PORT || 0), '127.0.0.1', () => {
-    const port = server.address().port, link = `http://127.0.0.1:${port}/`;
-    console.log('\n  NEXA · Homologação médica\n  Abrindo no navegador: ' + link + '\n  (feche esta janela para encerrar)\n');
-    if (process.env.HML_NO_OPEN !== '1') { try { execFileSync(process.platform === 'darwin' ? 'open' : 'xdg-open', [link]); } catch { console.log('  Abra o endereço acima no navegador.'); } }
+  // porta preferida (HML_PORT, ex.: 54747); se ocupada, tenta as 20 seguintes e informa
+  const want = Number(process.env.HML_PORT || 0); let tries = 0;
+  const start = port => server.listen(port, '127.0.0.1');
+  server.on('error', e => { if (e.code === 'EADDRINUSE' && want && tries < 20) { tries++; console.log(`  Porta ${want + tries - 1} ocupada; tentando ${want + tries}.`); return start(want + tries); } console.error('\n  ERRO ao iniciar o servidor local: ' + e.message + '\n'); process.exit(2); });
+  server.on('listening', () => {
+    const port = server.address().port, link = `http://127.0.0.1:${port}/`, studio = `http://127.0.0.1:${port}/studio`;
+    console.log('\n  NEXA · Homologação médica\n  Roteiro de cenários : ' + link + '\n  Radar Studio direto : ' + studio + '\n  (feche esta janela para encerrar)\n');
+    if (process.env.HML_NO_OPEN !== '1') { const op = process.platform === 'darwin' ? 'open' : 'xdg-open'; try { execFileSync(op, [link]); if (process.env.HML_OPEN_STUDIO !== '0') execFileSync(op, [studio]); } catch { console.log('  Abra os endereços acima no navegador.'); } }
   });
+  start(want);
 }
