@@ -89,7 +89,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       await sleep(1150);assert.ok(parseTimer(await page.locator('#timer').innerText())>paused,'timer must resume from the previous value');
     }
 
-    await sleep(1100);   // V5.22: a recording with no audio frames yields no chunk (zero-chunk message); real visits always capture audio
+    await sleep(1600);   // > 1000 ms dos timers de rolagem ao topo do início da gravação (nexa-radar3 setPhase); V5.22: a recording with no audio frames yields no chunk (zero-chunk message); real visits always capture audio
     await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
     await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
     await page.waitForFunction(()=>['nfProcess','nfTopProcess','processBtn'].some(id=>document.getElementById(id)?.dataset.nexaAutofocus==='process'&&document.getElementById(id).getClientRects().length));
