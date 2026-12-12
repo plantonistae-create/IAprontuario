@@ -61,6 +61,8 @@ function syncActive(stage=currentStage()){
 }
 
 function metric(){
+  const coverage=window.nexaRadar3?.coverage();
+  if(coverage)return{score:coverage.pct,pending:coverage.open,alerts:coverage.alerts};
   let score=0,pending=0,alerts=0;
   try{
     const text=$('realtimeRadarCard')?.innerText||'';
@@ -80,7 +82,7 @@ function syncMetrics(){
   const m=metric();
   if($('nmRadarValue'))$('nmRadarValue').textContent=`Radar ${m.score}%`;
   if($('nmPendingValue'))$('nmPendingValue').textContent=`${m.pending} pendência${m.pending===1?'':'s'}`;
-  if($('nmAlertValue'))$('nmAlertValue').textContent=`${m.alerts} alerta${m.alerts===1?'':'s'}`;
+  if($('nmAlertValue'))$('nmAlertValue').textContent=`${m.alerts} alerta${m.alerts===1?'':'s'}${window.nexaRadar3?(m.alerts===1?' não revisado':' não revisados'):''}`;
 }
 
 function toggleTheme(){

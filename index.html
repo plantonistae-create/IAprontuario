@@ -2266,9 +2266,9 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <div id="loginGate"><div class="login-box"><div class="brand"><div class="brand-mark"></div><div><strong>NEXA CLINICAL</strong><span>Ambiente clínico</span></div></div><h2>Acesso ao NEXA</h2><p class="hint">Acesso protegido.</p><div class="auth-tabs" style="display:none"><button class="auth-tab active" id="signInTab">Entrar</button><button class="auth-tab" id="signUpTab" style="display:none">Criar conta</button></div><label for="authName" id="authNameLabel" style="display:none">Nome profissional</label><input id="authName" placeholder="Dr(a). Nome Sobrenome" style="display:none"/><label for="authEmail">E-mail</label><input autocomplete="email" id="authEmail" inputmode="email" placeholder="voce@clinica.com.br"/><label for="authPassword">Senha</label><input autocomplete="current-password" id="authPassword" minlength="8" type="password"/><label class="nexa-remember-option" for="authRememberMe"><input type="checkbox" id="authRememberMe" autocomplete="off"/><span>Permanecer conectado neste dispositivo</span></label><button class="btn" id="authSubmitBtn" style="margin-top:12px">Entrar</button><button class="btn ghost" id="forgotPasswordBtn" style="margin-top:7px">Esqueci minha senha</button><div id="loginBanner" style="margin-top:10px"></div><p class="hint" style="margin:14px 0 0">Acesso por convite · NEXA Core.</p></div></div>
 <div class="app" id="mainApp" style="display:none">
 <header><div class="header-user"><button aria-expanded="false" aria-label="Abrir menu da conta" class="mobile-header-menu-btn" id="mobileHeaderMenuBtn" type="button">•••</button><span id="loggedProfName"></span><button id="changeNameBtn">Trocar nome</button><button id="changePasswordBtn">Trocar senha</button><button id="openAiUsageBtn">Uso OpenAI</button><button id="clinicalIntelligenceBtn">Assistente clínico</button><button id="coreAdminBtn" style="display:none">NEXA Core</button><button class="theme-btn" id="nexaThemeToggle">◐ Modo escuro</button><button id="logoutBtn">Sair</button></div><div class="eyebrow">NEXA CLINICAL</div><h1>Consulta em registro clínico</h1><p class="sub v3319-subtle">Documentação clínica assistida</p></header>
-<div class="modal" id="coreAdminModal"><div class="dialog"><div class="modal-head" role="toolbar"><div><h3 id="coreModalTitle">NEXA Core</h3><p id="coreModalSubtitle">Administração clínica e governança.</p></div><button class="btn ghost" id="closeCoreAdminBtn">Fechar</button></div><div class="tabs core-internal-tabs" style="display:none"><button class="tab active core-tab" data-core-pane="coreUsersPane">Médicos</button><button class="tab core-tab" data-core-pane="coreAuditPane">Auditoria</button><button class="tab core-tab" data-core-pane="coreProtocolsPane">Protocolos / Prescrições</button></div><section class="pane active" id="coreUsersPane"><div class="core-admin-grid"><div class="box"><h4>Cadastrar médico</h4><label>Nome profissional</label><input id="coreInviteName" placeholder="Dr(a). Nome Sobrenome"/><label>E-mail</label><input id="coreInviteEmail" inputmode="email" placeholder="medico@exemplo.com"/><button class="btn" id="coreInviteBtn" style="margin-top:8px">Convidar e ativar vaga</button><div class="hint" id="coreInviteStatus" style="margin-top:6px"></div></div><div class="box"><h4>Vagas clínicas</h4><div class="learning" id="coreSlotsBody">Carregando…</div><p class="hint">Máximo de 5 usuários com acesso clínico ativo. Administrador/revisor sem acesso clínico não ocupa vaga.</p></div></div><div class="box" style="margin-top:10px"><h4>Usuários</h4><div class="core-admin-table" id="coreUsersBody"><div class="hint">Carregando…</div></div></div></section><section class="pane" id="coreAuditPane"><div class="box"><div class="toggle-row" style="justify-content:space-between;align-items:center"><div><h4 style="margin:0">Fila de auditoria</h4><p class="hint" style="margin:3px 0 0">Somente casos desidentificados são exibidos aqui. Casos aprovados/corrigidos entram automaticamente no conjunto auditado do NEXA Core.</p></div><button class="btn ghost" id="coreRefreshAuditBtn" style="width:auto">Atualizar</button></div><div class="audit-health" id="nexaAuditLearningMetrics" role="status">Carregando métricas da auditoria…</div>
+<div class="modal" id="coreAdminModal"><div class="dialog"><div class="modal-head" role="toolbar"><div><h3 id="coreModalTitle">NEXA Core</h3><p id="coreModalSubtitle">Administração clínica e governança.</p></div><button class="btn ghost" id="closeCoreAdminBtn">Fechar</button></div><div class="tabs core-internal-tabs" style="display:none"><button class="tab active core-tab" data-core-pane="coreUsersPane">Médicos</button><button class="tab core-tab" data-core-pane="coreAuditPane">Auditoria</button><button class="tab core-tab" data-core-pane="coreProtocolsPane">Protocolos / Prescrições</button></div><section class="pane active" id="coreUsersPane"><div class="core-admin-grid"><div class="box"><h4>Cadastrar médico</h4><label>Nome profissional</label><input id="coreInviteName" placeholder="Dr(a). Nome Sobrenome"/><label>E-mail</label><input id="coreInviteEmail" inputmode="email" placeholder="medico@exemplo.com"/><button class="btn" id="coreInviteBtn" style="margin-top:8px">Convidar e ativar vaga</button><div class="hint" id="coreInviteStatus" style="margin-top:6px"></div></div><div class="box"><h4>Vagas clínicas</h4><div class="learning" id="coreSlotsBody">Carregando…</div><p class="hint">Máximo de 5 usuários com acesso clínico ativo. Administrador/revisor sem acesso clínico não ocupa vaga.</p></div></div><div class="box" style="margin-top:10px"><h4>Usuários</h4><div class="core-admin-table" id="coreUsersBody"><div class="hint">Carregando…</div></div></div></section><section class="pane" id="coreRadarStudioPane"><div class="box" style="margin-bottom:8px"><button class="btn ghost" id="rsBackBtn" type="button" style="width:auto" onclick="document.querySelector('#navProtocolsBtn')&&document.querySelector('#navProtocolsBtn').click()">← Protocolos / Prescrições</button></div><div id="rsMount" data-radar-studio="1">Carregando Radar Studio…</div></section><section class="pane" id="coreAuditPane"><div class="box"><div class="toggle-row" style="justify-content:space-between;align-items:center"><div><h4 style="margin:0">Fila de auditoria</h4><p class="hint" style="margin:3px 0 0">Somente casos desidentificados são exibidos aqui. Casos aprovados/corrigidos entram automaticamente no conjunto auditado do NEXA Core.</p></div><button class="btn ghost" id="coreRefreshAuditBtn" style="width:auto">Atualizar</button></div><div class="audit-health" id="nexaAuditLearningMetrics" role="status">Carregando métricas da auditoria…</div>
 <div class="nexa-audit-tools"><label for="nexaAuditFilter">Situação</label><select id="nexaAuditFilter"><option value="pending">Pendentes</option><option value="reviewed">Revisados</option><option value="all">Todos</option></select>
-<label for="nexaAuditSearch">Localizar caso</label><input id="nexaAuditSearch" placeholder="ID do caso" autocomplete="off" type="search"/><span class="hint" id="nexaAuditShown" aria-live="polite"></span></div><div class="audit-health" id="coreDatasetSummary">NEXA Core · carregando conjunto auditado…</div><div class="core-admin-table" id="coreAuditBody"><div class="hint">Carregando…</div></div><button type="button" class="btn ghost" id="nexaAuditLoadMore" style="width:auto;margin-top:10px" hidden>Mostrar mais casos</button></div></section><section class="pane" id="coreProtocolsPane"><div class="core-protocol-layout">
+<label for="nexaAuditSearch">Localizar caso</label><input id="nexaAuditSearch" placeholder="ID do caso" autocomplete="off" type="search"/><span class="hint" id="nexaAuditShown" aria-live="polite"></span></div><div class="audit-health" id="coreDatasetSummary">NEXA Core · carregando conjunto auditado…</div><div class="core-admin-table" id="coreAuditBody"><div class="hint">Carregando…</div></div><button type="button" class="btn ghost" id="nexaAuditLoadMore" style="width:auto;margin-top:10px" hidden>Mostrar mais casos</button></div></section><section class="pane" id="coreProtocolsPane"><div class="box" style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="openRadarStudioBtn" type="button" style="width:auto">◈ Radar Studio — editor dos protocolos do Radar</button><span class="hint">Perguntas, alertas, simulador, versões e fila de decisões médicas. Consultivo; não altera o prontuário.</span></div><div class="core-protocol-layout">
 <div class="box protocol-library"><div class="protocol-library-head"><div><h4>Biblioteca clínica</h4><p class="hint">Patologias em ordem alfabética.</p></div><div class="protocol-library-actions" style="display:flex;gap:6px"><button class="btn ghost" id="newProtocolBtn" style="width:auto">+ Novo</button></div></div>
 <div class="protocol-library-tools"><div class="protocol-search-wrap"><span class="protocol-search-icon">⌕</span><input id="protocolAdminSearch" placeholder="Buscar patologia ou CID"/></div><div class="protocol-filter-row"><select aria-label="Filtrar protocolos" id="protocolStatusFilter"><option value="all">Todos</option><option value="pending">Pendentes de revisão</option><option value="approved">Publicados</option><option value="unpublished">Sem publicação</option></select><button class="btn ghost" id="refreshProtocolsBtn" style="width:auto">Atualizar</button></div><div class="protocol-list-summary" id="protocolListSummary"></div></div>
 <div class="protocol-list" id="protocolAdminList"><div class="hint">Carregando…</div></div>
@@ -2369,7 +2369,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <div class="style-card nexa-workspace-pane" id="workspaceHistoryPane"><div class="style-head" id="historyHead"><h3>Histórico de rascunhos</h3><span class="count" id="historyCount">0 registros ▸</span></div><div class="style-body" id="historyBody"><div class="toggle-row" style="justify-content:space-between"><span>Últimos 7 dias. Casos enviados à auditoria permanecem na Auditoria.</span><button class="btn ghost" id="refreshHistoryBtn" style="width:auto;padding:5px 8px">Atualizar</button></div><div id="historyList"></div></div></div>
 </div>
 </div>
-<div class="toolbar"><button class="btn ghost" id="downloadBtn">Baixar .txt</button><button aria-hidden="true" class="btn ghost legacy-copy" id="copyHdaBtn" tabindex="-1">Copiar HDA + antecedentes</button><button class="btn ghost" id="updateHistoryBtn">Salvar revisão</button><button class="btn ghost" id="saveStyleFromCurrentBtn">Salvar no meu estilo</button><button class="btn ghost" id="submitAuditBtn">Priorizar para auditoria</button><span class="save-state unsaved" id="saveState">não salvo</span></div><div id="bannerArea"></div><div class="clinical-section-title" id="structuredRecordTitle"><div><span class="clinical-kicker">DOCUMENTAÇÃO</span><h2>Prontuário estruturado</h2></div><span class="clinical-section-status">revisão médica</span></div><div class="field" data-key="queixa_principal"><div class="field-head"><label>Queixa principal</label><button aria-label="Copiar Queixa principal" class="field-copy-btn" data-copy-field="queixa_principal" id="copyFieldChiefBtn" type="button">⧉ Copiar</button></div><textarea placeholder="Preenchido após a transcrição..."></textarea></div><div class="field" data-key="hda"><div class="field-head"><label>História da doença atual</label><button aria-label="Copiar História da doença atual" class="field-copy-btn" data-copy-field="hda" id="copyFieldHdaBtn" type="button">⧉ Copiar</button></div><textarea placeholder="Preenchido após a transcrição..." style="min-height:110px"></textarea></div><div class="field" data-key="comorbidades"><div class="field-head"><label>Comorbidades</label><button aria-label="Copiar Comorbidades" class="field-copy-btn" data-copy-field="comorbidades" id="copyFieldComorbBtn" type="button">⧉ Copiar</button></div><textarea></textarea></div><div class="field" data-key="antecedentes"><div class="field-head"><label>Antecedentes</label><button aria-label="Copiar Antecedentes" class="field-copy-btn" data-copy-field="antecedentes" id="copyFieldAntecedentsBtn" type="button">⧉ Copiar</button></div><textarea placeholder="Cirurgias, procedimentos, internações e antecedentes relevantes..."></textarea></div><div class="field" data-key="medicacoes"><div class="field-head"><label>Medicações em uso</label><button aria-label="Copiar Medicações em uso" class="field-copy-btn" data-copy-field="medicacoes" id="copyFieldMedsBtn" type="button">⧉ Copiar</button></div><textarea></textarea></div><div class="field" data-key="alergias"><div class="field-head"><label>Alergias</label><button aria-label="Copiar Alergias" class="field-copy-btn" data-copy-field="alergias" id="copyFieldAllergiesBtn" type="button">⧉ Copiar</button></div><textarea></textarea></div><div class="field workflow-step" data-key="exame_fisico" id="examPhysicalBlock"><div class="field-head"><label>Exame físico</label><button class="field-copy-btn" id="copyExamBtn" type="button">⧉ Copiar</button></div><div class="learning exam-profile-learning">Modelos por perfil · selecione o perfil e clique nos sistemas para montar o exame imediatamente.</div><div class="exam-type-tabs"><button class="exam-type-btn" data-type="HOMEM">Homem</button><button class="exam-type-btn" data-type="MULHER">Mulher</button><button class="exam-type-btn" data-type="LACTENTE_MENINO">Lactente (menino)</button><button class="exam-type-btn" data-type="LACTENTE_MENINA">Lactente (menina)</button></div><div class="exam-systems" id="examSystems"><div class="empty">Selecione um perfil para ver os sistemas.</div></div><button class="btn ghost" id="insertExamBtn" style="margin:7px 0 8px">Inserir sistemas selecionados</button><textarea placeholder="Selecione os sistemas acima ou edite manualmente..."></textarea></div><div class="field suggestions" data-key="hipotese_diagnostica"><div class="field-head"><label>Hipótese diagnóstica</label><button aria-label="Copiar Hipótese diagnóstica" class="field-copy-btn" data-copy-field="hipotese_diagnostica" id="copyFieldHypothesisBtn" type="button">⧉ Copiar</button></div><div class="clinical-validation-note">⚠ Sujeito à validação pelo profissional</div><textarea></textarea><label class="toggle-row"><input id="includeDiagnosis" type="checkbox"/><span>Incluir no prontuário completo após revisão.</span></label></div><div class="hyp-review" id="hypothesisReviewBlock">
+<div class="toolbar"><button class="btn ghost" id="downloadBtn">Baixar .txt</button><button aria-hidden="true" class="btn ghost legacy-copy" id="copyHdaBtn" tabindex="-1">Copiar HDA + antecedentes</button><button class="btn ghost" id="updateHistoryBtn">Salvar revisão</button><button class="btn ghost" id="saveStyleFromCurrentBtn">Salvar no meu estilo</button><button class="btn ghost" id="submitAuditBtn">Priorizar para auditoria</button><span class="save-state unsaved" id="saveState">não salvo</span></div><div id="bannerArea"></div><div class="clinical-section-title" id="structuredRecordTitle"><div><span class="clinical-kicker">DOCUMENTAÇÃO</span><h2>Prontuário estruturado</h2></div><span class="clinical-section-status">revisão médica</span></div><div class="field" data-key="queixa_principal"><div class="field-head"><label>Queixa principal</label><button aria-label="Copiar Queixa principal" class="field-copy-btn" data-copy-field="queixa_principal" id="copyFieldChiefBtn" type="button">⧉ Copiar</button></div><textarea placeholder="Preenchido após a transcrição..."></textarea></div><div class="field" data-key="hda"><div class="field-head"><label>História da doença atual</label><button aria-label="Copiar História da doença atual" class="field-copy-btn" data-copy-field="hda" id="copyFieldHdaBtn" type="button">⧉ Copiar</button></div><textarea placeholder="Preenchido após a transcrição..." style="min-height:110px"></textarea></div><div class="field" data-key="comorbidades"><div class="field-head"><label>Comorbidades</label><button aria-label="Copiar Comorbidades" class="field-copy-btn" data-copy-field="comorbidades" id="copyFieldComorbBtn" type="button">⧉ Copiar</button></div><textarea></textarea></div><div class="field" data-key="antecedentes"><div class="field-head"><label>HMP — História Mórbida Pregressa</label><button aria-label="Copiar Antecedentes" class="field-copy-btn" data-copy-field="antecedentes" id="copyFieldAntecedentsBtn" type="button">⧉ Copiar</button></div><textarea placeholder="Cirurgias, procedimentos, internações e antecedentes relevantes..."></textarea></div><div class="field" data-key="medicacoes"><div class="field-head"><label>Medicações em uso</label><button aria-label="Copiar Medicações em uso" class="field-copy-btn" data-copy-field="medicacoes" id="copyFieldMedsBtn" type="button">⧉ Copiar</button></div><textarea></textarea></div><div class="field" data-key="alergias"><div class="field-head"><label>Alergias</label><button aria-label="Copiar Alergias" class="field-copy-btn" data-copy-field="alergias" id="copyFieldAllergiesBtn" type="button">⧉ Copiar</button></div><textarea></textarea></div><div class="field workflow-step" data-key="exame_fisico" id="examPhysicalBlock"><div class="field-head"><label>Exame físico</label><button class="field-copy-btn" id="copyExamBtn" type="button">⧉ Copiar</button></div><div class="learning exam-profile-learning">Modelos por perfil · selecione o perfil e clique nos sistemas para montar o exame imediatamente.</div><div class="exam-type-tabs"><button class="exam-type-btn" data-type="HOMEM">Homem</button><button class="exam-type-btn" data-type="MULHER">Mulher</button><button class="exam-type-btn" data-type="LACTENTE_MENINO">Lactente (menino)</button><button class="exam-type-btn" data-type="LACTENTE_MENINA">Lactente (menina)</button></div><div class="exam-systems" id="examSystems"><div class="empty">Selecione um perfil para ver os sistemas.</div></div><button class="btn ghost" id="insertExamBtn" style="margin:7px 0 8px">Inserir sistemas selecionados</button><textarea placeholder="Registre os achados do exame ou selecione os sistemas avaliados."></textarea></div><div class="field suggestions" data-key="hipotese_diagnostica"><div class="field-head"><label>Hipótese diagnóstica</label><button aria-label="Copiar Hipótese diagnóstica" class="field-copy-btn" data-copy-field="hipotese_diagnostica" id="copyFieldHypothesisBtn" type="button">⧉ Copiar</button></div><div class="clinical-validation-note">⚠ Sujeito à validação pelo profissional</div><textarea></textarea><label class="toggle-row"><input id="includeDiagnosis" type="checkbox"/><span>Incluir no prontuário completo após revisão.</span></label></div><div class="hyp-review" id="hypothesisReviewBlock">
 <div class="hyp-review-head"><div><h3>Validação médica da hipótese</h3><p class="clinical-validation-note inline">⚠ Sujeito à validação pelo profissional</p></div><span class="hyp-badge" id="hypothesisReviewBadge">Aguardando validação</span></div>
 <div class="nexa-hyp-primary-card" id="nexaHypPrimaryCard">
   <div class="nexa-hyp-primary-head"><strong>Hipótese principal</strong><span class="nexa-hyp-best">Mais provável</span></div>
@@ -2563,6 +2563,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
       <div class="nexa-auditor-action-list">
         <button data-audit-pane="coreAuditPane">⌁ Fila de auditoria</button>
         <button data-audit-pane="coreProtocolsPane">Rx Protocolos / Prescrições</button>
+        <button data-audit-pane="coreRadarStudioPane" id="nexaRadarStudioQuickBtn">◈ Radar Studio (protocolos do Radar)</button>
         <button data-audit-pane="coreUsersPane">♙ Gestão de usuários</button>
         <button id="nexaCoreInsightsQuickBtn">◉ NEXA Core / Insights</button>
       </div>
@@ -2591,13 +2592,17 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 
 
 </div>
-<link rel="stylesheet" href="./nexa-radar.css?v=20261202-s101-gap">
+<link rel="stylesheet" href="./nexa-radar.css?v=20261211-plantao-ui">
 <link rel="stylesheet" href="./nexa-radar-dynamic-focus-v18.16.css?v=20261107-radar-silent-focus-p0">
-<script src="./nexa-radar-engine.js?v=20261106-required-history"></script>
-<script src="./nexa-radar-controller.js?v=20261202-s101-gap"></script>
+<script src="./nexa-radar-pathways.js?v=20261204-r33-engine"></script>
+<script src="./nexa-radar-engine.js?v=20261211-plantao"></script>
+<script src="./nexa-radar-cadence-s103.js?v=20261202-s103"></script>
+<script src="./nexa-radar-quick-answers-s103.js?v=20261202-s103c"></script>
+<script src="./nexa-radar3-gate.js?v=20261203-r3"></script>
+<script src="./nexa-radar-controller.js?v=20261211-plantao-ui"></script>
 <script src="./nexa-assist-authority-v514.js?v=20261127-v517"></script>
 <script src="./nexa-core-audit-learning-v2.js?v=20261017"></script>
-<script src="./nexa-capture-v516.js?v=20261201-s91"></script>
+<script src="./nexa-capture-v516.js?v=20261202-s103"></script>
 <script src="./nexa-core-radar-review-v3.js?v=20261026-syndromic-audit"></script>
 <link rel="stylesheet" href="./nexa-core-radar-review-v3.css?v=20261025-core-audit-v3">
 <script src="./nexa-audio-checkpoint-p0.js?v=20261201-s96"></script>
@@ -2607,7 +2612,19 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-remote-recovery-s914.js?v=20261202-s914"></script>
 <script src="./nexa-audio-storage-v524.js?v=20261126-v524"></script>
 <script src="./nexa-transcript-v524.js?v=20261126-v524"></script>
-<script src="./nexa-radar-capture-v524.js?v=20261126-v524"></script>
+<script src="./nexa-radar-capture-v524.js?v=20261202-s103"></script>
+<script src="./nexa-radar3.js?v=20261212-rec-scroll"></script>
+<script src="./nexa-radar-studio-core.js?v=20261212-studio"></script>
+<script src="./nexa-radar-studio-runtime.js?v=20261212-studio"></script>
+<script>
+/* Radar Studio -> motor operacional. Só ativa com versão ATIVA aprovada + chave "aplicar ao Radar" ligada pelo médico administrador; qualquer falha = motor original. */
+(function(){Promise.all([fetch('./studio/radar-studio-seed.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}),fetch('./studio/differentials-proposal.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})]).then(function(a){var seed=a[0],diffs=a[1];
+ if(!seed||!window.NexaRadarStudioRuntime||!window.NexaRadarStudio)return;
+ try{window.nexaStudioRuntime=window.NexaRadarStudioRuntime.createRuntime({seed:seed,differentials:diffs,core:window.NexaRadarStudio,storage:window.localStorage})}catch(e){window.nexaStudioRuntime=null}
+}).catch(function(){window.nexaStudioRuntime=null})})();
+</script>
+<script src="./nexa-radar-studio-sync.js?v=20261212-studio"></script>
+<script src="./nexa-radar-studio-ui.js?v=20261212-studio"></script>
 <script src="./nexa-admin-preservation-v525.js?v=20261127-v525"></script>
 <script src="./nexa-storage-risk-v528.js?v=20261128-v528"></script>
 <script src="./nexa-local-export-s90.js?v=20261201-s91"></script>
@@ -2618,7 +2635,7 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 (async function(){
 const SUPABASE_URL='https://fmkrcieubrlltiggyauc.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZta3JjaWV1YnJsbHRpZ2d5YXVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUwMTQzNjQsImV4cCI6MjEwMDU5MDM2NH0.lueZ5Czs3oHGXmQKNhw1egzuSBUOaMWpm3VoZucvIR4';
-const APP_CONFIG={assistAuthority:false,remotePreservation:false,authorityScope:'pilot',radarChunkBackoff:false,radarMinIntervalMs:1500,vaultPilot:{enabled:false,ownerIdHashes:[]},localAtRestEncryption:true,vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
+const APP_CONFIG={assistAuthority:false,remotePreservation:false,authorityScope:'pilot',radarChunkBackoff:false,radarMinIntervalMs:1500,radarAdaptiveCadence:false,radarAdaptiveManual:true,radarCadence:{groupMs:4000,normalGapMs:10000,priorityGapMs:3500,maxWaitMs:12000,minGapMs:1500},vaultPilot:{enabled:false,ownerIdHashes:[]},localAtRestEncryption:true,vaultTimesliceMs:10000,audioBitsPerSecond:null,audioRetention:{enabled:false,days:7},appVersion:'3.7.1-nonintrusive-status',aiGatewayPath:'/functions/v1/process-consultation',openAiUsagePath:'/functions/v1/openai-usage',clinicalAssistantPath:'/functions/v1/clinical-assistant',adminUsersPath:'/functions/v1/admin-users',submitAuditPath:'/functions/v1/submit-audit-case',clinicalPlanPath:'/functions/v1/clinical-plan',adminProtocolsPath:'/functions/v1/admin-protocols',protocolLibraryPath:'/functions/v1/protocol-library',cid10CatalogPath:'/functions/v1/cid10-catalog',realtimeCallPath:'/functions/v1/realtime-call',realtimeRadarPath:'/functions/v1/realtime-radar',maxStyleExamples:5};
 let nexaPilotPending=Promise.resolve(),nexaPilotSettle=()=>{};window.nexaLocalAtRestReady=()=>nexaPilotPending;   /* local stores await the pilot decision of the signed-in owner before choosing sealed vs previous flow */
 function nexaPilotBegin(){nexaPilotSettle();nexaPilotPending=new Promise(r=>{nexaPilotSettle=r;setTimeout(r,10000)})}
 window.nexaLocalAtRestActive=()=>false;   /* replaced once the pilot state exists; until then nothing is sealed (previous flow) */
@@ -2639,14 +2656,25 @@ async function nexaFallbackSessionRevision(owner){
 }
 window.nexaAudioCheckpointP0?.bindFallbackSession?.(nexaFallbackSessionRevision);
 const fieldKeys=['queixa_principal','hda','comorbidades','antecedentes','medicacoes','alergias','hipotese_diagnostica'],sideKeys=['orientacoes_alta','sugestoes_perguntas'],manualKeys=['exame_fisico','sinais_vitais','conduta'];
-const labels={queixa_principal:'QUEIXA PRINCIPAL',hda:'HISTÓRIA DA DOENÇA ATUAL',comorbidades:'COMORBIDADES',antecedentes:'ANTECEDENTES',medicacoes:'MEDICAÇÕES EM USO',alergias:'ALERGIAS',hipotese_diagnostica:'HIPÓTESE DIAGNÓSTICA',exame_fisico:'EXAME FÍSICO',sinais_vitais:'SINAIS VITAIS',conduta:'CONDUTAS'};
+const labels={queixa_principal:'QUEIXA PRINCIPAL',hda:'HISTÓRIA DA DOENÇA ATUAL',comorbidades:'COMORBIDADES',antecedentes:'HMP — HISTÓRIA MÓRBIDA PREGRESSA',medicacoes:'MEDICAÇÕES EM USO',alergias:'ALERGIAS',hipotese_diagnostica:'HIPÓTESE DIAGNÓSTICA',exame_fisico:'EXAME FÍSICO',sinais_vitais:'SINAIS VITAIS',conduta:'CONDUTAS'};
 function ta(k){return k==='conduta'?$('conductRecordText'):document.querySelector(`.field[data-key="${k}"] textarea`)}function mode(){return document.querySelector('input[name="caseMode"]:checked')?.value||'upper'}function applyCase(s){return mode()==='upper'?String(s||'').toUpperCase():String(s||'')}
 function norm(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()}
 function esc(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}
-function normalizeHda(s){s=String(s||'').trim();if(!s)return s;s=s.replace(/\s*(?:Nega|Sem)\s+(?:outras|demais)\s+queixas\.?\s*$/i,'').trim();if(s&&!/[.!?]$/.test(s))s+='.';return s+' Sem demais queixas.'}function normalizeOutput(d){d={...(d||{})};if(d.hda)d.hda=normalizeHda(d.hda);return d}
+function normalizeHda(value){
+  const text=String(value||'').trim().toLocaleUpperCase('pt-BR');
+  return text&&!/[.!?]$/.test(text)?text+'.':text;
+}
+function normalizeOutput(value){
+  const fields={...(value||{})};
+  if(typeof fields.hda==='string')fields.hda=normalizeHda(fields.hda);
+  for(const key of ['comorbidades','medicacoes','alergias']){
+    if(typeof fields[key]==='string')fields[key]=fields[key].trim().toLocaleUpperCase('pt-BR');
+  }
+  return fields;
+}
 function saveState(k,t){$('saveState').className='save-state '+k;$('saveState').textContent=t}function show(msg,e=false){setBanner($('bannerArea'),msg,e)}
 function collect(){const o={};[...fieldKeys,...sideKeys,...manualKeys].forEach(k=>o[k]=ta(k)?.value||'');o._include_hipotese=$('includeDiagnosis').checked;return o}
-function fill(d){[...fieldKeys,...sideKeys,...manualKeys].forEach(k=>{if(!ta(k))return;ta(k).value=applyCase(d[k]||'');ta(k).closest('.field').classList.toggle('filled',!!d[k])});if($('includeDiagnosis'))$('includeDiagnosis').checked=d._include_hipotese===true;updateWorkflow();window.nexaRadar?.schedule()}
+function fill(d,{preserveExam=false}={}){[...fieldKeys,...sideKeys,...manualKeys].forEach(k=>{if(!ta(k))return;if(k!=='exame_fisico'||!preserveExam)ta(k).value=applyCase(d[k]||'');ta(k).closest('.field').classList.toggle('filled',!!d[k])});if($('includeDiagnosis'))$('includeDiagnosis').checked=d._include_hipotese===true;updateWorkflow();window.nexaRadar?.schedule()}
 function clearFields(){[...fieldKeys,...sideKeys,...manualKeys].forEach(k=>{if(ta(k)){ta(k).value='';ta(k).closest('.field').classList.remove('filled')}});if($('includeDiagnosis'))$('includeDiagnosis').checked=false;updateWorkflow()}
 function updateWorkflow(){const h=!!ta('hda')?.value.trim(),e=!!ta('exame_fisico')?.value.trim();$('examPhysicalBlock').classList.toggle('ready',h);$('conductBlock').classList.toggle('ready',h||e)}document.querySelector('.panel-right').addEventListener('input',ev=>{if(ev.target instanceof HTMLTextAreaElement){saveState('unsaved','não salvo');updateWorkflow()}});
 if($('authRememberMe'))$('authRememberMe').checked=window.nexaAuthSession?.remembered===true;
@@ -3242,15 +3270,18 @@ async function openCorePane(pane){
   window.scrollTo({top:0,left:0,behavior:'auto'});
   document.querySelectorAll('#coreAdminModal .pane').forEach(x=>x.classList.remove('active'));
   const target=$(pane);if(target)target.classList.add('active');
-  const titles={coreAuditPane:['Auditoria clínica','Revisão de casos desidentificados enviados ao NEXA Core.'],coreProtocolsPane:['Protocolos / Prescrições','Banco central versionado; somente versões publicadas são usadas pelos médicos.'],coreUsersPane:['Gestão de usuários','Acessos, vagas clínicas e permissões do NEXA.']};
+  const titles={coreAuditPane:['Auditoria clínica','Revisão de casos desidentificados enviados ao NEXA Core.'],coreProtocolsPane:['Protocolos / Prescrições','Banco central versionado; somente versões publicadas são usadas pelos médicos.'],coreRadarStudioPane:['Radar Studio','Editor de protocolos clínicos do Radar: perguntas, alertas, simulador, versões e decisões médicas.'],coreUsersPane:['Gestão de usuários','Acessos, vagas clínicas e permissões do NEXA.']};
   const meta=titles[pane]||['NEXA Core','Administração clínica e governança.'];$('coreModalTitle').textContent=meta[0];$('coreModalSubtitle').textContent=meta[1];
   if(pane==='coreAuditPane'){setNexaNavActive('navAuditBtn');await loadAuditQueue()}
   else if(pane==='coreProtocolsPane'){setNexaNavActive('navProtocolsBtn');await loadProtocolsAdmin()}
+  else if(pane==='coreRadarStudioPane'){setNexaNavActive('navAdminBtn');try{await window.NexaRadarStudioUI.mount($('rsMount'),{owner:currentProf?.id,isAdmin:!!currentProf?.is_admin,syncLab:/[?&]studioSync=lab\b/.test(location.search)})}catch(e){$('rsMount').textContent='Radar Studio indisponível: '+(e&&e.message||e)}}
   else {setNexaNavActive('navAdminBtn');await Promise.all([loadCoreUsers(),loadCoreSlots()])}
 }
 $('navClinicalBtn').onclick=()=>{setNexaNavActive('navClinicalBtn');$('coreAdminModal').classList.remove('open');if(currentProf?.clinical_access)document.querySelector('main').style.display='grid'};
 $('navAuditBtn').onclick=()=>openCorePane('coreAuditPane');
 $('navProtocolsBtn').onclick=()=>openCorePane('coreProtocolsPane');
+$('openRadarStudioBtn')?.addEventListener('click',()=>openCorePane('coreRadarStudioPane'));
+
 $('navAdminBtn').onclick=()=>openCorePane('coreUsersPane');
 $('coreAdminBtn').onclick=()=>openCorePane(currentProf?.is_admin?'coreUsersPane':'coreAuditPane');
 $('closeCoreAdminBtn').onclick=()=>{
@@ -3806,6 +3837,7 @@ function handleRealtimeEvent(evt,revision=radarTransportRevision){
   }
 }
 async function startRealtimeRadar(mediaStream){
+  if(window.nexaRadarGate&&!window.nexaRadarGate.isOn())return;   /* Radar 3.0: OFF never opens the Radar-exclusive realtime session or its chunk fallback */
   const revision=++radarTransportRevision;radarTransportAbort?.abort();radarTransportAbort=new AbortController();const signal=radarTransportAbort.signal;
   const current=()=>revision===radarTransportRevision&&recording;
   try{
@@ -3818,7 +3850,7 @@ async function startRealtimeRadar(mediaStream){
     dc.onclose=()=>{if(current()&&!radarFallbackActive)startRadarChunkFallback(mediaStream,revision);};
     radarConnectTimeout=setTimeout(()=>{if(current()&&!opened)startRadarChunkFallback(mediaStream,revision);},10000);
     const offer=await pc.createOffer();if(!current())return;await pc.setLocalDescription(offer);
-    const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeCallPath,{method:'POST',signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json',...nexaEncounterHeader()},body:JSON.stringify({sdp:offer.sdp,device_hint:matchMedia('(max-width:760px)').matches?'near_field':'far_field',app_version:APP_CONFIG.appVersion})});
+    window.nexaRadarGate?.meter.record('radar_media_session');const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeCallPath,{method:'POST',signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json',...nexaEncounterHeader()},body:JSON.stringify({sdp:offer.sdp,device_hint:matchMedia('(max-width:760px)').matches?'near_field':'far_field',app_version:APP_CONFIG.appVersion})});
     const d=await r.json();if(!current()||radarFallbackActive)return;if(!r.ok)throw new Error('REALTIME_SESSION_FAILED');await pc.setRemoteDescription({type:'answer',sdp:d.sdp});
   }catch{if(current()&&!radarFallbackActive)startRadarChunkFallback(mediaStream,revision);}
 }
@@ -3832,7 +3864,7 @@ async function drainRadarChunks(revision){
       try{
         const {data:{session}}=await sb.auth.getSession();if(!session?.access_token)throw new Error('Sessão expirada');
         if(revision!==radarTransportRevision)return;
-        const fd=new FormData();fd.append('audio',blob,blob.type.includes('mp4')?'radar.mp4':'radar.webm');fd.append('mode','chunk');
+        const fd=new FormData();fd.append('audio',blob,blob.type.includes('mp4')?'radar.mp4':'radar.webm');fd.append('mode','chunk');window.nexaRadarGate?.meter.record('radar_fallback_chunk');
         const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeCallPath,{method:'POST',signal:timeout.signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY,...nexaEncounterHeader()},body:fd});
         const d=await r.json();if(!r.ok)throw new Error('RADAR_CHUNK_FAILED');radarChunkFails=0;
         if(revision!==radarTransportRevision||!recording)return;
@@ -3901,7 +3933,7 @@ async function nexaPilotRefreshInner(){
   }catch{}
   try{nexaPilot.killed=localStorage.getItem(NEXA_PILOT_OFF_KEY)==='1'}catch{nexaPilot.killed=false}
   if(nexaPilot.eligible&&!nexaPilot.killed&&nexaPilot.uid)nexaPilotSticky.add(String(nexaPilot.uid));
-  if(nexaPilot.eligible&&!nexaPilot.radarStarted){try{window.nexaRadarCaptureV524?.start({record:nexaCapture,encounterId:()=>nexaPilotActive()?window.nexaEncounterAutosave18101?.currentEncounterId?.()||null:null});nexaPilot.radarStarted=true}catch{}}
+  if(nexaPilot.eligible&&!nexaPilot.radarStarted){try{window.nexaRadarCaptureHandle=window.nexaRadarCaptureV524?.start({record:nexaCapture,encounterId:()=>nexaPilotActive()?window.nexaEncounterAutosave18101?.currentEncounterId?.()||null:null,ownerId:()=>nexaPilotActive()?currentProf?.id||null:null,transcriptRevision:()=>String(realtimeTranscript||'').length});nexaPilot.radarStarted=true}catch{}}
   if(nexaPilot.eligible){try{window.nexaCaptureV516?.localOnly?.(()=>nexaPilotActive()?currentProf?.id||null:null)}catch{}}   /* S9.0: with remote preservation OFF the capture queue was unconfigured and recorded NOTHING; the pilot now queues locally (never sent; replaced by the real transport if remotePreservation starts) */   /* V5.24 capture of every published Radar suggestion: the listener exists only for the pilot physician */
   nexaPilotUi();
 }
@@ -4061,6 +4093,9 @@ function nexaScrollToProcessCta(){
     setTimeout(settle,32);
   });
 }
+window.addEventListener('nexa:radar3-post-recording',()=>{
+  if(!$('processBtn')?.disabled)nexaScrollToProcessCta();
+});
 const canvas=$('wave'),ctx=canvas.getContext('2d');function flat(){cancelAnimationFrame(raf);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--hair');ctx.beginPath();ctx.moveTo(0,canvas.height/2);ctx.lineTo(canvas.width,canvas.height/2);ctx.stroke()}function wave(){if(!analyser)return;analyser.getByteTimeDomainData(dataArray);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent');ctx.beginPath();let x=0,s=canvas.width/dataArray.length;dataArray.forEach((v,i)=>{let y=v/128*canvas.height/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);x+=s});ctx.stroke();raf=requestAnimationFrame(wave)}function fmt(s){return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}async function startRec(){
   if(recording||recordingStarting||!$('consent').checked||!currentProf?.clinical_access)return;
   recordingStarting=true;try{
@@ -4198,7 +4233,7 @@ async function requireClinicalSession(){
   return session;
 }
 const nexaCaptureLast=new Map();   // encounter -> digest of the last captured clinical fields (to record only real physician edits)
-async function nexaCapture(kind,payload,encounterId){try{if(!nexaPilotActive())return false;const id=encounterId||window.nexaEncounterAutosave18101?.currentEncounterId?.();const cap=window.nexaCaptureV516;if(!cap||!id)return false;return await cap.record(kind,payload,{encounterId:id})}catch{return false}}
+async function nexaCapture(kind,payload,encounterId,opts){try{if(!nexaPilotActive())return false;const id=encounterId||window.nexaEncounterAutosave18101?.currentEncounterId?.();const cap=window.nexaCaptureV516;if(!cap||!id)return false;return await cap.record(kind,payload,{encounterId:id,expectedOwner:opts?.expectedOwner})}catch{return false}}
    /* V5.24: every published Radar suggestion + the physician's responses/corrections (append-only, idempotent) */
 async function nexaSha256(t){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),n=>n.toString(16).padStart(2,'0')).join('')}
 /* V5.24: the provisional (live) transcript is snapshotted WHILE recording (every >=60 s when it changed, at stop, and at processing) so a crash does not lose it. Snapshots are full text + digest; unchanged text is never re-recorded. */
@@ -4330,15 +4365,20 @@ async function processAudio(){
       }
     }else payload=await invoke(audioBlob);
     if(epoch!==clinicalEpoch)return;
-    const parsed=normalizeOutput(payload.fields||payload),current=collect();for(const [key,value] of Object.entries(current)){if(value!==prior[key])parsed[key]=value;}
-    activeHistoryId=null;for(const entry of Object.values(window.nexaRadar?.snapshot().ledger||{})){if(entry.documented&&!NexaRadarEngine.norm(parsed[entry.section]).includes(NexaRadarEngine.norm(entry.documented)))parsed[entry.section]=[parsed[entry.section],entry.documented].filter(Boolean).join(' ');}
+    const generated=normalizeOutput(payload.fields||payload);
+    const originalNexaFields={...generated};delete originalNexaFields.exame_fisico;delete originalNexaFields.sinais_vitais;
+    const parsed={...generated},current=collect();for(const [key,value] of Object.entries(current)){if(value!==prior[key])parsed[key]=value;}
+    // Exame físico e sinais vitais pertencem ao médico. O processamento não os preenche nem sobrescreve.
+    parsed.exame_fisico=current.exame_fisico;
+    parsed.sinais_vitais=current.sinais_vitais;
+    activeHistoryId=null;/* Radar 3.2: the auxiliary Radar ledger is never appended to the record */
     void nexaCaptureProvisional(true);
-    fill(parsed);nexaShowMedicationReview(payload.medication_review);radarTranscriptBuffer.clear();realtimeTranscript='';realtimeTranscriptDelta='';window.nexaRadar?.setTranscriptStatus('structured');window.nexaRadar?.recalculate({remote:true});
-    lastProcessedMeta={consentRecordedAt,provider:payload.provider||null,model:payload.model||null,stages:payload.stages||[],pipelineVersion:payload.pipeline_version||null,appVersion:APP_CONFIG.appVersion,originalNexaFields:structuredClone(parsed),medication_review:payload.medication_review||null,speaker_attribution:payload.speaker_attribution||null,speaker_diarization_fallback:autoSpeakerFallback,processing_duration_ms:Math.round(performance.now()-startedProcessingAt),speaker_identification_duration_ms:speakerIdentificationMs};
+    fill(parsed,{preserveExam:true});nexaShowMedicationReview(payload.medication_review);radarTranscriptBuffer.clear();realtimeTranscript='';realtimeTranscriptDelta='';window.nexaRadar?.setTranscriptStatus('structured');window.nexaRadar?.recalculate({remote:true});
+    lastProcessedMeta={consentRecordedAt,provider:payload.provider||null,model:payload.model||null,stages:payload.stages||[],pipelineVersion:payload.pipeline_version||null,appVersion:APP_CONFIG.appVersion,originalNexaFields,originalNexaFieldsSource:"structured_generation",medication_review:payload.medication_review||null,speaker_attribution:payload.speaker_attribution||null,speaker_diarization_fallback:autoSpeakerFallback,processing_duration_ms:Math.round(performance.now()-startedProcessingAt),speaker_identification_duration_ms:speakerIdentificationMs};
     if(typeof payload.transcript==='string'&&payload.transcript){const encFinal=window.nexaEncounterAutosave18101?.currentEncounterId?.();void nexaCapture('transcript_final',{text:payload.transcript,source:payload.transcript_source||'server_transcription',training_label:false,text_digest:await nexaSha256(payload.transcript)},encFinal);void (nexaPilotActive()?window.nexaTranscriptV524:null)?.setFinal(encFinal,payload.transcript,nexaCapture)}   /* V5.24: digest + review panel */
     void nexaCaptureFields('clinical_fields',parsed);
     void nexaCapture('provenance',{provider:payload.provider||'unreported',model:payload.model||'unreported',model_version:payload.model_version||payload.model||'unreported',pipeline_version:payload.pipeline_version||'unreported',stages:payload.stages||[],app_version:APP_CONFIG.appVersion,...(nexaCaptureAsk()?{transcript_requested:true,transcript_returned:typeof payload.transcript==='string'&&!!payload.transcript}:{})});
-    try{const snap=window.nexaRadar?.snapshot?.();if(snap)void nexaCapture('radar',{ledger:snap.ledger||{},evidence_library_version:snap.evidence_library_version||null})}catch{}
+    try{const snap=window.nexaRadar?.snapshot?.();if(snap){void nexaCapture('radar',{ledger:snap.ledger||{},evidence_library_version:snap.evidence_library_version||null});if(nexaPilotActive())void window.nexaRadarCaptureHandle?.finish?.(window.radarState||snap,{recording_stopped:true})}}catch{}
     initHypothesisReview(parsed.hipotese_diagnostica||'');
     // Programmatic fill(parsed) does not emit input events. Explicitly persist
     // and confirm this structured note BEFORE discarding the recorded audio.
@@ -4453,7 +4493,7 @@ function clearClinicalSession({preserveDraft=false}={}){clinicalEpoch++;clearTim
   requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:'smooth'})));
 }
 $('resetBtn').onclick=()=>{if(nexaConfirmReset())clearClinicalSession()};
-function noteText(){const keys=['queixa_principal','hda','alergias','comorbidades','medicacoes','antecedentes','sinais_vitais','exame_fisico'];keys.push('hipotese_diagnostica');keys.push('conduta');return keys.filter(k=>String(ta(k)?.value||'').trim()).map(k=>`${labels[k]}:\n${ta(k).value.trim()}`).join('\n\n')}function hdaText(){return['hda','alergias','comorbidades','medicacoes','antecedentes'].filter(k=>String(ta(k)?.value||'').trim()).map(k=>`${labels[k]}:\n${ta(k).value.trim()}`).join('\n\n')}async function copy(text,btn,label){if(!String(text).trim())return show('Não há conteúdo para copiar ainda.',true);try{await navigator.clipboard.writeText(text);btn.textContent='Copiado ✓';setTimeout(()=>btn.textContent=label,1200)}catch(e){show('Não foi possível copiar automaticamente.',true)}}$('copyBtn').onclick=()=>copy(noteText(),$('copyBtn'),'Copiar prontuário completo');$('copyHdaBtn').onclick=()=>copy(hdaText(),$('copyHdaBtn'),'Copiar HDA + antecedentes');$('copyExamBtn').onclick=()=>copy(ta('exame_fisico').value.trim()||insertExam(),$('copyExamBtn'),'⧉ Copiar');$('copyConductBtn').onclick=()=>copy(selectedConductText(),$('copyConductBtn'),'⧉ Copiar');$('downloadBtn').onclick=()=>{const u=URL.createObjectURL(new Blob([noteText()],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=`consulta-${new Date().toISOString().slice(0,10)}.txt`;a.click();URL.revokeObjectURL(u)};
+function noteText(){const keys=['queixa_principal','hda','antecedentes','comorbidades','medicacoes','alergias','sinais_vitais','exame_fisico'];keys.push('hipotese_diagnostica');keys.push('conduta');return keys.filter(k=>String(ta(k)?.value||'').trim()).map(k=>`${labels[k]}:\n${ta(k).value.trim()}`).join('\n\n')}function hdaText(){return['hda','antecedentes','comorbidades','medicacoes','alergias'].filter(k=>String(ta(k)?.value||'').trim()).map(k=>`${labels[k]}:\n${ta(k).value.trim()}`).join('\n\n')}async function copy(text,btn,label){if(!String(text).trim())return show('Não há conteúdo para copiar ainda.',true);try{await navigator.clipboard.writeText(text);btn.textContent='Copiado ✓';setTimeout(()=>btn.textContent=label,1200)}catch(e){show('Não foi possível copiar automaticamente.',true)}}$('copyBtn').onclick=()=>copy(noteText(),$('copyBtn'),'Copiar prontuário completo');$('copyHdaBtn').onclick=()=>copy(hdaText(),$('copyHdaBtn'),'Copiar HDA + antecedentes');$('copyExamBtn').onclick=()=>copy(ta('exame_fisico').value.trim()||insertExam(),$('copyExamBtn'),'⧉ Copiar');$('copyConductBtn').onclick=()=>copy(selectedConductText(),$('copyConductBtn'),'⧉ Copiar');$('downloadBtn').onclick=()=>{const u=URL.createObjectURL(new Blob([noteText()],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=`consulta-${new Date().toISOString().slice(0,10)}.txt`;a.click();URL.revokeObjectURL(u)};
 document.querySelectorAll('[data-copy-field]').forEach(btn=>{btn.onclick=()=>{const key=btn.dataset.copyField;const value=ta(key)?.value||'';copy(value,btn,'⧉ Copiar')}});
 
 $('openAiUsageBtn').onclick=async()=>{$('usageModal').classList.add('open');$('usageBody').innerHTML='<div class="hint">Consultando…</div>';try{const {data:{session}}=await sb.auth.getSession();const r=await fetch(SUPABASE_URL+APP_CONFIG.openAiUsagePath+'?period=mtd',{headers:{Authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY}}),d=await r.json();if(!r.ok)throw new Error(d.error||'Falha ao consultar uso.');const nf=new Intl.NumberFormat('pt-BR'),usd=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:4});$('usageBody').innerHTML=`<div class="usage-grid"><div class="stat"><span>Gasto no período</span><strong>${usd.format(+d.cost_usd||0)}</strong></div><div class="stat"><span>Requisições</span><strong>${nf.format(+d.requests||0)}</strong></div><div class="stat"><span>Tokens entrada</span><strong>${nf.format(+d.input_tokens||0)}</strong></div><div class="stat"><span>Tokens saída</span><strong>${nf.format(+d.output_tokens||0)}</strong></div></div>`}catch(e){$('usageBody').innerHTML=`<div class="banner error">${e.message}</div>`}};$('closeUsageBtn').onclick=()=>$('usageModal').classList.remove('open');
@@ -5061,7 +5101,15 @@ function pauseSession(){
     const owner=currentProf?.id,epoch=clinicalEpoch,revision=fallbackAuthRevision;
     const stillCurrent=()=>!signingOut&&currentProf?.id===owner&&clinicalEpoch===epoch&&fallbackAuthRevision===revision;
     const stillSignedIn=async()=>stillCurrent()&&await nexaFallbackSessionRevision(owner)===revision&&stillCurrent();
-    if(!owner)return;
+    // Startup/recovery discovery must never cover or replace the active visit.
+    // Hiding a stale offer retains both the pointer and the encrypted draft.
+    const idleForRecovery=()=>{
+      if(recordingStarting||nexaHasMeaningfulSession()){
+        nexaHideRestoreBanner();return false;
+      }
+      return true;
+    };
+    if(!owner||!idleForRecovery())return;
     try{
       const candidates=[];
       for(const key of [nexaFallbackKey(owner),NEXA_SESSION_KEY]){
@@ -5093,19 +5141,19 @@ function pauseSession(){
           alternatives:meta.alternatives||[],discarded:meta.discarded||[]};
       }
       const hasContent=Object.values(snap.fields||{}).some(v=>String(v||'').trim())||snap.state!=='idle';
-      if(!hasContent||!await stillSignedIn())return;
+      if(!hasContent||!await stillSignedIn()||!idleForRecovery())return;
       q('nexaRestoreBanner')?.removeAttribute('hidden');
       const restore=q('nexaRestoreSessionBtn'),discard=q('nexaDiscardSessionBtn');
       if(restore)restore.onclick=async()=>{
-        if(!await stillSignedIn())return;
+        if(!await stillSignedIn()||!idleForRecovery())return;
         if(rec){
           await window.nexaEncounterAutosave18101?.adoptExisting?.({...rec,id:rec.encounter_id});
-          if(!await stillSignedIn())return;
+          if(!await stillSignedIn()||!idleForRecovery())return;
         }
         nexaRestoreSession(snap);
       };
       if(discard)discard.onclick=async()=>{
-        if(!await stillSignedIn()||localStorage.getItem(stored.key)!==stored.raw)return;
+        if(!await stillSignedIn()||!idleForRecovery()||localStorage.getItem(stored.key)!==stored.raw)return;
         localStorage.removeItem(stored.key);
         nexaResetRecoveryUi();
       };
@@ -5343,7 +5391,7 @@ function pauseSession(){
       <div class="nexa-live-summary-grid">
         <div class="nexa-live-summary-item"><strong>Queixa principal</strong><p data-live="queixa_principal">Aguardando informações…</p></div>
         <div class="nexa-live-summary-item"><strong>História da doença atual</strong><p data-live="hda">Aguardando informações…</p></div>
-        <div class="nexa-live-summary-item"><strong>Antecedentes</strong><p data-live="antecedentes">Aguardando informações…</p></div>
+        <div class="nexa-live-summary-item"><strong>HMP — História Mórbida Pregressa</strong><p data-live="antecedentes">Aguardando informações…</p></div>
         <div class="nexa-live-summary-item"><strong>Medicações em uso</strong><p data-live="medicacoes">Aguardando informações…</p></div>
         <div class="nexa-live-summary-item"><strong>Alergias</strong><p data-live="alergias">Aguardando informações…</p></div>
       </div>`;
@@ -5376,7 +5424,7 @@ function pauseSession(){
 
     const summaryGrid=document.createElement('div');
     summaryGrid.className='nexa-stage-summary-fields';
-    ['queixa_principal','hda','alergias','comorbidades','medicacoes','antecedentes'].forEach(key=>{
+    ['queixa_principal','hda','antecedentes','comorbidades','medicacoes','alergias'].forEach(key=>{
       const el=right?.querySelector(`.field[data-key="${key}"]`);
       if(el) summaryGrid.appendChild(el);
     });
@@ -5430,7 +5478,8 @@ function pauseSession(){
     document.querySelectorAll('.nexa-session-tab[data-stage]').forEach(b=>b.classList.toggle('active',b.dataset.stage===stage));
     if(scrollTarget){
       setTimeout(()=>q(scrollTarget)?.scrollIntoView({behavior:'smooth',block:'start'}),40);
-    }else{
+    }else if(document.body.dataset.r3Phase!=='post'){
+      // pós-gravação o CTA "Transcrever" controla a rolagem (nexaScrollToProcessCta); rolar ao topo aqui disputava com ele
       setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),20);
     }
   }
@@ -5608,10 +5657,10 @@ function pauseSession(){
     const parts=[
       ['QUEIXA PRINCIPAL',c.queixa_principal],
       ['HISTÓRIA DA DOENÇA ATUAL',c.hda],
-      ['ALERGIAS',c.alergias],
+      ['HMP — HISTÓRIA MÓRBIDA PREGRESSA',c.antecedentes],
       ['COMORBIDADES',c.comorbidades],
       ['MEDICAÇÕES EM USO',c.medicacoes],
-      ['ANTECEDENTES',c.antecedentes],
+      ['ALERGIAS',c.alergias],
       ['SINAIS VITAIS',c.sinais_vitais],['EXAME FÍSICO',ef],
       ['HIPÓTESE DIAGNÓSTICA',diagnosis],
       ['CONDUTAS',conduct]
@@ -5624,10 +5673,10 @@ function pauseSession(){
     try{c=collect()||{}}catch{}
     const parts=[
       ['HISTÓRIA DA DOENÇA ATUAL',c.hda],
-      ['ALERGIAS',c.alergias],
+      ['HMP — HISTÓRIA MÓRBIDA PREGRESSA',c.antecedentes],
       ['COMORBIDADES',c.comorbidades],
       ['MEDICAÇÕES EM USO',c.medicacoes],
-      ['ANTECEDENTES',c.antecedentes]
+      ['ALERGIAS',c.alergias]
     ];
     return parts.filter(([,v])=>String(v||'').trim()).map(([k,v])=>`${k}:\n${String(v).trim()}`).join('\n\n');
   }
@@ -5733,14 +5782,17 @@ const vitalField=document.createElement('div');vitalField.className='field';vita
  document.getElementById('physicianCid')?.addEventListener('input',()=>window.nexaRadar?.schedule?.());
  window.NexaRadarController.mount({
   minIntervalMs:()=>APP_CONFIG.radarMinIntervalMs,
+  adaptiveManual:()=>APP_CONFIG.radarAdaptiveManual===true,
+  cadence:()=>APP_CONFIG.radarAdaptiveCadence===true?APP_CONFIG.radarCadence:null,
   context:()=>NexaRadarController.clinicalContext(collect(),realtimeTranscript.trim(),String(hypothesisReview?.cid||document.getElementById('physicianCid')?.value||'').trim()),
   apply:fields=>{for(const [key,value] of Object.entries(fields)){const el=ta(key);if(el&&el.value!==value){el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))}}},
   publish:state=>{radarState=state;window.radarState=state;window.dispatchEvent(new CustomEvent('nexa:radar-state',{detail:{state,reason:'context'}}));},
   persist:nexaPersistSession,
-  retryTranscript:()=>{if(recording&&stream){stopRealtimeRadar({wipe:false});void startRealtimeRadar(stream);}},
-  analyze:async(context,signal)=>{const headers={...await sessionHeaders(),...nexaEncounterHeader()};if(signal.aborted)throw new DOMException('Aborted','AbortError');const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeRadarPath,{method:'POST',headers,signal,body:JSON.stringify({transcript:context.transcript,clinical_context:context.fields,radar_contract:1,previous_state:NexaRadarController.remoteState(window.nexaRadar?.snapshot()),app_version:APP_CONFIG.appVersion})});if(!r.ok)throw new Error('Radar indisponível');return r.json();}
+  retryTranscript:()=>{if(window.nexaRadarGate&&!window.nexaRadarGate.isOn())return;if(recording&&stream){stopRealtimeRadar({wipe:false});void startRealtimeRadar(stream);}},
+  analyze:async(context,signal)=>{window.nexaRadarGate?.meter.record('radar_remote_analysis');const headers={...await sessionHeaders(),...nexaEncounterHeader()};if(signal.aborted)throw new DOMException('Aborted','AbortError');const r=await fetch(SUPABASE_URL+APP_CONFIG.realtimeRadarPath,{method:'POST',headers,signal,body:JSON.stringify({transcript:context.transcript,clinical_context:context.fields,radar_contract:1,previous_state:NexaRadarController.remoteState(window.nexaRadar?.snapshot()),app_version:APP_CONFIG.appVersion})});if(!r.ok)throw new Error('Radar indisponível');return r.json();}
 });
 window.nexaRadar.setOwner(currentProf?.id||'');
+window.nexaRadarTransport=Object.freeze({stop:()=>stopRealtimeRadar({wipe:false}),start:()=>{if(recording&&stream&&window.nexaRadarGate?.isOn())void startRealtimeRadar(stream)},transcript:()=>String(realtimeTranscript||''),recording:()=>!!recording,paused:()=>!!sessionPaused});   /* Radar 3.0 seam: only the Radar-exclusive transport; the main recording and final transcription are untouched */
 
 flat();updateWorkflow();
 })();
@@ -5836,5 +5888,5 @@ flat();updateWorkflow();
 
 
 
-<script src="./nexa-hotfix.js?v=20261107-radar-silent-focus-p0"></script>
+<script src="./nexa-hotfix.js?v=20261211-plantao"></script>
 </body></html>

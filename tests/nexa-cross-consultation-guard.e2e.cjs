@@ -23,9 +23,9 @@ const type=(page,key,text)=>page.locator('.field[data-key="'+key+'"] textarea').
 async function consultation(page,mark){   // record -> structure -> review, with the marker typed by the physician
   if(!(await page.locator('#consent').isChecked()))await page.locator('#consent').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
   await page.locator('#nfStart').click();await page.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));
-  await type(page,'sinais_vitais','PA 120x80 '+mark);await sleep(1300);await page.locator('#nfFinish').click();
+  await type(page,'sinais_vitais','PA 120x80 '+mark);await sleep(1300);await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
   await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
-  await page.locator('#nfProcess').click();
+  await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
   const id=await page.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
   await page.waitForFunction(([id,m])=>window.__qa.consultationRows.some(r=>String(r.encounter_id)===id&&JSON.stringify(r.fields).includes(m)),[id,mark],{timeout:30000});

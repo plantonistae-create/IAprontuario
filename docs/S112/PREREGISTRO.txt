@@ -1,0 +1,2 @@
+S112-unseen-bare sha256 dbfc26f3d20dc8538c3d361809cd8d58816bdbe082fe5435b7075c6f4c6aa4e4 (engine under test = e09fb69b, d69dc3c0 incorporated)
+S112b-confirm sha256 69fe94825b35ff8a005f96584320238bbffade34ffc2483c5ded76257468402c (engine under test: bare-symptom fix, uncommitted at hash time)

@@ -40,9 +40,9 @@ async function main(){
       const enc=await p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
       await p.waitForFunction(()=>window.__qa.channels.length>0,null,{timeout:20000});
       await p.evaluate(([t,id])=>{const ch=window.__qa.channels.at(-1);ch.receive({data:JSON.stringify({type:'input_audio_buffer.committed',item_id:id})});ch.receive({data:JSON.stringify({type:'conversation.item.input_audio_transcription.completed',item_id:id,transcript:t})})},[LIVE,'i'+tag]);
-      await sleep(400);await p.locator('#nfFinish').click();
+      await sleep(400);await p.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
       await p.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
-      await p.locator('#nfProcess').click();
+      await p.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
       await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
       const panel=p.locator('#nexaTranscriptPanel');await panel.waitFor({state:'attached'});await p.evaluate(()=>{document.getElementById('nexaTranscriptPanel').open=true});
       const orig=await p.locator('#nexaTranscriptText').inputValue();

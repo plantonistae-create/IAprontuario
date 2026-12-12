@@ -1,0 +1,3313 @@
+{
+ "seed_version": "nexa-radar-studio-seed-1.0.0",
+ "generated_from": {
+  "factory_head": "cce4088a",
+  "rules_catalog": "nexa-radar2-rules-catalog-2.0.0",
+  "radar": "nexa-radar-2.0.0-experimental"
+ },
+ "families": {
+  "ivas": {
+   "id": "ivas",
+   "label": "Vias aéreas superiores / tosse",
+   "population": "Adultos com tosse/coriza/dor de garganta. Fonte de duração: CHEST 2018 (tosse).",
+   "limits": "CHEST define a duração da TOSSE; aplicar o mesmo corte a coriza/odinofagia é extrapolação. Dispneia como sinal de gravidade em IVAS não tem fonte lida.",
+   "cut": {
+    "acute_lt_days": 21,
+    "subacute_le_days": 56,
+    "basis": [
+     "chest-cough-2018"
+    ]
+   },
+   "questions": [
+    {
+     "id": "dyspnea",
+     "concept": "dyspnea",
+     "text": "Sente falta de ar?",
+     "justification": "Falta de ar confirmada exige caracterizar a gravidade respiratória.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "ATS 2012 describes dyspnea assessment; no rule read that makes it a severity question in URTI",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "chest",
+     "concept": "chest",
+     "text": "Sente dor no peito?",
+     "justification": "Dor torácica associada muda a prioridade da avaliação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-cg95",
+     "evidence_note": "chest pain associated with nausea and vomiting, marked sweating, breathlessness",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-cg95",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fever",
+     "concept": "fever",
+     "text": "Teve febre?",
+     "justification": "Febre sugere processo infeccioso ou inflamatório e altera a urgência da avaliação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "fever as discriminator: read for diarrhoea (E there); for other families topic-level only",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "throatPain",
+     "concept": "throatPain",
+     "text": "Há dor de garganta?",
+     "justification": "Sintoma típico de infecção de vias aéreas superiores.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "spo2",
+     "concept": null,
+     "text": "Qual a saturação de oxigênio?",
+     "justification": "Dado objetivo de oxigenação; é contexto, não limiar de diagnóstico.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "ats-dyspnea-2012",
+     "evidence_note": "measure shown as context only; no universal threshold adopted",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "ats-dyspnea-2012",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "auscultation",
+     "concept": null,
+     "text": "Como está a ausculta pulmonar?",
+     "justification": "Ajuda a diferenciar causa pulmonar de outras causas.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "context exam",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightLoss",
+     "concept": "weightLoss",
+     "text": "Houve perda de peso sem explicação?",
+     "justification": "Em quadros prolongados, perda de peso é sinal de alarme.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "nice-ng12",
+     "evidence_note": "unexplained weight loss appears in age-gated NG12 criteria (cancer pathways)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng12",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "smoking",
+     "concept": "smoking",
+     "text": "Fuma ou já fumou?",
+     "justification": "Fator de risco relevante em sintomas respiratórios prolongados.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "hemoptysis",
+     "concept": "hemoptysis",
+     "text": "Houve tosse com sangue?",
+     "justification": "Hemoptise é sinal de alarme respiratório.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "nice-ng158",
+     "evidence_note": "Haemoptysis 1 Malignancy (on treatment, treated in the last 6 months, or palliative)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng158",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:ivas:chest",
+     "concept": "chest",
+     "title": "dor no peito",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "dyspnea"
+     ],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "aha-chestpain-2021",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:ivas:hemoptysis",
+     "concept": "hemoptysis",
+     "title": "tosse com sangue",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng158",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": [
+    "adulto",
+    "idoso"
+   ]
+  },
+  "dispneia": {
+   "id": "dispneia",
+   "label": "Dispneia",
+   "population": "Adultos com falta de ar de início recente ou crônica. ATS 2012 descreve mecanismos e avaliação, sem pontos de corte de duração.",
+   "limits": "ESC PE 2019 e AHA 2021 não puderam ser lidos (publicador bloqueou); nenhuma regra de TEP/IC foi verificada em texto.",
+   "cut": {
+    "acute_lt_days": 7,
+    "subacute_le_days": 30,
+    "basis": [
+     "ats-dyspnea-2012"
+    ]
+   },
+   "questions": [
+    {
+     "id": "onset",
+     "concept": null,
+     "text": "O início foi de repente ou foi piorando aos poucos?",
+     "justification": "Início súbito pesa mais do que início gradual.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "snnoop10-2019",
+     "evidence_note": "Onset of headache is sudden or abrupt (thunderclap headache)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "chest",
+     "concept": "chest",
+     "text": "Sente dor no peito?",
+     "justification": "Dor torácica associada muda a prioridade da avaliação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-cg95",
+     "evidence_note": "chest pain associated with nausea and vomiting, marked sweating, breathlessness",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-cg95",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "loc",
+     "concept": "loc",
+     "text": "Teve desmaio ou perda de consciência?",
+     "justification": "Síncope associada é sinal de gravidade.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "syncope as severity sign: no source text read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "effort",
+     "concept": null,
+     "text": "Há sinais de esforço para respirar (fala entrecortada, uso da musculatura do pescoço)?",
+     "justification": "Esforço respiratório é sinal de gravidade.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "context sign",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "rr",
+     "concept": null,
+     "text": "Qual a frequência respiratória?",
+     "justification": "Reflete o esforço ventilatório.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "context measure",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "spo2",
+     "concept": null,
+     "text": "Qual a saturação de oxigênio?",
+     "justification": "Dado objetivo de oxigenação; é contexto, não limiar de diagnóstico.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "C",
+     "source": "ats-dyspnea-2012",
+     "evidence_note": "measure shown as context only; no universal threshold adopted",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "ats-dyspnea-2012",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "hemoptysis",
+     "concept": "hemoptysis",
+     "text": "Houve tosse com sangue?",
+     "justification": "Hemoptise é sinal de alarme respiratório.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng158",
+     "evidence_note": "Haemoptysis 1 Malignancy (on treatment, treated in the last 6 months, or palliative)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng158",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "orthopnea",
+     "concept": "orthopnea",
+     "text": "A falta de ar piora quando deita?",
+     "justification": "Característica que orienta a origem da dispneia.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "ats-dyspnea-2012",
+     "evidence_note": "dyspnea qualities listed in the statement; item-level wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "ats-dyspnea-2012",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "pnd",
+     "concept": "pnd",
+     "text": "Acorda à noite com falta de ar?",
+     "justification": "Característica que orienta a origem da dispneia.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "ats-dyspnea-2012",
+     "evidence_note": "same",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "ats-dyspnea-2012",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "edema",
+     "concept": "edema",
+     "text": "Há inchaço nas pernas?",
+     "justification": "Sintoma associado que orienta a origem da dispneia.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "nice-ng158",
+     "evidence_note": "Pitting oedema confined to the symptomatic leg (unilateral DVT sign; bilateral/heart-failure oedema not verified in NG106 text)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng158",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "vteRisk",
+     "concept": "vteRisk",
+     "text": "Houve cirurgia, imobilização, viagem longa, trombose prévia ou câncer?",
+     "justification": "Fatores de risco tromboembólico mudam a probabilidade de causa vascular.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "E",
+     "source": "nice-ng158",
+     "evidence_note": "Immobilisation for more than 3 days or surgery in the previous 4 weeks",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng158",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fever",
+     "concept": "fever",
+     "text": "Teve febre?",
+     "justification": "Febre sugere processo infeccioso ou inflamatório e altera a urgência da avaliação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "fever as discriminator: read for diarrhoea (E there); for other families topic-level only",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "auscultation",
+     "concept": null,
+     "text": "Como está a ausculta pulmonar?",
+     "justification": "Ajuda a diferenciar causa pulmonar de outras causas.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "context exam",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightLoss",
+     "concept": "weightLoss",
+     "text": "Houve perda de peso sem explicação?",
+     "justification": "Em quadros prolongados, perda de peso é sinal de alarme.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "nice-ng12",
+     "evidence_note": "unexplained weight loss appears in age-gated NG12 criteria (cancer pathways)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng12",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "smoking",
+     "concept": "smoking",
+     "text": "Fuma ou já fumou?",
+     "justification": "Fator de risco relevante em sintomas respiratórios prolongados.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:dispneia:chest",
+     "concept": "chest",
+     "title": "dor no peito",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "dyspnea"
+     ],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "aha-chestpain-2021",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:dispneia:loc",
+     "concept": "loc",
+     "title": "desmaio/perda de consciência",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:dispneia:hemoptysis",
+     "concept": "hemoptysis",
+     "title": "tosse com sangue",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng158",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": null
+  },
+  "diarreia": {
+   "id": "diarreia",
+   "label": "Diarreia",
+   "population": "Adultos com diarreia (IDSA 2017: diarreia infecciosa; AGA 2019: avaliação laboratorial na diarreia funcional).",
+   "limits": "NG12 usa sangramento retal de forma etária (≥50 a, ou <50 com outros sintomas inexplicados); o Radar não considera idade. Hidratação em diarreia crônica: ENG.",
+   "cut": {
+    "acute_lt_days": 14,
+    "subacute_le_days": 29,
+    "basis": [
+     "idsa-diarrhea-2017"
+    ]
+   },
+   "questions": [
+    {
+     "id": "stoolBlood",
+     "concept": "stoolBlood",
+     "text": "Há sangue nas fezes?",
+     "justification": "Sangue nas fezes é sinal de alarme e muda a investigação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [
+      "subacute"
+     ],
+     "cls": "E",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "People with fever or bloody diarrhea should be evaluated for enteropathogens",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "hydration",
+     "concept": "hydration",
+     "text": "Está conseguindo se hidratar? Sente sede intensa, boca seca ou tontura ao levantar?",
+     "justification": "Sinais de desidratação definem a urgência, sobretudo com diarreia aguda, vômitos ou febre.",
+     "tier": "severity_conditional",
+     "severity_if": [
+      "giVomiting",
+      "fever"
+     ],
+     "acuity": [
+      "acute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "rehydration/dehydration discussed; assessment wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "oralTolerance",
+     "concept": "oralTolerance",
+     "text": "Está conseguindo beber e comer, ou vomita tudo?",
+     "justification": "Intolerância oral limita a reidratação por via oral.",
+     "tier": "severity_conditional",
+     "severity_if": [
+      "giVomiting"
+     ],
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "oral rehydration vs \"cannot tolerate oral intake\" read; item wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "urineOutput",
+     "concept": "urineOutput",
+     "text": "Está urinando normalmente?",
+     "justification": "Diurese reduzida sugere desidratação.",
+     "tier": "severity_conditional",
+     "severity_if": [
+      "giVomiting"
+     ],
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fever",
+     "concept": "fever",
+     "text": "Teve febre?",
+     "justification": "Febre sugere processo infeccioso ou inflamatório e altera a urgência da avaliação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "fever as discriminator: read for diarrhoea (E there); for other families topic-level only",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "giVomiting",
+     "concept": "giVomiting",
+     "text": "Teve vômitos?",
+     "justification": "Vômitos associados indicam repercussão e risco de desidratação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "topic-level",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "exposure",
+     "concept": "exposure",
+     "text": "Houve alimento suspeito, viagem ou outras pessoas com os mesmos sintomas?",
+     "justification": "Exposição orienta causa infecciosa.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "epidemiologic features are discussed (Tables 1-3); wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "antibiotic",
+     "concept": "antibiotic",
+     "text": "Usou antibiótico recentemente?",
+     "justification": "Antibiótico recente é fator de risco para diarreia associada a ele.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "C. difficile testing after antimicrobial exposure is discussed",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightLoss",
+     "concept": "weightLoss",
+     "text": "Houve perda de peso sem explicação?",
+     "justification": "Em quadros prolongados, perda de peso é sinal de alarme.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "nice-ng12",
+     "evidence_note": "unexplained weight loss appears in age-gated NG12 criteria (cancer pathways)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng12",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "nocturnal",
+     "concept": "nocturnal",
+     "text": "A diarreia acorda o paciente à noite?",
+     "justification": "Sintoma noturno sugere causa orgânica em diarreia prolongada.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "nocturnal diarrhoea as organic marker: no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:diarreia:stoolBlood",
+     "concept": "stoolBlood",
+     "title": "sangue nas fezes",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "fever",
+      "hydration"
+     ],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "acg-diarrhea-2016",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": null
+  },
+  "dor_abdominal": {
+   "id": "dor_abdominal",
+   "label": "Dor abdominal",
+   "population": "Adultos com dor abdominal aguda (AAFP 2023).",
+   "limits": "Instabilidade hemodinâmica e dor desproporcional ao exame são prioridades do AAFP e não estão modeladas.",
+   "cut": {
+    "acute_lt_days": 7,
+    "subacute_le_days": 90,
+    "basis": [
+     "aafp-abdpain-2023"
+    ]
+   },
+   "questions": [
+    {
+     "id": "peritonism",
+     "concept": "peritonism",
+     "text": "A barriga está dura ou dói muito ao soltar a mão após apertar?",
+     "justification": "Sinais de irritação peritoneal indicam gravidade.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "aafp-abdpain-2023",
+     "evidence_note": "signs of peritonitis, or pain out of proportion to physical examination findings",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "aafp-abdpain-2023",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "stoolBlood",
+     "concept": "stoolBlood",
+     "text": "Há sangue nas fezes?",
+     "justification": "Sangue nas fezes é sinal de alarme e muda a investigação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "People with fever or bloody diarrhea should be evaluated for enteropathogens",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "giVomiting",
+     "concept": "giVomiting",
+     "text": "Teve vômitos?",
+     "justification": "Vômitos associados indicam repercussão e risco de desidratação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "topic-level",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "localization",
+     "concept": "localization",
+     "text": "Em que parte da barriga dói?",
+     "justification": "A localização orienta a origem da dor.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fever",
+     "concept": "fever",
+     "text": "Teve febre?",
+     "justification": "Febre sugere processo infeccioso ou inflamatório e altera a urgência da avaliação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "fever as discriminator: read for diarrhoea (E there); for other families topic-level only",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "flatus",
+     "concept": "flatus",
+     "text": "Está eliminando gases e fezes?",
+     "justification": "Parada de eliminação sugere obstrução.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "AAFP discusses bowel obstruction; item wording not verified",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "intensity",
+     "concept": null,
+     "text": "Qual a intensidade da dor (fraca, moderada ou forte)?",
+     "justification": "A intensidade ajuda a priorizar o atendimento.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "standardised pain scale is a NEXA contract, not a clinical source",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightLoss",
+     "concept": "weightLoss",
+     "text": "Houve perda de peso sem explicação?",
+     "justification": "Em quadros prolongados, perda de peso é sinal de alarme.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "nice-ng12",
+     "evidence_note": "unexplained weight loss appears in age-gated NG12 criteria (cancer pathways)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng12",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "nocturnal",
+     "concept": "nocturnal",
+     "text": "A diarreia acorda o paciente à noite?",
+     "justification": "Sintoma noturno sugere causa orgânica em diarreia prolongada.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "nocturnal diarrhoea as organic marker: no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:dor_abdominal:stoolBlood",
+     "concept": "stoolBlood",
+     "title": "sangue nas fezes",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "fever",
+      "hydration"
+     ],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "acg-diarrhea-2016",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:dor_abdominal:peritonism",
+     "concept": "peritonism",
+     "title": "sinais peritoneais",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "aafp-abdpain-2023",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": [
+    "adulto",
+    "idoso"
+   ]
+  },
+  "cefaleia": {
+   "id": "cefaleia",
+   "label": "Cefaleia",
+   "population": "Adultos com cefaleia; SNNOOP10 para sinais de alarme de cefaleia secundária.",
+   "limits": "Idade >50/65 e gravidez fazem parte do SNNOOP10 e não são perguntadas.",
+   "cut": {
+    "acute_lt_days": 7,
+    "subacute_le_days": 90,
+    "basis": [
+     "snnoop10-2019"
+    ]
+   },
+   "questions": [
+    {
+     "id": "sudden",
+     "concept": "sudden",
+     "text": "A dor de cabeça chegou ao pico de repente, em segundos ou poucos minutos?",
+     "justification": "Cefaleia de pico súbito é sinal de alarme.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "snnoop10-2019",
+     "evidence_note": "Onset of headache is sudden or abrupt (thunderclap headache)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "focal",
+     "concept": "focal",
+     "text": "Há fraqueza, formigamento ou alteração da fala ou da visão?",
+     "justification": "Déficit neurológico é sinal de alarme.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "snnoop10-2019",
+     "evidence_note": "neurologic deficit (including decreased consciousness)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "meningism",
+     "concept": "meningism",
+     "text": "Há rigidez ou dor na nuca?",
+     "justification": "Rigidez de nuca com febre ou cefaleia é sinal de alarme.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng240",
+     "evidence_note": "fever headache neck stiffness altered level of consciousness or cognition",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "confusion",
+     "concept": "confusion",
+     "text": "Há confusão mental ou sonolência fora do normal?",
+     "justification": "Alteração do nível de consciência é sinal de gravidade.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng240",
+     "evidence_note": "fever headache neck stiffness altered level of consciousness or cognition",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fever",
+     "concept": "fever",
+     "text": "Teve febre?",
+     "justification": "Febre sugere processo infeccioso ou inflamatório e altera a urgência da avaliação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "fever as discriminator: read for diarrhoea (E there); for other families topic-level only",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "headTrauma",
+     "concept": "headTrauma",
+     "text": "Houve batida na cabeça recentemente?",
+     "justification": "Trauma recente muda a investigação da cefaleia.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "E",
+     "source": "nice-cg150",
+     "evidence_note": "recent (typically within the past 3 months) head trauma",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-cg150",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "rash",
+     "concept": "rash",
+     "text": "Surgiram manchas na pele?",
+     "justification": "Manchas associadas à febre são sinal de alarme.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "nice-ng240",
+     "evidence_note": "non-blanching rash is a meningococcal red flag; item wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "intensity",
+     "concept": null,
+     "text": "Qual a intensidade da dor (fraca, moderada ou forte)?",
+     "justification": "A intensidade ajuda a priorizar o atendimento.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "standardised pain scale is a NEXA contract, not a clinical source",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "patternChange",
+     "concept": "patternChange",
+     "text": "A dor mudou de padrão em relação às anteriores, ou piora com tosse e esforço?",
+     "justification": "Mudança de padrão é sinal de alerta em cefaleia prolongada.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "snnoop10-2019",
+     "evidence_note": "pattern change or recent onset of new headache",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "photophobia",
+     "concept": "photophobia",
+     "text": "A luz incomoda?",
+     "justification": "Característica que ajuda a classificar a cefaleia.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "classification aid only",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:cefaleia:sudden",
+     "concept": "sudden",
+     "title": "início súbito",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:cefaleia:focal",
+     "concept": "focal",
+     "title": "déficit neurológico",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:cefaleia:meningism",
+     "concept": "meningism",
+     "title": "rigidez de nuca",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "fever"
+     ],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:cefaleia:confusion",
+     "concept": "confusion",
+     "title": "confusão mental",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:cefaleia:rash",
+     "concept": "rash",
+     "title": "manchas na pele",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "fever"
+     ],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": [
+    "adulto",
+    "idoso"
+   ]
+  },
+  "lombalgia": {
+   "id": "lombalgia",
+   "label": "Dor lombar",
+   "population": "Adultos >16 anos com dor lombar (NG59/ACP 2017).",
+   "limits": "A página lida do NG59 não traz o critério de cauda equina; é sinal de alarme padrão, não verificado aqui.",
+   "cut": {
+    "acute_lt_days": 28,
+    "subacute_le_days": 84,
+    "basis": [
+     "acp-lbp-2017"
+    ]
+   },
+   "questions": [
+    {
+     "id": "saddle",
+     "concept": "saddle",
+     "text": "Há dormência na região genital ou entre as pernas?",
+     "justification": "Anestesia em sela é sinal de alarme em dor lombar.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng127",
+     "evidence_note": "new-onset disturbance of bladder, bowel or sexual function, or new-onset perineal numbness",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "retention",
+     "concept": "retention",
+     "text": "Há dificuldade para urinar ou perda do controle da urina?",
+     "justification": "Alteração esfincteriana é sinal de alarme.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng127",
+     "evidence_note": "new-onset disturbance of bladder, bowel or sexual function, or new-onset perineal numbness",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "bowel",
+     "concept": "bowel",
+     "text": "Há perda do controle das fezes?",
+     "justification": "Alteração esfincteriana é sinal de alarme.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng127",
+     "evidence_note": "new-onset disturbance of bladder, bowel or sexual function, or new-onset perineal numbness",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weakness",
+     "concept": "weakness",
+     "text": "Há fraqueza nas pernas?",
+     "justification": "Déficit motor é sinal de alarme em dor lombar.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "C",
+     "source": "nice-ng127",
+     "evidence_note": "NG127 covers rapidly progressive weakness of a single limb (referral) and cauda equina; leg weakness wording as a low-back red flag not quoted",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "backTrauma",
+     "concept": "trauma",
+     "text": "Houve queda ou pancada nas costas?",
+     "justification": "Trauma muda a investigação da dor lombar.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fever",
+     "concept": "fever",
+     "text": "Teve febre?",
+     "justification": "Febre sugere processo infeccioso ou inflamatório e altera a urgência da avaliação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "fever as discriminator: read for diarrhoea (E there); for other families topic-level only",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "radicular",
+     "concept": "radicular",
+     "text": "A dor desce para a perna?",
+     "justification": "Irradiação sugere envolvimento radicular.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "intensity",
+     "concept": null,
+     "text": "Qual a intensidade da dor (fraca, moderada ou forte)?",
+     "justification": "A intensidade ajuda a priorizar o atendimento.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "standardised pain scale is a NEXA contract, not a clinical source",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "cancerHistory",
+     "concept": "cancerHistory",
+     "text": "Tem histórico de câncer?",
+     "justification": "Câncer prévio é sinal de alerta em dor lombar persistente.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "nice-ng12",
+     "evidence_note": "cancer pathways read; back-pain-specific wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng12",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightLoss",
+     "concept": "weightLoss",
+     "text": "Houve perda de peso sem explicação?",
+     "justification": "Em quadros prolongados, perda de peso é sinal de alarme.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "nice-ng12",
+     "evidence_note": "unexplained weight loss appears in age-gated NG12 criteria (cancer pathways)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng12",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:lombalgia:saddle",
+     "concept": "saddle",
+     "title": "anestesia em sela",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:lombalgia:retention",
+     "concept": "retention",
+     "title": "alteração urinária",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:lombalgia:weakness",
+     "concept": "weakness",
+     "title": "fraqueza",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": [
+    "adulto",
+    "idoso"
+   ]
+  },
+  "artralgia": {
+   "id": "artralgia",
+   "label": "Dor articular",
+   "population": "Adultos com articulação dolorosa/inflamada (SANJO 2023).",
+   "limits": "Artrite séptica em prótese e pós-procedimento têm regras próprias não modeladas.",
+   "cut": {
+    "acute_lt_days": 14,
+    "subacute_le_days": 42,
+    "basis": [
+     "sanjo-2023"
+    ]
+   },
+   "questions": [
+    {
+     "id": "jointHot",
+     "concept": "jointHot",
+     "text": "A articulação está quente e vermelha?",
+     "justification": "Sinais inflamatórios locais exigem descartar artrite infecciosa.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "sanjo-2023",
+     "evidence_note": "kept in mind in any patient with a painful and/or inflamed joint",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "sanjo-2023",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "jointRange",
+     "concept": "jointRange",
+     "text": "Consegue mover a articulação? Dói ao movimentá-la passivamente?",
+     "justification": "Dor à mobilização passiva é sinal de alarme articular.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "C",
+     "source": "bsr-hotjoint-2006",
+     "evidence_note": "source not accessed",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "bsr-hotjoint-2006",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fever",
+     "concept": "fever",
+     "text": "Teve febre?",
+     "justification": "Febre sugere processo infeccioso ou inflamatório e altera a urgência da avaliação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "fever as discriminator: read for diarrhoea (E there); for other families topic-level only",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "jointEffusion",
+     "concept": "jointEffusion",
+     "text": "A articulação está inchada?",
+     "justification": "Derrame articular orienta a investigação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "sanjo-2023",
+     "evidence_note": "kept in mind in any patient with a painful and/or inflamed joint",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "sanjo-2023",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "immuno",
+     "concept": "immuno",
+     "text": "Usa imunossupressor ou tem alguma imunodeficiência?",
+     "justification": "Imunossupressão aumenta o risco de infecção articular.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "sanjo-2023",
+     "evidence_note": "risk factors discussed; wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "sanjo-2023",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightBearing",
+     "concept": "weightBearing",
+     "text": "Consegue apoiar o peso na perna?",
+     "justification": "A capacidade de apoio orienta a gravidade.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "ottawa-ankle-1993",
+     "evidence_note": "abstract only",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "ottawa-ankle-1993",
+      "reason": "fonte só resumo lido"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "intensity",
+     "concept": null,
+     "text": "Qual a intensidade da dor (fraca, moderada ou forte)?",
+     "justification": "A intensidade ajuda a priorizar o atendimento.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "standardised pain scale is a NEXA contract, not a clinical source",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "morningStiffness",
+     "concept": "morningStiffness",
+     "text": "A rigidez da manhã dura mais de 30 minutos?",
+     "justification": "Rigidez matinal prolongada sugere causa inflamatória.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "polyarthralgia",
+     "concept": "polyarthralgia",
+     "text": "Outras articulações também doem?",
+     "justification": "Acometimento de várias articulações orienta a causa.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:artralgia:jointHot",
+     "concept": "jointHot",
+     "title": "articulação quente",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "fever"
+     ],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "sanjo-2023",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": null
+  },
+  "entorse": {
+   "id": "entorse",
+   "label": "Entorse",
+   "population": "Lesões agudas de tornozelo (Ottawa).",
+   "limits": "Regra de Ottawa (4 passos, palpação óssea) NÃO foi lida; perguntas de apoio são consenso.",
+   "cut": {
+    "acute_lt_days": 2,
+    "subacute_le_days": 14,
+    "basis": [
+     "ottawa-ankle-1993"
+    ]
+   },
+   "questions": [
+    {
+     "id": "neurovascular",
+     "concept": "neurovascular",
+     "text": "Há dedos pálidos, frios ou com formigamento abaixo da lesão?",
+     "justification": "Alteração neurovascular distal é sinal de gravidade.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng37-2022",
+     "evidence_note": "hard signs: lack of palpable pulse, continued blood loss, expanding haematoma (paraesthesia/pallor are NOT hard signs: ENG)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng37-2022",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "deformity",
+     "concept": "deformity",
+     "text": "Há deformidade visível?",
+     "justification": "Deformidade sugere fratura ou luxação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "mechanism",
+     "concept": "mechanism",
+     "text": "Como foi o trauma (queda, torção, batida)?",
+     "justification": "O mecanismo define o risco de lesão associada.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightThen",
+     "concept": "weightThen",
+     "text": "Conseguiu apoiar o pé logo após o trauma?",
+     "justification": "Capacidade de apoio imediato orienta a necessidade de imagem.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "ottawa-ankle-1993",
+     "evidence_note": "abstract only; rule wording not read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "ottawa-ankle-1993",
+      "reason": "fonte só resumo lido"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fourSteps",
+     "concept": "fourSteps",
+     "text": "Consegue dar quatro passos?",
+     "justification": "Item de decisão para imagem no tornozelo.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "ottawa-ankle-1993",
+     "evidence_note": "abstract only; rule wording not read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "ottawa-ankle-1993",
+      "reason": "fonte só resumo lido"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "intensity",
+     "concept": null,
+     "text": "Qual a intensidade da dor (fraca, moderada ou forte)?",
+     "justification": "A intensidade ajuda a priorizar o atendimento.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "standardised pain scale is a NEXA contract, not a clinical source",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightBearing",
+     "concept": "weightBearing",
+     "text": "Consegue apoiar o peso na perna?",
+     "justification": "A capacidade de apoio orienta a gravidade.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "ottawa-ankle-1993",
+     "evidence_note": "abstract only",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "ottawa-ankle-1993",
+      "reason": "fonte só resumo lido"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "jointRange",
+     "concept": "jointRange",
+     "text": "Consegue mover a articulação? Dói ao movimentá-la passivamente?",
+     "justification": "Dor à mobilização passiva é sinal de alarme articular.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "bsr-hotjoint-2006",
+     "evidence_note": "source not accessed",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "bsr-hotjoint-2006",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:entorse:neurovascular",
+     "concept": "neurovascular",
+     "title": "alteração neurovascular",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "east-lower-arterial-2012",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:entorse:deformity",
+     "concept": "deformity",
+     "title": "deformidade",
+     "base_level": "atencao",
+     "escalated_level": "atencao",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": null
+  },
+  "contusao": {
+   "id": "contusao",
+   "label": "Contusão",
+   "population": "Trauma fechado de partes moles.",
+   "limits": "Nenhuma diretriz específica foi lida para contusão; anticoagulação como risco é ENG.",
+   "cut": {
+    "acute_lt_days": 2,
+    "subacute_le_days": 14,
+    "basis": []
+   },
+   "questions": [
+    {
+     "id": "compartment",
+     "concept": "compartment",
+     "text": "A dor é desproporcional ao trauma ou a região está tensa?",
+     "justification": "Dor desproporcional e tensão são sinais de alerta.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [
+      "subacute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "neurovascular",
+     "concept": "neurovascular",
+     "text": "Há dedos pálidos, frios ou com formigamento abaixo da lesão?",
+     "justification": "Alteração neurovascular distal é sinal de gravidade.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng37-2022",
+     "evidence_note": "hard signs: lack of palpable pulse, continued blood loss, expanding haematoma (paraesthesia/pallor are NOT hard signs: ENG)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng37-2022",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "wound",
+     "concept": "wound",
+     "text": "Há ferida aberta?",
+     "justification": "Ferida exige avaliar contaminação e fratura exposta.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "mechanism",
+     "concept": "mechanism",
+     "text": "Como foi o trauma (queda, torção, batida)?",
+     "justification": "O mecanismo define o risco de lesão associada.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "anticoagulant",
+     "concept": "anticoagulant",
+     "text": "Usa anticoagulante?",
+     "justification": "Anticoagulação aumenta o risco de sangramento.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "intensity",
+     "concept": null,
+     "text": "Qual a intensidade da dor (fraca, moderada ou forte)?",
+     "justification": "A intensidade ajuda a priorizar o atendimento.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "standardised pain scale is a NEXA contract, not a clinical source",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:contusao:neurovascular",
+     "concept": "neurovascular",
+     "title": "alteração neurovascular",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "east-lower-arterial-2012",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:contusao:compartment",
+     "concept": "compartment",
+     "title": "dor desproporcional/tensão",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": null
+  },
+  "trauma_extremidades": {
+   "id": "trauma_extremidades",
+   "label": "Trauma de extremidade",
+   "population": "Trauma de membros.",
+   "limits": "NG37 trata fraturas complexas; parestesia/palidez não são sinais duros.",
+   "cut": {
+    "acute_lt_days": 2,
+    "subacute_le_days": 14,
+    "basis": [
+     "nice-ng37-2022"
+    ]
+   },
+   "questions": [
+    {
+     "id": "neurovascular",
+     "concept": "neurovascular",
+     "text": "Há dedos pálidos, frios ou com formigamento abaixo da lesão?",
+     "justification": "Alteração neurovascular distal é sinal de gravidade.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng37-2022",
+     "evidence_note": "hard signs: lack of palpable pulse, continued blood loss, expanding haematoma (paraesthesia/pallor are NOT hard signs: ENG)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng37-2022",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "deformity",
+     "concept": "deformity",
+     "text": "Há deformidade visível?",
+     "justification": "Deformidade sugere fratura ou luxação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "wound",
+     "concept": "wound",
+     "text": "Há ferida aberta?",
+     "justification": "Ferida exige avaliar contaminação e fratura exposta.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "mechanism",
+     "concept": "mechanism",
+     "text": "Como foi o trauma (queda, torção, batida)?",
+     "justification": "O mecanismo define o risco de lesão associada.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "compartment",
+     "concept": "compartment",
+     "text": "A dor é desproporcional ao trauma ou a região está tensa?",
+     "justification": "Dor desproporcional e tensão são sinais de alerta.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "intensity",
+     "concept": null,
+     "text": "Qual a intensidade da dor (fraca, moderada ou forte)?",
+     "justification": "A intensidade ajuda a priorizar o atendimento.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "standardised pain scale is a NEXA contract, not a clinical source",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "jointRange",
+     "concept": "jointRange",
+     "text": "Consegue mover a articulação? Dói ao movimentá-la passivamente?",
+     "justification": "Dor à mobilização passiva é sinal de alarme articular.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "bsr-hotjoint-2006",
+     "evidence_note": "source not accessed",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "bsr-hotjoint-2006",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightBearing",
+     "concept": "weightBearing",
+     "text": "Consegue apoiar o peso na perna?",
+     "justification": "A capacidade de apoio orienta a gravidade.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "ottawa-ankle-1993",
+     "evidence_note": "abstract only",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "ottawa-ankle-1993",
+      "reason": "fonte só resumo lido"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:trauma_extremidades:neurovascular",
+     "concept": "neurovascular",
+     "title": "alteração neurovascular",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "east-lower-arterial-2012",
+      "reason": "fonte não acessada"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:trauma_extremidades:compartment",
+     "concept": "compartment",
+     "title": "dor desproporcional/tensão",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:trauma_extremidades:deformity",
+     "concept": "deformity",
+     "title": "deformidade",
+     "base_level": "atencao",
+     "escalated_level": "atencao",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": null
+  },
+  "urinario": {
+   "id": "urinario",
+   "label": "Sintomas urinários",
+   "population": "IDSA/ESCMID 2011: mulheres adultas pré-menopáusicas, não gestantes, sem anormalidade urológica. NÃO cobre homens, idosos, gestantes ou ITU complicada.",
+   "limits": "População do Radar (sexo/idade) não é restrita; as regras valem só para o perfil da diretriz.",
+   "cut": {
+    "acute_lt_days": 7,
+    "subacute_le_days": 28,
+    "basis": [
+     "idsa-uti-2011"
+    ]
+   },
+   "questions": [
+    {
+     "id": "flank",
+     "concept": "flank",
+     "text": "Há dor no flanco ou nas costas?",
+     "justification": "Dor no flanco sugere acometimento do trato urinário alto.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "C",
+     "source": "idsa-uti-2011",
+     "evidence_note": "abstract only; women population",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "idsa-uti-2011",
+      "reason": "fonte só resumo lido"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "fever",
+     "concept": "fever",
+     "text": "Teve febre?",
+     "justification": "Febre sugere processo infeccioso ou inflamatório e altera a urgência da avaliação.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "fever as discriminator: read for diarrhoea (E there); for other families topic-level only",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "hematuria",
+     "concept": "hematuria",
+     "text": "Há sangue na urina?",
+     "justification": "Hematúria é sinal de alerta urinário.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "dysuria",
+     "concept": "dysuria",
+     "text": "Há ardor ou dor ao urinar?",
+     "justification": "Sintoma típico de infecção urinária baixa.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute"
+     ],
+     "cls": "C",
+     "source": "idsa-uti-2011",
+     "evidence_note": "abstract only; women population",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "idsa-uti-2011",
+      "reason": "fonte só resumo lido"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "retention",
+     "concept": "retention",
+     "text": "Há dificuldade para urinar ou perda do controle da urina?",
+     "justification": "Alteração esfincteriana é sinal de alarme.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "nice-ng127",
+     "evidence_note": "new-onset disturbance of bladder, bowel or sexual function, or new-onset perineal numbness",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "giVomiting",
+     "concept": "giVomiting",
+     "text": "Teve vômitos?",
+     "justification": "Vômitos associados indicam repercussão e risco de desidratação.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "C",
+     "source": "idsa-diarrhea-2017",
+     "evidence_note": "topic-level",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "idsa-diarrhea-2017",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "weightLoss",
+     "concept": "weightLoss",
+     "text": "Houve perda de peso sem explicação?",
+     "justification": "Em quadros prolongados, perda de peso é sinal de alarme.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "nice-ng12",
+     "evidence_note": "unexplained weight loss appears in age-gated NG12 criteria (cancer pathways)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng12",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:urinario:retention",
+     "concept": "retention",
+     "title": "alteração urinária",
+     "base_level": "atencao",
+     "escalated_level": "atencao",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng127",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:urinario:flank",
+     "concept": "flank",
+     "title": "dor no flanco",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "fever"
+     ],
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": "idsa-uti-2011",
+      "reason": "fonte só resumo lido"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": null
+  },
+  "sindrome_febril": {
+   "id": "sindrome_febril",
+   "label": "Síndrome febril",
+   "population": "Adultos febris. FUO: ≥38,3 °C por ≥3 semanas (Durack & Street, lido via revisão de 2026).",
+   "limits": "NG240 é meningite bacteriana; a temperatura mínima (38,3 °C) vale só para a definição de FUO.",
+   "cut": {
+    "acute_lt_days": 7,
+    "subacute_le_days": 21,
+    "basis": [
+     "fuo-durack-1991",
+     "nejm-fuo-2022"
+    ]
+   },
+   "questions": [
+    {
+     "id": "meningism",
+     "concept": "meningism",
+     "text": "Há rigidez ou dor na nuca?",
+     "justification": "Rigidez de nuca com febre ou cefaleia é sinal de alarme.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng240",
+     "evidence_note": "fever headache neck stiffness altered level of consciousness or cognition",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "confusion",
+     "concept": "confusion",
+     "text": "Há confusão mental ou sonolência fora do normal?",
+     "justification": "Alteração do nível de consciência é sinal de gravidade.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "E",
+     "source": "nice-ng240",
+     "evidence_note": "fever headache neck stiffness altered level of consciousness or cognition",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "rash",
+     "concept": "rash",
+     "text": "Surgiram manchas na pele?",
+     "justification": "Manchas associadas à febre são sinal de alarme.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "C",
+     "source": "nice-ng240",
+     "evidence_note": "non-blanching rash is a meningococcal red flag; item wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "dyspnea",
+     "concept": "dyspnea",
+     "text": "Sente falta de ar?",
+     "justification": "Falta de ar confirmada exige caracterizar a gravidade respiratória.",
+     "tier": "severity",
+     "severity_if": null,
+     "acuity": [],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "ATS 2012 describes dyspnea assessment; no rule read that makes it a severity question in URTI",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "temperature",
+     "concept": null,
+     "text": "Qual a temperatura medida?",
+     "justification": "Quantifica a febre.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "E",
+     "source": "fuo-durack-1991",
+     "evidence_note": "fever ≥38.3 °C on several occasions lasting for at least three weeks",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "fuo-durack-1991",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "chills",
+     "concept": "chills",
+     "text": "Teve calafrios?",
+     "justification": "Calafrios com febre sugerem quadro sistêmico.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "contact",
+     "concept": "contact",
+     "text": "Houve viagem, contato com pessoas doentes ou picada de inseto?",
+     "justification": "Exposição epidemiológica orienta a causa da febre.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute",
+      "subacute",
+      "chronic"
+     ],
+     "cls": "ENG",
+     "source": null,
+     "evidence_note": "no source read",
+     "readiness": {
+      "status": "blocked_pending_validation",
+      "source": null,
+      "reason": "premissa de engenharia, sem critério publicado"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "onset",
+     "concept": null,
+     "text": "O início foi de repente ou foi piorando aos poucos?",
+     "justification": "Início súbito pesa mais do que início gradual.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "acute"
+     ],
+     "cls": "E",
+     "source": "snnoop10-2019",
+     "evidence_note": "Onset of headache is sudden or abrupt (thunderclap headache)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "immuno",
+     "concept": "immuno",
+     "text": "Usa imunossupressor ou tem alguma imunodeficiência?",
+     "justification": "Imunossupressão aumenta o risco de infecção articular.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "sanjo-2023",
+     "evidence_note": "risk factors discussed; wording not verified",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "sanjo-2023",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "nightSweats",
+     "concept": "nightSweats",
+     "text": "Tem suores noturnos ou perda de peso?",
+     "justification": "Febre prolongada com sintomas constitucionais exige investigação ampliada.",
+     "tier": "essential",
+     "severity_if": null,
+     "acuity": [
+      "subacute",
+      "chronic"
+     ],
+     "cls": "C",
+     "source": "nice-ng12",
+     "evidence_note": "fever, night sweats, shortness of breath, pruritus or weight loss (lymphoma referral context)",
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng12",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "alerts": [
+    {
+     "id": "alert:sindrome_febril:meningism",
+     "concept": "meningism",
+     "title": "rigidez de nuca",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "fever"
+     ],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "snnoop10-2019",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:sindrome_febril:confusion",
+     "concept": "confusion",
+     "title": "confusão mental",
+     "base_level": "prioritario",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": false,
+     "escalated_by": [],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    },
+    {
+     "id": "alert:sindrome_febril:rash",
+     "concept": "rash",
+     "title": "manchas na pele",
+     "base_level": "atencao",
+     "escalated_level": "prioritario",
+     "escalates_with_other_findings": true,
+     "escalated_by": [
+      "fever"
+     ],
+     "readiness": {
+      "status": "operational_candidate",
+      "source": "nice-ng240",
+      "reason": "critério publicado lido na íntegra; ainda depende de habilitação pelo proprietário"
+     },
+     "origin": "factory_research"
+    }
+   ],
+   "status_catalog": "implemented_in_factory",
+   "demographic": [
+    "adulto",
+    "idoso"
+   ]
+  }
+ },
+ "transitions": [
+  {
+   "id": "trans:dyspnea:dispneia",
+   "when_finding": "dyspnea",
+   "label": "falta de ar",
+   "to_family": "dispneia",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:chest:dispneia",
+   "when_finding": "chest",
+   "label": "dor no peito",
+   "to_family": "dispneia",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:sudden:cefaleia",
+   "when_finding": "sudden",
+   "label": "início súbito",
+   "to_family": "cefaleia",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:focal:cefaleia",
+   "when_finding": "focal",
+   "label": "déficit neurológico",
+   "to_family": "cefaleia",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:meningism:cefaleia",
+   "when_finding": "meningism",
+   "label": "rigidez de nuca",
+   "to_family": "cefaleia",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:saddle:lombalgia",
+   "when_finding": "saddle",
+   "label": "anestesia em sela",
+   "to_family": "lombalgia",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:retention:lombalgia",
+   "when_finding": "retention",
+   "label": "alteração urinária",
+   "to_family": "lombalgia",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:jointHot:artralgia",
+   "when_finding": "jointHot",
+   "label": "articulação quente",
+   "to_family": "artralgia",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:flank:urinario",
+   "when_finding": "flank",
+   "label": "dor no flanco",
+   "to_family": "urinario",
+   "origin": "factory_research"
+  },
+  {
+   "id": "trans:stoolBlood:diarreia",
+   "when_finding": "stoolBlood",
+   "label": "sangue nas fezes",
+   "to_family": "diarreia",
+   "origin": "factory_research"
+  }
+ ],
+ "sources": {
+  "chest-cough-2018": {
+   "cite": "Irwin RS et al. Classification of Cough as a Symptom in Adults and Management Algorithms: CHEST Guideline and Expert Panel Report. Chest 2018;153(1):196-209",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6689094/",
+   "version": "CHEST 2018",
+   "access": "full_text_read"
+  },
+  "ats-dyspnea-2012": {
+   "cite": "Parshall MB et al. An Official ATS Statement: Update on the Mechanisms, Assessment, and Management of Dyspnea. Am J Respir Crit Care Med 2012;185(4):435-452",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5448624/",
+   "version": "ATS 2012",
+   "access": "full_text_read"
+  },
+  "nice-cg95": {
+   "cite": "NICE CG95. Recent-onset chest pain of suspected cardiac origin (2010; updated 2016)",
+   "url": "https://www.nice.org.uk/guidance/cg95",
+   "version": "CG95 (2016 update)",
+   "access": "full_text_read"
+  },
+  "idsa-diarrhea-2017": {
+   "cite": "Shane AL et al. 2017 IDSA Clinical Practice Guidelines for Infectious Diarrhea. Clin Infect Dis 2017;65(12):e45-e80",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5850553/",
+   "version": "IDSA 2017",
+   "access": "full_text_read"
+  },
+  "nice-ng12": {
+   "cite": "NICE NG12. Suspected cancer: recognition and referral",
+   "url": "https://www.nice.org.uk/guidance/ng12",
+   "version": "NG12 (current update)",
+   "access": "full_text_read"
+  },
+  "aafp-abdpain-2023": {
+   "cite": "Yew KS, George MK, Allred HB. Acute Abdominal Pain in Adults: Evaluation and Diagnosis. Am Fam Physician 2023",
+   "url": "https://www.aafp.org/afp/2023/0600/acute-abdominal-pain-adults.html",
+   "version": "AFP 2023",
+   "access": "full_text_read"
+  },
+  "snnoop10-2019": {
+   "cite": "Do TP et al. Red and orange flags for secondary headaches in clinical practice: SNNOOP10 list. Neurology 2019;92(3):134-144",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6340385/",
+   "version": "SNNOOP10 2019",
+   "access": "full_text_read"
+  },
+  "nice-ng240": {
+   "cite": "NICE NG240. Meningitis (bacterial) and meningococcal disease: recognition, diagnosis and management (2024)",
+   "url": "https://www.nice.org.uk/guidance/ng240",
+   "version": "NG240 (2024)",
+   "access": "full_text_read"
+  },
+  "nice-ng59": {
+   "cite": "NICE NG59. Low back pain and sciatica in over 16s: assessment and management",
+   "url": "https://www.nice.org.uk/guidance/ng59",
+   "version": "NG59",
+   "access": "full_text_read"
+  },
+  "acp-lbp-2017": {
+   "cite": "Qaseem A et al. Noninvasive Treatments for Acute, Subacute, and Chronic Low Back Pain: ACP Guideline. Ann Intern Med 2017;166(7):514-530",
+   "url": "https://doi.org/10.7326/M16-2367",
+   "version": "ACP 2017",
+   "access": "abstract_only"
+  },
+  "nice-ng127": {
+   "cite": "NICE NG127. Suspected neurological conditions: recognition and referral (2019)",
+   "url": "https://www.nice.org.uk/guidance/ng127",
+   "version": "NG127",
+   "access": "full_text_read"
+  },
+  "nice-ng158": {
+   "cite": "NICE NG158. Venous thromboembolic diseases: diagnosis, management and thrombophilia testing (2020)",
+   "url": "https://www.nice.org.uk/guidance/ng158",
+   "version": "NG158",
+   "access": "full_text_read"
+  },
+  "nice-cg150": {
+   "cite": "NICE CG150. Headaches in over 12s: diagnosis and management (2012; updated)",
+   "url": "https://www.nice.org.uk/guidance/cg150",
+   "version": "CG150",
+   "access": "full_text_read"
+  },
+  "nice-ng106": {
+   "cite": "NICE NG106. Chronic heart failure in adults: diagnosis and management (2018; updated 2025)",
+   "url": "https://www.nice.org.uk/guidance/ng106",
+   "version": "NG106 (2025)",
+   "access": "full_text_read"
+  },
+  "nice-ng39": {
+   "cite": "NICE NG39. Major trauma: assessment and initial management (2016)",
+   "url": "https://www.nice.org.uk/guidance/ng39",
+   "version": "NG39",
+   "access": "full_text_read"
+  },
+  "opas-ottawa": {
+   "cite": "OPAS/PAHO. Ottawa Ankle Rules (online tool)",
+   "url": "https://recursos.opas.org.br/en/tools/ottawa-ankle-rules",
+   "version": "n/d",
+   "access": "not_accessed"
+  },
+  "acr-lbp": {
+   "cite": "ACR Appropriateness Criteria. Low Back Pain (narrative)",
+   "url": "https://acsearch.acr.org/docs/69436/Narrative/",
+   "version": "n/d",
+   "access": "not_accessed"
+  },
+  "cdc-uti": {
+   "cite": "CDC. Urinary tract infection: clinical overview",
+   "url": "https://www.cdc.gov/uti/hcp/clinical-overview/index.html",
+   "version": "n/d",
+   "access": "not_accessed"
+  },
+  "aha-chestpain-2021": {
+   "cite": "Gulati M et al. 2021 AHA/ACC/ASE/CHEST/SAEM/SCCT/SCMR Guideline for the Evaluation and Diagnosis of Chest Pain. Circulation 2021;144:e368-e454",
+   "url": "https://doi.org/10.1161/CIR.0000000000001029",
+   "version": "AHA/ACC 2021",
+   "access": "not_accessed"
+  },
+  "acg-diarrhea-2016": {
+   "cite": "Riddle MS et al. ACG Clinical Guideline: Diagnosis, Treatment, and Prevention of Acute Diarrheal Infections in Adults. Am J Gastroenterol 2016;111:602-622",
+   "url": "https://doi.org/10.1038/ajg.2016.126",
+   "version": "ACG 2016",
+   "access": "not_accessed"
+  },
+  "sanjo-2023": {
+   "cite": "Ravn C et al. Guideline for management of septic arthritis in native joints (SANJO). J Bone Jt Infect 2023",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9901514/",
+   "version": "SANJO 2023",
+   "access": "full_text_read"
+  },
+  "bsr-hotjoint-2006": {
+   "cite": "Coakley G et al. BSR/BHPR guidelines for management of the hot swollen joint in adults. Rheumatology 2006;45(8):1039-1041",
+   "url": "https://doi.org/10.1093/rheumatology/kel163a",
+   "version": "BSR 2006",
+   "access": "not_accessed"
+  },
+  "ottawa-ankle-1993": {
+   "cite": "Stiell IG et al. Decision rules for the use of radiography in acute ankle injuries. JAMA 1993;269(9):1127-1132",
+   "url": "https://doi.org/10.1001/jama.269.9.1127",
+   "version": "JAMA 1993",
+   "access": "abstract_only"
+  },
+  "nice-ng37-2022": {
+   "cite": "NICE NG37. Fractures (complex): assessment and management (hard signs of vascular injury)",
+   "url": "https://www.nice.org.uk/guidance/ng37",
+   "version": "NG37",
+   "access": "full_text_read"
+  },
+  "east-lower-arterial-2012": {
+   "cite": "Fox N et al. EAST practice management guideline: penetrating lower extremity arterial trauma. J Trauma Acute Care Surg 2012",
+   "url": "https://doi.org/10.1097/ta.0b013e31827018e4",
+   "version": "EAST 2012",
+   "access": "not_accessed"
+  },
+  "idsa-uti-2011": {
+   "cite": "Gupta K et al. IDSA/ESCMID guideline: acute uncomplicated cystitis and pyelonephritis in women. Clin Infect Dis 2011;52(5):e103-e120",
+   "url": "https://doi.org/10.1093/cid/ciq257",
+   "version": "IDSA/ESCMID 2011",
+   "access": "abstract_only"
+  },
+  "fuo-durack-1991": {
+   "cite": "Durack DT, Street AC. Fever of unknown origin — reexamined and redefined (1991), read as quoted in an open-access 2026 review (PMC13739789)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13739789/",
+   "version": "Durack & Street 1991 (via 2026 review)",
+   "access": "full_text_read"
+  },
+  "nejm-fuo-2022": {
+   "cite": "Haidar G, Singh N. Fever of Unknown Origin. N Engl J Med 2022;386:463-477",
+   "url": "https://doi.org/10.1056/NEJMra2111003",
+   "version": "NEJM 2022",
+   "access": "not_accessed"
+  }
+ },
+ "rule_totals": {
+  "catalog_rules": 176,
+  "readiness": {
+   "operational_candidate": 99,
+   "blocked_pending_validation": 77
+  },
+  "blocked": [
+   "sev:ivas:dyspnea",
+   "q:ivas:throatPain",
+   "q:ivas:auscultation",
+   "q:ivas:smoking",
+   "alert:ivas:chest",
+   "cut:dispneia",
+   "sev:dispneia:loc",
+   "sev:dispneia:effort",
+   "sev:dispneia:rr",
+   "q:dispneia:auscultation",
+   "q:dispneia:smoking",
+   "alert:dispneia:chest",
+   "alert:dispneia:loc",
+   "sevif:diarreia:urineOutput",
+   "q:diarreia:nocturnal",
+   "alert:diarreia:stoolBlood",
+   "cut:dor_abdominal",
+   "q:dor_abdominal:localization",
+   "q:dor_abdominal:flatus",
+   "q:dor_abdominal:intensity",
+   "q:dor_abdominal:nocturnal",
+   "alert:dor_abdominal:stoolBlood",
+   "cut:cefaleia",
+   "q:cefaleia:intensity",
+   "q:cefaleia:photophobia",
+   "scope:cefaleia",
+   "demo:q:age:cefaleia",
+   "cut:lombalgia",
+   "q:lombalgia:backTrauma",
+   "q:lombalgia:radicular",
+   "q:lombalgia:intensity",
+   "scope:lombalgia",
+   "cut:artralgia",
+   "sev:artralgia:jointRange",
+   "q:artralgia:weightBearing",
+   "q:artralgia:intensity",
+   "q:artralgia:morningStiffness",
+   "q:artralgia:polyarthralgia",
+   "cut:entorse",
+   "sev:entorse:deformity",
+   "q:entorse:mechanism",
+   "q:entorse:weightThen",
+   "q:entorse:fourSteps",
+   "q:entorse:intensity",
+   "q:entorse:weightBearing",
+   "q:entorse:jointRange",
+   "alert:entorse:neurovascular",
+   "alert:entorse:deformity",
+   "cut:contusao",
+   "sev:contusao:compartment",
+   "sev:contusao:wound",
+   "q:contusao:mechanism",
+   "q:contusao:anticoagulant",
+   "q:contusao:intensity",
+   "alert:contusao:neurovascular",
+   "alert:contusao:compartment",
+   "cut:trauma_extremidades",
+   "sev:trauma_extremidades:deformity",
+   "sev:trauma_extremidades:wound",
+   "q:trauma_extremidades:mechanism",
+   "q:trauma_extremidades:compartment",
+   "q:trauma_extremidades:intensity",
+   "q:trauma_extremidades:jointRange",
+   "q:trauma_extremidades:weightBearing",
+   "alert:trauma_extremidades:neurovascular",
+   "alert:trauma_extremidades:deformity",
+   "cut:urinario",
+   "sev:urinario:flank",
+   "sev:urinario:hematuria",
+   "q:urinario:dysuria",
+   "alert:urinario:flank",
+   "demo:q:age:urinario",
+   "sev:sindrome_febril:dyspnea",
+   "q:sindrome_febril:chills",
+   "q:sindrome_febril:contact",
+   "trans:dyspnea:dispneia",
+   "trans:flank:urinario"
+  ]
+ },
+ "findings": {
+  "fever": "febre",
+  "dyspnea": "falta de ar",
+  "chest": "dor no peito",
+  "loc": "desmaio/perda de consciência",
+  "hemoptysis": "tosse com sangue",
+  "orthopnea": "piora deitado",
+  "pnd": "falta de ar à noite",
+  "edema": "inchaço nas pernas",
+  "vteRisk": "fatores de risco tromboembólico",
+  "throatPain": "dor de garganta",
+  "weightLoss": "perda de peso",
+  "smoking": "tabagismo",
+  "stoolBlood": "sangue nas fezes",
+  "hydration": "sinais de desidratação",
+  "oralTolerance": "tolerância oral",
+  "urineOutput": "diurese",
+  "giVomiting": "vômitos",
+  "nocturnal": "sintomas noturnos",
+  "exposure": "exposição suspeita",
+  "antibiotic": "antibiótico recente",
+  "localization": "localização da dor",
+  "peritonism": "sinais peritoneais",
+  "flatus": "eliminação de gases",
+  "sudden": "início súbito",
+  "focal": "déficit neurológico",
+  "meningism": "rigidez de nuca",
+  "confusion": "confusão mental",
+  "rash": "manchas na pele",
+  "headTrauma": "trauma na cabeça",
+  "patternChange": "mudança de padrão da dor",
+  "photophobia": "fotofobia",
+  "saddle": "anestesia em sela",
+  "retention": "alteração urinária",
+  "bowel": "alteração intestinal",
+  "weakness": "fraqueza",
+  "trauma": "trauma",
+  "radicular": "dor irradiada",
+  "cancerHistory": "câncer prévio",
+  "jointHot": "articulação quente",
+  "jointEffusion": "derrame articular",
+  "jointRange": "dor à mobilização",
+  "immuno": "imunossupressão",
+  "weightBearing": "apoio do peso",
+  "morningStiffness": "rigidez matinal",
+  "polyarthralgia": "várias articulações",
+  "mechanism": "mecanismo do trauma",
+  "weightThen": "apoio imediato",
+  "fourSteps": "quatro passos",
+  "deformity": "deformidade",
+  "neurovascular": "alteração neurovascular",
+  "wound": "ferida aberta",
+  "compartment": "dor desproporcional/tensão",
+  "anticoagulant": "anticoagulante",
+  "flank": "dor no flanco",
+  "hematuria": "sangue na urina",
+  "dysuria": "dor ao urinar",
+  "chills": "calafrios",
+  "contact": "exposição epidemiológica",
+  "nightSweats": "suores noturnos"
+ },
+ "max_priority_questions": 3,
+ "digest": "3254f0463b97b2e9c68a09568deb9878b1ad6e0850bb51a3bad25b535c90983f"
+}

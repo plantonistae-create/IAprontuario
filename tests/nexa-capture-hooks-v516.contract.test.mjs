@@ -5,7 +5,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mod = readFileSync(new URL('../nexa-capture-v516.js', import.meta.url), 'utf8');
 test('capture hooks never block the clinical UI and are inert without a configured transport', () => {
   assert.match(html, /nexa-capture-v516\.js/);
-  assert.match(html, /async function nexaCapture\(kind,payload,encounterId\)\{try\{/, 'helper swallows every error');
+  assert.match(html, /async function nexaCapture\(kind,payload,encounterId(?:,opts)?\)\{try\{/, 'helper swallows every error');
   assert.match(html, /async function nexaCaptureFields\(kind,fields(?:,trigger)?\)\{try\{/);
   for (const kind of ['transcript_provisional', 'transcript_final', 'clinical_fields', 'provenance', 'radar', 'physician_edit', 'audio_ref']) assert.ok(html.includes("'" + kind + "'"), kind + ' hook present');
   // every call site is fire-and-forget (void ...) so a failure can never reject into the processing path

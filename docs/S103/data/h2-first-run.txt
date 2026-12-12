@@ -1,0 +1,4 @@
+H2 (sealed-final): correct 9/12, false_negatives 0, false_positives 1, redundant 2
+  MISS {"case":"h2_med_none_then_oneoff","concept":"medicines","truth":"absent","got":"unknown","ok":false,"asked_again":true}
+  MISS {"case":"h2_neg_denies","concept":"respiratory","truth":"not_present","got":"present","ok":false,"asked_again":false}
+  MISS {"case":"h2_allergy_denied_wording","concept":"allergies","truth":"absent","got":"pending","ok":false,"asked_again":true}

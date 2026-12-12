@@ -3,12 +3,14 @@
   'use strict';
   const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
   const rank={critical:0,high:1,moderate:2,low:3};
+  // Radar 3.3: local pathway library (priority source of questions). Optional: absence leaves the validated engine untouched.
+  const P=(()=>{try{return typeof module==='object'&&typeof require==='function'?require('./nexa-radar-pathways.js'):globalThis.NexaRadarPathways||null}catch{return null}})();
   const sections=['queixa_principal','hda','alergias','comorbidades','medicacoes','antecedentes','exame_fisico','sinais_vitais'];
   const universal=new Set(['comorbidities','allergies','medicines']);
   // Each concept has evidence aliases and an explicit documentation destination.
   const concepts={};
   function c(id,label,pattern,section='hda',type='boolean'){concepts[id]={id,label,pattern,section,type};}
-  c('trauma','Trauma recente',/\b(?:trauma\w*|entorse|torc[ei]\w*|torceu|queda|caiu|impacto|acidente|bat(?:i|eu|eram|emos) (?:a|na) cabeca|pancada na cabeca)\b/);
+  c('trauma','Trauma recente',/\b(?:trauma\w*|entorse|torc(?!icol)[ei]\w*|torceu|queda|caiu|impacto|acidente|bat(?:i|eu|eram|emos) (?:a|na) cabeca|pancada na cabeca)\b/);
   c('chest','Dor torácica',/dor (?:toracica|no peito|precordial)/);
   c('abdomen','Dor abdominal',/dor (?:abdominal|na barriga|em (?:fossa|hipocondrio|epigastrio))|abdominalgia/);
   c('headache','Cefaleia',/cefaleia|dor de cabeca/);
@@ -38,7 +40,7 @@
   c('oralTolerance','Tolerância à ingestão oral',/\b(?:toler\w*|aceita\w*|consegue\w*|mantem)\b.{0,30}\b(?:via oral|liquidos?|agua|aliment\w*)\b|\b(?:nao consegue|incapaz de)\b.{0,30}\b(?:beber|ingerir)\b/,'hda','text');
   c('urineOutput','Diurese / redução urinária',/\bdiurese\b|\b(?:urina|urinou|urinando|micc\w*)\b.{0,30}\b(?:menos|pouco|normal|reduzid\w*|diminu\w*|mantid\w*)\b|\boliguri\w*|\banuri\w*/,'hda','text');
   c('stoolFrequency','Frequência das evacuações',/\b(?:\d+|varias|muitas|poucas)\s*(?:vezes|episodios|evacuacoes)\b.{0,35}\b(?:dia|diarreia|fezes)\b|\b(?:evacuac\w*|diarrei\w*)\b.{0,30}\b(?:\d+|varias vezes|frequentes?)\b/,'hda','text');
-  c('giVomiting','Vômitos / hidratação oral',/\bvomit\w*|\bvomitand\w*|\bemese\b|\bnause\w*/,'hda');
+  c('giVomiting','Vômitos / hidratação oral',/\bvomit\w*|\bemese\b/,'hda');
   c('severeAbdominalPain','Dor abdominal intensa ou localizada',/\bdor (?:abdominal|na barriga)\b.{0,35}\b(?:intensa?|forte|localizad\w*|progressiv\w*)\b|\b(?:dor intensa?|defesa|abdome agudo)\b.{0,25}\babdomin\w*/,'hda');
   c('photophobia','Fotofobia',/\bfotofobi\w*|\bsensibilidade (?:a|a )?luz\b/,'hda');
   c('phonophobia','Fonofobia',/\bfonofobi\w*|\bsensibilidade (?:a|ao) som\b/,'hda');
@@ -135,10 +137,63 @@
   c('temperature','Temperatura aferida',/(?:\b(?:3\d|4[0-3])(?:[.,]\d)?\s*°\s*c?|(?:temperatura|febre|\bt\b)\s*(?:de|:|=)?\s*(?:3\d|4[0-3])(?:(?:[.,]\d)|(?:\s+e\s+meio))?)/,'sinais_vitais','text');
   c('glucose','Glicemia',/(?:glicemia|hgt|dextro)\s*[:=]?\s*\d{2,3}/,'sinais_vitais','text');
   c('dvt','TVP no diagnóstico diferencial',/tvp|trombose venosa profunda/,'sugestoes_perguntas','text');
+  if(P)for(const d of P.concepts)c(d.id,d.label,new RegExp(d.pattern),d.section,d.type);
+  // Presentation metadata is independent of the evidence matcher's concept type.
+  const mixedQuestions=new Set(['comorbidities','allergies','medicines','giVomiting','oralTolerance','urineOutput','weightBearing','weightThen','speechLimit','obstruction','hemodynamic','headachePattern','backRedSystemic','exertional','pregnancy','cvRisk','dvtRisk','immuno']);
+  const historyQuestions=new Set(['focal','gaitChange','speechLimit','fourSteps']);
+  const numericQuestions={
+    bp:{label:'Pressão arterial (mmHg)',unit:'mmHg',example:'120/80',format:'ratio'},
+    hr:{label:'Frequência cardíaca (bpm)',unit:'bpm',example:'80'},
+    rr:{label:'Frequência respiratória (irpm)',unit:'irpm',example:'18'},
+    spo2:{label:'Saturação de oxigênio (%)',unit:'%',example:'97'},
+    glucose:{label:'Glicemia (mg/dL)',unit:'mg/dL',example:'95',format:'decimal'},
+    intensity:{label:'Intensidade da dor (0 a 10)',unit:'/10',example:'6',format:'scale'},
+    stoolFrequency:{label:'Evacuações nas últimas 24 horas',unit:'evacuações em 24 h',example:'3'}
+  };
+  function responseSpec(concept){
+    const {id,type,section}=concept;
+    if(id==='temperature')return {kind:'mixed',temperature:true};
+    if(id==='intensity')return {kind:'pain',label:'Intensidade da dor',levels:['fraca','moderada','forte'],scale:{min:0,max:10,optional:true,zeroMeans:'sem dor'},convertsAutomatically:false};
+    if(numericQuestions[id])return {kind:'numeric',...numericQuestions[id]};
+    if(section==='exame_fisico'&&!historyQuestions.has(id))return {kind:'exam'};
+    if(mixedQuestions.has(id))return {kind:'mixed'};
+    return {kind:type==='boolean'||historyQuestions.has(id)?'binary':'descriptive'};
+  }
   const symptomIds=new Set(['chest','abdomen','headache','back','limb','urinary','respiratory','neuro','fever','trauma','diarrhea','throatPain','earPain','sinusSymptoms','jointPain','constipation','upperGI','giBleed','palpitations','dizziness','seizure','colic','testicularPain','pelvicPain','vaginalBleeding','rash','eyePain']);
   const directlyAskedSymptoms=new Set(['fever','chest','abdomen','headache','back','limb','urinary','neuro']);
+  // S10.3: clinician acknowledgements that carry no clinical content must not break question->answer pairing. Closed list; patient speech and affirmatives (sim, aham, isso) are never skipped.
+  const BACKCHANNEL=/^(?:(?:ta bom|certo|entendi|entendido|ok|okay|hum(?: hum)?|ahn?|tudo bem|pode continuar|pode falar|estou ouvindo|continue|e depois|e ai|entendo|vamos seguir|seguindo|prosseguindo)(?:[,.!?\s]+|$))+$/;
+  const isClinicianBackchannel=(speaker,t)=>['medico','medica','profissional'].includes(speaker)&&t.length<=48&&BACKCHANNEL.test(t.trim());
+  // S10.3b: neutral discourse from the patient/companion. Deliberately conservative: any clinical vocabulary, digit, negation/affirmation or question mark disqualifies it.
+  const CLINICAL_LEX=/\b(?:dor|dores|febre|tosse|falta|ar|vomit\w*|diarre\w*|sangue|alerg\w*|medic\w*|remedio\w*|tomo|toma|tomando|uso|usa|tenho|tem|sinto|sente|doenc\w*|pressao|diabet\w*|hiperten\w*|asma|cronic\w*|dose|mg|comprimido\w*|gotas?|sim|nao|nunca|nenhum\w*|nego|nega|sem|talvez|acho|aham|isso|nada|tudo|ninguem)\b/;
+  // S10.3c: POSITIVE closed list of discourse openers. Any unknown content word (e.g. a drug name we do not list) must NOT be skipped, otherwise a later "Não" would pair with the wrong question.
+  const NEUTRAL_OPENER=/^(?:foi (?:acontecendo|assim|aos poucos|de repente|ontem|hoje)|comecou|aconteceu|deixa eu (?:pensar|lembrar|ver)|um (?:instante|momento|minutinho)|espera|pera|calma|eu estava (?:junto|la|aqui)|estava junto|ele costuma|ela costuma|pois e|e verdade|como assim)\b/;
+  const isNeutralInterjection=(speaker,t)=>['paciente','acompanhante',''].includes(speaker)&&t.length>0&&t.length<=60&&!/[0-9?]/.test(t)&&NEUTRAL_OPENER.test(t)&&!CLINICAL_LEX.test(t);
+  // S11.0 — INTERLOCUTORS. Production transcripts carry NO speaker label. A sentence whose grammatical subject is a third person ("ele/ela/o paciente ... tem/toma/usa") is NOT the patient's own statement:
+  // it is a report by someone else (companion/unlabeled third party) whose subject is NOT confirmed. It is never recorded as the patient's finding (state stays 'unknown'), it is not discarded
+  // (the quote and the reported polarity stay visible with an explicit attribution) and it asks the physician to confirm. Labels are never invented.
+  const THIRD_SUBJ=/^(?:(?:doutor|doutora|dr|dra)[, ]+)?(?:ela|ele|o paciente|a paciente|o menino|a menina|a crianca|o bebe|a bebe)\s+(?:(?:ja|nunca|sempre|tambem|ainda)\s+)*(?:nao\s+)?(?:tem|teve|tinha|toma|tomou|tomava|usa|usou|usava|esta|estava|ta|e|era|fez|faz|sente|sentiu|apresenta|apresentou|nega|negou|ficou|vem|veio|parou|comeu|bebeu|vomitou|urina|urinou|sofre|sofreu|ingeriu)\b/;
+  const THIRD_BARE=/^(?:nao\s+)?(?:tem|toma|usa|faz uso de|tomava|e alergic[oa]|vive (?:tomando|usando)|costuma (?:tomar|usar)|anda (?:tomando|usando)|segue (?:tomando|usando)|continua (?:tomando|usando)|fica (?:tomando|usando)|vem (?:tomando|usando)|veio (?:tomando|usando)|passou a (?:tomar|usar)|comecou a (?:tomar|usar)|e (?:diabetic[oa]|hipertens[oa]|asmatic[oa]|cardiopata|hipotireoid[oa]))\b/;
+  // S11.2: SYMPTOM statements with a third-person verb and NO pronoun ("Está com febre desde ontem", "Anda com febre"): a patient says "Estou/Tenho"; "nega/negou" is deliberately NOT here (it is how notes are dictated).
+  const THIRD_BARE_SYMPTOM=/^(?:nao\s+)?(?:esta (?:com|sem|sentindo)|ta (?:com|sem)|anda (?:com|sem)|sente|sentiu|ficou com|fica com|vem com|veio com)\b/;
+  const thirdPartyReport=(t,{bare=false,symptom=false}={})=>THIRD_SUBJ.test(t)||(bare&&THIRD_BARE.test(t))||(symptom&&THIRD_BARE_SYMPTOM.test(t));
+  // S11.3 — STRUCTURAL CONTAINMENT. Production transcripts have no speaker label. If the text shows that MORE THAN ONE PERSON speaks (a labelled companion or any third-person report) and the speakers are not identified,
+  // NO unlabeled statement may be attributed to the patient: it is kept (quote + reported polarity), recorded as 'unknown' with an undetermined origin, stays pending and asks the physician to confirm. Labels always win.
+  const DISEASE_RX=/\b(?:pressao alta|colesterol alto|hipertens\w*|diabet\w*|asmatic\w*|asma|dpoc|hipotireoid\w*|epileps\w*|cardiopatia|doenca renal|insuficiencia cardiaca|depressao|fibromialgia|lupus|artrite|artrose|dislipid\w*|hipercolesterol\w*|doenca hepatica)\b/;
+  const DRUG_RX=/\b(?:losartana|enalapril|captopril|metformina|insulina|levotiroxina|omeprazol|rivaroxabana|apixabana|dipirona|paracetamol)\b/;
+  function multiSpeaker(transcript=''){
+    for(const raw of String(transcript).split(/\r?\n/)){
+      const n=norm(raw).trim();if(!n)continue;
+      const lab=(n.match(/^(medic[oa]|profissional|paciente|acompanhante):/)||[])[1]||'',t=n.replace(/^(?:medic[oa]|profissional|paciente|acompanhante):\s*/,'');
+      if(lab==='acompanhante')return true;
+      if(lab===''&&!/\?\s*$/.test(raw.trim()))for(const piece of t.split(/[.;!]+/).map(x=>x.trim()).filter(Boolean))
+        if(thirdPartyReport(piece,{bare:DISEASE_RX.test(piece)||DRUG_RX.test(piece),symptom:true}))return true;
+    }
+    return false;
+  }
+  const attribution=(speaker,t,amb=false)=>({source:speaker==='acompanhante'?'companion':amb?'unlabeled_ambiguous_speaker':'unlabeled_third_party',subject:'unconfirmed',reported_polarity:/\b(?:nao|nunca|nega|negou|sem|nenhum\w*)\b/.test(t)?'negative':'affirmative'});
   // Interpret questions separately from patient evidence. No conversational inference is written to the record.
-  function conversation(text=''){
+  function conversation(text='',multi=false){
     const evidence=[],asked={},uncertain={};let pending=[];
     const parts=String(text).match(/[^!?;\n]+[!?;\n]?/g)||[];
     const sentences=parts.flatMap(p=>p.split(/\.(?!\d)/).filter(x=>x.trim()));
@@ -154,8 +209,13 @@
       const question=/\?\s*$/.test(quote)||clinicianPrompt||/^(?:voce (?:tem|teve|sente|sentiu)|ha algum|quando |onde |como |qual |desde quando |a dor .*(?:\bou\b|\?$))/.test(t);
       const third=/\b(?:minha|meu|sua|seu) (?:mae|pai|irma|irmao|esposa|marido|filh[oa]|avo)\b|^(?:a mae|o pai|a esposa|o marido) (?:tem|teve|sente|apresenta)/.test(t);
       const proposed=/^(?:investigar|considerar|avaliar|perguntar|se (?:tiver|apresentar)|caso (?:tenha|apresente))\b/.test(t);
-      if(third||proposed){pending=[];continue;}
-      if(companion){ids.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current'});continue;}
+      if(third||proposed||(speaker==='paciente'&&thirdPartyReport(t))){pending=[];continue;}   // a labelled PATIENT speaking about a third person: not the patient's finding
+      if(isClinicianBackchannel(speaker,t))continue;   // S10.3: acknowledgement only; keeps the pending question
+      const thirdMarked=!clinician&&speaker!=='paciente'&&thirdPartyReport(t,{symptom:!/\?\s*$/.test(quote)});
+      const ambiguousSpeaker=multi&&speaker===''&&!clinician&&!question&&!thirdMarked;   // S11.3: more than one speaker, none identified
+      if(companion||thirdMarked||ambiguousSpeaker){
+        const target=ids.length?ids:(ambiguousSpeaker&&/^(?:sim|nao|nunca|nenhum[a]?|nada)\b/.test(t)?pending:[]);   // an elliptical answer is kept against the pending question
+        target.forEach(id=>uncertain[id]={quote,section:'transcript',state:'unknown',temporal:'current',attribution:attribution(speaker,t,ambiguousSpeaker)});continue;}
       if(question){pending=ids.filter(id=>!symptomIds.has(id)||directlyAskedSymptoms.has(id));if(!pending.length)pending=ids;const booleanIds=pending.filter(id=>concepts[id].type==='boolean');if(booleanIds.length)pending=booleanIds;pending.forEach(id=>asked[id]={quote,section:'transcript',alternatives:/\bou\b/.test(t)});continue;}
       const short=/^(?:sim|nao|nunca|nenhum[a]?|nao sei|nao lembro|talvez|acho que|nao entendi)(?:[,.!\s]|$)/.test(t);
       if(clinician&&short)continue;
@@ -176,32 +236,53 @@
   // from the final structured fields. An unanswered clinician question is not evidence.
   // The matcher is deliberately conservative: no relative history, hypothetical
   // scenarios or isolated denials of one specific disease are global negatives.
-  function spokenCoreHistory(transcript=''){
+  function spokenCoreHistory(transcript='',multi=false){
     const out={comorbidities:[],allergies:[],medicines:[],asked:{}};
     const cues={
-      comorbidities:/\b(?:comorbid\w*|doencas? (?:cronicas?|preexistentes?|conhecidas?)|problemas? de saude|antecedentes? pessoais)\b/,
+      comorbidities:/\b(?:comorbid\w*|doencas? (?:cronicas?|preexistentes?|conhecidas?|de base|previas?)|alguma doenca|problemas? de saude|antecedentes? pessoais)\b/,
       allergies:/\b(?:alerg\w*|reac(?:ao|oes) (?:a|ao) (?:medicamentos?|remedios?))\b/,
       medicines:/\b(?:medic\w*|remedios?|farmacos?|uso continuo|uso regular|faz uso|tomo|toma|tomando|utilizo|utiliza)\b/
     };
-    const disease=/\b(?:hipertens\w*|diabet\w*|asmatic\w*|asma|dpoc|hipotireoid\w*|epileps\w*|cardiopatia|doenca renal|insuficiencia cardiaca|depressao|fibromialgia|lupus|artrite|artrose|dislipid\w*|hipercolesterol\w*|doenca hepatica)\b/;
+    const disease=/\b(?:pressao alta|colesterol alto|hipertens\w*|diabet\w*|asmatic\w*|asma|dpoc|hipotireoid\w*|epileps\w*|cardiopatia|doenca renal|insuficiencia cardiaca|depressao|fibromialgia|lupus|artrite|artrose|dislipid\w*|hipercolesterol\w*|doenca hepatica)\b/;
     const drug=/\b(?:losartana|enalapril|captopril|metformina|insulina|levotiroxina|omeprazol|rivaroxabana|apixabana|dipirona|paracetamol)\b/;
-    let pending='';
+    let pending='',neutralSkips=0;
     for(const raw of String(transcript).match(/[^.!?;\n]+[.!?;\n]?/g)||[]){
       const speaker=norm(raw).match(/^\s*(medic[oa]|profissional|paciente|acompanhante)\s*:/)?.[1]||'';
       const t=norm(raw).replace(/^(?:medic[oa]|profissional|paciente|acompanhante)\s*:\s*/,'').replace(/[.!?;\s]+$/,'').trim();
       if(!t)continue;
       if(/\b(?:minha|meu|sua|seu) (?:mae|pai|irma|irmao|esposa|marido|filh[oa]|avo)\b|^(?:a mae|o pai|a esposa|o marido) (?:tem|teve|usa)\b/.test(t)){pending='';continue;}
       const targets=Object.keys(cues).filter(id=>cues[id].test(t));
+      if(targets.includes('allergies')&&/\balerg\w*[^?]*\b(?:medic\w*|remedios?|farmac\w*)/.test(t)){const k=targets.indexOf('medicines');if(k>=0)targets.splice(k,1);}   // S10.3d: "alergia a medicamento" is an allergy question only
+      if(/\b(?:ja se medicou|se medicou|medicou-se|tomou (?:algo|alguma coisa|algum remedio))\b/.test(t))targets.splice(targets.indexOf('medicines')>=0?targets.indexOf('medicines'):targets.length,1);   // S10.3b: acute self-medication is not a continuous-use question
+      if(isClinicianBackchannel(speaker,t.replace(/[?]+$/,'')))continue;   // S10.3b: "Hum, e depois?" is an acknowledgement even with a question mark
       if(/[?]\s*$/.test(raw.trim())||/^(?:voce|o senhor|a senhora|paciente) (?:tem|possui|usa|toma|faz uso)\b/.test(t)&&
          ['medico','medica','profissional'].includes(speaker)){
         pending=targets.length===1?targets[0]:'';
         if(pending&&speaker!=='paciente'&&speaker!=='acompanhante')out.asked[pending]={quote:raw.trim(),section:'transcript'};
         continue;
       }
+      if(isClinicianBackchannel(speaker,t))continue;   // S10.3: acknowledgement only; keeps the pending question
+      // S10.3b: a short NEUTRAL interjection by the patient or companion (no clinical term, digit, negation or affirmation) is not an answer and not a topic change:
+      // it keeps the pending question (bounded to 2 in a row). Anything with clinical content still answers/clears as before.
+      if(pending&&neutralSkips<2&&isNeutralInterjection(speaker,t)){neutralSkips++;continue;}
+      neutralSkips=0;
+      if(speaker==='paciente'&&thirdPartyReport(t)){pending='';continue;}   // S11.0: a LABELLED patient speaking about a third person is not the patient's own history
+      // S11.0: report by a companion or an unlabeled third party -> recorded as UNKNOWN with explicit attribution (never the patient's own fact, never dropped)
+      const thirdMarked=speaker===''&&thirdPartyReport(t,{bare:!!pending||disease.test(t)||drug.test(t)}),ambiguousSpeaker=multi&&speaker===''&&!thirdMarked;
+      const thirdSrc=speaker==='acompanhante'||thirdMarked||ambiguousSpeaker;
+      if(thirdSrc){
+        const ids=new Set(targets);if(pending)ids.add(pending);
+        if(!ids.size){if(disease.test(t))ids.add('comorbidities');else if(drug.test(t))ids.add('medicines');}   // S11.1: a third party names a disease/drug without a pending question: keep it (as unknown + attribution), never drop it
+        for(const id of ids){const relevant=id==='comorbidities'?disease.test(t):id==='medicines'?(drug.test(t)||/\b\d+\s*(?:mg|mcg|ml)\b/.test(t)||/\b(?:toma|usa|tomava|faz uso)\b/.test(t)):id==='allergies'?/\balerg\w*/.test(t):false;
+          if(relevant||(ambiguousSpeaker&&id===pending&&/^(?:sim|nao|nunca|nenhum[a]?|nada)\b/.test(t)))out[id].push({state:'unknown',temporal:'current',section:'transcript',quote:raw.trim(),attribution:attribution(speaker,t,ambiguousSpeaker)});}
+        pending='';continue;
+      }
       // A question/statement from the clinician cannot document an answer.
       if(speaker==='medico'||speaker==='medica'||speaker==='profissional'||speaker==='acompanhante'){pending='';continue;}
       if(/^(?:investigar|considerar|avaliar|perguntar|caso (?:tenha|apresente))\b/.test(t)){pending='';continue;}
-      const unknown=/\b(?:nao sei|nao sabe|nao lembro|nao informado|nao relatado|desconhec\w*|talvez|acho que|nao entendi)\b/.test(t);
+      // S10.3c: a drug the patient STOPPED is neither a continuous medicine nor proof of none -> unknown (essential stays pending)
+      const stopped=/\b(?:parei|parou|suspendi|suspendeu|deixei de|deixou de|nao (?:tomo|uso|tomei|usei) mais|ja tomei|usei ate)\b/.test(t);
+      const unknown=stopped||/\b(?:nao sei|nao sabe|nao lembro|nao informado|nao relatado|desconhec\w*|talvez|acho que|nao entendi)\b/.test(t);
       const candidates=new Set(targets);
       const answerTo=pending;pending='';
       if(answerTo)candidates.add(answerTo);
@@ -211,11 +292,12 @@
         const neg=/^(?:nao|nunca|nenhum[a]?|nego|nega|negou|sem)\b/.test(t)||/\b(?:nega|negou|sem|nao (?:tenho|tem|possui|uso|usa|tomo|toma|faz uso))\b/.test(t);
         if(!unknown){
           if(id==='allergies'){
-            const absent=/\b(?:nega|negou|sem|nao (?:tenho|tem|possui))\s+(?:nenhuma?\s+)?alerg\w*/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhuma?)$/.test(t);
+            const absent=/\b(?:nega|negou|sem|nao (?:tenho|tem|possui))\s+(?:nenhuma?\s+)?alerg\w*/.test(t)||/^nenhuma?\s+alerg\w*\s*(?:conhecid[ao]s?)?$/.test(t)||/^alergia nenhuma$/.test(t)||answerTo===id&&/^(?:(?:que eu (?:saiba|lembre)|ate onde (?:eu )?(?:sei|lembro)),?\s*)?(?:nao|nunca|nenhuma?)(?:\s+(?:alerg\w*|conhecid[ao]s?|que eu (?:saiba|lembre)))*(?:\s+(?:tive|tenho))?$|^nao,? que eu (?:saiba|lembre)$/.test(t);
+            const explicitNone=speaker==='paciente'&&/^nao,? nenhuma alergias?(?: conhecida[s]?)?$/.test(t);
             const present=/(?:\balerg\w*\s+(?:a|ao)\s+\w+|\breacao (?:a|ao)\s+\w+)/.test(t)||answerTo===id&&/^sim[, ]+\S+/.test(t);
-            state=absent&&!present?'known_absent':present&&!absent?'known_present':'unknown';
+            state=(absent||explicitNone)&&!present?'known_absent':present&&!absent&&!explicitNone?'known_present':'unknown';
           }else if(id==='medicines'){
-            const absent=/\b(?:nega|negou|sem|nao (?:uso|usa|tomo|toma|faz uso|utilizo|utiliza))\s+(?:(?:uso|faz uso)\s+(?:de\s+)?)?(?:nenhum[a]?\s+|de\s+)?(?:medic\w*|remedios?|farmacos?|uso continuo|nada\b)/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhum[a]?|nao (?:tomo|uso|faco uso) nada)$/.test(t);
+            const absent=/\b(?:nega|negou|sem|nao (?:uso|usa|tomo|toma|faz uso|utilizo|utiliza))\s+(?:(?:uso|faz uso)\s+(?:de\s+)?)?(?:nenhum[a]?\s+|de\s+)?(?:medic\w*|remedios?|farmacos?|uso continuo|nada\b)/.test(t)||answerTo===id&&/^(?:nao|nunca|nenhum[a]?|nao (?:tomo|uso|faco uso|utilizo|tomo nenhum|uso nenhum)(?: nada| nenhum[a]?)?)$/.test(t);
             const present=/\b(?:uso|usa|tomo|toma|utilizo|utiliza|faz uso de|em uso de)\s+(?:\w+\s+){0,3}(?:\d+\s*mg|losartana|metformina|insulina|levotiroxina|enalapril|captopril|rivaroxabana|apixabana|omeprazol|medic\w*|remedios?)/.test(t)||answerTo===id&&(drug.test(t)||/\b\d+\s*(?:mg|mcg|ml)\b/.test(t)||/^sim[, ]+\S{3,}/.test(t));
             state=absent&&!present?'known_absent':present&&!absent?'known_present':'unknown';
           }else{
@@ -262,9 +344,10 @@
   function facts(context={},observations=[]){
     const fields=context.fields||{},out={};
     const sources=sections.map(section=>({section,text:String(fields[section]||'')}));
-    const turns=conversation(context.transcript);
+    const multi=multiSpeaker(context.transcript);
+    const turns=conversation(context.transcript,multi);
     sources.push(...turns.evidence.filter(e=>e.text));
-    const spokenHistory=spokenCoreHistory(context.transcript);
+    const spokenHistory=spokenCoreHistory(context.transcript,multi);
     for(const concept of Object.values(concepts)){
       const evidence=turns.evidence.filter(e=>e.concept===concept.id).map(e=>({...e}));
       if(turns.uncertain[concept.id])evidence.push(turns.uncertain[concept.id]);
@@ -280,14 +363,16 @@
             // Negation spans lists, but stops at an affirmative clause.
             const clause=prefix.split(/\b(?:refere|apresenta|relata|tem|teve|com)\b/).pop();
             const unknown=/talvez|acho que|nao lembro|nao entendi|nao (?:sei|sabe|soube)|nao (?:informad|relatad|investigad|avaliad|perguntad)|desconhec/.test(text)||(concept.id==='consciousness'&&/glasgow/.test(m[0])&&measurement(concept.id,m[0])===null);
-            let negative=/\b(?:nega|negou|sem|ausencia de|nao tenho|nao tive|nao sinto|nao houve|nao ha|nunca tive)\b/.test(clause)||/\b(?:nao|nunca)\s+(?:teve|tem|apresenta|sente|possui|refere)\s*$/.test(prefix)||/^\s*(?::|=)?\s*(?:negad[oa]|ausente|nao\b)/.test(suffix)||/^(?:afebril|eupneic)/.test(m[0]);
+            let negative=/\b(?:nega|negou|sem|ausencia de|nao tenho|nao tive|nao sinto|nao houve|nao ha|nunca tive|nada de|nenhum[a]? (?:tipo de )?)(?:\b|\s|$)/.test(clause)||(/\bnego\b/.test(clause)&&!/\b(?:nao|nunca|jamais)\s+nego\b/.test(clause)&&!/^(?:medic[oa]|profissional|acompanhante):/.test(text)&&!/\b(?:se|caso|talvez|quando)\b/.test(suffix))||/\b(?:nao|nunca)\s+(?:teve|tem|apresenta|sente|possui|refere)\s*$/.test(prefix)||/^\s*(?::|=)?\s*(?:negad[oa]|ausente|nao\b)/.test(suffix)||/^(?:afebril|eupneic)/.test(m[0]);
             if(concept.id==='syncope'&&/\b(?:nao|nunca)\s*$/.test(prefix)&&/^desmai\w*/.test(m[0]))negative=true;
             if(concept.id==='weightBearing'&&/\b(?:nao|nunca)\s*$/.test(prefix)&&/^(?:consigo|consegue|consegui)\b/.test(m[0]))negative=true;
             if(universal.has(concept.id))negative=/^(?:(?:comorbidades|alergias|medicacoes(?: utilizadas)?)\s*:\s*)?(?:nega\b|negou\b|sem\b|nao\s+(?:tem|possui|usa|toma|faz uso)\b)/.test(text);
             const value=measurement(concept.id,m[0]);
             if(concept.id==='consciousness'&&(/^lucid/.test(m[0])||value===15))negative=!negative;
-            const prior=/ha \d+ anos|antecedente|historico de|previ[oa]|no passado/.test(text);
-            const resolved=/resolvid|cessou|afebril ha|sem febre ha/.test(text);
+            const pastMarker=/\b(?:semana|mes|ano|dia)s? passad[oa]s?\b|\bna infancia\b|\bquando (?:era )?(?:crianca|pequen[oa])\b/.test(text);   // S10.3c: "semana passada" is history, not a current finding
+            const todayNo=/\b(?:hoje|agora|no momento|atualmente)\s+(?:nao|sem)\b/.test(text);
+            const prior=/ha \d+ anos|antecedente|historico de|previ[oa]|no passado/.test(text)||(pastMarker&&!todayNo);
+            const resolved=/resolvid|cessou|afebril ha|sem febre ha/.test(text)||(pastMarker&&todayNo);
             const temporal=prior?'prior':resolved?'resolved':/ha \d+ dias|ontem|em casa|teve/.test(text)?'recent':'current';
             evidence.push({state:unknown?'unknown':negative?'known_absent':'known_present',temporal,section:source.section,quote:raw.trim(),...(value!==null?{value}:{})});
             if(m[0].length===0)break;
@@ -349,9 +434,25 @@
     {id:'fever',critical:[],high:['temperature','onset','immuno']},
     {id:'neuro',critical:['focal'],high:['glucose','bp','onset']}
   ];
+  if(P)for(const pk of P.packs)packs.push({...pk});
   const category=concept=>concept.section==='sinais_vitais'?'vitals':concept.section==='exame_fisico'?'exam':concept.section==='medicacoes'?'medications':['comorbidades','antecedentes','alergias'].includes(concept.section)?'risk':'history';
-  function analyze(context={},ledger={},aiItems=[],observations=[]){
+  function analyze(context={},ledger={},aiItems=[],observations=[],options={}){
     const known=facts(context,observations),items=new Map(),expected=new Map(),fields=context.fields||{};
+    // Explicit physician answers stay in the consultive ledger. Only the
+    // direct, unambiguous dyspnea binary response is homologated here.
+    const dyspnea=known.dyspnea,answer=ledger.dyspnea;
+    if(options.adaptiveManual===true&&answer?.action==='answer'&&answer.origin==='physician_manual'&&answer.validated_by_physician===true){
+      const response=norm(answer.value);
+      if(['sim','nao'].includes(response)&&!dyspnea.conflict){
+        const state=response==='sim'?'known_present':'known_absent';
+        const manual={state,temporal:'current',section:'radar_manual',quote:answer.value};
+        if(answer.evidenceKey===JSON.stringify(dyspnea.evidence)&&['not_asked','unknown'].includes(dyspnea.state)){
+          known.dyspnea={...dyspnea,state,temporal:'current',evidence:[...dyspnea.evidence,manual],currentEvidence:manual};
+        }else if(['known_present','known_absent'].includes(dyspnea.state)&&!['prior','resolved'].includes(dyspnea.temporal)&&dyspnea.state!==state){
+          known.dyspnea={...dyspnea,conflict:true,evidence:[...dyspnea.evidence,manual]};
+        }
+      }
+    }
     const active=id=>known[id].state==='known_present'&&!['prior','resolved'].includes(known[id].temporal);
     const add=(id,priority='moderate',reason='',redFlag=false)=>{
       const concept=concepts[id],f=known[id];if(!concept)return;
@@ -369,7 +470,18 @@
         oralTolerance:'Consegue ingerir e manter líquidos por via oral?',
         urineOutput:'A diurese diminuiu?',
         stoolFrequency:'Quantas evacuações ocorreram nas últimas 24 horas?',
-        giVomiting:'Há vômitos? Impedem a hidratação oral?',
+        giVomiting:'Apresenta vômitos?',
+        weightThen:'Conseguiu apoiar logo após o trauma?',
+        fourSteps:'Consegue dar quatro passos?',
+        headachePattern:'A cefaleia mudou de padrão ou está piorando?',
+        backRedSystemic:'Há sinais sistêmicos ou fatores de risco relevantes?',
+        pregnancy:'Há possibilidade de gestação ou puerpério?',
+        cvRisk:'Há fatores de risco cardiovascular conhecidos?',
+        dvtRisk:'Há fatores de risco tromboembólico conhecidos?',
+        immuno:'Há imunossupressão?',
+        allergies:'Tem alguma alergia?',
+        comorbidities:'Tem alguma comorbidade?',
+        medicines:'Usa medicamentos contínuos?',
         sudden:'A cefaleia atingiu intensidade máxima subitamente?',
         focal:'Houve fraqueza, alteração da fala ou déficit neurológico focal?',
         photophobia:'A luz incomoda durante a cefaleia?',
@@ -404,7 +516,7 @@
         skinPainDisproportion:'A dor é desproporcional ao aspecto da lesão?',
         foreignBody:'Houve trauma, produto químico ou corpo estranho no olho?'
       };
-      const item={id:key,concept:id,category:f.conflict?'contradiction':redFlag?'red_flags':category(concept),priority:f.conflict&&rank[priority]>1?'high':priority,question:f.conflict?`Há informações conflitantes sobre ${concept.label.toLowerCase()}. Confirmar.`:(ask[id]|| (concept.type==='boolean'?`Investigar ${concept.label.toLowerCase()}.`:`Esclarecer / registrar ${concept.label.toLowerCase()}.`)),reason,targetSection:concept.section,answerType:f.conflict?'text':concept.type,answered:false,status:f.conflict||f.state==='unknown'?'confirm':f.asked?'asked':'to_ask',evidence:f.evidence,askedEvidence:f.asked,evidenceKey,source:'rule',redFlag};
+      const item={id:key,concept:id,category:f.conflict?'contradiction':redFlag?'red_flags':category(concept),priority:f.conflict&&rank[priority]>1?'high':priority,question:f.conflict?`Há informações conflitantes sobre ${concept.label.toLowerCase()}. Confirmar.`:(ask[id]||(P&&P.ask[id])|| (concept.type==='boolean'?`Investigar ${concept.label.toLowerCase()}.`:`Esclarecer / registrar ${concept.label.toLowerCase()}.`)),reason,targetSection:concept.section,answerType:f.conflict?'text':concept.type,response:f.conflict?{kind:'descriptive'}:responseSpec(concept),answered:false,status:f.conflict||f.state==='unknown'?'confirm':f.asked?'asked':'to_ask',evidence:f.evidence,askedEvidence:f.asked,evidenceKey,source:'rule',redFlag};
       if(!items.has(key)||rank[item.priority]<rank[items.get(key).priority])items.set(key,item);
     };
     // Universal clinical background is tracked in its own pane, not promoted
@@ -417,7 +529,7 @@
     // A provisional ICD-10 is a routing hint, not proof of any clinical finding.
     const giContext=active('diarrhea')||/\b(?:a09|gastroenterite|diarreia|enterocolite)\b/.test(hypothesis);
     const headacheContext=active('headache')||/\b(?:r51|g43|g44|cefaleia|enxaqueca|migranea)\b/.test(hypothesis);
-    const respiratoryContext=active('respiratory')||/\b(?:j0[0-6]|j20|j40|j45|j46|j18|tosse|broncospasmo|asma|pneumonia|infeccao respiratoria)\b/.test(hypothesis);
+    const respiratoryContext=active('respiratory')||active('dyspnea')||/\b(?:j0[0-6]|j20|j40|j45|j46|j18|tosse|broncospasmo|asma|pneumonia|infeccao respiratoria)\b/.test(hypothesis);
     const codeHints={
       throatPain:/\bj0[23]\b|faringite|amigdalite/,
       earPain:/\bh6[056]\b|otite/,
@@ -435,6 +547,7 @@
       rash:/\br21\b|exantema|urticaria/,
       eyePain:/\bh57\b|dor ocular/
     };
+    if(P)for(const [k,rx] of Object.entries(P.hypothesisHints))codeHints[k]=rx;
     const activated=packs.filter(p=>p.id==='diarrhea'?giContext:p.id==='headache'?headacheContext:
       p.id==='respiratory'?respiratoryContext:p.id==='jointPain'&&active('trauma')?false:
       active(p.id)||!!codeHints[p.id]?.test(hypothesis));
@@ -471,7 +584,7 @@
       for(const id of pack[priority]||[]){
         const cranialTrauma=pack.id==='trauma'&&/\b(?:cranio|craniano|craniana|crani\w*|tce|cabeca)\b/.test(preliminary);
         if(cranialTrauma&&['neurovascular','deformity'].includes(id))continue;
-        const reason=pack.id==='diarrhea'?giReason[id]:pack.id==='headache'?headacheReason[id]:
+        const reason=pack.id==='diarrhea'?giReason[id]:pack.id==='headache'?headacheReason[id]:pack.pathway?P.reason[pack.id+':'+id]:
           'Investigar diferencial e sinais de gravidade pertinentes à síndrome '+concepts[pack.id].label.toLowerCase()+'.';
         add(id,priority,reason||'Avaliação dirigida a '+concepts[pack.id].label.toLowerCase()+'.',priority==='critical');
       }
@@ -500,12 +613,15 @@
       ['localization','onset','intensity','character'].forEach(id=>add(id,id==='localization'?'high':'moderate','Caracterização útil da dor atual.'));
       if(!active('trauma')&&!headacheContext)['radiation','aggravation','relief','evolution'].forEach(id=>add(id,'low','Complementar a caracterização da dor conforme pertinência.'));
     }
+    // Library: every painful context gets the standardised pain-intensity question (qualitative + optional 0-10), without redundancy.
+    if(P&&activated.some(p=>P.paintCtx.has(p.id)))add('intensity','moderate','Intensidade padronizada: fraca, moderada ou forte, com escala 0 a 10 opcional.');
     // A reported but unmeasured fever is known information, not a missing temperature question.
     if(active('fever')&&/nao aferi\w*|nao mediu|nao mensurad\w*|(?:ainda\s+)?nao (?:foi\s+)?(?:aferid\w*|medid\w*|mensurad\w*)/.test(currentText))items.delete('temperature');
     for(const [id,f] of Object.entries(known))if(f.conflict)add(id,'high','Confirmar cronologia e conteúdo antes de manter afirmações incompatíveis.');
     const post=!!fields.hipotese_diagnostica;
     // Universal checks above do not depend on a recorded hypothesis.
     // AI is additive: it cannot remove/downgrade deterministic gaps or create factual findings.
+    const aiAdded=new Set();
     for(const raw of Array.isArray(aiItems)?aiItems.slice(0,24):[]){
       if(!raw||typeof raw!=='object'||!concepts[raw.concept])continue;
       const evidence=String(raw.contextEvidence||'');
@@ -515,7 +631,7 @@
       if(!expected.has(id))continue;
       // Render our question and destination; never inject a model assertion into the record.
       const approved=expected.get(id);
-      add(id,approved.priority,'Sugestão contextual sujeita às regras clínicas; confirmar pertinência.',approved.redFlag);
+      const had=items.has(id);add(id,approved.priority,'Sugestão contextual sujeita às regras clínicas; confirmar pertinência.',approved.redFlag);if(!had&&items.has(id))aiAdded.add(id);
     }
     // Actionable discrimination first, not alphabetical sorting or checklist length.
     const decisionOrder=giContext?['stoolBlood','hydration','oralTolerance','urineOutput','fever','severeAbdominalPain','giVomiting','onset','stoolFrequency','stoolMucus','stoolPus']:
@@ -526,8 +642,15 @@
       active('throatPain')?['stridor','swallowDifficulty','fever','exudate','cervicalNodes']:
       active('dizziness')?['focal','gaitChange','syncope','onset']:
       active('giBleed')?['hemodynamic','syncope','bp','hr','anticoagulant']:
-      active('eyePain')?['visionChange','foreignBody','photopsia']:[];
+      active('eyePain')?['visionChange','foreignBody','photopsia']:
+      P&&P.pathways.find(w=>w.engine==='library'&&active(w.contextId))?P.order[P.pathways.find(w=>w.engine==='library'&&active(w.contextId)).contextId]:[];
     const decisionRank=id=>{const i=decisionOrder.indexOf(id);return i<0?999:i};
+    const activePathways=P?P.match({text:currentText,hypothesis,activeContexts:activated.map(p=>p.id)}):[];
+    const pathOf=new Map();for(const w of activePathways)for(const x of w.questions)if(!pathOf.has(x.id))pathOf.set(x.id,w);
+    for(const it of items.values()){const w=pathOf.get(it.concept);it.origin=aiAdded.has(it.id)?'ai':w?'library':'engine_rule';if(w&&it.origin==='library')it.pathway={id:w.id,version:w.version};}
+    // Radar Studio runtime hook (optional, absent by default => engine output is byte-identical). Only force-adds QUESTIONS for concepts
+    // the engine already owns; never answers, never writes to the record, never touches alerts.
+    if(options.studio&&Array.isArray(options.studio.force))for(const f of options.studio.force.slice(0,12))if(f&&typeof f.concept==='string'&&concepts[f.concept]&&rank[f.priority||'moderate']!=null)add(f.concept,f.priority||'moderate',String(f.reason||'Gatilho do Radar Studio').slice(0,200));
     const list=[...items.values()].sort((a,b)=>rank[a.priority]-rank[b.priority]||
       Number(universal.has(a.concept))-Number(universal.has(b.concept))||
       decisionRank(a.concept)-decisionRank(b.concept)||a.id.localeCompare(b.id));
@@ -535,8 +658,15 @@
     const unresolvedSafety=[...new Set(activated.flatMap(p=>p.critical))].filter(id=>known[id].state==='unknown'||ledger[id]&&known[id].state==='not_asked');
     const alerts=[];
     const flagIds=new Set(activated.flatMap(p=>[...p.critical,...p.high.filter(id=>['meningism','bleeding','vomiting','hemoptysis','effort','deformity'].includes(id))]));
-    const related=id=>list.filter(i=>activated.some(p=>[p.id,...p.critical,...p.high].includes(id)&&[...p.critical,...p.high].includes(i.concept))).map(i=>i.id);
-    const finding=(id,reason,source)=>alerts.push({id:'finding:'+id,concept:id,priority:'critical',question:`Reavaliar o achado documentado: ${concepts[id].label.toLowerCase()}.`,evidence:[known[id].currentEvidence],reason,related:related(id),kind:'documented_finding',...(source?{sourceUrl:source}:{})});
+    const relatedConcepts=id=>[...new Set(activated.filter(p=>[p.id,...p.critical,...p.high].includes(id)).flatMap(p=>p.critical.concat(p.high)))].filter(c=>c!==id);
+    const finding=(id,reason,source)=>{
+      const conceptsForReview=relatedConcepts(id);
+      alerts.push({id:'finding:'+id,concept:id,priority:'critical',
+        question:`Reavaliar o achado documentado: ${concepts[id].label.toLowerCase()}.`,
+        evidence:[known[id].currentEvidence],reason,
+        related:list.filter(i=>conceptsForReview.includes(i.concept)).map(i=>i.id),
+        relatedConcepts:conceptsForReview,kind:'documented_finding',...(source?{sourceUrl:source}:{})});
+    };
     for(const id of flagIds)if(active(id)&&!known[id].conflict&&(concepts[id].type==='boolean'||id==='consciousness'))finding(id,expected.get(id)?.reason||'Achado relevante no contexto atual; requer avaliação médica.');
     // Abnormal mental state is an important documented finding in any syndrome.
     if(active('consciousness')&&!known.consciousness.conflict&&!flagIds.has('consciousness'))
@@ -545,7 +675,7 @@
       alerts.push({id:'finding:stoolBlood',concept:'stoolBlood',priority:'high',
         question:'Diarreia com sangue: investigar etiologias inflamatórias e avaliar STEC conforme contexto.',
         evidence:[known.stoolBlood.currentEvidence],reason:giReason.stoolBlood,
-        related:list.filter(i=>['fever','severeAbdominalPain','hydration'].includes(i.concept)).map(i=>i.id),kind:'documented_finding'});
+        related:list.filter(i=>['fever','severeAbdominalPain','hydration'].includes(i.concept)).map(i=>i.id),relatedConcepts:['fever','severeAbdominalPain','hydration'],kind:'documented_finding'});
     // Individual extreme measurements prompt review; this is not a NEWS2 score or a destination rule.
     // Adult thresholds are not applied to children, unknown age, pregnancy or documented hypercapnia targets.
     const adult=age>=16&&!active('pregnancy'),physiology={bp:v=>v<=90||v>=220,hr:v=>v<=40||v>=131,rr:v=>v<=8||v>=25,spo2:v=>v<=91,temperature:v=>v<=35};
@@ -557,13 +687,19 @@
       finding(id,'Medida extrema documentada em adulto. Confirmar medida, contexto e evolução; requer avaliação médica.','https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/');
     }
     const clarified=[...expected.values()].filter(i=>!known[i.id].conflict&&['known_present','known_absent'].includes(known[i.id].state)).map(i=>({...i,label:concepts[i.id].label,status:'clarified',...known[i.id]}));
-    return {version:1,demographics:patient,clarified,confirm:list.filter(i=>i.status==='confirm'),focus:activated.map(p=>concepts[p.id].label),stage:post?'post_hypothesis':'pre_hypothesis',items:list,facts:known,alerts,criticalCount:critical.length,unresolvedSafety,chief_complaint:fields.queixa_principal||'',covered:Object.entries(known).filter(([,f])=>f.state!=='not_asked').map(([id])=>concepts[id].label),missing:list.map(i=>i.question),questions:list.map(i=>i.question),dispositionCaution:critical.length>0||alerts.length>0||unresolvedSafety.length>0,hasContext:currentText.length>0||hypothesis.length>0};
+    return {version:1,painRecognized:P?P.painFromText(String(context.transcript||'')):null,pathways:activePathways.map(w=>({id:w.id,version:w.version,context:w.contextId,library:P&&P.LIBRARY_VERSION})),demographics:patient,clarified,confirm:list.filter(i=>i.status==='confirm'),focus:activated.map(p=>concepts[p.id].label),activePacks:activated.map(p=>p.id),stage:post?'post_hypothesis':'pre_hypothesis',items:list,facts:known,alerts,criticalCount:critical.length,unresolvedSafety,chief_complaint:fields.queixa_principal||'',covered:Object.entries(known).filter(([,f])=>f.state!=='not_asked').map(([id])=>concepts[id].label),missing:list.map(i=>i.question),questions:list.map(i=>i.question),dispositionCaution:critical.length>0||alerts.length>0||unresolvedSafety.length>0,hasContext:currentText.length>0||hypothesis.length>0};
   }
-  function answer(context,ledger,item,value,action='answer'){
+  function answer(context,ledger,item,value,action='answer',opts={}){
     if(!item||!concepts[item.concept])throw new Error('Sugestão inválida.');
     value=String(value??'').trim();if(!value)throw new Error('Informe a resposta.');
     const fields={...(context.fields||{})},next={...ledger},concept=concepts[item.concept];
     const record={action,value,section:item.targetSection,evidenceKey:item.evidenceKey,at:new Date().toISOString()};
+    if(opts.write===false)record.question=item.question;
+    // Radar 3.3: origin of the information (manual physician answer by default) and append-only revisions: a changed answer never silently overwrites the earlier one.
+    record.origin=opts.origin||'physician_manual';record.validated_by_physician=record.origin==='physician_manual';
+    if(item.origin)record.question_origin=item.origin;if(item.pathway)record.pathway=item.pathway;record.priority=item.priority;
+    if(opts.pain){if(item.concept!=='intensity'||!P)throw new Error('Intensidade só se aplica à pergunta de dor.');record.pain=P.painRecord(opts.pain,{origin:record.origin,at:record.at})}
+    const prevRec=ledger[item.id];if(prevRec)record.revisions=[...(prevRec.revisions||[]),(({revisions,...r})=>r)(prevRec)].slice(-20);
     if(action==='answer'){
       const core=universal.has(item.concept),negative=/^(?:nao|não)$/i.test(value);
       if(core&&/^(?:sim|não|nao)\s*,?\s*$/i.test(value)&&!negative)
@@ -578,14 +714,17 @@
         const f=facts(context)[item.concept];record.superseded=f.evidence;
         statement='Retificação sobre '+statement;
       }
-      if(!norm(previous).includes(norm(statement))){
-        previous=previous.replace(/\s*sem demais queixas\.?\s*$/i,'').trim();
-        fields[record.section]=[previous,statement,record.section==='hda'?'Sem demais queixas.':''].filter(Boolean).join(' ');
+      if(opts&&opts.write===false){/* Radar 3.2: consultive only — the answer lives in the auxiliary ledger; clinical fields are never composed here */}
+      else if(!norm(previous).includes(norm(statement))){
+        const closing=record.section==='hda'?previous.match(/(?:^|\s)(sem demais queixas\.?)$/i):null;
+        if(closing)previous=previous.slice(0,closing.index).trim();
+        fields[record.section]=[previous,statement,closing?.[1]].filter(Boolean).join(' ');
       }
-      record.documented=statement;
+      record.documented=opts.write===false&&!core?item.question+' — '+value:statement;
     }
     next[item.id]=record;
     return {context:{...context,fields},ledger:next};
   }
-  return {analyze,facts,answer,conversation,demographics,concepts,packs,norm,rank};
+  const ENGINE_VERSION='radar-engine-3.3.0';
+  return {ENGINE_VERSION,analyze,facts,answer,conversation,demographics,concepts,packs,norm,rank,pathways:P,painFromText:P&&P.painFromText};
 });

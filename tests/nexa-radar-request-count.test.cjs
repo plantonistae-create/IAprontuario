@@ -265,12 +265,12 @@ test('new clinical answer after status-only review still triggers provider analy
   radar.respond(item.id,'Não','answer');
   assert.equal(calls[0].signal.aborted,true,
    'new documented negation invalidates stale interpretation');
-  assert.match(context.fields.hda,/negado/i);
+  assert.doesNotMatch(context.fields.hda,/negado/i,'Radar 3.2: the answer is never written into the record');
   calls[0].resolve({items:[]});
   for(let k=0;k<6;k++)await Promise.resolve();
   timer.tick(1500);
   assert.equal(calls.length,2,'new patient evidence must be analyzed again');
-  assert.match(calls[1].input.fields.hda,/negado/i);
+  assert.doesNotMatch(calls[1].input.fields.hda,/negado/i);
   calls[1].resolve({items:[]});
   for(let k=0;k<6;k++)await Promise.resolve();
   radar.reset();

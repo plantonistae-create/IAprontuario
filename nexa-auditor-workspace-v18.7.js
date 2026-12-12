@@ -78,7 +78,7 @@ function parsePrettyFields(text){
   const out={};
   const aliases={
     'QUEIXA PRINCIPAL':'queixa_principal','HISTÓRIA DA DOENÇA ATUAL':'hda','HISTORIA DA DOENCA ATUAL':'hda',
-    'COMORBIDADES':'comorbidades','ANTECEDENTES':'antecedentes','MEDICAÇÕES EM USO':'medicacoes','MEDICACOES EM USO':'medicacoes',
+    'COMORBIDADES':'comorbidades','ANTECEDENTES':'antecedentes','HMP':'antecedentes','HMP — HISTÓRIA MÓRBIDA PREGRESSA':'antecedentes','MEDICAÇÕES EM USO':'medicacoes','MEDICACOES EM USO':'medicacoes',
     'ALERGIAS':'alergias','EXAME FÍSICO':'exame_fisico','EXAME FISICO':'exame_fisico','HIPÓTESE DIAGNÓSTICA':'hipotese_diagnostica',
     'HIPOTESE DIAGNOSTICA':'hipotese_diagnostica','CONDUTAS':'conduta','CONDUTA':'conduta','ORIENTAÇÕES':'orientacoes_alta','ORIENTACOES':'orientacoes_alta'
   };

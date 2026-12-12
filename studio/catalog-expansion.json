@@ -1,0 +1,1001 @@
+{
+ "schema": "nexa-radar-studio-expansion-1",
+ "generated": "2026-12-12",
+ "status": "PROPOSTAS — nenhuma trilha desta lista é operacional; trilha de investigação ≠ diagnóstico confirmado",
+ "promotion_criteria": [
+  "faria sentido virar trilha operacional somente quando: (1) ≥1 diretriz formal lida na íntegra com critérios aplicáveis à população; (2) perguntas e alertas decididos pelo médico proprietário; (3) casos sintéticos positivos/negativos/limítrofes/contradição aprovados; (4) testes de regressão sem regressão do Radar existente; (5) sem regra bloqueada"
+ ],
+ "tracks": [
+  {
+   "id": "faringoamigdalite",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "faringite viral",
+    "mononucleose (sem fonte lida)"
+   ],
+   "priority_questions": [
+    {
+     "text": "Há tosse, coriza, rouquidão, úlceras na boca ou conjuntivite?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "idsa-gas-2012",
+     "point": "Tabela 4/Rec. 4: sinais virais evidentes dispensam teste"
+    },
+    {
+     "text": "O início da dor de garganta foi súbito, com febre?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "idsa-gas-2012",
+     "point": "Tabela 4: início súbito e febre favorecem EBHA"
+    },
+    {
+     "text": "Houve contato próximo com alguém com faringite estreptocócica?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "cdc-gas-2025",
+     "point": "fator de risco mais comum"
+    }
+   ],
+   "complementary_questions": [
+    {
+     "text": "Há dor abdominal, náusea/vômito ou cefaleia associadas (principalmente em crianças)?",
+     "tier": "complementary",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "cdc-gas-2025",
+     "point": "características clínicas"
+    },
+    {
+     "text": "Há exantema fino (escarlatiniforme)?",
+     "tier": "complementary",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "idsa-gas-2012",
+     "point": "Tabela 4"
+    }
+   ],
+   "discriminators": [
+    "sinais virais (tosse, coriza, rouquidão, úlceras, conjuntivite) x exsudato/petéquias/linfadenite anterior dolorosa"
+   ],
+   "red_flags": [
+    {
+     "text": "Dificuldade para engolir a própria saliva, estridor ou trismo?",
+     "tier": "severity",
+     "basis": "pendente_sem_fonte",
+     "source": null,
+     "point": null
+    }
+   ],
+   "physical_exam": [
+    "exsudato tonsilar",
+    "petéquias palatinas",
+    "linfonodos cervicais anteriores dolorosos"
+   ],
+   "risk_factors": [
+    "contato com caso",
+    "idade 5-15 anos"
+   ],
+   "entry_criteria": [
+    "odinofagia como queixa"
+   ],
+   "exit_criteria": [
+    "quadro claramente viral: a diretriz recomenda não testar (Rec. 4)"
+   ],
+   "references": [
+    "idsa-gas-2012",
+    "cdc-gas-2025",
+    "cdc-adult-outpatient-2024"
+   ],
+   "populations": [
+    "crianças e adultos; <3 anos fora da testagem rotineira (Rec. 5)"
+   ],
+   "blocking": [
+    "sinais de alarme de via aérea sem fonte lida",
+    "critérios de Centor/McIsaac não lidos no texto acessado"
+   ],
+   "label": "Faringoamigdalite aguda",
+   "specialty": "Otorrinolaringologia / Clínica médica",
+   "system": "Vias aéreas superiores",
+   "entry_symptom": "odinofagia",
+   "syndrome": "síndrome de dor de garganta",
+   "hypothesis": "investigar faringite estreptocócica x viral (investigação, não diagnóstico)",
+   "severity": "baixa a moderada",
+   "parent_track": "ivas",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "rinossinusite",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "rinite alérgica (sem fonte lida)"
+   ],
+   "priority_questions": [
+    {
+     "text": "Os sintomas melhoraram e depois pioraram (dupla piora)?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "br-rinossinusite-2024",
+     "point": "Tabela 1: critério de bacteriana"
+    },
+    {
+     "text": "A dor facial ou dentária é de um só lado?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "br-rinossinusite-2024",
+     "point": "prediz melhor que a cor da secreção"
+    },
+    {
+     "text": "Quantos dias de sintomas e há melhora gradual desde o 5º dia?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "cdc-adult-outpatient-2024",
+     "point": "critérios temporais"
+    }
+   ],
+   "complementary_questions": [
+    {
+     "text": "A secreção é purulenta? (isolada, NÃO caracteriza infecção bacteriana)",
+     "tier": "complementary",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "br-rinossinusite-2024",
+     "point": "purulência isolada não prediz bacteriana"
+    }
+   ],
+   "discriminators": [
+    "dupla piora",
+    "dor unilateral",
+    "febre após o pico esperado"
+   ],
+   "red_flags": [
+    {
+     "text": "Há edema/vermelhidão ao redor do olho, visão dupla ou queda da visão?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "br-rinossinusite-2024",
+     "point": "sinais orbitários (resumo de modelo)"
+    },
+    {
+     "text": "Há cefaleia intensa, rigidez de nuca ou déficit neurológico?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "br-rinossinusite-2024",
+     "point": "sinais intracranianos (resumo de modelo)"
+    }
+   ],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [
+    "2 ou mais sintomas nasais/facial por até 12 semanas"
+   ],
+   "exit_criteria": [
+    "melhora gradual compatível com curso viral"
+   ],
+   "references": [
+    "br-rinossinusite-2024",
+    "cdc-adult-outpatient-2024"
+   ],
+   "populations": [
+    "adultos (pediatria tem critérios próprios, não lidos)"
+   ],
+   "blocking": [
+    "alertas orbitários/intracranianos lidos só como resumo de modelo; IDSA/AAO-HNS/EPOS sem acesso aberto"
+   ],
+   "label": "Rinossinusite aguda",
+   "specialty": "Otorrinolaringologia",
+   "system": "Vias aéreas superiores",
+   "entry_symptom": "obstrução/secreção nasal e dor facial",
+   "syndrome": "síndrome rinossinusal",
+   "hypothesis": "investigar rinossinusite viral x bacteriana",
+   "severity": "baixa a moderada (alerta orbitário/intracraniano)",
+   "parent_track": "ivas",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "otite_media_aguda",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "otite média com efusão",
+    "miringite"
+   ],
+   "priority_questions": [
+    {
+     "text": "Início agudo de dor de ouvido, febre, irritabilidade ou recusa alimentar?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "it-oma-2025",
+     "point": "tríade diagnóstica"
+    },
+    {
+     "text": "Há saída de secreção pelo ouvido?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "it-oma-2025",
+     "point": "perfuração com pus"
+    },
+    {
+     "text": "Qual a idade da criança e há comorbidade de alto risco?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "it-oma-2025",
+     "point": "conduta depende de idade e comorbidade"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [
+    {
+     "text": "Há inchaço/dor atrás da orelha, paralisia facial, rigidez de nuca ou toxemia?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "it-oma-2025",
+     "point": "complicações raras que exigem internação (introdução)"
+    }
+   ],
+   "physical_exam": [
+    "membrana timpânica abaulada/hiperemiada",
+    "mobilidade reduzida"
+   ],
+   "risk_factors": [],
+   "entry_criteria": [
+    "criança com otalgia aguda ou sinais sugestivos"
+   ],
+   "exit_criteria": [
+    "sem exsudato de orelha média: considerar efusão/miringite"
+   ],
+   "references": [
+    "it-oma-2025"
+   ],
+   "populations": [
+    "CRIANÇAS 1 mês a 18 anos (a fonte não se aplica a adultos)"
+   ],
+   "blocking": [
+    "somente pediatria; guidelines AAP/NICE não lidos",
+    "idade <24 meses exige regras próprias"
+   ],
+   "label": "Otite média aguda (pediatria)",
+   "specialty": "Pediatria / Otorrinolaringologia",
+   "system": "Ouvido",
+   "entry_symptom": "otalgia / irritabilidade com febre",
+   "syndrome": "síndrome otológica aguda",
+   "hypothesis": "investigar otite média aguda x otite com efusão",
+   "severity": "baixa a moderada",
+   "parent_track": null,
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "pneumonia",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "bronquite aguda",
+    "asma",
+    "insuficiência cardíaca (sem fonte lida)"
+   ],
+   "priority_questions": [
+    {
+     "text": "Há febre, taquicardia ou respiração acelerada?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "cdc-adult-outpatient-2024",
+     "point": "FC ≥100, FR ≥24, T ≥38 °C elevam a suspeita"
+    },
+    {
+     "text": "Há confusão mental recente?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "atsidsa-cap-2019",
+     "point": "critério menor de gravidade"
+    },
+    {
+     "text": "O paciente tem comorbidade (cardíaca, pulmonar, renal, hepática, diabetes, etilismo)?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "atsidsa-cap-2019",
+     "point": "muda o manejo"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [
+    "achados focais (consolidação, egofonia, frêmito)"
+   ],
+   "red_flags": [],
+   "physical_exam": [
+    "frequência respiratória",
+    "SpO2",
+    "ausculta focal"
+   ],
+   "risk_factors": [],
+   "entry_criteria": [
+    "tosse/febre/dispneia"
+   ],
+   "exit_criteria": [
+    "sinais vitais normais e sem achado focal: tosse aguda/bronquite (CDC)"
+   ],
+   "references": [
+    "atsidsa-cap-2019",
+    "curb65-2003",
+    "cdc-adult-outpatient-2024"
+   ],
+   "populations": [
+    "adultos imunocompetentes"
+   ],
+   "blocking": [
+    "ATS/IDSA não cobre o diagnóstico clínico inicial",
+    "CURB-65 só o resumo",
+    "imunocomprometidos excluídos"
+   ],
+   "label": "Pneumonia adquirida na comunidade",
+   "specialty": "Pneumologia / Clínica médica",
+   "system": "Respiratório",
+   "entry_symptom": "tosse com febre / dispneia",
+   "syndrome": "síndrome respiratória aguda",
+   "hypothesis": "investigar pneumonia x bronquite aguda/infecção viral",
+   "severity": "moderada a alta",
+   "parent_track": "dispneia",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "asma_exacerbacao",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "pneumonia",
+    "insuficiência cardíaca (sem fonte lida)"
+   ],
+   "priority_questions": [
+    {
+     "text": "O paciente tem diagnóstico prévio de asma e usou broncodilatador? Houve resposta?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "gina-2026",
+     "point": "confirmar e avaliar resposta"
+    },
+    {
+     "text": "Qual a SpO2?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "gina-2026",
+     "point": "gravidade por SpO2; O2 só se <92%"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [
+    "SpO2 (oximetria pode superestimar em pele escura)",
+    "PEF/VEF1 quando possível"
+   ],
+   "risk_factors": [],
+   "entry_criteria": [
+    "dispneia com sibilância"
+   ],
+   "exit_criteria": [],
+   "references": [
+    "gina-2026"
+   ],
+   "populations": [
+    "adultos, adolescentes e crianças (fluxogramas distintos ≤5 anos)"
+   ],
+   "blocking": [
+    "seção de exacerbação do GINA lida só como resumo de modelo",
+    "SBPT 2020 não localizada"
+   ],
+   "label": "Asma — exacerbação",
+   "specialty": "Pneumologia",
+   "system": "Respiratório",
+   "entry_symptom": "dispneia / sibilância",
+   "syndrome": "obstrução de vias aéreas",
+   "hypothesis": "investigar exacerbação de asma",
+   "severity": "moderada a alta",
+   "parent_track": "dispneia",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "dor_toracica_sca",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [],
+   "priority_questions": [
+    {
+     "text": "A dor no peito vem com náusea/vômito, sudorese ou falta de ar?",
+     "tier": "severity",
+     "basis": "fonte_registrada_pela_factory_nao_relida",
+     "source": "nice-cg95",
+     "point": "critério da CG95 lido pela Factory (não relido nesta rodada)"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "nice-cg95"
+   ],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "AHA/ACC 2021 inacessível (403); NICE NG185 bloqueado; diretriz brasileira de dor torácica localizada (PMC12981354) mas NÃO lida",
+    "sem perguntas de caracterização com fonte lida"
+   ],
+   "label": "Dor torácica — suspeita de síndrome coronariana",
+   "specialty": "Cardiologia / Emergência",
+   "system": "Cardiovascular",
+   "entry_symptom": "dor torácica",
+   "syndrome": "dor torácica aguda",
+   "hypothesis": "investigar causa cardíaca isquêmica (investigação, não diagnóstico)",
+   "severity": "alta",
+   "parent_track": null,
+   "evidence_status": "fonte_registrada_nao_relida"
+  },
+  {
+   "id": "tep",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [],
+   "priority_questions": [],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "ESC 2019 (paywall) e Wells (não OA) não lidos; NICE NG158 está no registro da Factory, mas não foi relido",
+    "NÃO HÁ perguntas propostas: nenhuma fonte lida sustenta"
+   ],
+   "label": "Tromboembolismo pulmonar",
+   "specialty": "Emergência / Pneumologia",
+   "system": "Cardiopulmonar",
+   "entry_symptom": "dispneia ou dor torácica pleurítica",
+   "syndrome": "dispneia aguda",
+   "hypothesis": "investigar TEP",
+   "severity": "alta",
+   "parent_track": "dispneia",
+   "evidence_status": "sem_fonte_lida"
+  },
+  {
+   "id": "insuficiencia_cardiaca",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [],
+   "priority_questions": [],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "ESC 2021 só sumário lido; NICE NG106 está no registro da Factory, mas não foi relido",
+    "NÃO HÁ perguntas propostas"
+   ],
+   "label": "Insuficiência cardíaca descompensada",
+   "specialty": "Cardiologia",
+   "system": "Cardiovascular",
+   "entry_symptom": "dispneia / edema",
+   "syndrome": "dispneia com congestão",
+   "hypothesis": "investigar insuficiência cardíaca",
+   "severity": "moderada a alta",
+   "parent_track": "dispneia",
+   "evidence_status": "sem_fonte_lida"
+  },
+  {
+   "id": "avc",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "hipoglicemia, convulsão e alteração de consciência são mímicos citados/excluídos no estudo"
+   ],
+   "priority_questions": [
+    {
+     "text": "Há queda da face, fraqueza/queda de um braço ou alteração da fala de início súbito?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "maddali-cpss-2018",
+     "point": "itens da CPSS; evidência fraca (n=66)"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "maddali-cpss-2018"
+   ],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "AHA/ASA 2019 inacessível (403); NICE NG128 bloqueado",
+    "um estudo de validação pequeno NÃO sustenta uma trilha operacional"
+   ],
+   "label": "AVC — reconhecimento",
+   "specialty": "Neurologia / Emergência",
+   "system": "Neurológico",
+   "entry_symptom": "déficit neurológico focal súbito",
+   "syndrome": "síndrome neurológica focal aguda",
+   "hypothesis": "investigar AVC (tempo-crítico)",
+   "severity": "alta",
+   "parent_track": "cefaleia",
+   "evidence_status": "fonte_fraca"
+  },
+  {
+   "id": "meningite",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [],
+   "priority_questions": [
+    {
+     "text": "Há febre com cefaleia intensa e rigidez de nuca?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "ms-meningite-page",
+     "point": "sintomas gerais (página informativa)"
+    },
+    {
+     "text": "Há confusão, convulsão, dificuldade de acordar ou manchas vermelhas/arroxeadas na pele?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "ms-meningite-page",
+     "point": "sinais de gravidade"
+    }
+   ],
+   "complementary_questions": [
+    {
+     "text": "Há fotofobia, náusea ou vômito?",
+     "tier": "complementary",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "ms-meningite-page",
+     "point": "sintomas gerais"
+    }
+   ],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "ms-meningite-page",
+    "nice-ng240"
+   ],
+   "populations": [
+    "público geral; lactentes têm sinais próprios"
+   ],
+   "blocking": [
+    "definição de caso suspeito do Guia de Vigilância não lida",
+    "ESCMID 2016 não lida; NICE NG240 consta no registro da Factory (lida em sessão anterior)"
+   ],
+   "label": "Meningite — suspeita",
+   "specialty": "Infectologia / Neurologia",
+   "system": "Sistema nervoso central",
+   "entry_symptom": "febre com cefaleia",
+   "syndrome": "síndrome meníngea",
+   "hypothesis": "investigar meningite (investigação)",
+   "severity": "alta",
+   "parent_track": "cefaleia",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "apendicite",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "pielonefrite",
+    "cólica ureteral",
+    "torção ovariana",
+    "gastroenterite",
+    "colecistite"
+   ],
+   "priority_questions": [
+    {
+     "text": "A dor começou ao redor do umbigo e migrou para a fossa ilíaca direita?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "humes-bmj-2006",
+     "point": "história clássica"
+    },
+    {
+     "text": "Há perda de apetite?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "humes-bmj-2006",
+     "point": "anorexia"
+    },
+    {
+     "text": "Houve vômitos intensos desde o início?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "humes-bmj-2006",
+     "point": "vômito profuso sugere peritonite/perfuração"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [
+    "dor à percussão",
+    "defesa",
+    "descompressão dolorosa",
+    "sinais de Rovsing/psoas/obturador"
+   ],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "humes-bmj-2006",
+    "wses-appendicitis-2020"
+   ],
+   "populations": [
+    "adultos e crianças (lactentes excluídos no WSES); gestantes com particularidades"
+   ],
+   "blocking": [
+    "revisão narrativa de 2006 + consenso lido parcialmente",
+    "escores clínicos só como resumo de modelo"
+   ],
+   "label": "Apendicite aguda",
+   "specialty": "Cirurgia geral / Emergência",
+   "system": "Digestivo",
+   "entry_symptom": "dor abdominal",
+   "syndrome": "dor em fossa ilíaca direita / abdome agudo",
+   "hypothesis": "investigar apendicite (investigação)",
+   "severity": "alta",
+   "parent_track": "dor_abdominal",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "cauda_equina",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "infecção urinária",
+    "incontinência de esforço/urgência",
+    "lombalgia mecânica"
+   ],
+   "priority_questions": [
+    {
+     "text": "Há dificuldade nova para iniciar a urina ou mudança da sensação do fluxo urinário?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "girft-ces-2023",
+     "point": "critério do pathway (novo ≤14 dias ou piorando)"
+    },
+    {
+     "text": "Há dormência na região genital, perianal ou em sela?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "girft-ces-2023",
+     "point": "alteração S2-S5"
+    },
+    {
+     "text": "Há fraqueza importante ou progressiva nas duas pernas?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "girft-ces-2023",
+     "point": "déficit grave/progressivo bilateral"
+    }
+   ],
+   "complementary_questions": [
+    {
+     "text": "Há perda da sensação de plenitude retal?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "girft-ces-2023",
+     "point": "critério do pathway"
+    }
+   ],
+   "discriminators": [
+    "incontinência isolada sem alteração de fluxo nem anestesia em sela: considerar outras causas",
+    "disfunção sexual como único achado: improvável CES"
+   ],
+   "red_flags": [],
+   "physical_exam": [
+    "sensibilidade perianal",
+    "força bilateral",
+    "resíduo pós-miccional (>200 ml eleva probabilidade de RM positiva)"
+   ],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "girft-ces-2023",
+    "todd-ces-2024",
+    "downie-bmj-2013"
+   ],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "somente a etapa de atenção primária do pathway foi lida",
+    "NICE NG59 (registrada pela Factory) não relida"
+   ],
+   "label": "Síndrome da cauda equina — suspeita",
+   "specialty": "Ortopedia / Neurocirurgia",
+   "system": "Musculoesquelético/neurológico",
+   "entry_symptom": "lombalgia com sintoma neurológico",
+   "syndrome": "compressão da cauda equina",
+   "hypothesis": "investigar CES (NÃO é padrão da lombalgia)",
+   "severity": "alta",
+   "parent_track": "lombalgia",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "artrite_septica",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "gota/cristais (não excluem infecção)",
+    "artrite inflamatória (sem fonte lida)"
+   ],
+   "priority_questions": [
+    {
+     "text": "A articulação dói ao movimento ativo e passivo e está inchada?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "khodadadi-sa-2026",
+     "point": "achados mais sensíveis"
+    },
+    {
+     "text": "Há prótese, cirurgia, trauma ou procedimento articular recente?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "khodadadi-sa-2026",
+     "point": "fatores de risco"
+    },
+    {
+     "text": "Há uso de drogas injetáveis, diabetes, hemodiálise ou imunossupressão?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "khodadadi-sa-2026",
+     "point": "fatores de risco"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [
+    "febre e sudorese são pouco sensíveis"
+   ],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "khodadadi-sa-2026"
+   ],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "revisão narrativa lida ~25%; exclui prótese"
+   ],
+   "label": "Artrite séptica — suspeita",
+   "specialty": "Reumatologia / Ortopedia",
+   "system": "Musculoesquelético",
+   "entry_symptom": "dor e edema articular agudos",
+   "syndrome": "monoartrite aguda",
+   "hypothesis": "investigar artrite séptica",
+   "severity": "alta",
+   "parent_track": "artralgia",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "fratura_extremidade",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [],
+   "priority_questions": [
+    {
+     "text": "Consegue dar quatro passos (logo após o trauma e agora)?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "bachmann-ottawa-2003",
+     "point": "item da regra"
+    },
+    {
+     "text": "Há dor à palpação das pontas dos maléolos, navicular ou base do 5º metatarso?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "bachmann-ottawa-2003",
+     "point": "itens da regra (exame)"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "bachmann-ottawa-2003",
+    "opas-ottawa"
+   ],
+   "populations": [
+    "adultos e crianças"
+   ],
+   "blocking": [
+    "regra do joelho não lida",
+    "baixa especificidade declarada"
+   ],
+   "label": "Trauma de tornozelo/pé — fratura",
+   "specialty": "Ortopedia / Emergência",
+   "system": "Musculoesquelético",
+   "entry_symptom": "dor após trauma de tornozelo/pé",
+   "syndrome": "trauma de extremidade",
+   "hypothesis": "excluir fratura (regras de Ottawa)",
+   "severity": "moderada",
+   "parent_track": "entorse",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "sindrome_compartimental",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [],
+   "priority_questions": [
+    {
+     "text": "A dor é desproporcional ao trauma ou piora com a extensão passiva?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "candusso-compartment-2026",
+     "point": "checklist de alerta"
+    },
+    {
+     "text": "Usa anticoagulante, tem gesso/curativo apertado ou acesso venoso no membro?",
+     "tier": "essential",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "candusso-compartment-2026",
+     "point": "causas e fatores"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "candusso-compartment-2026"
+   ],
+   "populations": [
+    "crianças (fonte); adultos NÃO validados"
+   ],
+   "blocking": [
+    "fonte pediátrica; não há fonte adulta lida"
+   ],
+   "label": "Síndrome compartimental — suspeita",
+   "specialty": "Ortopedia / Emergência",
+   "system": "Musculoesquelético/neurovascular",
+   "entry_symptom": "dor desproporcional após trauma",
+   "syndrome": "compartimental",
+   "hypothesis": "investigar síndrome compartimental",
+   "severity": "alta",
+   "parent_track": "trauma_extremidades",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "sepse",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [
+    "causas não infecciosas (≥1/3 dos diagnósticos iniciais de sepse)"
+   ],
+   "priority_questions": [
+    {
+     "text": "Há alteração do estado mental, respiração acelerada ou pressão baixa?",
+     "tier": "severity",
+     "basis": "fonte_lida_nesta_revisao",
+     "source": "ssc-2021",
+     "point": "componentes do qSOFA; NÃO usar qSOFA como triagem única"
+    }
+   ],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [
+    "ssc-2021"
+   ],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "população hospitalar",
+    "Sepsis-3 e NICE NG51 não lidos"
+   ],
+   "label": "Síndrome febril — suspeita de sepse",
+   "specialty": "Emergência / Infectologia",
+   "system": "Sistêmico",
+   "entry_symptom": "febre",
+   "syndrome": "síndrome febril",
+   "hypothesis": "investigar sepse (investigação)",
+   "severity": "alta",
+   "parent_track": "sindrome_febril",
+   "evidence_status": "fonte_lida"
+  },
+  {
+   "id": "dengue",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [],
+   "priority_questions": [],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "manual do Ministério da Saúde não localizado/legível; OMS 2009 bloqueada (captcha/403)",
+    "NÃO HÁ perguntas propostas"
+   ],
+   "label": "Dengue — suspeita",
+   "specialty": "Infectologia / Clínica médica",
+   "system": "Sistêmico",
+   "entry_symptom": "febre aguda em área endêmica",
+   "syndrome": "síndrome febril aguda",
+   "hypothesis": "investigar dengue",
+   "severity": "moderada a alta",
+   "parent_track": "sindrome_febril",
+   "evidence_status": "sem_fonte_lida"
+  },
+  {
+   "id": "itu",
+   "homologation": "proposta",
+   "operational": false,
+   "differentials": [],
+   "priority_questions": [],
+   "complementary_questions": [],
+   "discriminators": [],
+   "red_flags": [],
+   "physical_exam": [],
+   "risk_factors": [],
+   "entry_criteria": [],
+   "exit_criteria": [],
+   "references": [],
+   "populations": [
+    "adultos"
+   ],
+   "blocking": [
+    "NICE NG109/NG111 bloqueados; IDSA/ESCMID não OA",
+    "NÃO HÁ perguntas propostas; trilha \"urinario\" existente tem regras bloqueadas"
+   ],
+   "label": "Infecção do trato urinário / pielonefrite",
+   "specialty": "Clínica médica / Urologia",
+   "system": "Geniturinário",
+   "entry_symptom": "disúria / dor lombar com febre",
+   "syndrome": "síndrome urinária",
+   "hypothesis": "investigar ITU baixa x pielonefrite",
+   "severity": "moderada",
+   "parent_track": "urinario",
+   "evidence_status": "sem_fonte_lida"
+  }
+ ]
+}

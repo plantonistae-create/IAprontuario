@@ -36,9 +36,9 @@ async function run(kind,viewport,port){
     await page.locator('#consent').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
     await page.locator('#nfStart').click();await page.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));
     const enc=await page.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
-    await sleep(1300);await page.locator('#nfFinish').click();
+    await sleep(1300);await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
     await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
-    await page.locator('#nfProcess').click();
+    await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
     await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
     await sleep(1200);   // let the structuring autosave settle so the edit below is the ONLY pending change
     // Edit and, in the SAME task, hide the page (tab switch / mobile app switch). The server-confirmed path needs >=350 ms debounce + a network round-trip.

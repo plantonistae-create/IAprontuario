@@ -1,0 +1,434 @@
+{
+ "resp3": {
+  "legacy_1500": {
+   "calls": 31,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 85889,
+   "out_tokens": 10850,
+   "usd": 0.0301978
+  },
+  "fixed_5s": {
+   "calls": 31,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 85889,
+   "out_tokens": 10850,
+   "usd": 0.0301978
+  },
+  "fixed_10s": {
+   "calls": 18,
+   "never_covered": 0,
+   "lat_p50_s": 8.5,
+   "lat_p95_s": 10,
+   "lat_max_s": 10,
+   "in_tokens": 49996,
+   "out_tokens": 6300,
+   "usd": 0.0175592
+  },
+  "fixed_20s": {
+   "calls": 9,
+   "never_covered": 0,
+   "lat_p50_s": 18.5,
+   "lat_p95_s": 20,
+   "lat_max_s": 20,
+   "in_tokens": 25072,
+   "out_tokens": 3150,
+   "usd": 0.0087944
+  },
+  "adaptive_default": {
+   "calls": 21,
+   "never_covered": 0,
+   "lat_p50_s": 1.5,
+   "lat_p95_s": 2,
+   "lat_max_s": 2,
+   "in_tokens": 58207,
+   "out_tokens": 7350,
+   "usd": 0.0204614
+  },
+  "adaptive_tight": {
+   "calls": 25,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 0,
+   "lat_max_s": 0,
+   "in_tokens": 69289,
+   "out_tokens": 8750,
+   "usd": 0.024357800000000002
+  },
+  "adaptive_wide": {
+   "calls": 17,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 2.5,
+   "lat_max_s": 2.5,
+   "in_tokens": 47165,
+   "out_tokens": 5950,
+   "usd": 0.016573
+  }
+ },
+ "resp5": {
+  "legacy_1500": {
+   "calls": 52,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 150211,
+   "out_tokens": 18200,
+   "usd": 0.051882199999999996
+  },
+  "fixed_5s": {
+   "calls": 52,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 150211,
+   "out_tokens": 18200,
+   "usd": 0.051882199999999996
+  },
+  "fixed_10s": {
+   "calls": 29,
+   "never_covered": 0,
+   "lat_p50_s": 5.5,
+   "lat_p95_s": 10,
+   "lat_max_s": 10,
+   "in_tokens": 83871,
+   "out_tokens": 10150,
+   "usd": 0.0289542
+  },
+  "fixed_20s": {
+   "calls": 15,
+   "never_covered": 0,
+   "lat_p50_s": 5.5,
+   "lat_p95_s": 20,
+   "lat_max_s": 20,
+   "in_tokens": 43672,
+   "out_tokens": 5250,
+   "usd": 0.0150344
+  },
+  "adaptive_default": {
+   "calls": 35,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 5,
+   "lat_max_s": 5,
+   "in_tokens": 101206,
+   "out_tokens": 12250,
+   "usd": 0.0349412
+  },
+  "adaptive_tight": {
+   "calls": 41,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 8,
+   "lat_max_s": 8,
+   "in_tokens": 118480,
+   "out_tokens": 14350,
+   "usd": 0.040916
+  },
+  "adaptive_wide": {
+   "calls": 29,
+   "never_covered": 0,
+   "lat_p50_s": 0.5,
+   "lat_p95_s": 7.5,
+   "lat_max_s": 7.5,
+   "in_tokens": 83993,
+   "out_tokens": 10150,
+   "usd": 0.028978600000000004
+  }
+ },
+ "gi4": {
+  "legacy_1500": {
+   "calls": 42,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 118710,
+   "out_tokens": 14700,
+   "usd": 0.041382
+  },
+  "fixed_5s": {
+   "calls": 42,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 118710,
+   "out_tokens": 14700,
+   "usd": 0.041382
+  },
+  "fixed_10s": {
+   "calls": 24,
+   "never_covered": 0,
+   "lat_p50_s": 7.5,
+   "lat_p95_s": 9,
+   "lat_max_s": 9,
+   "in_tokens": 68025,
+   "out_tokens": 8400,
+   "usd": 0.023685
+  },
+  "fixed_20s": {
+   "calls": 12,
+   "never_covered": 0,
+   "lat_p50_s": 10.5,
+   "lat_p95_s": 19,
+   "lat_max_s": 19,
+   "in_tokens": 34130,
+   "out_tokens": 4200,
+   "usd": 0.011866
+  },
+  "adaptive_default": {
+   "calls": 27,
+   "never_covered": 0,
+   "lat_p50_s": 2,
+   "lat_p95_s": 8.5,
+   "lat_max_s": 8.5,
+   "in_tokens": 76440,
+   "out_tokens": 9450,
+   "usd": 0.026628
+  },
+  "adaptive_tight": {
+   "calls": 32,
+   "never_covered": 0,
+   "lat_p50_s": 2,
+   "lat_p95_s": 3,
+   "lat_max_s": 3,
+   "in_tokens": 90474,
+   "out_tokens": 11200,
+   "usd": 0.0315348
+  },
+  "adaptive_wide": {
+   "calls": 22,
+   "never_covered": 0,
+   "lat_p50_s": 2.5,
+   "lat_p95_s": 10,
+   "lat_max_s": 10,
+   "in_tokens": 62267,
+   "out_tokens": 7700,
+   "usd": 0.0216934
+  }
+ },
+ "osteo5": {
+  "legacy_1500": {
+   "calls": 52,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 149669,
+   "out_tokens": 18200,
+   "usd": 0.0517738
+  },
+  "fixed_5s": {
+   "calls": 52,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 149669,
+   "out_tokens": 18200,
+   "usd": 0.0517738
+  },
+  "fixed_10s": {
+   "calls": 29,
+   "never_covered": 0,
+   "lat_p50_s": 7.5,
+   "lat_p95_s": 9.5,
+   "lat_max_s": 9.5,
+   "in_tokens": 83559,
+   "out_tokens": 10150,
+   "usd": 0.0288918
+  },
+  "fixed_20s": {
+   "calls": 15,
+   "never_covered": 0,
+   "lat_p50_s": 12,
+   "lat_p95_s": 18.5,
+   "lat_max_s": 18.5,
+   "in_tokens": 43483,
+   "out_tokens": 5250,
+   "usd": 0.0149966
+  },
+  "adaptive_default": {
+   "calls": 31,
+   "never_covered": 0,
+   "lat_p50_s": 6,
+   "lat_p95_s": 9.5,
+   "lat_max_s": 9.5,
+   "in_tokens": 89624,
+   "out_tokens": 10850,
+   "usd": 0.030944799999999998
+  },
+  "adaptive_tight": {
+   "calls": 38,
+   "never_covered": 0,
+   "lat_p50_s": 2.5,
+   "lat_p95_s": 8,
+   "lat_max_s": 8,
+   "in_tokens": 109643,
+   "out_tokens": 13300,
+   "usd": 0.03788860000000001
+  },
+  "adaptive_wide": {
+   "calls": 26,
+   "never_covered": 0,
+   "lat_p50_s": 4,
+   "lat_p95_s": 6.5,
+   "lat_max_s": 6.5,
+   "in_tokens": 75174,
+   "out_tokens": 9100,
+   "usd": 0.025954800000000004
+  }
+ },
+ "contra4": {
+  "legacy_1500": {
+   "calls": 41,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 115567,
+   "out_tokens": 14350,
+   "usd": 0.0403334
+  },
+  "fixed_5s": {
+   "calls": 41,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 115567,
+   "out_tokens": 14350,
+   "usd": 0.0403334
+  },
+  "fixed_10s": {
+   "calls": 23,
+   "never_covered": 0,
+   "lat_p50_s": 3.5,
+   "lat_p95_s": 8.5,
+   "lat_max_s": 8.5,
+   "in_tokens": 64916,
+   "out_tokens": 8050,
+   "usd": 0.022643200000000002
+  },
+  "fixed_20s": {
+   "calls": 12,
+   "never_covered": 0,
+   "lat_p50_s": 8.5,
+   "lat_p95_s": 13,
+   "lat_max_s": 13,
+   "in_tokens": 34081,
+   "out_tokens": 4200,
+   "usd": 0.0118562
+  },
+  "adaptive_default": {
+   "calls": 26,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 1.5,
+   "lat_max_s": 1.5,
+   "in_tokens": 73310,
+   "out_tokens": 9100,
+   "usd": 0.025582
+  },
+  "adaptive_tight": {
+   "calls": 31,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 2,
+   "lat_max_s": 2,
+   "in_tokens": 87396,
+   "out_tokens": 10850,
+   "usd": 0.0304992
+  },
+  "adaptive_wide": {
+   "calls": 22,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 3.5,
+   "lat_max_s": 3.5,
+   "in_tokens": 62099,
+   "out_tokens": 7700,
+   "usd": 0.021659800000000003
+  }
+ },
+ "resp10": {
+  "legacy_1500": {
+   "calls": 107,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 340220,
+   "out_tokens": 37450,
+   "usd": 0.112984
+  },
+  "fixed_5s": {
+   "calls": 107,
+   "never_covered": 0,
+   "lat_p50_s": 0.3,
+   "lat_p95_s": 0.3,
+   "lat_max_s": 0.3,
+   "in_tokens": 340220,
+   "out_tokens": 37450,
+   "usd": 0.112984
+  },
+  "fixed_10s": {
+   "calls": 59,
+   "never_covered": 0,
+   "lat_p50_s": 6,
+   "lat_p95_s": 9.5,
+   "lat_max_s": 9.5,
+   "in_tokens": 187657,
+   "out_tokens": 20650,
+   "usd": 0.0623114
+  },
+  "fixed_20s": {
+   "calls": 30,
+   "never_covered": 0,
+   "lat_p50_s": 7.5,
+   "lat_p95_s": 19.5,
+   "lat_max_s": 19.5,
+   "in_tokens": 95994,
+   "out_tokens": 10500,
+   "usd": 0.0317988
+  },
+  "adaptive_default": {
+   "calls": 62,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 1.5,
+   "lat_max_s": 1.5,
+   "in_tokens": 197018,
+   "out_tokens": 21700,
+   "usd": 0.0654436
+  },
+  "adaptive_tight": {
+   "calls": 77,
+   "never_covered": 0,
+   "lat_p50_s": 0,
+   "lat_p95_s": 2,
+   "lat_max_s": 2,
+   "in_tokens": 244650,
+   "out_tokens": 26950,
+   "usd": 0.08127
+  },
+  "adaptive_wide": {
+   "calls": 55,
+   "never_covered": 0,
+   "lat_p50_s": 2.5,
+   "lat_p95_s": 9.5,
+   "lat_max_s": 9.5,
+   "in_tokens": 175289,
+   "out_tokens": 19250,
+   "usd": 0.0581578
+  }
+ }
+}
