@@ -1,71 +1,493 @@
 {
- "schema": "nexa-radar-studio-differentials-1",
- "status": "HIPÓTESE EXPERIMENTAL — proposta de Claude Code, NÃO revisada pelo médico, SEM fonte atribuída. Não é regra operacional nem diagnóstico; serve só para o simulador e para a fila de revisão. Nenhuma referência é atribuída aqui: a fundamentação por regra continua nas fontes lidas registradas no seed.",
+ "schema": "nexa-radar-studio-differentials-2",
+ "status": "DIFERENCIAIS CONSULTIVOS COM FONTE LIDA — pendentes de revisão do médico. Não são regras operacionais nem diagnóstico. Cada item cita a fonte e o ponto efetivamente lido; limitações e populações declaradas.",
+ "replaces": "nexa-radar-studio-differentials-1 (hipóteses sem fonte)",
+ "removed_for_lack_of_read_source": [
+  "resfriado comum",
+  "síndrome gripal/influenza/COVID-19",
+  "tromboembolismo pulmonar (suspeita)",
+  "insuficiência cardíaca",
+  "asma/DPOC (DPOC)",
+  "diarreia (todas, já cobertas pela IDSA 2017 lida pela Factory)",
+  "abdome agudo/peritonite (como item isolado)",
+  "cólica renal/urinária",
+  "gastroenterite (dor abdominal)",
+  "hemorragia subaracnóidea (suspeita)",
+  "lesão intracraniana",
+  "lombociatalgia",
+  "artrite inflamatória",
+  "gota",
+  "osteoartrite",
+  "lesão de partes moles",
+  "cistite",
+  "pielonefrite",
+  "infecção viral autolimitada",
+  "meningococcemia"
+ ],
  "families": {
   "ivas": [
-   {"hypothesis":"resfriado comum","favors":["coriza","congestão nasal","febre baixa ou ausente","evolução curta"],"disfavors":["dispneia","febre alta persistente"],"limit":"história e exame físico não distinguem sempre de síndrome gripal"},
-   {"hypothesis":"síndrome gripal/influenza/COVID-19","favors":["febre","mialgia","tosse","início abrupto"],"disfavors":["evolução > 10 dias sem piora"],"limit":"diferenciação etiológica exige teste, quando pertinente"},
-   {"hypothesis":"faringoamigdalite","favors":["odinofagia intensa","febre","ausência de tosse"],"disfavors":["tosse e coriza proeminentes"],"limit":"secreção ou exsudato isolado não prova etiologia bacteriana"},
-   {"hypothesis":"rinossinusite","favors":["dor/pressão facial","congestão persistente","piora após melhora inicial"],"disfavors":["duração curta com melhora"],"limit":"secreção purulenta isolada não prova etiologia bacteriana"},
-   {"hypothesis":"pneumonia","favors":["dispneia","febre","dor pleurítica","taquipneia","hipoxemia"],"disfavors":["ausência de sinais respiratórios"],"limit":"ausculta e sinais vitais orientam; imagem pode ser necessária"}
+   {
+    "hypothesis": "faringoamigdalite estreptocócica",
+    "favors": [
+     "início súbito de odinofagia",
+     "febre",
+     "exsudato tonsilar",
+     "petéquias palatinas",
+     "linfadenite cervical anterior dolorosa",
+     "contato com caso"
+    ],
+    "disfavors": [
+     "tosse",
+     "coriza/rinorreia",
+     "rouquidão",
+     "úlceras orais",
+     "conjuntivite"
+    ],
+    "limit": "a clínica isolada não separa de forma confiável faringite estreptocócica de viral; nenhum achado é específico",
+    "support": [
+     {
+      "source": "idsa-gas-2012",
+      "point": "Rec. 1 e 4: sem sinais virais claros, testar; com quadro claramente viral, não testar (Tabela 4 lista achados a favor/contra)."
+     },
+     {
+      "source": "cdc-gas-2025",
+      "point": "Sintomas virais (tosse, coriza, rouquidão, úlceras, conjuntivite) argumentam contra GAS; sem sintomas virais claros o exame não distingue."
+     }
+    ],
+    "population": "crianças e adultos; <3 anos tem recomendação própria",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "rinossinusite aguda viral",
+    "favors": [
+     "piora nos primeiros dias com melhora gradual a partir do 5º dia",
+     "obstrução e rinorreia bilaterais"
+    ],
+    "disfavors": [
+     "dupla piora",
+     "dor facial/dentária unilateral",
+     "febre após o pico esperado"
+    ],
+    "limit": "sintomas >10 dias isoladamente não indicam bacteriana; quadro viral pode durar 3-4 semanas",
+    "support": [
+     {
+      "source": "br-rinossinusite-2024",
+      "point": "Tabela 1: curso viral típico; secreção purulenta não prediz bacteriana; dor facial/dentária unilateral prediz melhor."
+     },
+     {
+      "source": "cdc-adult-outpatient-2024",
+      "point": "Sinusite bacteriana sugerida por sintomas graves (febre ≥39 °C com secreção purulenta/dor facial por 3-4 dias), persistentes (>10 dias sem melhora) ou piora após melhora inicial."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "rinossinusite aguda bacteriana (suspeita)",
+    "favors": [
+     "dupla piora",
+     "predomínio unilateral",
+     "sintomas intensos sem melhora após 14 dias",
+     "dor facial/dentária unilateral"
+    ],
+    "disfavors": [
+     "secreção purulenta isolada",
+     "duração curta com melhora gradual"
+    ],
+    "limit": "SECREÇÃO PURULENTA ISOLADA NÃO CARACTERIZA INFECÇÃO BACTERIANA; sinais orbitários ou intracranianos exigem investigação urgente",
+    "support": [
+     {
+      "source": "br-rinossinusite-2024",
+      "point": "Purulência isolada não prevê bacteriana (cultura positiva em 31-61%); sinais orbitários/intracranianos são alerta (este último ponto veio de resumo de modelo)."
+     },
+     {
+      "source": "cdc-adult-outpatient-2024",
+      "point": "Escarro/secreção colorida não indica por si infecção bacteriana (bronquite); critérios temporais para sinusite bacteriana."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "bronquite aguda / tosse aguda",
+    "favors": [
+     "tosse como sintoma principal",
+     "sinais vitais normais",
+     "exame pulmonar sem achados focais"
+    ],
+    "disfavors": [
+     "FC ≥100",
+     "FR ≥24",
+     "T ≥38 °C",
+     "consolidação/egofonia/frêmito"
+    ],
+    "limit": "pneumonia é rara em adulto saudável sem alteração de sinais vitais nem achados focais; escarro colorido não indica bacteriana",
+    "support": [
+     {
+      "source": "cdc-adult-outpatient-2024",
+      "point": "Bronquite: pneumonia rara se sinais vitais normais e sem achados focais; radiografia geralmente não indicada."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "pneumonia adquirida na comunidade (suspeita)",
+    "favors": [
+     "febre",
+     "FR elevada",
+     "achados focais ao exame pulmonar",
+     "confusão",
+     "comorbidades"
+    ],
+    "disfavors": [
+     "sinais vitais normais e exame pulmonar sem achado focal"
+    ],
+    "limit": "o documento ATS/IDSA declara não tratar do diagnóstico clínico inicial e que sinais isolados são imprecisos; excluídos imunocomprometidos",
+    "support": [
+     {
+      "source": "atsidsa-cap-2019",
+      "point": "Define PAC com confirmação radiológica; critérios de gravidade 2007 e PSI/CURB-65 servem à decisão de local de cuidado."
+     },
+     {
+      "source": "cdc-adult-outpatient-2024",
+      "point": "Critérios de sinais vitais/exame focal que elevam a suspeita."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   }
   ],
   "dispneia": [
-   {"hypothesis":"tromboembolismo pulmonar (suspeita)","favors":["início súbito","fator de risco tromboembólico","dor pleurítica","edema/dor unilateral de perna"],"disfavors":["febre com tosse produtiva"],"limit":"exige estratificação e exame complementar"},
-   {"hypothesis":"insuficiência cardíaca","favors":["ortopneia","dispneia paroxística noturna","edema"],"disfavors":["febre","sibilância isolada"],"limit":"ausência de edema não exclui"},
-   {"hypothesis":"asma/DPOC","favors":["sibilância","gatilhos","antecedente"],"disfavors":["início súbito sem antecedente"],"limit":"sobreposição frequente"},
-   {"hypothesis":"pneumonia","favors":["febre","tosse com expectoração"],"disfavors":["edema bilateral isolado"],"limit":"imagem pode ser necessária"}
-  ],
-  "diarreia": [
-   {"hypothesis":"gastroenterite aguda","favors":["início agudo","vômitos","contato com casos"],"disfavors":["sangue nas fezes persistente","febre alta"],"limit":"etiologia raramente definida na consulta"},
-   {"hypothesis":"diarreia invasiva (suspeita)","favors":["sangue","febre","dor abdominal intensa"],"disfavors":["fezes aquosas sem febre"],"limit":"coprocultura/avaliação quando indicada"},
-   {"hypothesis":"desidratação associada","favors":["baixa diurese","sede","mucosas secas"],"disfavors":["boa aceitação oral"],"limit":"sinal de gravidade, não diagnóstico etiológico"}
+   {
+    "hypothesis": "asma (exacerbação)",
+    "favors": [
+     "sibilância",
+     "resposta a broncodilatador",
+     "história prévia de asma"
+    ],
+    "disfavors": [],
+    "limit": "seção de exacerbação aguda do GINA foi lida só como resumo de modelo; avaliação de gravidade usa sintomas, SpO2 e função pulmonar",
+    "support": [
+     {
+      "source": "gina-2026",
+      "point": "Avaliar gravidade por sintomas, SpO2 e PEF/VEF1; O2 só se SpO2 <92%; oximetria pode superestimar SpO2 em pele escura."
+     }
+    ],
+    "population": "adultos, adolescentes e crianças",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "pneumonia adquirida na comunidade (suspeita)",
+    "favors": [
+     "febre",
+     "tosse produtiva",
+     "FR ≥30",
+     "confusão"
+    ],
+    "disfavors": [],
+    "limit": "ver ressalvas da trilha IVAS",
+    "support": [
+     {
+      "source": "atsidsa-cap-2019",
+      "point": "Critérios menores de gravidade (FR ≥30, confusão, ureia, etc.) e CURB-65/PSI para local de cuidado."
+     },
+     {
+      "source": "curb65-2003",
+      "point": "CURB-65: confusão, ureia, FR ≥30, PA baixa, idade ≥65 (somente o resumo foi lido)."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   }
   ],
   "dor_abdominal": [
-   {"hypothesis":"apendicite (suspeita)","favors":["migração periumbilical → fossa ilíaca direita","anorexia","febre baixa","dor à descompressão"],"disfavors":["dor difusa de longa data"],"limit":"apresentação atípica em crianças, idosos e gestantes"},
-   {"hypothesis":"abdome agudo/peritonite (suspeita)","favors":["rigidez","descompressão dolorosa","febre","piora ao movimento"],"disfavors":["abdome flácido indolor"],"limit":"exige avaliação cirúrgica"},
-   {"hypothesis":"cólica renal/urinária","favors":["dor em flanco irradiada","hematúria"],"disfavors":["peritonismo"],"limit":"imagem pode ser necessária"},
-   {"hypothesis":"gastroenterite","favors":["diarreia","vômitos"],"disfavors":["peritonismo"],"limit":"diagnóstico de exclusão em dor intensa"}
-  ],
-  "cefaleia": [
-   {"hypothesis":"cefaleia primária (enxaqueca/tensional)","favors":["padrão recorrente","fotofobia/náusea","história prévia semelhante"],"disfavors":["início súbito","déficit focal","febre com rigidez"],"limit":"diagnóstico de exclusão na primeira crise grave"},
-   {"hypothesis":"hemorragia subaracnóidea (suspeita)","favors":["início súbito e máximo","pior dor da vida","vômitos"],"disfavors":["padrão crônico estável"],"limit":"ausência da apresentação clássica não exclui suspeita"},
-   {"hypothesis":"meningite (suspeita)","favors":["febre","rigidez de nuca","alteração de consciência","petéquias/púrpura"],"disfavors":["afebril e sem sinais meníngeos"],"limit":"ausência da tríade clássica não exclui suspeita"},
-   {"hypothesis":"lesão intracraniana/AVC (suspeita)","favors":["déficit focal","convulsão","alteração de consciência"],"disfavors":["exame neurológico normal"],"limit":"exame complementar necessário"}
-  ],
-  "lombalgia": [
-   {"hypothesis":"lombalgia mecânica inespecífica","favors":["relação com movimento/esforço","sem déficit"],"disfavors":["febre","déficit progressivo","retenção"],"limit":"maioria dos casos; não tratar tudo como cauda equina"},
-   {"hypothesis":"lombociatalgia/radiculopatia","favors":["irradiação abaixo do joelho","parestesia dermatomérica"],"disfavors":["dor apenas axial"],"limit":"imagem só se déficit ou falha terapêutica"},
-   {"hypothesis":"síndrome da cauda equina (suspeita)","favors":["anestesia em sela","retenção/incontinência","déficit bilateral"],"disfavors":["dor sem alteração esfincteriana"],"limit":"emergência cirúrgica quando suspeita"},
-   {"hypothesis":"causa infecciosa/oncológica (suspeita)","favors":["febre","perda de peso","imunossupressão","dor noturna"],"disfavors":["quadro mecânico claro"],"limit":"exames laboratoriais/imagem"}
-  ],
-  "artralgia": [
-   {"hypothesis":"artrite séptica (suspeita)","favors":["monoarticular","calor","febre","incapacidade de mover"],"disfavors":["poliarticular crônica afebril"],"limit":"artrocentese; urgência"},
-   {"hypothesis":"artrite inflamatória (AR/espondiloartrite)","favors":["rigidez matinal prolongada","poliarticular simétrica"],"disfavors":["início agudo pós-trauma"],"limit":"laboratório"},
-   {"hypothesis":"gota/microcristalina","favors":["início agudo noturno","primeira MTF"],"disfavors":["febre alta com toxemia"],"limit":"não excluir séptica"},
-   {"hypothesis":"osteoartrite/mecânica","favors":["piora ao uso","idade"],"disfavors":["calor e eritema"],"limit":"—"}
-  ],
-  "entorse": [
-   {"hypothesis":"entorse ligamentar","favors":["mecanismo de torção","edema localizado"],"disfavors":["deformidade","incapacidade de carga"],"limit":"gravidade por exame"},
-   {"hypothesis":"fratura (suspeita)","favors":["dor óssea localizada","incapacidade de apoio","deformidade"],"disfavors":["apoio preservado"],"limit":"imagem conforme critérios clínicos"}
-  ],
-  "contusao": [
-   {"hypothesis":"contusão simples","favors":["hematoma localizado","dor proporcional"],"disfavors":["dor desproporcional/tensão","déficit neurovascular"],"limit":"—"},
-   {"hypothesis":"síndrome compartimental (suspeita)","favors":["dor desproporcional","tensão","dor à extensão passiva"],"disfavors":["compartimento flácido"],"limit":"emergência cirúrgica"}
-  ],
-  "trauma_extremidades": [
-   {"hypothesis":"fratura/luxação (suspeita)","favors":["deformidade","dor óssea","incapacidade funcional"],"disfavors":["função preservada"],"limit":"imagem"},
-   {"hypothesis":"comprometimento neurovascular","favors":["parestesia","extremidade fria","pulso diminuído"],"disfavors":["perfusão normal"],"limit":"emergência"},
-   {"hypothesis":"lesão de partes moles/ferida","favors":["ferida aberta","sangramento"],"disfavors":["pele íntegra"],"limit":"profilaxia do tétano conforme estado vacinal"}
+   {
+    "hypothesis": "apendicite aguda (suspeita)",
+    "favors": [
+     "dor periumbilical migrando para a fossa ilíaca direita",
+     "anorexia",
+     "dor à percussão/descompressão/defesa",
+     "febre baixa e taquicardia"
+    ],
+    "disfavors": [
+     "vômito profuso precoce (sugere peritonite/perfuração, não apendicite simples)"
+    ],
+    "limit": "apresentação atípica (retrocecal, pélvica, extremos de idade, gestação); revisão narrativa de 2006 + consenso WSES lido parcialmente",
+    "support": [
+     {
+      "source": "humes-bmj-2006",
+      "point": "História/exame/apresentações atípicas e diferenciais listados; sintomas urinários e diarreia podem ocorrer em apendicite pélvica."
+     },
+     {
+      "source": "wses-appendicitis-2020",
+      "point": "Escores (AIR, AAS) são preditores em adultos; Alvarado não confirma diagnóstico; imagem se risco intermediário [resumo de modelo]."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "diagnósticos diferenciais da dor em fossa ilíaca direita/abdome agudo",
+    "favors": [
+     "conforme apresentação"
+    ],
+    "disfavors": [],
+    "limit": "lista de diferenciais retirada de revisão narrativa de 2006",
+    "support": [
+     {
+      "source": "humes-bmj-2006",
+      "point": "Diferenciais: obstrução, intussuscepção, colecistite, úlcera perfurada, pielonefrite, cólica ureteral, ectópica, torção ovariana, DIP, gastroenterite, pneumonia, CAD, zóster pré-herpético."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   }
   ],
   "urinario": [
-   {"hypothesis":"cistite (suspeita)","favors":["disúria","polaciúria","sem febre"],"disfavors":["febre e dor em flanco"],"limit":"gestação e homem exigem atenção específica"},
-   {"hypothesis":"pielonefrite (suspeita)","favors":["febre","dor em flanco","calafrios"],"disfavors":["sintomas baixos isolados"],"limit":"avaliar gravidade"},
-   {"hypothesis":"cólica renal (suspeita)","favors":["dor em flanco em cólica","hematúria"],"disfavors":["febre alta"],"limit":"imagem"}
+   {
+    "hypothesis": "apendicite com sintomas urinários (cruzamento de trilha)",
+    "favors": [
+     "dor abdominal baixa associada",
+     "urina alterada em apendicite pélvica/retrocecal"
+    ],
+    "disfavors": [],
+    "limit": "único achado lido para esta trilha; NÃO há fonte lida para cistite, pielonefrite ou cólica renal",
+    "support": [
+     {
+      "source": "humes-bmj-2006",
+      "point": "Urina alterada em até 40% na apendicite; apresentação pélvica pode ter sintomas urinários."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   }
+  ],
+  "cefaleia": [
+   {
+    "hypothesis": "meningite (suspeita)",
+    "favors": [
+     "febre",
+     "cefaleia intensa",
+     "rigidez de nuca",
+     "fotofobia",
+     "náusea/vômito",
+     "confusão",
+     "manchas na pele"
+    ],
+    "disfavors": [],
+    "limit": "material informativo do MS; definição de caso suspeito e critérios de imagem antes da punção NÃO foram lidos; NICE NG240 consta no seed como lida pela Factory em sessão anterior",
+    "support": [
+     {
+      "source": "ms-meningite-page",
+      "point": "Sintomas e sinais de gravidade (confusão, convulsão, manchas); caso suspeito deve ser internado e o tratamento não espera exames (orientação informativa)."
+     }
+    ],
+    "population": "público geral",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "complicação intracraniana de sinusite (suspeita)",
+    "favors": [
+     "febre",
+     "cefaleia intensa",
+     "sinais meníngeos",
+     "déficit focal",
+     "sinais orbitários"
+    ],
+    "disfavors": [],
+    "limit": "ponto lido apenas como resumo de modelo",
+    "support": [
+     {
+      "source": "br-rinossinusite-2024",
+      "point": "Sinais orbitários/intracranianos na rinossinusite exigem TC com contraste e internação [resumo de modelo]."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "AVC (reconhecimento)",
+    "favors": [
+     "queda facial",
+     "desvio/queda de braço",
+     "fala alterada"
+    ],
+    "disfavors": [],
+    "limit": "evidência fraca (n=66); NÃO substitui diretriz de AVC; 11% dos AVC confirmados tinham escala zero",
+    "support": [
+     {
+      "source": "maddali-cpss-2018",
+      "point": "CPSS: três itens; sensibilidade combinada 81%; 11% dos AVC com escore zero."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   }
+  ],
+  "lombalgia": [
+   {
+    "hypothesis": "lombalgia mecânica inespecífica",
+    "favors": [
+     "ausência de red flags"
+    ],
+    "disfavors": [],
+    "limit": "red flags isolados têm baixo poder; múltiplos red flags juntos elevam a probabilidade de fratura",
+    "support": [
+     {
+      "source": "downie-bmj-2013",
+      "point": "Idade avançada, corticoide prolongado, trauma grave e contusão aumentaram a probabilidade de fratura; história de câncer foi o único red flag relevante para malignidade; idade, perda de peso e falta de melhora em 1 mês ficaram <3%."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "síndrome da cauda equina (suspeita)",
+    "favors": [
+     "alteração nova de início/fluxo urinário",
+     "alteração de sensibilidade perianal/em sela",
+     "déficit neurológico grave ou progressivo nos dois membros",
+     "perda da sensação de plenitude retal"
+    ],
+    "disfavors": [
+     "incontinência urinária isolada sem alteração de sensação de fluxo nem anestesia em sela",
+     "disfunção sexual como único achado associado"
+    ],
+    "limit": "NÃO é o diagnóstico padrão da lombalgia: o pathway manda considerar outras causas quando o quadro é isolado; nenhum sinal isolado é preciso",
+    "support": [
+     {
+      "source": "girft-ces-2023",
+      "point": "Critérios de CES novos (até 14 dias) ou em piora; ressalvas para incontinência sem alteração de fluxo e para disfunção sexual isolada."
+     },
+     {
+      "source": "todd-ces-2024",
+      "point": "PAS e tônus anal isolados predizem mal; resíduo pós-miccional >200 ml eleva a probabilidade de RM positiva."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "causa oncológica (suspeita)",
+    "favors": [
+     "história de câncer"
+    ],
+    "disfavors": [],
+    "limit": "probabilidade pós-teste 7% na atenção primária e 33% na emergência para história de câncer",
+    "support": [
+     {
+      "source": "downie-bmj-2013",
+      "point": "História de câncer foi o único red flag com probabilidade pós-teste relevante."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   }
+  ],
+  "artralgia": [
+   {
+    "hypothesis": "artrite séptica (suspeita)",
+    "favors": [
+     "dor à mobilização ativa e passiva",
+     "derrame articular",
+     "artropatia prévia/prótese/cirurgia",
+     "uso de drogas injetáveis",
+     "imunossupressão/diabetes/hemodiálise",
+     "procedimento intra-articular recente"
+    ],
+    "disfavors": [],
+    "limit": "febre e sudorese são pouco sensíveis; cristais não excluem infecção; revisão narrativa lida parcialmente (exclui prótese)",
+    "support": [
+     {
+      "source": "khodadadi-sa-2026",
+      "point": "Exame, fatores de risco e achados do líquido sinovial (>50.000 leucócitos/µL e PMN ≥90% sugerem infecção)."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   }
+  ],
+  "entorse": [
+   {
+    "hypothesis": "fratura de tornozelo/médio-pé (excluir)",
+    "favors": [
+     "incapacidade de dar 4 passos",
+     "dor à palpação de maléolos, navicular ou base do 5º metatarso"
+    ],
+    "disfavors": [],
+    "limit": "regra de baixa especificidade; sensibilidade ~98% (LR- 0,08); regra do JOELHO não foi lida",
+    "support": [
+     {
+      "source": "bachmann-ottawa-2003",
+      "point": "Sensibilidade agrupada 97,6%; especificidade mediana 31,5%; itens: 4 passos e dor óssea em pontos definidos."
+     }
+    ],
+    "population": "adultos e crianças",
+    "status": "sourced_pending_physician_review"
+   }
+  ],
+  "contusao": [
+   {
+    "hypothesis": "síndrome compartimental (suspeita)",
+    "favors": [
+     "dor desproporcional",
+     "dor à extensão passiva",
+     "agitação/ansiedade inexplicada e maior necessidade de analgésico (crianças)",
+     "compartimento tenso"
+    ],
+    "disfavors": [],
+    "limit": "fonte lida é pediátrica; extrapolação a adultos NÃO validada",
+    "support": [
+     {
+      "source": "candusso-compartment-2026",
+      "point": "Sinais precoces e checklist de alerta; 5 Ps são tardios; perguntar anticoagulantes, gesso/curativos."
+     }
+    ],
+    "population": "crianças (extrapolado)",
+    "status": "sourced_pending_physician_review"
+   }
+  ],
+  "trauma_extremidades": [
+   {
+    "hypothesis": "síndrome compartimental / lesão neurovascular (suspeita)",
+    "favors": [
+     "dor desproporcional",
+     "déficit neurovascular",
+     "compartimento tenso"
+    ],
+    "disfavors": [],
+    "limit": "fonte lida é pediátrica; adulto sem fonte aberta lida",
+    "support": [
+     {
+      "source": "candusso-compartment-2026",
+      "point": "Ver trilha contusão."
+     }
+    ],
+    "population": "crianças (extrapolado)",
+    "status": "sourced_pending_physician_review"
+   }
   ],
   "sindrome_febril": [
-   {"hypothesis":"infecção viral autolimitada","favors":["sintomas respiratórios/gastrointestinais leves"],"disfavors":["sinais de gravidade"],"limit":"foco nem sempre identificável"},
-   {"hypothesis":"sepse (suspeita)","favors":["hipotensão","taquicardia/taquipneia","alteração de consciência"],"disfavors":["estabilidade hemodinâmica"],"limit":"ausência de sinais não exclui"},
-   {"hypothesis":"meningite/meningococcemia (suspeita)","favors":["petéquias","rigidez de nuca","cefaleia"],"disfavors":["foco evidente alternativo"],"limit":"emergência"}
+   {
+    "hypothesis": "sepse (suspeita)",
+    "favors": [
+     "hipotensão",
+     "FR elevada",
+     "alteração do estado mental",
+     "má perfusão"
+    ],
+    "disfavors": [],
+    "limit": "qSOFA NÃO deve ser a única ferramenta de triagem; um terço ou mais dos casos com diagnóstico inicial de sepse tinha causa não infecciosa; população hospitalar",
+    "support": [
+     {
+      "source": "ssc-2021",
+      "point": "Rec. 2: não usar qSOFA isolado; Rec. 11: buscar diagnósticos alternativos; Rec. 12-14: tempos de antimicrobiano conforme probabilidade/choque."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   }
   ]
  }
 }

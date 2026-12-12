@@ -77,13 +77,13 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | dor no peito | atencao → prioritario | dyspnea | **BLOQUEADO** | B | Gulati M et al. 2021 AHA/ACC/ASE/CHEST/SAEM/SCCT/SCMR Guideline for the Evaluation and Diagnosis of Chest Pain. Circulation 2021;144:e368-e454 [AHA/ACC 2021; not_accessed] |
 | tosse com sangue | prioritario | — | candidato | — | NICE NG158. Venous thromboembolic diseases: diagnosis, management and thrombophilia testing (2020) [NG158; full_text_read] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **resfriado comum** — favorecem: coriza, congestão nasal, febre baixa ou ausente, evolução curta; desfavorecem: dispneia, febre alta persistente; limitação: história e exame físico não distinguem sempre de síndrome gripal
-- **síndrome gripal/influenza/COVID-19** — favorecem: febre, mialgia, tosse, início abrupto; desfavorecem: evolução > 10 dias sem piora; limitação: diferenciação etiológica exige teste, quando pertinente
-- **faringoamigdalite** — favorecem: odinofagia intensa, febre, ausência de tosse; desfavorecem: tosse e coriza proeminentes; limitação: secreção ou exsudato isolado não prova etiologia bacteriana
-- **rinossinusite** — favorecem: dor/pressão facial, congestão persistente, piora após melhora inicial; desfavorecem: duração curta com melhora; limitação: secreção purulenta isolada não prova etiologia bacteriana
-- **pneumonia** — favorecem: dispneia, febre, dor pleurítica, taquipneia, hipoxemia; desfavorecem: ausência de sinais respiratórios; limitação: ausculta e sinais vitais orientam; imagem pode ser necessária
+- **faringoamigdalite estreptocócica** — favorecem: início súbito de odinofagia, febre, exsudato tonsilar, petéquias palatinas, linfadenite cervical anterior dolorosa, contato com caso; desfavorecem: tosse, coriza/rinorreia, rouquidão, úlceras orais, conjuntivite; limitação: a clínica isolada não separa de forma confiável faringite estreptocócica de viral; nenhum achado é específico; fonte(s): idsa-gas-2012, cdc-gas-2025
+- **rinossinusite aguda viral** — favorecem: piora nos primeiros dias com melhora gradual a partir do 5º dia, obstrução e rinorreia bilaterais; desfavorecem: dupla piora, dor facial/dentária unilateral, febre após o pico esperado; limitação: sintomas >10 dias isoladamente não indicam bacteriana; quadro viral pode durar 3-4 semanas; fonte(s): br-rinossinusite-2024, cdc-adult-outpatient-2024
+- **rinossinusite aguda bacteriana (suspeita)** — favorecem: dupla piora, predomínio unilateral, sintomas intensos sem melhora após 14 dias, dor facial/dentária unilateral; desfavorecem: secreção purulenta isolada, duração curta com melhora gradual; limitação: SECREÇÃO PURULENTA ISOLADA NÃO CARACTERIZA INFECÇÃO BACTERIANA; sinais orbitários ou intracranianos exigem investigação urgente; fonte(s): br-rinossinusite-2024, cdc-adult-outpatient-2024
+- **bronquite aguda / tosse aguda** — favorecem: tosse como sintoma principal, sinais vitais normais, exame pulmonar sem achados focais; desfavorecem: FC ≥100, FR ≥24, T ≥38 °C, consolidação/egofonia/frêmito; limitação: pneumonia é rara em adulto saudável sem alteração de sinais vitais nem achados focais; escarro colorido não indica bacteriana; fonte(s): cdc-adult-outpatient-2024
+- **pneumonia adquirida na comunidade (suspeita)** — favorecem: febre, FR elevada, achados focais ao exame pulmonar, confusão, comorbidades; desfavorecem: sinais vitais normais e exame pulmonar sem achado focal; limitação: o documento ATS/IDSA declara não tratar do diagnóstico clínico inicial e que sinais isolados são imprecisos; excluídos imunocomprometidos; fonte(s): atsidsa-cap-2019, cdc-adult-outpatient-2024
 
 ### Dispneia (`dispneia`)
 
@@ -121,12 +121,10 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | desmaio/perda de consciência | prioritario | — | **BLOQUEADO** | C | sem fonte lida |
 | tosse com sangue | prioritario | — | candidato | A | NICE NG158. Venous thromboembolic diseases: diagnosis, management and thrombophilia testing (2020) [NG158; full_text_read] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **tromboembolismo pulmonar (suspeita)** — favorecem: início súbito, fator de risco tromboembólico, dor pleurítica, edema/dor unilateral de perna; desfavorecem: febre com tosse produtiva; limitação: exige estratificação e exame complementar
-- **insuficiência cardíaca** — favorecem: ortopneia, dispneia paroxística noturna, edema; desfavorecem: febre, sibilância isolada; limitação: ausência de edema não exclui
-- **asma/DPOC** — favorecem: sibilância, gatilhos, antecedente; desfavorecem: início súbito sem antecedente; limitação: sobreposição frequente
-- **pneumonia** — favorecem: febre, tosse com expectoração; desfavorecem: edema bilateral isolado; limitação: imagem pode ser necessária
+- **asma (exacerbação)** — favorecem: sibilância, resposta a broncodilatador, história prévia de asma; desfavorecem: ; limitação: seção de exacerbação aguda do GINA foi lida só como resumo de modelo; avaliação de gravidade usa sintomas, SpO2 e função pulmonar; fonte(s): gina-2026
+- **pneumonia adquirida na comunidade (suspeita)** — favorecem: febre, tosse produtiva, FR ≥30, confusão; desfavorecem: ; limitação: ver ressalvas da trilha IVAS; fonte(s): atsidsa-cap-2019, curb65-2003
 
 ### Diarreia (`diarreia`)
 
@@ -157,11 +155,8 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 |---|---|---|---|---|---|
 | sangue nas fezes | atencao → prioritario | fever, hydration | **BLOQUEADO** | B | Riddle MS et al. ACG Clinical Guideline: Diagnosis, Treatment, and Prevention of Acute Diarrheal Infections in Adults. Am J Gastroenterol 2016;111:602-622 [ACG 2016; not_accessed] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **gastroenterite aguda** — favorecem: início agudo, vômitos, contato com casos; desfavorecem: sangue nas fezes persistente, febre alta; limitação: etiologia raramente definida na consulta
-- **diarreia invasiva (suspeita)** — favorecem: sangue, febre, dor abdominal intensa; desfavorecem: fezes aquosas sem febre; limitação: coprocultura/avaliação quando indicada
-- **desidratação associada** — favorecem: baixa diurese, sede, mucosas secas; desfavorecem: boa aceitação oral; limitação: sinal de gravidade, não diagnóstico etiológico
 
 ### Dor abdominal (`dor_abdominal`)
 
@@ -192,12 +187,10 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | sangue nas fezes | atencao → prioritario | fever, hydration | **BLOQUEADO** | B | Riddle MS et al. ACG Clinical Guideline: Diagnosis, Treatment, and Prevention of Acute Diarrheal Infections in Adults. Am J Gastroenterol 2016;111:602-622 [ACG 2016; not_accessed] |
 | sinais peritoneais | prioritario | — | candidato | A | Yew KS, George MK, Allred HB. Acute Abdominal Pain in Adults: Evaluation and Diagnosis. Am Fam Physician 2023 [AFP 2023; full_text_read] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **apendicite (suspeita)** — favorecem: migração periumbilical → fossa ilíaca direita, anorexia, febre baixa, dor à descompressão; desfavorecem: dor difusa de longa data; limitação: apresentação atípica em crianças, idosos e gestantes
-- **abdome agudo/peritonite (suspeita)** — favorecem: rigidez, descompressão dolorosa, febre, piora ao movimento; desfavorecem: abdome flácido indolor; limitação: exige avaliação cirúrgica
-- **cólica renal/urinária** — favorecem: dor em flanco irradiada, hematúria; desfavorecem: peritonismo; limitação: imagem pode ser necessária
-- **gastroenterite** — favorecem: diarreia, vômitos; desfavorecem: peritonismo; limitação: diagnóstico de exclusão em dor intensa
+- **apendicite aguda (suspeita)** — favorecem: dor periumbilical migrando para a fossa ilíaca direita, anorexia, dor à percussão/descompressão/defesa, febre baixa e taquicardia; desfavorecem: vômito profuso precoce (sugere peritonite/perfuração, não apendicite simples); limitação: apresentação atípica (retrocecal, pélvica, extremos de idade, gestação); revisão narrativa de 2006 + consenso WSES lido parcialmente; fonte(s): humes-bmj-2006, wses-appendicitis-2020
+- **diagnósticos diferenciais da dor em fossa ilíaca direita/abdome agudo** — favorecem: conforme apresentação; desfavorecem: ; limitação: lista de diferenciais retirada de revisão narrativa de 2006; fonte(s): humes-bmj-2006
 
 ### Cefaleia (`cefaleia`)
 
@@ -232,12 +225,11 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | confusão mental | prioritario | — | candidato | B | NICE NG240. Meningitis (bacterial) and meningococcal disease: recognition, diagnosis and management (2024) [NG240 (2024); full_text_read] |
 | manchas na pele | atencao → prioritario | fever | candidato | — | NICE NG240. Meningitis (bacterial) and meningococcal disease: recognition, diagnosis and management (2024) [NG240 (2024); full_text_read] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **cefaleia primária (enxaqueca/tensional)** — favorecem: padrão recorrente, fotofobia/náusea, história prévia semelhante; desfavorecem: início súbito, déficit focal, febre com rigidez; limitação: diagnóstico de exclusão na primeira crise grave
-- **hemorragia subaracnóidea (suspeita)** — favorecem: início súbito e máximo, pior dor da vida, vômitos; desfavorecem: padrão crônico estável; limitação: ausência da apresentação clássica não exclui suspeita
-- **meningite (suspeita)** — favorecem: febre, rigidez de nuca, alteração de consciência, petéquias/púrpura; desfavorecem: afebril e sem sinais meníngeos; limitação: ausência da tríade clássica não exclui suspeita
-- **lesão intracraniana/AVC (suspeita)** — favorecem: déficit focal, convulsão, alteração de consciência; desfavorecem: exame neurológico normal; limitação: exame complementar necessário
+- **meningite (suspeita)** — favorecem: febre, cefaleia intensa, rigidez de nuca, fotofobia, náusea/vômito, confusão, manchas na pele; desfavorecem: ; limitação: material informativo do MS; definição de caso suspeito e critérios de imagem antes da punção NÃO foram lidos; NICE NG240 consta no seed como lida pela Factory em sessão anterior; fonte(s): ms-meningite-page
+- **complicação intracraniana de sinusite (suspeita)** — favorecem: febre, cefaleia intensa, sinais meníngeos, déficit focal, sinais orbitários; desfavorecem: ; limitação: ponto lido apenas como resumo de modelo; fonte(s): br-rinossinusite-2024
+- **AVC (reconhecimento)** — favorecem: queda facial, desvio/queda de braço, fala alterada; desfavorecem: ; limitação: evidência fraca (n=66); NÃO substitui diretriz de AVC; 11% dos AVC confirmados tinham escala zero; fonte(s): maddali-cpss-2018
 
 ### Dor lombar (`lombalgia`)
 
@@ -270,12 +262,11 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | alteração urinária | prioritario | — | candidato | A | NICE NG127. Suspected neurological conditions: recognition and referral (2019) [NG127; full_text_read] |
 | fraqueza | prioritario | — | candidato | A | NICE NG127. Suspected neurological conditions: recognition and referral (2019) [NG127; full_text_read] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **lombalgia mecânica inespecífica** — favorecem: relação com movimento/esforço, sem déficit; desfavorecem: febre, déficit progressivo, retenção; limitação: maioria dos casos; não tratar tudo como cauda equina
-- **lombociatalgia/radiculopatia** — favorecem: irradiação abaixo do joelho, parestesia dermatomérica; desfavorecem: dor apenas axial; limitação: imagem só se déficit ou falha terapêutica
-- **síndrome da cauda equina (suspeita)** — favorecem: anestesia em sela, retenção/incontinência, déficit bilateral; desfavorecem: dor sem alteração esfincteriana; limitação: emergência cirúrgica quando suspeita
-- **causa infecciosa/oncológica (suspeita)** — favorecem: febre, perda de peso, imunossupressão, dor noturna; desfavorecem: quadro mecânico claro; limitação: exames laboratoriais/imagem
+- **lombalgia mecânica inespecífica** — favorecem: ausência de red flags; desfavorecem: ; limitação: red flags isolados têm baixo poder; múltiplos red flags juntos elevam a probabilidade de fratura; fonte(s): downie-bmj-2013
+- **síndrome da cauda equina (suspeita)** — favorecem: alteração nova de início/fluxo urinário, alteração de sensibilidade perianal/em sela, déficit neurológico grave ou progressivo nos dois membros, perda da sensação de plenitude retal; desfavorecem: incontinência urinária isolada sem alteração de sensação de fluxo nem anestesia em sela, disfunção sexual como único achado associado; limitação: NÃO é o diagnóstico padrão da lombalgia: o pathway manda considerar outras causas quando o quadro é isolado; nenhum sinal isolado é preciso; fonte(s): girft-ces-2023, todd-ces-2024
+- **causa oncológica (suspeita)** — favorecem: história de câncer; desfavorecem: ; limitação: probabilidade pós-teste 7% na atenção primária e 33% na emergência para história de câncer; fonte(s): downie-bmj-2013
 
 ### Dor articular (`artralgia`)
 
@@ -305,12 +296,9 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 |---|---|---|---|---|---|
 | articulação quente | atencao → prioritario | fever | candidato | A | Ravn C et al. Guideline for management of septic arthritis in native joints (SANJO). J Bone Jt Infect 2023 [SANJO 2023; full_text_read] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **artrite séptica (suspeita)** — favorecem: monoarticular, calor, febre, incapacidade de mover; desfavorecem: poliarticular crônica afebril; limitação: artrocentese; urgência
-- **artrite inflamatória (AR/espondiloartrite)** — favorecem: rigidez matinal prolongada, poliarticular simétrica; desfavorecem: início agudo pós-trauma; limitação: laboratório
-- **gota/microcristalina** — favorecem: início agudo noturno, primeira MTF; desfavorecem: febre alta com toxemia; limitação: não excluir séptica
-- **osteoartrite/mecânica** — favorecem: piora ao uso, idade; desfavorecem: calor e eritema; limitação: —
+- **artrite séptica (suspeita)** — favorecem: dor à mobilização ativa e passiva, derrame articular, artropatia prévia/prótese/cirurgia, uso de drogas injetáveis, imunossupressão/diabetes/hemodiálise, procedimento intra-articular recente; desfavorecem: ; limitação: febre e sudorese são pouco sensíveis; cristais não excluem infecção; revisão narrativa lida parcialmente (exclui prótese); fonte(s): khodadadi-sa-2026
 
 ### Entorse (`entorse`)
 
@@ -340,10 +328,9 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | alteração neurovascular | prioritario | — | **BLOQUEADO** | B | Fox N et al. EAST practice management guideline: penetrating lower extremity arterial trauma. J Trauma Acute Care Surg 2012 [EAST 2012; not_accessed] |
 | deformidade | atencao | — | **BLOQUEADO** | C | sem fonte lida |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **entorse ligamentar** — favorecem: mecanismo de torção, edema localizado; desfavorecem: deformidade, incapacidade de carga; limitação: gravidade por exame
-- **fratura (suspeita)** — favorecem: dor óssea localizada, incapacidade de apoio, deformidade; desfavorecem: apoio preservado; limitação: imagem conforme critérios clínicos
+- **fratura de tornozelo/médio-pé (excluir)** — favorecem: incapacidade de dar 4 passos, dor à palpação de maléolos, navicular ou base do 5º metatarso; desfavorecem: ; limitação: regra de baixa especificidade; sensibilidade ~98% (LR- 0,08); regra do JOELHO não foi lida; fonte(s): bachmann-ottawa-2003
 
 ### Contusão (`contusao`)
 
@@ -371,10 +358,9 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | alteração neurovascular | prioritario | — | **BLOQUEADO** | B | Fox N et al. EAST practice management guideline: penetrating lower extremity arterial trauma. J Trauma Acute Care Surg 2012 [EAST 2012; not_accessed] |
 | dor desproporcional/tensão | prioritario | — | **BLOQUEADO** | C | sem fonte lida |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **contusão simples** — favorecem: hematoma localizado, dor proporcional; desfavorecem: dor desproporcional/tensão, déficit neurovascular; limitação: —
-- **síndrome compartimental (suspeita)** — favorecem: dor desproporcional, tensão, dor à extensão passiva; desfavorecem: compartimento flácido; limitação: emergência cirúrgica
+- **síndrome compartimental (suspeita)** — favorecem: dor desproporcional, dor à extensão passiva, agitação/ansiedade inexplicada e maior necessidade de analgésico (crianças), compartimento tenso; desfavorecem: ; limitação: fonte lida é pediátrica; extrapolação a adultos NÃO validada; fonte(s): candusso-compartment-2026
 
 ### Trauma de extremidade (`trauma_extremidades`)
 
@@ -405,11 +391,9 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | dor desproporcional/tensão | prioritario | — | **BLOQUEADO** | — | sem fonte lida |
 | deformidade | atencao | — | **BLOQUEADO** | C | sem fonte lida |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **fratura/luxação (suspeita)** — favorecem: deformidade, dor óssea, incapacidade funcional; desfavorecem: função preservada; limitação: imagem
-- **comprometimento neurovascular** — favorecem: parestesia, extremidade fria, pulso diminuído; desfavorecem: perfusão normal; limitação: emergência
-- **lesão de partes moles/ferida** — favorecem: ferida aberta, sangramento; desfavorecem: pele íntegra; limitação: profilaxia do tétano conforme estado vacinal
+- **síndrome compartimental / lesão neurovascular (suspeita)** — favorecem: dor desproporcional, déficit neurovascular, compartimento tenso; desfavorecem: ; limitação: fonte lida é pediátrica; adulto sem fonte aberta lida; fonte(s): candusso-compartment-2026
 
 ### Sintomas urinários (`urinario`)
 
@@ -438,11 +422,9 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | alteração urinária | atencao | — | candidato | — | NICE NG127. Suspected neurological conditions: recognition and referral (2019) [NG127; full_text_read] |
 | dor no flanco | atencao → prioritario | fever | **BLOQUEADO** | B | Gupta K et al. IDSA/ESCMID guideline: acute uncomplicated cystitis and pyelonephritis in women. Clin Infect Dis 2011;52(5):e103-e120 [IDSA/ESCMID 2011; abstract_only] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **cistite (suspeita)** — favorecem: disúria, polaciúria, sem febre; desfavorecem: febre e dor em flanco; limitação: gestação e homem exigem atenção específica
-- **pielonefrite (suspeita)** — favorecem: febre, dor em flanco, calafrios; desfavorecem: sintomas baixos isolados; limitação: avaliar gravidade
-- **cólica renal (suspeita)** — favorecem: dor em flanco em cólica, hematúria; desfavorecem: febre alta; limitação: imagem
+- **apendicite com sintomas urinários (cruzamento de trilha)** — favorecem: dor abdominal baixa associada, urina alterada em apendicite pélvica/retrocecal; desfavorecem: ; limitação: único achado lido para esta trilha; NÃO há fonte lida para cistite, pielonefrite ou cólica renal; fonte(s): humes-bmj-2006
 
 ### Síndrome febril (`sindrome_febril`)
 
@@ -475,11 +457,9 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 | confusão mental | prioritario | — | candidato | B | NICE NG240. Meningitis (bacterial) and meningococcal disease: recognition, diagnosis and management (2024) [NG240 (2024); full_text_read] |
 | manchas na pele | atencao → prioritario | fever | candidato | B | NICE NG240. Meningitis (bacterial) and meningococcal disease: recognition, diagnosis and management (2024) [NG240 (2024); full_text_read] |
 
-**Diagnósticos diferenciais (hipóteses experimentais, sem fonte atribuída, não aprovadas):**
+**Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
-- **infecção viral autolimitada** — favorecem: sintomas respiratórios/gastrointestinais leves; desfavorecem: sinais de gravidade; limitação: foco nem sempre identificável
-- **sepse (suspeita)** — favorecem: hipotensão, taquicardia/taquipneia, alteração de consciência; desfavorecem: estabilidade hemodinâmica; limitação: ausência de sinais não exclui
-- **meningite/meningococcemia (suspeita)** — favorecem: petéquias, rigidez de nuca, cefaleia; desfavorecem: foco evidente alternativo; limitação: emergência
+- **sepse (suspeita)** — favorecem: hipotensão, FR elevada, alteração do estado mental, má perfusão; desfavorecem: ; limitação: qSOFA NÃO deve ser a única ferramenta de triagem; um terço ou mais dos casos com diagnóstico inicial de sepse tinha causa não infecciosa; população hospitalar; fonte(s): ssc-2021
 
 ## 3. Referências efetivamente registradas (lidas pela Factory)
 
