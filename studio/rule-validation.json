@@ -1,0 +1,6752 @@
+{
+ "schema": "nexa-radar-rule-validation-1",
+ "generated_from": {
+  "factory_head": "cce4088a",
+  "rules_catalog": "nexa-radar2-rules-catalog-2.0.0",
+  "radar": "nexa-radar-2.0.0-experimental"
+ },
+ "total": 176,
+ "by_class": {
+  "A": 53,
+  "C": 56,
+  "B": 67
+ },
+ "blocked_total": 77,
+ "blocked_in_class_A": 0,
+ "tests_total": 785,
+ "tests_failed": 0,
+ "by_family": {
+  "ivas": {
+   "A": 1,
+   "B": 7,
+   "C": 4,
+   "D": 0
+  },
+  "dispneia": {
+   "A": 11,
+   "B": 2,
+   "C": 7,
+   "D": 0
+  },
+  "diarreia": {
+   "A": 9,
+   "B": 1,
+   "C": 2,
+   "D": 0
+  },
+  "dor_abdominal": {
+   "A": 2,
+   "B": 9,
+   "C": 5,
+   "D": 0
+  },
+  "cefaleia": {
+   "A": 1,
+   "B": 15,
+   "C": 5,
+   "D": 0
+  },
+  "lombalgia": {
+   "A": 7,
+   "B": 5,
+   "C": 3,
+   "D": 0
+  },
+  "artralgia": {
+   "A": 5,
+   "B": 3,
+   "C": 4,
+   "D": 0
+  },
+  "entorse": {
+   "A": 1,
+   "B": 5,
+   "C": 5,
+   "D": 0
+  },
+  "contusao": {
+   "A": 1,
+   "B": 1,
+   "C": 7,
+   "D": 0
+  },
+  "trauma_extremidades": {
+   "A": 1,
+   "B": 3,
+   "C": 7,
+   "D": 0
+  },
+  "urinario": {
+   "A": 4,
+   "B": 5,
+   "C": 3,
+   "D": 0
+  },
+  "sindrome_febril": {
+   "A": 2,
+   "B": 10,
+   "C": 3,
+   "D": 0
+  },
+  "transversal": {
+   "A": 8,
+   "B": 1,
+   "C": 1,
+   "D": 0
+  }
+ },
+ "special_populations": {
+  "ivas": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "dispneia": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "sem regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "diarreia": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "sem regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "dor_abdominal": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "cefaleia": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "lombalgia": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "artralgia": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "sem regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "entorse": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "sem regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "contusao": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "sem regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "trauma_extremidades": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "sem regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "urinario": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "sem regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  },
+  "sindrome_febril": {
+   "pediatrico": "não extrapolado (sem regra)",
+   "adulto": "Radar aplicado",
+   "idoso": "regra específica",
+   "gestacao": "sem regra no catálogo (lacuna)",
+   "imunossupressao": "sem regra no catálogo (lacuna)"
+  }
+ },
+ "rules": [
+  {
+   "rule_id": "cut:ivas",
+   "family": "ivas",
+   "type": "cutoff",
+   "class": "A",
+   "blocked": false,
+   "source": "chest-cough-2018",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "limítrofe: 20 dias é agudo e 21 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 56 dias é subagudo e 57 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (chest-cough-2018) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "sev:ivas:dyspnea",
+   "family": "ivas",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — ATS 2012 describes dyspnea assessment; no rule read that makes it a severity question in URTI"
+  },
+  {
+   "rule_id": "sev:ivas:chest",
+   "family": "ivas",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-cg95",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:ivas:fever",
+   "family": "ivas",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase chronic (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:ivas:throatPain",
+   "family": "ivas",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:ivas:spo2",
+   "family": "ivas",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "ats-dyspnea-2012",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase subacute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:ivas:auscultation",
+   "family": "ivas",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — context exam"
+  },
+  {
+   "rule_id": "q:ivas:weightLoss",
+   "family": "ivas",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng12",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:ivas:smoking",
+   "family": "ivas",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:ivas:hemoptysis",
+   "family": "ivas",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng158",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:ivas:chest",
+   "family": "ivas",
+   "type": "alert",
+   "class": "B",
+   "blocked": true,
+   "source": "aha-chestpain-2021",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte aha-chestpain-2021 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "scope:ivas",
+   "family": "ivas",
+   "type": "scope",
+   "class": "B",
+   "blocked": false,
+   "source": "chest-cough-2018",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "cut:dispneia",
+   "family": "dispneia",
+   "type": "cutoff",
+   "class": "C",
+   "blocked": true,
+   "source": "ats-dyspnea-2012",
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "limítrofe: 6 dias é agudo e 7 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 30 dias é subagudo e 31 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — o texto lido NÃO define agudo/crônico em dias; 7 e 30 dias são suposição"
+  },
+  {
+   "rule_id": "sev:dispneia:onset",
+   "family": "dispneia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (snnoop10-2019) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:dispneia:chest",
+   "family": "dispneia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-cg95",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-cg95) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:dispneia:loc",
+   "family": "dispneia",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — syncope as severity sign: no source text read"
+  },
+  {
+   "rule_id": "sev:dispneia:effort",
+   "family": "dispneia",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — context sign"
+  },
+  {
+   "rule_id": "sev:dispneia:rr",
+   "family": "dispneia",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — context measure"
+  },
+  {
+   "rule_id": "sev:dispneia:spo2",
+   "family": "dispneia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "ats-dyspnea-2012",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (ats-dyspnea-2012) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:dispneia:hemoptysis",
+   "family": "dispneia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng158",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng158) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:dispneia:orthopnea",
+   "family": "dispneia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "ats-dyspnea-2012",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (ats-dyspnea-2012) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:dispneia:pnd",
+   "family": "dispneia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "ats-dyspnea-2012",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (ats-dyspnea-2012) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:dispneia:edema",
+   "family": "dispneia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng158",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng158) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:dispneia:vteRisk",
+   "family": "dispneia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng158",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase subacute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng158) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:dispneia:fever",
+   "family": "dispneia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase chronic (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:dispneia:auscultation",
+   "family": "dispneia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — context exam"
+  },
+  {
+   "rule_id": "q:dispneia:weightLoss",
+   "family": "dispneia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng12",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng12) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:dispneia:smoking",
+   "family": "dispneia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "alert:dispneia:chest",
+   "family": "dispneia",
+   "type": "alert",
+   "class": "B",
+   "blocked": true,
+   "source": "aha-chestpain-2021",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte aha-chestpain-2021 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:dispneia:loc",
+   "family": "dispneia",
+   "type": "alert",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — syncope as severity sign: no source text read"
+  },
+  {
+   "rule_id": "alert:dispneia:hemoptysis",
+   "family": "dispneia",
+   "type": "alert",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng158",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng158) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "demo:q:pregnancy:dispneia",
+   "family": "dispneia",
+   "type": "demographic_question",
+   "class": "B",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "cut:diarreia",
+   "family": "diarreia",
+   "type": "cutoff",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "limítrofe: 13 dias é agudo e 14 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 29 dias é subagudo e 30 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:diarreia:stoolBlood",
+   "family": "diarreia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sevif:diarreia:hydration",
+   "family": "diarreia",
+   "type": "severity_conditional",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "condicional: com o achado associado confirmado a pergunta é oferecida",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sevif:diarreia:oralTolerance",
+   "family": "diarreia",
+   "type": "severity_conditional",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "condicional: com o achado associado confirmado a pergunta é oferecida",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sevif:diarreia:urineOutput",
+   "family": "diarreia",
+   "type": "severity_conditional",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "condicional: com o achado associado confirmado a pergunta é oferecida",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:diarreia:fever",
+   "family": "diarreia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:diarreia:giVomiting",
+   "family": "diarreia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase subacute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:diarreia:exposure",
+   "family": "diarreia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase chronic (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:diarreia:antibiotic",
+   "family": "diarreia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:diarreia:weightLoss",
+   "family": "diarreia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng12",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng12) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:diarreia:nocturnal",
+   "family": "diarreia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — nocturnal diarrhoea as organic marker: no source read"
+  },
+  {
+   "rule_id": "alert:diarreia:stoolBlood",
+   "family": "diarreia",
+   "type": "alert",
+   "class": "B",
+   "blocked": true,
+   "source": "acg-diarrhea-2016",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte acg-diarrhea-2016 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "cut:dor_abdominal",
+   "family": "dor_abdominal",
+   "type": "cutoff",
+   "class": "C",
+   "blocked": true,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "limítrofe: 6 dias é agudo e 7 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 90 dias é subagudo e 91 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — AAFP 2023 define dor abdominal aguda como < 7 dias (texto lido: sustenta o corte de 7 dias); o limite subagudo de 90 dia"
+  },
+  {
+   "rule_id": "sev:dor_abdominal:peritonism",
+   "family": "dor_abdominal",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (aafp-abdpain-2023) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "sev:dor_abdominal:stoolBlood",
+   "family": "dor_abdominal",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:dor_abdominal:giVomiting",
+   "family": "dor_abdominal",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:dor_abdominal:localization",
+   "family": "dor_abdominal",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:dor_abdominal:fever",
+   "family": "dor_abdominal",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase chronic (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:dor_abdominal:flatus",
+   "family": "dor_abdominal",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — AAFP discusses bowel obstruction; item wording not verified"
+  },
+  {
+   "rule_id": "q:dor_abdominal:intensity",
+   "family": "dor_abdominal",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — standardised pain scale is a NEXA contract, not a clinical source"
+  },
+  {
+   "rule_id": "q:dor_abdominal:weightLoss",
+   "family": "dor_abdominal",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng12",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:dor_abdominal:nocturnal",
+   "family": "dor_abdominal",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — nocturnal diarrhoea as organic marker: no source read"
+  },
+  {
+   "rule_id": "alert:dor_abdominal:stoolBlood",
+   "family": "dor_abdominal",
+   "type": "alert",
+   "class": "B",
+   "blocked": true,
+   "source": "acg-diarrhea-2016",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte acg-diarrhea-2016 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:dor_abdominal:peritonism",
+   "family": "dor_abdominal",
+   "type": "alert",
+   "class": "A",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (aafp-abdpain-2023) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "scope:dor_abdominal",
+   "family": "dor_abdominal",
+   "type": "scope",
+   "class": "B",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:q:pregnancy:dor_abdominal",
+   "family": "dor_abdominal",
+   "type": "demographic_question",
+   "class": "B",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:q:sex:dor_abdominal",
+   "family": "dor_abdominal",
+   "type": "demographic_question",
+   "class": "B",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:alert:abdome_gestacao",
+   "family": "dor_abdominal",
+   "type": "demographic_alert",
+   "class": "B",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "cut:cefaleia",
+   "family": "cefaleia",
+   "type": "cutoff",
+   "class": "C",
+   "blocked": true,
+   "source": "snnoop10-2019",
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "limítrofe: 6 dias é agudo e 7 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 90 dias é subagudo e 91 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — SNNOOP10 fala em \"início recente\" e \"mudança de padrão\", sem dias"
+  },
+  {
+   "rule_id": "sev:cefaleia:sudden",
+   "family": "cefaleia",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:cefaleia:focal",
+   "family": "cefaleia",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:cefaleia:meningism",
+   "family": "cefaleia",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:cefaleia:confusion",
+   "family": "cefaleia",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:cefaleia:fever",
+   "family": "cefaleia",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase chronic (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:cefaleia:headTrauma",
+   "family": "cefaleia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-cg150",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase chronic (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-cg150) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "q:cefaleia:rash",
+   "family": "cefaleia",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase subacute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:cefaleia:intensity",
+   "family": "cefaleia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — standardised pain scale is a NEXA contract, not a clinical source"
+  },
+  {
+   "rule_id": "q:cefaleia:patternChange",
+   "family": "cefaleia",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:cefaleia:photophobia",
+   "family": "cefaleia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — classification aid only"
+  },
+  {
+   "rule_id": "alert:cefaleia:sudden",
+   "family": "cefaleia",
+   "type": "alert",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:cefaleia:focal",
+   "family": "cefaleia",
+   "type": "alert",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:cefaleia:meningism",
+   "family": "cefaleia",
+   "type": "alert",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: com achado associado confirmado o nível sobe",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:cefaleia:confusion",
+   "family": "cefaleia",
+   "type": "alert",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "scope:cefaleia",
+   "family": "cefaleia",
+   "type": "scope",
+   "class": "C",
+   "blocked": true,
+   "source": "snnoop10-2019",
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — população da fonte não verificada"
+  },
+  {
+   "rule_id": "demo:q:pregnancy:cefaleia",
+   "family": "cefaleia",
+   "type": "demographic_question",
+   "class": "B",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:q:age:cefaleia",
+   "family": "cefaleia",
+   "type": "demographic_question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia"
+  },
+  {
+   "rule_id": "demo:q:immuno:cefaleia",
+   "family": "cefaleia",
+   "type": "demographic_question",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:alert:cefaleia_gestacao",
+   "family": "cefaleia",
+   "type": "demographic_alert",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:alert:cefaleia_imuno",
+   "family": "cefaleia",
+   "type": "demographic_alert",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "cut:lombalgia",
+   "family": "lombalgia",
+   "type": "cutoff",
+   "class": "B",
+   "blocked": true,
+   "source": "acp-lbp-2017",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "limítrofe: 27 dias é agudo e 28 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 84 dias é subagudo e 85 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte acp-lbp-2017 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:lombalgia:saddle",
+   "family": "lombalgia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "sev:lombalgia:retention",
+   "family": "lombalgia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "sev:lombalgia:bowel",
+   "family": "lombalgia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "sev:lombalgia:weakness",
+   "family": "lombalgia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "q:lombalgia:backTrauma",
+   "family": "lombalgia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:lombalgia:fever",
+   "family": "lombalgia",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase chronic (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:lombalgia:radicular",
+   "family": "lombalgia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:lombalgia:intensity",
+   "family": "lombalgia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — standardised pain scale is a NEXA contract, not a clinical source"
+  },
+  {
+   "rule_id": "q:lombalgia:cancerHistory",
+   "family": "lombalgia",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng12",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:lombalgia:weightLoss",
+   "family": "lombalgia",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng12",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:lombalgia:saddle",
+   "family": "lombalgia",
+   "type": "alert",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "alert:lombalgia:retention",
+   "family": "lombalgia",
+   "type": "alert",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "alert:lombalgia:weakness",
+   "family": "lombalgia",
+   "type": "alert",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "scope:lombalgia",
+   "family": "lombalgia",
+   "type": "scope",
+   "class": "B",
+   "blocked": true,
+   "source": "acp-lbp-2017",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte acp-lbp-2017 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "cut:artralgia",
+   "family": "artralgia",
+   "type": "cutoff",
+   "class": "C",
+   "blocked": true,
+   "source": "sanjo-2023",
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "limítrofe: 13 dias é agudo e 14 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 42 dias é subagudo e 43 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — SANJO não define duração para este fluxo"
+  },
+  {
+   "rule_id": "sev:artralgia:jointHot",
+   "family": "artralgia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "sanjo-2023",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (sanjo-2023) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:artralgia:jointRange",
+   "family": "artralgia",
+   "type": "severity",
+   "class": "B",
+   "blocked": true,
+   "source": "bsr-hotjoint-2006",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte bsr-hotjoint-2006 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:artralgia:fever",
+   "family": "artralgia",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:artralgia:jointEffusion",
+   "family": "artralgia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "sanjo-2023",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (sanjo-2023) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:artralgia:immuno",
+   "family": "artralgia",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "sanjo-2023",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase subacute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (sanjo-2023) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:artralgia:weightBearing",
+   "family": "artralgia",
+   "type": "question",
+   "class": "B",
+   "blocked": true,
+   "source": "ottawa-ankle-1993",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte ottawa-ankle-1993 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:artralgia:intensity",
+   "family": "artralgia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — standardised pain scale is a NEXA contract, not a clinical source"
+  },
+  {
+   "rule_id": "q:artralgia:morningStiffness",
+   "family": "artralgia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:artralgia:polyarthralgia",
+   "family": "artralgia",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "alert:artralgia:jointHot",
+   "family": "artralgia",
+   "type": "alert",
+   "class": "A",
+   "blocked": false,
+   "source": "sanjo-2023",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: com achado associado confirmado o nível sobe",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (sanjo-2023) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "demo:alert:imuno_limites",
+   "family": "artralgia",
+   "type": "demographic_alert",
+   "class": "B",
+   "blocked": false,
+   "source": "sanjo-2023",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "cut:entorse",
+   "family": "entorse",
+   "type": "cutoff",
+   "class": "C",
+   "blocked": true,
+   "source": "ottawa-ankle-1993",
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "limítrofe: 1 dias é agudo e 2 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 14 dias é subagudo e 15 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — Ottawa não define dias; o resumo lido confirma regra validada em adultos"
+  },
+  {
+   "rule_id": "sev:entorse:neurovascular",
+   "family": "entorse",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng37-2022",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng37-2022) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:entorse:deformity",
+   "family": "entorse",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:entorse:mechanism",
+   "family": "entorse",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:entorse:weightThen",
+   "family": "entorse",
+   "type": "question",
+   "class": "B",
+   "blocked": true,
+   "source": "ottawa-ankle-1993",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte ottawa-ankle-1993 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:entorse:fourSteps",
+   "family": "entorse",
+   "type": "question",
+   "class": "B",
+   "blocked": true,
+   "source": "ottawa-ankle-1993",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte ottawa-ankle-1993 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:entorse:intensity",
+   "family": "entorse",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — standardised pain scale is a NEXA contract, not a clinical source"
+  },
+  {
+   "rule_id": "q:entorse:weightBearing",
+   "family": "entorse",
+   "type": "question",
+   "class": "B",
+   "blocked": true,
+   "source": "ottawa-ankle-1993",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte ottawa-ankle-1993 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:entorse:jointRange",
+   "family": "entorse",
+   "type": "question",
+   "class": "B",
+   "blocked": true,
+   "source": "bsr-hotjoint-2006",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte bsr-hotjoint-2006 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:entorse:neurovascular",
+   "family": "entorse",
+   "type": "alert",
+   "class": "B",
+   "blocked": true,
+   "source": "east-lower-arterial-2012",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte east-lower-arterial-2012 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:entorse:deformity",
+   "family": "entorse",
+   "type": "alert",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "cut:contusao",
+   "family": "contusao",
+   "type": "cutoff",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "limítrofe: 1 dias é agudo e 2 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 14 dias é subagudo e 15 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — nenhuma fonte lida"
+  },
+  {
+   "rule_id": "sev:contusao:compartment",
+   "family": "contusao",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "sev:contusao:neurovascular",
+   "family": "contusao",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng37-2022",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng37-2022) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:contusao:wound",
+   "family": "contusao",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:contusao:mechanism",
+   "family": "contusao",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:contusao:anticoagulant",
+   "family": "contusao",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:contusao:intensity",
+   "family": "contusao",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — standardised pain scale is a NEXA contract, not a clinical source"
+  },
+  {
+   "rule_id": "alert:contusao:neurovascular",
+   "family": "contusao",
+   "type": "alert",
+   "class": "B",
+   "blocked": true,
+   "source": "east-lower-arterial-2012",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte east-lower-arterial-2012 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:contusao:compartment",
+   "family": "contusao",
+   "type": "alert",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "cut:trauma_extremidades",
+   "family": "trauma_extremidades",
+   "type": "cutoff",
+   "class": "C",
+   "blocked": true,
+   "source": "nice-ng37-2022",
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "limítrofe: 1 dias é agudo e 2 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 14 dias é subagudo e 15 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — NG37 não define dias para este fluxo"
+  },
+  {
+   "rule_id": "sev:trauma_extremidades:neurovascular",
+   "family": "trauma_extremidades",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng37-2022",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng37-2022) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:trauma_extremidades:deformity",
+   "family": "trauma_extremidades",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "sev:trauma_extremidades:wound",
+   "family": "trauma_extremidades",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:trauma_extremidades:mechanism",
+   "family": "trauma_extremidades",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:trauma_extremidades:compartment",
+   "family": "trauma_extremidades",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:trauma_extremidades:intensity",
+   "family": "trauma_extremidades",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — standardised pain scale is a NEXA contract, not a clinical source"
+  },
+  {
+   "rule_id": "q:trauma_extremidades:jointRange",
+   "family": "trauma_extremidades",
+   "type": "question",
+   "class": "B",
+   "blocked": true,
+   "source": "bsr-hotjoint-2006",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte bsr-hotjoint-2006 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:trauma_extremidades:weightBearing",
+   "family": "trauma_extremidades",
+   "type": "question",
+   "class": "B",
+   "blocked": true,
+   "source": "ottawa-ankle-1993",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte ottawa-ankle-1993 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:trauma_extremidades:neurovascular",
+   "family": "trauma_extremidades",
+   "type": "alert",
+   "class": "B",
+   "blocked": true,
+   "source": "east-lower-arterial-2012",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte east-lower-arterial-2012 (not_accessed) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:trauma_extremidades:deformity",
+   "family": "trauma_extremidades",
+   "type": "alert",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "cut:urinario",
+   "family": "urinario",
+   "type": "cutoff",
+   "class": "C",
+   "blocked": true,
+   "source": "idsa-uti-2011",
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "limítrofe: 6 dias é agudo e 7 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 28 dias é subagudo e 29 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — a fonte lida (resumo) não define durações"
+  },
+  {
+   "rule_id": "sev:urinario:flank",
+   "family": "urinario",
+   "type": "severity",
+   "class": "B",
+   "blocked": true,
+   "source": "idsa-uti-2011",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte idsa-uti-2011 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:urinario:fever",
+   "family": "urinario",
+   "type": "severity",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "sev:urinario:hematuria",
+   "family": "urinario",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:urinario:dysuria",
+   "family": "urinario",
+   "type": "question",
+   "class": "B",
+   "blocked": true,
+   "source": "idsa-uti-2011",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte idsa-uti-2011 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:urinario:retention",
+   "family": "urinario",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase subacute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "q:urinario:giVomiting",
+   "family": "urinario",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase subacute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "q:urinario:weightLoss",
+   "family": "urinario",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng12",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng12) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "alert:urinario:flank",
+   "family": "urinario",
+   "type": "alert",
+   "class": "B",
+   "blocked": true,
+   "source": "idsa-uti-2011",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: alerta bloqueado NÃO é emitido no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte idsa-uti-2011 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:q:pregnancy:urinario",
+   "family": "urinario",
+   "type": "demographic_question",
+   "class": "B",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:q:sex:urinario",
+   "family": "urinario",
+   "type": "demographic_question",
+   "class": "B",
+   "blocked": false,
+   "source": "aafp-abdpain-2023",
+   "evidence_class": "C",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "demo:q:age:urinario",
+   "family": "urinario",
+   "type": "demographic_question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia"
+  },
+  {
+   "rule_id": "cut:sindrome_febril",
+   "family": "sindrome_febril",
+   "type": "cutoff",
+   "class": "A",
+   "blocked": false,
+   "source": "fuo-durack-1991",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "limítrofe: 6 dias é agudo e 7 dias é subagudo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: 21 dias é subagudo e 22 dias é crônico",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: sem duração informada a fase é desconhecida (nada é descartado por fase)",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (fuo-durack-1991) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "sev:sindrome_febril:meningism",
+   "family": "sindrome_febril",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:sindrome_febril:confusion",
+   "family": "sindrome_febril",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:sindrome_febril:rash",
+   "family": "sindrome_febril",
+   "type": "severity",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "sev:sindrome_febril:dyspnea",
+   "family": "sindrome_febril",
+   "type": "severity",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — ATS 2012 describes dyspnea assessment; no rule read that makes it a severity question in URTI"
+  },
+  {
+   "rule_id": "q:sindrome_febril:temperature",
+   "family": "sindrome_febril",
+   "type": "question",
+   "class": "A",
+   "blocked": false,
+   "source": "fuo-durack-1991",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (fuo-durack-1991) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "q:sindrome_febril:chills",
+   "family": "sindrome_febril",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:sindrome_febril:contact",
+   "family": "sindrome_febril",
+   "type": "question",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: regra bloqueada NÃO aparece no perfil operacional",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — no source read"
+  },
+  {
+   "rule_id": "q:sindrome_febril:onset",
+   "family": "sindrome_febril",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase subacute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:sindrome_febril:immuno",
+   "family": "sindrome_febril",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "sanjo-2023",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "q:sindrome_febril:nightSweats",
+   "family": "sindrome_febril",
+   "type": "question",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng12",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: pergunta é oferecida (prioritária ou fila) quando a trilha está ativa",
+     "ok": true,
+     "detail": "teto de 3 aplicado"
+    },
+    {
+     "name": "negativo: respondida SIM não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: respondida NÃO não reaparece",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "NSA não vira negativa nem confirmação",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição SIM→NÃO é detectada e não é tratada como negativa",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: na fase acute (fora da regra) a pergunta é descartada com motivo",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:sindrome_febril:meningism",
+   "family": "sindrome_febril",
+   "type": "alert",
+   "class": "B",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: com achado associado confirmado o nível sobe",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:sindrome_febril:confusion",
+   "family": "sindrome_febril",
+   "type": "alert",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "E",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "alert:sindrome_febril:rash",
+   "family": "sindrome_febril",
+   "type": "alert",
+   "class": "B",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado emite o alerta",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado negado não emite",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: não investigado não emite e a ausência não é “sem risco”",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não emite alerta definitivo",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: suspeito emite no máximo “atenção” a menos que a base seja prioritária",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "limítrofe: com achado associado confirmado o nível sobe",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: população da fonte não verificada; depende de decisão médica"
+  },
+  {
+   "rule_id": "scope:sindrome_febril",
+   "family": "sindrome_febril",
+   "type": "scope",
+   "class": "B",
+   "blocked": false,
+   "source": "fuo-durack-1991",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "regra demográfica/escopo: verificação documental (sem simulação clínica possível sem idade/população reais)",
+     "ok": true,
+     "detail": "depende de decisão médica"
+    }
+   ],
+   "tests_passed": true,
+   "why": "população/idade: regra demográfica; depende de decisão médica"
+  },
+  {
+   "rule_id": "trans:dyspnea:dispneia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "C",
+   "blocked": true,
+   "source": null,
+   "evidence_class": "ENG",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "evidência insuficiente: premissa de engenharia — ATS 2012 describes dyspnea assessment; no rule read that makes it a severity question in URTI"
+  },
+  {
+   "rule_id": "trans:chest:dispneia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-cg95",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-cg95) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "trans:sudden:cefaleia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "A",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (snnoop10-2019) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "trans:focal:cefaleia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "A",
+   "blocked": false,
+   "source": "snnoop10-2019",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (snnoop10-2019) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "trans:meningism:cefaleia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng240",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng240) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "trans:saddle:lombalgia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "trans:retention:lombalgia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "A",
+   "blocked": false,
+   "source": "nice-ng127",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (nice-ng127) e testes técnicos aprovados"
+  },
+  {
+   "rule_id": "trans:jointHot:artralgia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "A",
+   "blocked": false,
+   "source": "sanjo-2023",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (sanjo-2023) e testes técnicos aprovados; população não verificada"
+  },
+  {
+   "rule_id": "trans:flank:urinario",
+   "family": "transversal",
+   "type": "transition",
+   "class": "B",
+   "blocked": true,
+   "source": "idsa-uti-2011",
+   "evidence_class": "C",
+   "special_population": true,
+   "population_unverified": false,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte idsa-uti-2011 (abstract_only) não sustenta liberação sozinha; depende de decisão médica"
+  },
+  {
+   "rule_id": "trans:stoolBlood:diarreia",
+   "family": "transversal",
+   "type": "transition",
+   "class": "A",
+   "blocked": false,
+   "source": "idsa-diarrhea-2017",
+   "evidence_class": "E",
+   "special_population": false,
+   "population_unverified": true,
+   "tests": [
+    {
+     "name": "positivo: achado confirmado ativa a trilha de destino",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "negativo: achado apenas suspeito não aciona a transição",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "contradição: achado contraditório não aciona a transição",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "tests_passed": true,
+   "why": "fonte lida na íntegra (idsa-diarrhea-2017) e testes técnicos aprovados; população não verificada"
+  }
+ ],
+ "note": "A = fundamentada e tecnicamente verificada (NÃO significa liberada: liberar exige decisão do proprietário). B = depende de decisão médica. C = evidência insuficiente. D = defeito técnico ou redundância. Nenhuma regra bloqueada foi desbloqueada."
+}

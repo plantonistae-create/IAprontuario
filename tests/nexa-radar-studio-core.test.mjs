@@ -105,7 +105,7 @@ test('comparação lado a lado antes/depois', () => {
 test('autoTests cobre invariantes de segurança', () => { const r = S.autoTests(seed, S.emptyConfig(seed, 'o')); assert.ok(r.ok, JSON.stringify(r.results.filter((x) => !x.ok))); assert.ok(r.results.length >= 7); });
 
 test('fila médica: só itens que exigem decisão; decisão exige nota, é auditada, não desbloqueia e fica obsoleta se o seed mudar', () => {
-  const st = mk(); const q = st.queue(); assert.ok(q.length > 0); assert.ok(q.filter((i) => i.kind === 'blocked_rule').length >= 40); assert.ok(q.some((i) => i.kind === 'alert_high_risk')); assert.ok(q.some((i) => i.kind === 'population'));
+  const st = mk(); const q = st.queue(); assert.ok(q.length > 0); assert.equal(q.filter((i) => i.kind === 'blocked_rule').length + q.filter((i) => i.kind === 'alert_high_risk' && seed.rule_totals.blocked.includes(i.id)).length, 77, 'as 77 regras bloqueadas estão todas na fila (uma vez cada)'); assert.ok(q.some((i) => i.kind === 'alert_high_risk')); assert.ok(q.some((i) => i.kind === 'population'));
   assert.equal(q[0].kind, 'alert_high_risk'); const item = q.find((i) => i.kind === 'blocked_rule');
   assert.throws(() => st.decide(item.key, 'approved', 'ok'), /NOTE/); assert.throws(() => st.decide(item.key, 'sim', 'nota longa suficiente'), /BAD_DECISION/);
   st.decide(item.key, 'approved', 'Concordo com a pergunta; fonte a anexar.'); assert.equal(st.queue().find((i) => i.key === item.key).decision, 'approved');
