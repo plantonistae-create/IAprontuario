@@ -46,3 +46,38 @@ Nesta entrega o armazenamento é **local no navegador, por médico** (`localStor
 ## Estado de publicação
 - Radar Studio: **GO técnico** para homologação local; **NO-GO** para publicação como fonte operacional do Radar até (i) ligação do Radar 3.3 à configuração ativa, (ii) persistência hospedada aprovada, (iii) decisões da fila.
 - Nenhuma regra bloqueada foi ativada; nenhuma aprovação foi transferida.
+
+---
+
+# Radar Studio 1.1 — integração operacional (HEAD desta entrega)
+
+## Contrato único catálogo → Studio → motor
+- `nexa-radar-studio-runtime.js` (`nexa.radar.runtime-config/1`): compila a versão **ativa, aprovada e com digest verificado** e a aplica sobre o estado do motor operacional (`nexa-radar-engine.js`). Controla perguntas (texto, ordem, ativação, elegibilidade às 3 prioritárias), sinais de alarme, gatilhos de entrada/saída/reativação, transições entre trilhas, diferenciais consultivos e condições demográficas/temporais.
+- **Isolamento e reversão:** chave de execução (`store.setRuntime`, padrão DESLIGADA) + versão válida; qualquer falha cai no `E.analyze` original. Versão **fixada por consulta** (`begin/end`). Rollback cria nova versão ativa e restaura o comportamento anterior (testado).
+- **Regras bloqueadas (77) nunca são ativadas**; famílias sem fiação no motor (dor abdominal, urinário, síndrome febril) são declaradas e ignoradas.
+- Gravidade sempre primeiro; alertas independem do limite de 3 perguntas. O Radar continua consultivo: nada é gravado no prontuário.
+
+## Persistência e sincronização (Parte 7)
+- `nexa-radar-studio-sync.js`: adapter remoto (pull/push com compare-and-swap por revisão), isolamento por médico, cadeia de auditoria SHA-256 verificada antes de enviar/receber, backups locais com recuperação do último íntegro, resolução de conflito (`keep_remote`, `keep_local`, `merge_as_drafts`), exportação/importação autorizada **sem dados de paciente** (checksum, seed, só rascunho, nunca ativa).
+- `supabase/proposals/RS11/` — tabela por médico, RLS forçada, escrita só via função com CAS, administrador obrigatório, recusa de chaves de paciente, histórico imutável, rollback não destrutivo. **PROPOSTA — não aplicada em ambiente hospedado.** Validada em PostgreSQL descartável: `node tests/lab/radar-studio-pg-lab.mjs` (16 verificações) e no CI.
+
+## Bibliografia e catálogo
+`studio/sources-consulted.json` (19 fontes, com profundidade de leitura e bloqueios — NICE/CKS retornam 403 a clientes automatizados e **não foram contornados**), `studio/differentials-proposal.json` (21 diferenciais com fonte lida; hipóteses sem fonte removidas), `studio/catalog-expansion.json` (18 trilhas propostas, não operacionais).
+
+## Fila de decisões
+Consolidada em 12 fichas por patologia (100 itens do médico; 11 pendências de pesquisa movidas para "Referências"). Decisão em grupo grava uma decisão auditada por item. Decidir não desbloqueia regra.
+
+## Custo (Parte 8)
+`scripts/cost-report.mjs` → `docs/NEXA_CUSTO_POR_CONSULTA.md`; rótulos MEDIDO / ESTIMADO / NÃO MEDIDO; nenhuma chamada paga. Radar ON/OFF provado por `tests/nexa-radar3-onoff.e2e.cjs`.
+
+## Módulos liberáveis de forma independente (Parte 9)
+| Módulo | Conteúdo | Parecer |
+|---|---|---|
+| A | documentação, transcrição, custos | GO condicionado à homologação física |
+| B | Radar operacional + trilhas homologadas (Studio desligado por padrão) | GO; Studio→motor só quando o proprietário ligar |
+| C | Radar Studio (editor, versões, fila, sync local) | GO para uso do proprietário; sync remoto NO-GO até migração RS11 autorizada |
+| D | expansão de catálogo | NO-GO operacional (só propostas) |
+| E | NEXA Core experimental | NO-GO; Gate C 0/19, HTTP 423 preservado |
+
+## Reversão
+Desligar `store.setRuntime(false)` (ou rollback da versão) devolve o motor original; RS11 tem `rollback.RS11.NON-DESTRUCTIVE.sql`; cada módulo reverte por commit.
