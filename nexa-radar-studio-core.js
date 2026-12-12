@@ -252,7 +252,7 @@
     if (typeof owner !== 'string' || !owner) throw new Error('OWNER_REQUIRED');
     var KEY = 'nexa.radarstudio.v1:' + owner;
     function load() { try { var raw = storage.getItem(KEY); if (raw) { var s = JSON.parse(raw); if (s && s.owner === owner) return s; } } catch (e) { /* estado ilegível: começa limpo, o original fica na chave */ } return { owner: owner, versions: [], active: null, pins: {}, audit: [], seq: 0 }; }
-    var S = load(); S.decisions = S.decisions || {};
+    var S = load(); S.decisions = S.decisions || {}; S.runtime = S.runtime || { enabled: false };
     function save() { storage.setItem(KEY, JSON.stringify(S)); }
     function audit(action, detail) { var prev = S.audit.length ? S.audit[S.audit.length - 1].hash : 'genesis'; var e = { n: S.audit.length + 1, at: now(), actor: owner, action: action, detail: detail || null, prev: prev }; e.hash = sha256(prev + canon(e)); S.audit.push(e); return e; }
     function need(admin) { if (!isAdmin) { audit('denied', { action: admin }); save(); throw new Error('ADMIN_REQUIRED'); } }
@@ -275,6 +275,9 @@
       rollback: function (toVersion) { need('rollback'); var t = byVer(toVersion); if (!t || ['archived', 'active'].indexOf(t.state) < 0 || !t.approvals.length) throw new Error('NOT_ROLLBACKABLE'); var c = clone(t); c.version = ++S.seq; c.parent = toVersion; c.state = 'active'; c.changes = (t.changes || []).concat([{ at: now(), by: owner, note: 'reversão para a versão ' + toVersion, origin: 'physician' }]); c.approvals = (t.approvals || []).concat([{ by: owner, at: now(), risk: 'rollback', config_digest: digest(stripVolatile(c)) }]); var prev = S.active ? byVer(S.active) : null; if (prev) prev.state = 'archived'; S.versions.push(c); S.active = c.version; audit('rolled_back', { to: toVersion, new_version: c.version, replaced: prev ? prev.version : null }); save(); return c.version; },
       archive: function (n) { need('archive'); var v = byVer(n); if (!v || v.state === 'active' || !canGo(v.state, 'archived')) throw new Error('BAD_TRANSITION'); v.state = 'archived'; audit('archived', { version: n }); save(); },
       // versão fixa por consulta: mudanças publicadas durante o atendimento só valem para a próxima consulta
+      // Chave de aplicação ao Radar operacional (homologação). Desligada por padrão: publicar uma versão NÃO altera o Radar até o médico ligar.
+      runtimeEnabled: function () { return !!(S.runtime && S.runtime.enabled); },
+      setRuntime: function (on) { need('setRuntime'); S.runtime = { enabled: on === true, at: now() }; audit('runtime_switch', { enabled: on === true, active: S.active }); save(); return S.runtime.enabled; },
       pinEncounter: function (encId) { var n = S.pins[encId] != null ? S.pins[encId] : (S.active || 0); S.pins[encId] = n; save(); return n; },
       effectiveFor: function (encId) { var n = S.pins[encId] != null ? S.pins[encId] : S.active; var v = n ? byVer(n) : null; return effective(seed, v || emptyConfig(seed, owner)); },
       releaseEncounter: function (encId) { delete S.pins[encId]; save(); },

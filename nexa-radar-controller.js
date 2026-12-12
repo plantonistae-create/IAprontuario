@@ -135,7 +135,7 @@
           order:questionTrace.size+1,at:new Date().toISOString()});
       }
     }
-    function snapshot(){return {version:1,radar:{engine:E.ENGINE_VERSION||'unknown',library:E.pathways?E.pathways.LIBRARY_VERSION:null,pathways:(state.pathways||[]).map(w=>({...w})),painRecognized:state.painRecognized||null},owner,encounter,ledger:structuredClone(ledger),questionTrace:[...questionTrace.values()].map(x=>({...x})),questionTraceTruncated,clinicalAudit:clinicalAudit.map(x=>({...x})),alertJournal:[...alertJournal.values()].map(x=>({...x}))};}
+    function snapshot(){return {version:1,radar:{studio:state.studio&&state.studio.version?{version:state.studio.version,config_digest:state.studio.config_digest}:null,engine:E.ENGINE_VERSION||'unknown',library:E.pathways?E.pathways.LIBRARY_VERSION:null,pathways:(state.pathways||[]).map(w=>({...w})),painRecognized:state.painRecognized||null},owner,encounter,ledger:structuredClone(ledger),questionTrace:[...questionTrace.values()].map(x=>({...x})),questionTraceTruncated,clinicalAudit:clinicalAudit.map(x=>({...x})),alertJournal:[...alertJournal.values()].map(x=>({...x}))};}
     // A streaming transcript usually grows monotonically. Retain one in-flight
     // analysis when new completed utterances only append text, then refresh it.
     // Changing clinical fields, owner, or encounter still invalidates immediately.
@@ -166,7 +166,9 @@
         {const t=Date.now();if(!dirtyFirstAt)dirtyFirstAt=t;dirtyLastAt=t;const C=root.NexaRadarCadence;if(C&&adapter.cadence?.()&&C.isRelevantChange(lastContext,context))dirtyRelevant=true;}
         lastKey=key;lastContext=JSON.parse(JSON.stringify(context));aiKey='';
       }
-      state=E.analyze(context,ledger,aiItems,observations,{adaptiveManual:adapter.adaptiveManual?.()===true});
+      {const aopts={adaptiveManual:adapter.adaptiveManual?.()===true},SR=root.nexaStudioRuntime;
+       // Radar Studio: configuração ATIVA e aprovada do médico, fixada por consulta; qualquer falha/ausência => motor original (fallback).
+       try{state=SR?SR.analyze(E,encounter,owner,context,ledger,aiItems,observations,aopts):E.analyze(context,ledger,aiItems,observations,aopts)}catch{state=E.analyze(context,ledger,aiItems,observations,aopts)}}
       state.radarEnabled=enabled;
       const previousAlerts=JSON.stringify([...alertJournal.values()].map(a=>[a.id,a.status]));
       state.reviewAlerts=reconcileAlerts(state.alerts);
@@ -292,7 +294,7 @@
       logAction(id,'alert_reopened',{source:'physician'});
       recalculate();adapter.persist?.();return true;
     }
-    function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;publish();}
+    function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;try{root.nexaStudioRuntime?.end(encounter)}catch{}owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;publish();}
     function restore(saved,user){reset(user);if(saved?.version===1&&saved.owner===user&&user){ledger=saved.ledger||{};encounter=saved.encounter||encounter;
       for(const e of Array.isArray(saved.clinicalAudit)?saved.clinicalAudit.slice(-80):[]){
         if(!validId(e?.id)||!['medical_response','evaluated','dismissed','not_applicable','undo','alert_reviewed','alert_reopened','deferred'].includes(e?.action)||

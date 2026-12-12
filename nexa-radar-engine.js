@@ -648,6 +648,9 @@
     const activePathways=P?P.match({text:currentText,hypothesis,activeContexts:activated.map(p=>p.id)}):[];
     const pathOf=new Map();for(const w of activePathways)for(const x of w.questions)if(!pathOf.has(x.id))pathOf.set(x.id,w);
     for(const it of items.values()){const w=pathOf.get(it.concept);it.origin=aiAdded.has(it.id)?'ai':w?'library':'engine_rule';if(w&&it.origin==='library')it.pathway={id:w.id,version:w.version};}
+    // Radar Studio runtime hook (optional, absent by default => engine output is byte-identical). Only force-adds QUESTIONS for concepts
+    // the engine already owns; never answers, never writes to the record, never touches alerts.
+    if(options.studio&&Array.isArray(options.studio.force))for(const f of options.studio.force.slice(0,12))if(f&&typeof f.concept==='string'&&concepts[f.concept]&&rank[f.priority||'moderate']!=null)add(f.concept,f.priority||'moderate',String(f.reason||'Gatilho do Radar Studio').slice(0,200));
     const list=[...items.values()].sort((a,b)=>rank[a.priority]-rank[b.priority]||
       Number(universal.has(a.concept))-Number(universal.has(b.concept))||
       decisionRank(a.concept)-decisionRank(b.concept)||a.id.localeCompare(b.id));
