@@ -39,10 +39,19 @@ async function run(engine,name,port,vp={width:1280,height:900},mobile=false){nam
  // as 3 prioritárias: escolha direta (vaga 1) persiste e muda a ordem; padrão restaurável
  await p.selectOption('#rsTop3Slots select >> nth=0','patternChange');await p.waitForSelector('#rsMsg');assert.equal(await p.inputValue('#rsTop3Slots select >> nth=0'),'patternChange','preferência 1 persistiu');
  await p.click('#rsTop3 [data-act="top3-reset"]');assert.equal(await p.inputValue('#rsTop3Slots select >> nth=0'),'','padrão restaurado');
- // arrastar para reorganizar (HTML5 drag-and-drop real, cartões adjacentes visíveis): 2ª pergunta solta sobre a 1ª
+ // arrastar para reorganizar (Pointer Events: mouse real via dragTo): 2ª pergunta solta sobre a 1ª
  const qs0=await p.locator('#rsQuestions .rs-q').evaluateAll(n=>n.map(x=>x.dataset.q));
  await p.locator('#rsQuestions .rs-q').nth(1).scrollIntoViewIfNeeded();await p.locator('#rsQuestions .rs-q').nth(1).locator('.rs-handle').dragTo(p.locator('#rsQuestions .rs-q').nth(0).locator('.rs-handle'));
  await p.waitForFunction(k=>document.querySelector('#rsQuestions .rs-q')?.dataset.q===k,qs0[1]);
+ // toque: sequência de Pointer Events pointerType=touch (o Playwright não emite arrasto por toque); 3ª pergunta solta sobre a 1ª
+ {const before=await p.locator('#rsQuestions .rs-q').evaluateAll(n=>n.map(x=>x.dataset.q));
+  await p.evaluate(()=>{const qs=[...document.querySelectorAll('#rsQuestions .rs-q')];const h=qs[2].querySelector('.rs-handle'),a=h.getBoundingClientRect(),b=qs[0].getBoundingClientRect();
+   const ev=(t,x,y,tg)=>tg.dispatchEvent(new PointerEvent(t,{pointerId:77,pointerType:'touch',isPrimary:true,bubbles:true,cancelable:true,clientX:x,clientY:y,button:0,buttons:t==='pointerup'?0:1}));
+   const x=a.x+a.width/2,y=a.y+a.height/2;ev('pointerdown',x,y,h);ev('pointermove',x,y-20,h);ev('pointermove',b.x+20,b.y+b.height/2,h);ev('pointerup',b.x+20,b.y+b.height/2,h)});
+  await p.waitForFunction(k=>document.querySelector('#rsQuestions .rs-q')?.dataset.q===k,before[2]);
+  const after=await p.locator('#rsQuestions .rs-q').evaluateAll(n=>n.map(x=>x.dataset.q));assert.equal(after.length,before.length,'nenhuma pergunta perdida no arrasto por toque');
+  // botões ↑↓ continuam (acessibilidade): subir a 2ª posição
+  await p.locator('#rsQuestions .rs-q').nth(1).getByRole('button',{name:'Subir'}).click();await p.waitForFunction(k=>document.querySelectorAll('#rsQuestions .rs-q')[0]?.dataset.q===k,after[1]);}
  // criar alerta
  await p.fill('#rsNewAText','Febre em adulto com cefaleia');await p.fill('#rsNewAJust','Preferência clínica do plantão.');await p.click('#rsNewABtn');assert.match(await p.textContent('#rsMsg'),/Salvo/);
  // simulador: transições, SIM/NÃO/NSA, comparação
