@@ -2,7 +2,7 @@
 # NEXA — launcher portátil de homologação física (Mac). Autocontido: roda a partir da cópia do repositório que o contém.
 # Seguro por construção: serve só em 127.0.0.1, serviços simulados (Supabase/IA/microfone), nenhuma chamada paga, nenhum paciente real,
 # nenhum dado existente alterado (só grava resultados da homologação em ~/Documents/NEXA/S103-CLAUDE/homologacao).
-EXPECTED_CODE_HEAD="__EXPECTED_CODE_HEAD__"   # último commit de CÓDIGO homologável (este arquivo e docs/ podem vir depois)
+EXPECTED_CODE_HEAD="e97fad8bc237ebeadb3aeba3a82fac541fbf1ada"   # último commit de CÓDIGO homologável (este arquivo e docs/ podem vir depois)
 PORT_PREFERRED=54747
 cd "$(dirname "$0")/.." || { echo "ERRO: não consegui entrar na pasta do repositório."; read -r -p "Enter para fechar"; exit 1; }
 fail() { echo; echo "  ERRO: $1"; echo "  $2"; echo; read -r -p "  Pressione Enter para fechar."; exit 1; }
