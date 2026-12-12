@@ -26,8 +26,9 @@
    "detail": "não tentada nesta rodada"
   },
   "cdc-uti": {
-   "status": "pendente_leitura",
-   "detail": "não tentada nesta rodada"
+   "status": "lida_parcialmente",
+   "by": "cdc-outpatient-adults-2024",
+   "detail": "página CDC de cuidado ambulatorial adulto lida; cobre só cistite não complicada"
   },
   "acg-diarrhea-2016": {
    "status": "pendente_leitura",
@@ -46,8 +47,9 @@
    "detail": "só resumo disponível; texto completo não tentado"
   },
   "idsa-uti-2011": {
-   "status": "bloqueada_acesso",
-   "detail": "sem acesso aberto (só resumo)"
+   "status": "lida_parcialmente",
+   "by": "idsa-esccmid-2011-uti",
+   "detail": "resumo e recomendações 1-13 lidos na página do editor; restante por resumo"
   }
  },
  "note": "Registro do que foi efetivamente lido. \"access\" descreve a profundidade real da leitura. Trechos marcados \"resumo de modelo\" pelo leitor automático NÃO foram verificados verbatim.",
@@ -404,6 +406,344 @@
     "cefaleia",
     "sindrome_febril"
    ]
+  },
+  {
+   "id": "thomas-2024-pe-review",
+   "consulted_on": "2026-12-12",
+   "cite": "Thomas SE, Weinberg I, Schainfeld RM, Rosenfield K, Parmar GM. Diagnosis of Pulmonary Embolism: A Review of Evidence-Based Approaches. J Clin Med 2024;13(13):3722",
+   "ids": {
+    "pmcid": "PMC11242034",
+    "pmid": "38999289",
+    "doi": "10.3390/jcm13133722"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11242034/",
+   "version": "2024 (revisão narrativa)",
+   "access": "partial_text",
+   "sections_read": "apresentação, Wells/Geneva, PERC, D-dimer (idade ajustada, YEARS), biomarcadores, PESI, ECG, imagem (parte)",
+   "population": "adultos com suspeita de TEP",
+   "limits": "não é diretriz; sem limiares numéricos de hemoptise/hipoxemia/hemodinâmica; gestação só como preferência por V/Q; seções finais lidas só por resumo",
+   "claim_type": "revisão narrativa (secundária a ESC 2019)",
+   "tracks": [
+    "dispneia"
+   ]
+  },
+  {
+   "id": "righini-2024-ddimer",
+   "consulted_on": "2026-12-12",
+   "cite": "Righini M, Robert-Ebadi H, Le Gal G. Age-Adjusted and Clinical Probability Adapted D-Dimer Cutoffs to Rule Out Pulmonary Embolism: A Narrative Review of Clinical Trials. J Clin Med 2024;13(12):3441",
+   "ids": {
+    "pmcid": "PMC11204230",
+    "pmid": "38929970",
+    "doi": "10.3390/jcm13123441"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11204230/",
+   "version": "2024",
+   "access": "full_text_read",
+   "sections_read": "texto completo; referências só em parte",
+   "population": "adultos ambulatoriais/PS com suspeita de TEP",
+   "limits": "revisão narrativa; não trata de gestação, hemoptise, síncope ou sinais hemodinâmicos",
+   "claim_type": "revisão de estudos de validação",
+   "tracks": [
+    "dispneia"
+   ]
+  },
+  {
+   "id": "sokol-2026-pert-ahaacc",
+   "consulted_on": "2026-12-12",
+   "cite": "Sokol SI, West FM, Konstantinides S, et al. A PERT Consortium Appraisal of the 2026 AHA/ACC Multisociety Guideline for Acute Pulmonary Embolism. JACC Adv 2026;5(11 Pt 2):103354",
+   "ids": {
+    "pmcid": "PMC13715416",
+    "pmid": "42913334",
+    "doi": "10.1016/j.jacadv.2026.103354"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13715416/",
+   "version": "2026 (comentário)",
+   "access": "full_text_read",
+   "sections_read": "comentário completo",
+   "population": "adultos com TEP agudo",
+   "limits": "COMENTÁRIO: a diretriz AHA/ACC 2026 em si NÃO foi lida (acesso restrito); conteúdo da diretriz é de segunda mão; autores com vínculos declarados com a indústria",
+   "claim_type": "comentário editorial",
+   "tracks": [
+    "dispneia"
+   ]
+  },
+  {
+   "id": "rossouw-2025-hf-primary",
+   "consulted_on": "2026-12-12",
+   "cite": "Rossouw L, Lachman AS, von Pressentin KB. An approach to heart failure for the public-sector primary care clinician. S Afr Fam Pract 2025;67(1):e1-e8",
+   "ids": {
+    "pmcid": "PMC12224172",
+    "pmid": "40599013",
+    "doi": "10.4102/safp.v67i1.6126"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12224172/",
+   "version": "2025",
+   "access": "partial_text",
+   "sections_read": "classificação, diagnóstico e investigação, precipitantes, IC aguda",
+   "population": "adultos com IC suspeita/estabelecida (atenção primária, África do Sul)",
+   "limits": "sintomas (ortopneia, DPN, edema, ganho de peso) não cobertos nas partes lidas; diretrizes ESC de segunda mão",
+   "claim_type": "revisão para atenção primária",
+   "tracks": [
+    "dispneia"
+   ]
+  },
+  {
+   "id": "alexandrino-2026-congestion",
+   "consulted_on": "2026-12-12",
+   "cite": "Alexandrino FB, Augusto SN Jr, Tang WHW. Overcoming Residual Congestion in Acute Heart Failure. J Am Heart Assoc 2026;15(18):e052271",
+   "ids": {
+    "pmcid": "PMC13745008",
+    "pmid": "42714420",
+    "doi": "10.1161/JAHA.126.052271"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13745008/",
+   "version": "2026",
+   "access": "partial_text",
+   "sections_read": "congestão clínica (sintomas, sinais, Tabela 1), congestão subclínica, início da congestão residual",
+   "population": "adultos com IC aguda",
+   "limits": "não é diretriz; sem conteúdo de TEP/gestação; seções finais só por resumo",
+   "claim_type": "revisão narrativa com dados de meta-análises",
+   "tracks": [
+    "dispneia"
+   ]
+  },
+  {
+   "id": "elhassan-2026-ntprobnp",
+   "consulted_on": "2026-12-12",
+   "cite": "Elhassan LA, et al. NT-proBNP Versus AI-Enabled ECG for the Diagnosis of Acute Heart Failure in Emergency Departments: A Systematic Review. Cureus 2026;18(9):e115927",
+   "ids": {
+    "pmcid": "PMC13649158",
+    "pmid": "42852442",
+    "doi": "10.7759/cureus.115927"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13649158/",
+   "version": "2026",
+   "access": "partial_text",
+   "sections_read": "resumo, introdução, métodos, início dos resultados",
+   "population": "adultos com dispneia aguda no PS",
+   "limits": "sem lista de sinais de alarme; sem estimativas agrupadas; excluídas crianças e gestantes",
+   "claim_type": "revisão sistemática (acurácia diagnóstica)",
+   "tracks": [
+    "dispneia"
+   ]
+  },
+  {
+   "id": "who-dengue-topic",
+   "consulted_on": "2026-12-12",
+   "cite": "Organização Mundial da Saúde. Dengue and severe dengue (página temática)",
+   "ids": {},
+   "url": "https://www.who.int/health-topics/dengue-and-severe-dengue",
+   "version": "página web © 2026",
+   "access": "full_text_read",
+   "sections_read": "visão geral, sintomas, tratamento",
+   "population": "população geral, áreas endêmicas",
+   "limits": "página informativa; sem classificação, sinais de alarme detalhados ou critérios de internação; diretriz OMS de arboviroses (jul/2025) citada mas NÃO obtida (404)",
+   "claim_type": "informação de saúde pública",
+   "tracks": [
+    "sindrome_febril"
+   ]
+  },
+  {
+   "id": "paho-dengue-topic",
+   "consulted_on": "2026-12-12",
+   "cite": "Organização Pan-Americana da Saúde. Dengue: Symptoms, Prevention and Treatments (página temática)",
+   "ids": {},
+   "url": "https://www.paho.org/en/topics/dengue",
+   "version": "página web vigente",
+   "access": "full_text_read",
+   "sections_read": "manifestações clínicas, fases, classificação, diagnóstico, tratamento",
+   "population": "lactentes, crianças e adultos nas Américas",
+   "limits": "resume a classificação OMS 2009 sem reproduzir o documento; critérios de internação estão em PDFs não lidos",
+   "claim_type": "resumo de autoridade de saúde pública",
+   "tracks": [
+    "sindrome_febril"
+   ]
+  },
+  {
+   "id": "ms-dengue-page",
+   "consulted_on": "2026-12-12",
+   "cite": "Ministério da Saúde (BR). Dengue — Saúde de A a Z",
+   "ids": {},
+   "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue",
+   "version": "sem data (rodapé ©2025)",
+   "access": "partial_text",
+   "sections_read": "sinais e sintomas, transmissão, diagnóstico, tratamento",
+   "population": "população geral; grupos de maior risco nomeados",
+   "limits": "informação ao público, NÃO o manual clínico; o PDF \"Dengue: diagnóstico e manejo clínico\" foi obtido mas não pôde ser decodificado (NÃO lido)",
+   "claim_type": "informação de saúde pública (BR)",
+   "tracks": [
+    "sindrome_febril"
+   ]
+  },
+  {
+   "id": "bonkat-2025-eau-class",
+   "consulted_on": "2026-12-12",
+   "cite": "Bonkat G, Wagenlehner F, Cai T, et al. Classification of Urinary Tract Infections in 2025. Eur Urol Open Sci 2025;75:44-47",
+   "ids": {
+    "pmcid": "PMC12002745",
+    "pmid": "40241853",
+    "doi": "10.1016/j.euros.2025.03.010"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12002745/",
+   "version": "2025 (editorial do painel EAU)",
+   "access": "full_text_read",
+   "sections_read": "texto completo",
+   "population": "adultos de ambos os sexos com ITU",
+   "limits": "editorial/proposta de classificação, não diretriz",
+   "claim_type": "editorial",
+   "tracks": [
+    "urinario"
+   ]
+  },
+  {
+   "id": "eau-uti-2026",
+   "consulted_on": "2026-12-12",
+   "cite": "European Association of Urology. Guidelines on Urological Infections, edição 2026 (cap. 3)",
+   "ids": {},
+   "url": "https://uroweb.org/guidelines/urological-infections/chapter/the-guideline",
+   "version": "edição 2026",
+   "access": "partial_text",
+   "sections_read": "3.1 classificação, 3.2, 3.3 bacteriúria assintomática, 3.4.1-3.4.4 (cistite, diagnóstico)",
+   "population": "adultos de ambos os sexos",
+   "limits": "trechos de tratamento de cistite, pielonefrite, homens, gestação, idosos e CAUTI foram lidos apenas por resumo de modelo — NÃO usados como regra",
+   "claim_type": "diretriz clínica",
+   "tracks": [
+    "urinario"
+   ]
+  },
+  {
+   "id": "idsa-esccmid-2011-uti",
+   "consulted_on": "2026-12-12",
+   "cite": "Gupta K, Hooton TM, Naber KG, et al. IDSA/ESCMID 2010 update: acute uncomplicated cystitis and pyelonephritis in women. Clin Infect Dis 2011;52(5):e103-e120",
+   "ids": {
+    "pmid": "21292654",
+    "doi": "10.1093/cid/ciq257"
+   },
+   "url": "https://academic.oup.com/cid/article/52/5/e103/388285",
+   "version": "2011",
+   "access": "partial_text",
+   "sections_read": "resumo, recomendações 1-13",
+   "population": "mulheres pré-menopáusicas, não gestantes, sem anormalidade urológica",
+   "limits": "NÃO cobre homens, gestantes, idosos, ITU complicada ou associada a cateter; resto do texto lido só por resumo",
+   "claim_type": "diretriz formal",
+   "tracks": [
+    "urinario"
+   ]
+  },
+  {
+   "id": "cdc-outpatient-adults-2024",
+   "consulted_on": "2026-12-12",
+   "cite": "CDC. Outpatient Clinical Care for Adults (Antibiotic Prescribing and Use), 16/04/2024",
+   "ids": {},
+   "url": "https://www.cdc.gov/antibiotic-use/hcp/clinical-care/adult-outpatient.html",
+   "version": "2024-04-16",
+   "access": "full_text_read",
+   "sections_read": "página inteira",
+   "population": "adultos ambulatoriais",
+   "limits": "para ITU, só cistite não complicada em mulher pré-menopáusica, saudável e não gestante",
+   "claim_type": "orientação de estewardship",
+   "tracks": [
+    "urinario"
+   ]
+  },
+  {
+   "id": "gupta-2013-recurrent-uti",
+   "consulted_on": "2026-12-12",
+   "cite": "Gupta K, Trautner BW. Diagnosis and management of recurrent urinary tract infections in non-pregnant women. BMJ 2013;346:f3140",
+   "ids": {
+    "pmcid": "PMC4688544",
+    "pmid": "23719637",
+    "doi": "10.1136/bmj.f3140"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4688544/",
+   "version": "2013",
+   "access": "full_text_read",
+   "sections_read": "texto, exceto lista de referências",
+   "population": "mulheres adultas não gestantes",
+   "limits": "exclui homens, gestação e anormalidades conhecidas; parte é opinião de especialistas",
+   "claim_type": "revisão clínica",
+   "tracks": [
+    "urinario"
+   ]
+  },
+  {
+   "id": "pavlovic-2026-peds-fever",
+   "consulted_on": "2026-12-12",
+   "cite": "Pavlović MT, Berenji KF, Rokvic ZL. Comparison of national and international pediatric fever clinical practice guidelines: A systematic review. World J Clin Pediatr 2026;15(4):125891",
+   "ids": {
+    "pmcid": "PMC13720609",
+    "pmid": "42964456",
+    "doi": "10.5409/wjcp.125891"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13720609/",
+   "version": "2026",
+   "access": "partial_text",
+   "sections_read": "resumo, métodos, resultados (temperatura, antitérmicos, orientação aos cuidadores)",
+   "population": "crianças; 11 diretrizes",
+   "limits": "excluídas diretrizes de lactente febril e neutropenia; sem limiares de sinais de alarme por idade",
+   "claim_type": "revisão sistemática de diretrizes",
+   "tracks": [
+    "sindrome_febril"
+   ]
+  },
+  {
+   "id": "nijman-2020-fever-nice",
+   "consulted_on": "2026-12-12",
+   "cite": "Nijman RG, et al. Management of Children With Fever at Risk for Pediatric Sepsis. Front Pediatr 2020;8:548154",
+   "ids": {
+    "pmcid": "PMC7527403",
+    "pmid": "33042929",
+    "doi": "10.3389/fped.2020.548154"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7527403/",
+   "version": "2020",
+   "access": "partial_text",
+   "sections_read": "resumo, métodos, tabelas 2-5",
+   "population": "crianças de 1 mês a 16 anos com febre (PS no Reino Unido)",
+   "limits": "centro único; excluídas crianças com histórico complexo/imunocomprometidas; critérios de alerta tiveram muitos falsos positivos",
+   "claim_type": "coorte observacional (semáforo NICE)",
+   "tracks": [
+    "sindrome_febril"
+   ]
+  },
+  {
+   "id": "cdc-hearher-2024",
+   "consulted_on": "2026-12-12",
+   "cite": "CDC. Urgent Maternal Warning Signs and Symptoms (HEAR HER), 15/05/2024",
+   "ids": {},
+   "url": "https://www.cdc.gov/hearher/maternal-warning-signs/index.html",
+   "version": "2024-05-15",
+   "access": "full_text_read",
+   "sections_read": "página inteira",
+   "population": "gestantes e até 1 ano pós-parto",
+   "limits": "lista educativa, NÃO diretriz nem algoritmo; sem limiares de idade gestacional ou PA",
+   "claim_type": "lista de sinais de alarme (saúde pública)",
+   "tracks": [
+    "dispneia",
+    "cefaleia",
+    "dor_abdominal",
+    "sindrome_febril"
+   ]
+  },
+  {
+   "id": "castejon-2026-hct-fn",
+   "consulted_on": "2026-12-12",
+   "cite": "Castejon-Ramirez S, et al. Early Discontinuation of Empiric Antibiotics in Pediatric Haploidentical HCT Recipients With Febrile Neutropenia. Clin Infect Dis 2026;83(4):e845-e854",
+   "ids": {
+    "pmcid": "PMC13671421",
+    "pmid": "42189672",
+    "doi": "10.1093/cid/ciag327"
+   },
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13671421/",
+   "version": "2026",
+   "access": "partial_text",
+   "sections_read": "resumo, métodos, parte dos resultados",
+   "population": "crianças/jovens pós-TMO haploidêntico com neutropenia febril",
+   "limits": "coorte retrospectiva de centro único; NÃO é diretriz e não autoriza regra para imunossuprimidos em geral",
+   "claim_type": "coorte retrospectiva",
+   "tracks": [
+    "sindrome_febril"
+   ]
   }
  ],
  "blocked_or_unread": [
@@ -442,6 +782,30 @@
    "problem": "sem acesso aberto",
    "alternative": "consenso BR 2024 (sinusite), consenso italiano 2025 (otite, crianças), CDC 2024",
    "impact": "urinário (cistite/pielonefrite/cólica) sem fonte lida; otite só pediátrica"
+  },
+  {
+   "source": "Diretriz AHA/ACC 2026 de TEP; ESC 2019 TEP; ESC 2021 IC; AHA/ACC/HFSA 2022 IC; Diretriz Brasileira de IC 2018 (SciELO)",
+   "problem": "acesso restrito/não OA ou tempo esgotado na leitura",
+   "alternative": "revisões e comentários abertos (registrados com ressalvas)",
+   "impact": "TEP e IC seguem SEM regra nova: só consulta de diferenciais com fonte lida"
+  },
+  {
+   "source": "OMS dengue 2009 e diretriz OMS de arboviroses 2025; manual de dengue do Ministério da Saúde (PDF)",
+   "problem": "IRIS HTTP 403; notícia OMS 404; PDFs do MS baixados mas não decodificáveis",
+   "alternative": "páginas da OMS, OPAS e Ministério da Saúde (informativas) lidas",
+   "impact": "sinais de alarme de dengue só com fonte informativa; sem regra de internação"
+  },
+  {
+   "source": "AAP 2021 (lactente febril), ASCO/IDSA 2018 (neutropenia febril), caderno MS de pré-natal de baixo risco, OMS AIDPI/IMCI, ACOG, SBP",
+   "problem": "não OA ou não localizados/lidos",
+   "alternative": "CDC HEAR HER (gestação) e estudos de coorte pediátricos (registrados com ressalvas)",
+   "impact": "pediatria, gestação e imunossupressão: SEM limiares etários/gestacionais validados; seguem como modificadores pendentes"
+  },
+  {
+   "source": "NICE/CKS (NG143, sepse, ITU, TEP, IC)",
+   "problem": "HTTP 403 a clientes automatizados (já registrado)",
+   "alternative": "nenhuma tentativa de contorno",
+   "impact": "inalterado"
   }
  ]
 }

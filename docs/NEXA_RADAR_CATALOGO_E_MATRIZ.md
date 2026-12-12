@@ -125,6 +125,8 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 
 - **asma (exacerbação)** — favorecem: sibilância, resposta a broncodilatador, história prévia de asma; desfavorecem: ; limitação: seção de exacerbação aguda do GINA foi lida só como resumo de modelo; avaliação de gravidade usa sintomas, SpO2 e função pulmonar; fonte(s): gina-2026
 - **pneumonia adquirida na comunidade (suspeita)** — favorecem: febre, tosse produtiva, FR ≥30, confusão; desfavorecem: ; limitação: ver ressalvas da trilha IVAS; fonte(s): atsidsa-cap-2019, curb65-2003
+- **tromboembolismo pulmonar (suspeita)** — favorecem: dispneia ou dor pleurítica, hemoptise, síncope, sinais de TVP unilateral, taquicardia/hipoxemia; desfavorecem: ausência de todos os critérios PERC em paciente de baixa probabilidade; limitação: fonte lida é revisão narrativa (diretriz AHA/ACC 2026 NÃO lida); sem limiares numéricos; gestação sem algoritmo; fonte(s): thomas-2024-pe-review, righini-2024-ddimer
+- **insuficiência cardíaca descompensada (suspeita)** — favorecem: ortopneia, dispneia paroxística noturna, edema de membros inferiores, turgência jugular, crepitações bilaterais; desfavorecem: sibilância difusa com resposta a broncodilatador (sugere asma/DPOC); limitação: fontes lidas são revisões; nenhum sintoma isolado é específico; BNP/NT-proBNP é adjunto, não exclusivo; fonte(s): alexandrino-2026-congestion, elhassan-2026-ntprobnp
 
 ### Diarreia (`diarreia`)
 
@@ -424,6 +426,8 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 
 **Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
+- **infecção urinária baixa (cistite) em mulher adulta** — favorecem: disúria, polaciúria, urgência; desfavorecem: corrimento ou irritação vaginal (sugere outra causa); limitação: população da fonte: mulheres adultas pré-menopáusicas não gestantes sem anormalidade urológica; NÃO se aplica a homens, gestantes, idosos ou cateter; fonte(s): idsa-esccmid-2011-uti, cdc-outpatient-adults-2024
+- **ITU sistêmica / pielonefrite (suspeita)** — favorecem: febre ou hipotermia, calafrios, dor/sensibilidade em ângulo costovertebral, delirium, hipotensão ou taquicardia; desfavorecem: ; limitação: classificação localizada x sistêmica é de editorial do painel EAU; condutas de tratamento NÃO são usadas aqui; fonte(s): bonkat-2025-eau-class
 - **apendicite com sintomas urinários (cruzamento de trilha)** — favorecem: dor abdominal baixa associada, urina alterada em apendicite pélvica/retrocecal; desfavorecem: ; limitação: único achado lido para esta trilha; NÃO há fonte lida para cistite, pielonefrite ou cólica renal; fonte(s): humes-bmj-2006
 
 ### Síndrome febril (`sindrome_febril`)
@@ -459,6 +463,7 @@ Campos da ficha que o catálogo atual **não possui** (sinais vitais por trilha,
 
 **Diagnósticos diferenciais (consultivos, com fonte efetivamente lida, pendentes de revisão do médico):**
 
+- **dengue (suspeita) e sinais de alarme** — favorecem: febre com cefaleia, dor retro-orbitária, mialgia ou artralgia, dor abdominal intensa contínua, vômitos persistentes, sangramento de mucosa, alteração de consciência, queda da febre com piora (fase crítica); desfavorecem: coriza/congestão nasal importante (a favor de outra causa viral); limitação: apenas páginas informativas (OMS, OPAS, Ministério da Saúde) foram lidas; manual clínico e critérios de internação NÃO lidos; não usar para decidir hidratação ou internação; fonte(s): paho-dengue-topic, ms-dengue-page
 - **sepse (suspeita)** — favorecem: hipotensão, FR elevada, alteração do estado mental, má perfusão; desfavorecem: ; limitação: qSOFA NÃO deve ser a única ferramenta de triagem; um terço ou mais dos casos com diagnóstico inicial de sepse tinha causa não infecciosa; população hospitalar; fonte(s): ssc-2021
 
 ## 3. Referências efetivamente registradas (lidas pela Factory)

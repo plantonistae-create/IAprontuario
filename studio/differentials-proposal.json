@@ -5,8 +5,6 @@
  "removed_for_lack_of_read_source": [
   "resfriado comum",
   "síndrome gripal/influenza/COVID-19",
-  "tromboembolismo pulmonar (suspeita)",
-  "insuficiência cardíaca",
   "asma/DPOC (DPOC)",
   "diarreia (todas, já cobertas pela IDSA 2017 lida pela Factory)",
   "abdome agudo/peritonite (como item isolado)",
@@ -19,8 +17,6 @@
   "gota",
   "osteoartrite",
   "lesão de partes moles",
-  "cistite",
-  "pielonefrite",
   "infecção viral autolimitada",
   "meningococcemia"
  ],
@@ -199,6 +195,58 @@
     ],
     "population": "adultos",
     "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "tromboembolismo pulmonar (suspeita)",
+    "favors": [
+     "dispneia ou dor pleurítica",
+     "hemoptise",
+     "síncope",
+     "sinais de TVP unilateral",
+     "taquicardia/hipoxemia"
+    ],
+    "disfavors": [
+     "ausência de todos os critérios PERC em paciente de baixa probabilidade"
+    ],
+    "limit": "fonte lida é revisão narrativa (diretriz AHA/ACC 2026 NÃO lida); sem limiares numéricos; gestação sem algoritmo",
+    "support": [
+     {
+      "source": "thomas-2024-pe-review",
+      "point": "Apresentação típica: dispneia, dor pleurítica, tosse, hemoptise; probabilidade pré-teste por gestalt/Wells/Genebra; PERC só exclui se TODOS negativos em baixa probabilidade."
+     },
+     {
+      "source": "righini-2024-ddimer",
+      "point": "D-dimer ajustado à idade (idade×10 acima de 50 anos) após probabilidade clínica; D-dimer não exclui TEP se probabilidade alta."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "insuficiência cardíaca descompensada (suspeita)",
+    "favors": [
+     "ortopneia",
+     "dispneia paroxística noturna",
+     "edema de membros inferiores",
+     "turgência jugular",
+     "crepitações bilaterais"
+    ],
+    "disfavors": [
+     "sibilância difusa com resposta a broncodilatador (sugere asma/DPOC)"
+    ],
+    "limit": "fontes lidas são revisões; nenhum sintoma isolado é específico; BNP/NT-proBNP é adjunto, não exclusivo",
+    "support": [
+     {
+      "source": "alexandrino-2026-congestion",
+      "point": "Sensibilidade/especificidade no PS: ortopneia 52/70%, edema 52/75%, turgência jugular 37/87%, B3 13/98%; ganho de peso é específico, pouco sensível."
+     },
+     {
+      "source": "elhassan-2026-ntprobnp",
+      "point": "NT-proBNP <300 pg/mL tem alto VPN para IC aguda; especificidade baixa (idade, FA, insuficiência renal)."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
    }
   ],
   "dor_abdominal": [
@@ -245,6 +293,50 @@
    }
   ],
   "urinario": [
+   {
+    "hypothesis": "infecção urinária baixa (cistite) em mulher adulta",
+    "favors": [
+     "disúria",
+     "polaciúria",
+     "urgência"
+    ],
+    "disfavors": [
+     "corrimento ou irritação vaginal (sugere outra causa)"
+    ],
+    "limit": "população da fonte: mulheres adultas pré-menopáusicas não gestantes sem anormalidade urológica; NÃO se aplica a homens, gestantes, idosos ou cateter",
+    "support": [
+     {
+      "source": "idsa-esccmid-2011-uti",
+      "point": "Diagnóstico clínico por disúria/polaciúria/urgência na ausência de corrimento vaginal; cultura se sintomas atípicos ou sem resolução."
+     },
+     {
+      "source": "cdc-outpatient-adults-2024",
+      "point": "Sintomas clássicos: disúria, polaciúria, urgência; nitrito e esterase leucocitária são os indicadores mais acurados."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
+   {
+    "hypothesis": "ITU sistêmica / pielonefrite (suspeita)",
+    "favors": [
+     "febre ou hipotermia",
+     "calafrios",
+     "dor/sensibilidade em ângulo costovertebral",
+     "delirium",
+     "hipotensão ou taquicardia"
+    ],
+    "disfavors": [],
+    "limit": "classificação localizada x sistêmica é de editorial do painel EAU; condutas de tratamento NÃO são usadas aqui",
+    "support": [
+     {
+      "source": "bonkat-2025-eau-class",
+      "point": "ITU sistêmica = sinais sistêmicos (febre, calafrios, delirium, hipotensão, taquicardia, dor em ângulo costovertebral) com ou sem sintomas locais; pielonefrite é sempre sistêmica."
+     }
+    ],
+    "population": "adultos",
+    "status": "sourced_pending_physician_review"
+   },
    {
     "hypothesis": "apendicite com sintomas urinários (cruzamento de trilha)",
     "favors": [
@@ -469,6 +561,33 @@
    }
   ],
   "sindrome_febril": [
+   {
+    "hypothesis": "dengue (suspeita) e sinais de alarme",
+    "favors": [
+     "febre com cefaleia, dor retro-orbitária, mialgia ou artralgia",
+     "dor abdominal intensa contínua",
+     "vômitos persistentes",
+     "sangramento de mucosa",
+     "alteração de consciência",
+     "queda da febre com piora (fase crítica)"
+    ],
+    "disfavors": [
+     "coriza/congestão nasal importante (a favor de outra causa viral)"
+    ],
+    "limit": "apenas páginas informativas (OMS, OPAS, Ministério da Saúde) foram lidas; manual clínico e critérios de internação NÃO lidos; não usar para decidir hidratação ou internação",
+    "support": [
+     {
+      "source": "paho-dengue-topic",
+      "point": "Sinais de alarme: dor abdominal intensa e contínua, vômitos persistentes, acúmulo de líquidos, sangramento de mucosa, alteração de consciência, hepatomegalia, hematócrito em elevação; fase crítica próxima à defervescência."
+     },
+     {
+      "source": "ms-dengue-page",
+      "point": "Procurar atendimento com febre súbita 39–40 °C e ≥2 de cefaleia, prostração, mialgia/artralgia, dor retro-orbitária; sinais de alarme após a queda da febre."
+     }
+    ],
+    "population": "adultos e crianças",
+    "status": "sourced_pending_physician_review"
+   },
    {
     "hypothesis": "sepse (suspeita)",
     "favors": [
