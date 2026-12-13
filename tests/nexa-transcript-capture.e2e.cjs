@@ -41,10 +41,10 @@ async function run(kind,viewport,port){
       await feed('v'+k+'a',LIVE1+' (v'+k+')');
       // first provisional snapshot is taken on the next 10 s chunk; wait for it, then add more text and stop (stop-time snapshot)
       await page.waitForFunction(([e])=>(window.__chain[e]||[]).some(r=>r.kind==='transcript_provisional'),[enc],{timeout:30000});
-      await feed('v'+k+'b',LIVE2);await sleep(300);await page.locator('#nfFinish').click();
+      await feed('v'+k+'b',LIVE2);await sleep(300);await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
       await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
       await page.waitForFunction(([e])=>(window.__chain[e]||[]).filter(r=>r.kind==='transcript_provisional').length>=2,[enc],{timeout:20000});
-      await page.locator('#nfProcess').click();
+      await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
       await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
       await page.waitForFunction(([e])=>(window.__chain[e]||[]).some(r=>r.kind==='transcript_final'),[enc],{timeout:20000});
       // ---- explicit correction UI

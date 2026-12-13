@@ -155,10 +155,10 @@ function composeS(c=clinical()){
  return [
   ['QP',c.queixa_principal],
   ['HDA',c.hda],
-  ['ANTECEDENTES',c.antecedentes],
-  ['ALERGIAS',c.alergias],
+  ['HMP — HISTÓRIA MÓRBIDA PREGRESSA',c.antecedentes],
   ['COMORBIDADES',c.comorbidades],
-  ['MEDICAÇÕES EM USO',c.medicacoes]
+  ['MEDICAÇÕES EM USO',c.medicacoes],
+  ['ALERGIAS',c.alergias]
  ].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n');
 }
 function composeO(c=clinical()){return [['SINAIS VITAIS',c.sinais_vitais],['EXAME FÍSICO',c.exame_fisico]].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n')}
@@ -170,7 +170,7 @@ function composeP(c=clinical()){
  return [['CONDUTAS',c.conduta],['EXAMES',valueOf('suggestedExams')],['PRESCRIÇÃO',valueOf('suggestedPrescription')],['ORIENTAÇÕES',null]].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n');
 }
 function composeContinuous(c=clinical()){
- return [['QUEIXA PRINCIPAL',c.queixa_principal],['HISTÓRIA DA DOENÇA ATUAL',c.hda],['ALERGIAS',c.alergias],['COMORBIDADES',c.comorbidades],['MEDICAÇÕES EM USO',c.medicacoes],['ANTECEDENTES',c.antecedentes],['SINAIS VITAIS',c.sinais_vitais],['EXAME FÍSICO',c.exame_fisico],['AVALIAÇÃO / HIPÓTESE',c.hipotese_diagnostica],['CID CONFIRMADO',assessment().confirmed_cid],['CONDUTAS',c.conduta]].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n');
+ return [['QUEIXA PRINCIPAL',c.queixa_principal],['HISTÓRIA DA DOENÇA ATUAL',c.hda],['HMP — HISTÓRIA MÓRBIDA PREGRESSA',c.antecedentes],['COMORBIDADES',c.comorbidades],['MEDICAÇÕES EM USO',c.medicacoes],['ALERGIAS',c.alergias],['SINAIS VITAIS',c.sinais_vitais],['EXAME FÍSICO',c.exame_fisico],['AVALIAÇÃO / HIPÓTESE',c.hipotese_diagnostica],['CID CONFIRMADO',assessment().confirmed_cid],['CONDUTAS',c.conduta]].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n');
 }
 function composeSoap(){return [['S',composeS()],['O',composeO()],['A',composeA()],['P',composeP()]].filter(([,v])=>text(v)).map(([k,v])=>`${k} — ${k==='S'?'SUBJETIVO':k==='O'?'OBJETIVO':k==='A'?'AVALIAÇÃO':'PLANO'}\n${v}`).join('\n\n')}
 async function copyText(value,label){

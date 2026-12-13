@@ -1,0 +1,104 @@
+import { defineSchema, validate, ID } from './engine.mjs';
+
+// NEXA Radar consult record (Radar 3.3). It travels as the payload of a `radar` entry of the existing Data/Audit capture chain (core/export/chain.mjs: CHAIN_KINDS
+// already contains 'radar'); no parallel infrastructure. The Radar is CONSULTIVE: nothing here is a clinical finding and nothing is written to the medical record.
+// Automatically recognised information is never validated clinical truth: `validated_by_physician` is true only for a manual physician answer.
+export const RADAR_RECORD_VERSION = 'nexa-core-radar-consult-record-v1';
+export const QUESTION_ORIGINS = ['library', 'engine_rule', 'ai'];
+export const RESPONSE_ORIGINS = ['speech_recognized', 'physician_manual'];
+export const DEFER_REASONS = ['skipped', 'does_not_know', 'not_applicable'];
+export const CHANGE_KINDS = ['question_presented', 'response', 'response_revised', 'deferred', 'contradiction', 'correction', 'alert', 'alert_review', 'coverage', 'pain'];
+const T = (max = 400, extra = {}) => ({ type: 'string', minLength: 1, maxLength: max, ...extra });
+const TN = (max = 400) => ({ ...T(max), nullable: true });
+const INT = { type: 'integer', min: 0 };
+const PRIORITY = { type: 'enum', values: ['critical', 'high', 'moderate', 'low'] };
+
+const PainPartSchema = (name, valueSpec) => defineSchema({ nested: true, name, version: `nexa-core-${name}-v1`, fields: { value: valueSpec, origin: { type: 'enum', values: RESPONSE_ORIGINS }, at: { type: 'iso' } } });
+export const PainSchema = defineSchema({
+  nested: true, name: 'radar-pain', version: 'nexa-core-radar-pain-v1',
+  // qualitative and numeric are SEPARATE facts: neither is derived from the other.
+  fields: {
+    qualitative: { type: 'schema', schema: PainPartSchema('radar-pain-q', { type: 'enum', values: ['fraca', 'moderada', 'forte'] }), nullable: true },
+    numeric: { type: 'schema', schema: PainPartSchema('radar-pain-n', { type: 'integer', min: 0, max: 10 }), nullable: true },
+    complement: TN(500),
+  },
+});
+const ContextSchema = defineSchema({ nested: true, name: 'radar-context', version: 'nexa-core-radar-context-v1', fields: { context: T(40), label: T(80) } });
+const PathwaySchema = defineSchema({ nested: true, name: 'radar-pathway-ref', version: 'nexa-core-radar-pathway-ref-v1', fields: { id: T(60, { pattern: /^pw\.[a-z0-9-]+$/ }), version: T(16, { pattern: /^\d+\.\d+\.\d+$/ }) } });
+const QuestionSchema = defineSchema({
+  nested: true, name: 'radar-question', version: 'nexa-core-radar-question-v1',
+  fields: { order: { type: 'integer', min: 1 }, item_id: T(80), concept: T(64), origin: { type: 'enum', values: QUESTION_ORIGINS }, pathway: { type: 'schema', schema: PathwaySchema, nullable: true }, priority: PRIORITY, presented_at: { type: 'iso' } },
+});
+const ResponseSchema = defineSchema({
+  nested: true, name: 'radar-response', version: 'nexa-core-radar-response-v1',
+  fields: {
+    seq: { type: 'integer', min: 1 }, item_id: T(80), concept: T(64), origin: { type: 'enum', values: RESPONSE_ORIGINS }, validated_by_physician: { type: 'boolean' },
+    value: T(400), action: { type: 'enum', values: ['answer', 'not_applicable', 'does_not_know', 'recognized'] }, at: { type: 'iso' },
+    uncertainty: { type: 'enum', values: ['none', 'uncertain', 'unknown'] }, complement: TN(500),
+    evidence_text: TN(400), pain: { type: 'schema', schema: PainSchema, nullable: true }, revisions: INT,
+  },
+  refine(o, err) { if (o.origin === 'speech_recognized' && o.validated_by_physician) err('validated_by_physician', 'AUTO_NOT_VALIDATED'); if (o.origin === 'physician_manual' && !o.validated_by_physician) err('validated_by_physician', 'MANUAL_IS_VALIDATED'); },
+});
+const DeferredSchema = defineSchema({ nested: true, name: 'radar-deferred', version: 'nexa-core-radar-deferred-v1', fields: { item_id: T(80), concept: T(64), reason: { type: 'enum', values: DEFER_REASONS }, at: { type: 'iso' } } });
+const ContradictionSchema = defineSchema({ nested: true, name: 'radar-contradiction', version: 'nexa-core-radar-contradiction-v1', fields: { item_id: T(80), concept: T(64), detected_at: { type: 'iso' }, resolved: { type: 'boolean' } } });
+const CorrectionSchema = defineSchema({ nested: true, name: 'radar-correction', version: 'nexa-core-radar-correction-v1', fields: { item_id: T(80), at: { type: 'iso' }, previous_digest: { type: 'sha256' }, new_digest: { type: 'sha256' }, reason: TN(240) } });
+const AlertSchema = defineSchema({
+  nested: true, name: 'radar-alert', version: 'nexa-core-radar-alert-v1',
+  fields: { alert_id: T(80), concept: T(64), status: { type: 'enum', values: ['active', 'pending', 'reviewed'] }, first_seen: { type: 'iso' }, reviewed_at: { type: 'iso', nullable: true }, reason_digest: { type: 'sha256', nullable: true }, reason_text: TN(240) },
+  refine(o, err) { if (o.status === 'reviewed' && !o.reviewed_at) err('reviewed_at', 'REVIEW_TIME_REQUIRED'); },
+});
+const ChangeSchema = defineSchema({
+  nested: true, name: 'radar-change', version: 'nexa-core-radar-change-v1',
+  fields: { seq: { type: 'integer', min: 1 }, at: { type: 'iso' }, kind: { type: 'enum', values: CHANGE_KINDS }, ref: T(100), before_digest: { type: 'sha256', nullable: true }, after_digest: { type: 'sha256' } },
+});
+const CoverageSchema = defineSchema({
+  nested: true, name: 'radar-coverage', version: 'nexa-core-radar-coverage-v1',
+  fields: { clarified: INT, total: INT, pending: INT, deferred: INT, unreviewed_alerts: INT, auto_recognized: INT, manual_answered: INT, at: { type: 'iso' }, note: { type: 'string', equals: 'Cobertura não é garantia de segurança clínica.' } },
+});
+const EligibilitySchema = defineSchema({
+  nested: true, name: 'radar-eligibility', version: 'nexa-core-radar-eligibility-v1',
+  // Never presumed: both default to false; true requires an explicit rights grant (core/schemas/rights-grant.mjs, task 'radar').
+  fields: { evaluation: { type: 'boolean' }, evaluation_grant_id: { ...ID, nullable: true }, training: { type: 'boolean' }, training_grant_id: { ...ID, nullable: true } },
+  refine(o, err) {
+    if (o.evaluation && !o.evaluation_grant_id) err('evaluation_grant_id', 'ELIGIBILITY_REQUIRES_GRANT');
+    if (o.training && !o.training_grant_id) err('training_grant_id', 'ELIGIBILITY_REQUIRES_GRANT');
+    if (!o.evaluation && o.evaluation_grant_id) err('evaluation_grant_id', 'GRANT_WITHOUT_ELIGIBILITY');
+    if (!o.training && o.training_grant_id) err('training_grant_id', 'GRANT_WITHOUT_ELIGIBILITY');
+  },
+});
+const EngineSchema = defineSchema({
+  nested: true, name: 'radar-engine', version: 'nexa-core-radar-engine-v1',
+  fields: { engine_version: T(60), library_id: T(60), library_version: T(16), model_provider: TN(100), model: TN(100), model_version: TN(100), pipeline_version: T(100) },
+  refine(o, err) { const m = [o.model_provider, o.model, o.model_version].filter((x) => x !== null).length; if (m !== 0 && m !== 3) err('model', 'MODEL_PROVENANCE_PARTIAL'); },
+});
+
+export const RadarConsultRecordSchema = defineSchema({
+  name: 'radar-consult-record', version: RADAR_RECORD_VERSION,
+  fields: {
+    record_id: ID, consult_id: ID, professional_id: ID, // opaque consult id; professional id is the AUTHORIZED id supplied by the session (never invented). Protected: never exported raw.
+    synthetic: { type: 'boolean' }, consultive_only: { type: 'boolean', equals: true }, writes_to_record: { type: 'boolean', equals: false },
+    // care = class A. Everything below `audit` belongs to class B. `eligibility` is class C/D gatekeeping.
+    evidence_text_authorized: { type: 'boolean' },
+    engine: { type: 'schema', schema: EngineSchema },
+    contexts: { type: 'array', items: { type: 'schema', schema: ContextSchema }, maxItems: 20 },
+    pathways: { type: 'array', items: { type: 'schema', schema: PathwaySchema }, maxItems: 20 },
+    questions: { type: 'array', items: { type: 'schema', schema: QuestionSchema }, maxItems: 150 },
+    responses: { type: 'array', items: { type: 'schema', schema: ResponseSchema }, maxItems: 300 },
+    deferred: { type: 'array', items: { type: 'schema', schema: DeferredSchema }, maxItems: 150 },
+    contradictions: { type: 'array', items: { type: 'schema', schema: ContradictionSchema }, maxItems: 50 },
+    corrections: { type: 'array', items: { type: 'schema', schema: CorrectionSchema }, maxItems: 100 },
+    alerts: { type: 'array', items: { type: 'schema', schema: AlertSchema }, maxItems: 80 },
+    coverage: { type: 'schema', schema: CoverageSchema },
+    pain_recognized: { type: 'schema', schema: PainSchema, nullable: true },
+    started_at: { type: 'iso', nullable: true }, snapshot_at: { type: 'iso' }, ended_at: { type: 'iso', nullable: true },
+    change_log: { type: 'array', items: { type: 'schema', schema: ChangeSchema }, maxItems: 1000 },
+    eligibility: { type: 'schema', schema: EligibilitySchema },
+  },
+  refine(o, err) {
+    if (!o.evidence_text_authorized) o.responses.forEach((r, i) => { if (r.evidence_text !== null) err(`responses[${i}].evidence_text`, 'EVIDENCE_NOT_AUTHORIZED'); });
+    if (!o.evidence_text_authorized) o.alerts.forEach((a, i) => { if (a.reason_text !== null) err(`alerts[${i}].reason_text`, 'EVIDENCE_NOT_AUTHORIZED'); });
+    let prev = null;
+    o.change_log.forEach((c, i) => { if (c.seq !== i + 1) err(`change_log[${i}].seq`, 'SEQ_GAP'); if (c.before_digest !== prev) err(`change_log[${i}].before_digest`, 'CHAIN_BROKEN'); prev = c.after_digest; });
+  },
+});
+export const validateRadarRecord = (o) => validate(RadarConsultRecordSchema, o);

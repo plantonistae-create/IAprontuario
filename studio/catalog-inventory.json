@@ -1,0 +1,37 @@
+{
+ "schema": "nexa-radar-studio-inventory-1",
+ "note": "Diferencia: (1) implementada = trilha com perguntas/alertas no catálogo da Factory (Radar 2.0/2.2, 176 regras); (2) apenas_em_casos_sinteticos = condição que aparece em casos sintéticos da Factory sem trilha própria; (3) proposta_expansao = ainda NÃO existe no dataset nem no Radar; é só planejamento. Suspeita diagnóstica nunca é tratada como diagnóstico confirmado.",
+ "implemented": {
+  "ivas": {"specialty":"Clínica geral / Pneumologia","system":"Respiratório","presentation":"tosse, coriza, odinofagia, congestão nasal","covers":["IVAS","resfriado comum","síndrome gripal (tosse)","faringoamigdalite (parcial: dor de garganta)"],"gap":"sem perguntas dedicadas a rinossinusite, otite, faringoamigdalite bacteriana (ex.: critérios de Centor), influenza/COVID"},
+  "dispneia": {"specialty":"Pneumologia / Cardiologia / Emergência","system":"Respiratório / Cardiovascular","presentation":"falta de ar, dor torácica associada","covers":["dispneia","suspeita de TEP (fatores de risco)","dor torácica com dispneia"],"gap":"sem trilha própria de asma/DPOC/pneumonia/ICC/SCA"},
+  "diarreia": {"specialty":"Gastroenterologia / Clínica geral","system":"Gastrointestinal","presentation":"diarreia, vômitos, hidratação","covers":["diarreia aguda e crônica","gastroenterite (sinais de desidratação)"],"gap":"sem hemorragia digestiva e obstrução intestinal como trilhas"},
+  "dor_abdominal": {"specialty":"Cirurgia geral / Emergência / Gastroenterologia","system":"Gastrointestinal","presentation":"dor abdominal, peritonismo","covers":["dor abdominal","suspeita de abdome agudo (peritonismo)","apendicite (via localização/migração)"],"gap":"sem trilhas dedicadas a apendicite, obstrução, HDA"},
+  "cefaleia": {"specialty":"Neurologia / Emergência","system":"Neurológico","presentation":"cefaleia","covers":["cefaleia","suspeita de HSA (início súbito)","meningite (rigidez de nuca, febre)","déficit focal"],"gap":"sem enxaqueca/tensional/cefaleia em salvas como diferenciais explícitos; sem AVC/crise convulsiva como trilhas"},
+  "lombalgia": {"specialty":"Ortopedia / Reumatologia / Emergência","system":"Osteomuscular","presentation":"dor lombar, irradiação","covers":["lombalgia","lombociatalgia (radicular)","suspeita de síndrome da cauda equina (anestesia em sela, retenção)"],"gap":"sem sinais infecciosos/oncológicos como trilha própria"},
+  "artralgia": {"specialty":"Reumatologia / Ortopedia","system":"Osteomuscular","presentation":"dor e edema articular","covers":["artralgia","suspeita de artrite séptica (articulação quente, febre)"],"gap":"sem gota/artrite reumatoide/ lúpus como diferenciais"},
+  "entorse": {"specialty":"Ortopedia","system":"Osteomuscular / Trauma","presentation":"torção articular","covers":["entorse","lesão ligamentar","suspeita de fratura (critérios de carga)"],"gap":"lateralidade/região dependem do relato; sem Ottawa completo"},
+  "contusao": {"specialty":"Ortopedia / Clínica","system":"Osteomuscular / Trauma","presentation":"batida, hematoma","covers":["contusão","síndrome compartimental (suspeita)","uso de anticoagulante"],"gap":"sem lesões tendíneas e lacerações"},
+  "trauma_extremidades": {"specialty":"Ortopedia / Emergência","system":"Trauma","presentation":"queda/trauma de membro","covers":["trauma de extremidade","comprometimento neurovascular","suspeita de fratura/deformidade","ferida"],"gap":"os casos sintéticos v1.3 dizem apenas “caí e machuquei” sem região/lateralidade (ver correção dos casos)"},
+  "urinario": {"specialty":"Urologia / Clínica","system":"Geniturinário","presentation":"disúria, dor em flanco, hematúria","covers":["disúria","cistite (suspeita)","pielonefrite (flanco + febre)","cólica renal (suspeita)","hematúria"],"gap":"sem retenção urinária como trilha própria; gestação não tratada"},
+  "sindrome_febril": {"specialty":"Clínica geral / Infectologia","system":"Sistêmico","presentation":"febre, calafrios","covers":["síndrome febril","suspeita de sepse (sinais de gravidade)","exantema/petéquias (meningococcemia como alerta)"],"gap":"sem foco infeccioso específico além de transições"}
+ },
+ "synthetic_only": [
+  {"condition":"tromboembolismo pulmonar (suspeita)","where":"casos fac13-tep_*","note":"tratada via trilha dispneia + fatores de risco VTE"},
+  {"condition":"hemorragia subaracnóidea (suspeita)","where":"fac13-sah","note":"via cefaleia súbita"},
+  {"condition":"meningite (suspeita)","where":"fac13-meningitis","note":"via cefaleia/febre"},
+  {"condition":"síndrome da cauda equina (suspeita)","where":"fac13-cauda_equina","note":"via lombalgia"},
+  {"condition":"artrite séptica (suspeita)","where":"fac13-septic_arthritis","note":"via artralgia"},
+  {"condition":"abdome agudo (suspeita)","where":"fac13-acute_abdomen","note":"via dor_abdominal"},
+  {"condition":"trauma com comprometimento neurovascular","where":"fac13-trauma_neurovascular","note":"via trauma_extremidades"}
+ ],
+ "expansion_proposals": {
+  "Respiratórias": ["faringoamigdalite","rinossinusite","otite média/externa","bronquite","pneumonia","asma","influenza/COVID-19 (síndrome gripal com diferenciação)","tromboembolismo pulmonar (trilha própria)"],
+  "Cardiovasculares": ["dor torácica / síndrome coronariana aguda","insuficiência cardíaca","arritmias","síncope","emergências hipertensivas"],
+  "Neurológicas": ["enxaqueca e cefaleias primárias","meningite (trilha própria)","hemorragia subaracnóidea (trilha própria)","AVC","crise convulsiva","alteração do nível de consciência"],
+  "Gastrointestinais": ["gastroenterite aguda","vômitos","apendicite","abdome agudo (trilha própria)","hemorragia digestiva","obstrução intestinal"],
+  "Osteomusculares": ["lombociatalgia (trilha própria)","artrite séptica (trilha própria)","síndrome da cauda equina (trilha própria)","dor muscular","suspeita de fratura"],
+  "Traumáticas": ["traumatismo cranioencefálico","trauma cervical/coluna","trauma torácico","trauma abdominal","lesões articulares e tendíneas","feridas e lacerações"],
+  "Geniturinárias": ["cistite","pielonefrite","cólica renal","retenção urinária","hematúria"],
+  "Demais sistemas": ["sepse","dermatologia","reações alérgicas/anafilaxia","emergências metabólicas (hipoglicemia, cetoacidose)","pediatria","ginecologia e obstetrícia"]
+ }
+}

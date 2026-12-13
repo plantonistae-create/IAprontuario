@@ -1,5 +1,6 @@
-const CACHE_NAME="nexa-v18-15-0-20261202-s101-gap";
-const HOTFIX_URL="./nexa-hotfix.js?v=20261107-radar-silent-focus-p0";
+/* release 2026-12-13 radar33-studio: byte change forces browsers to install this worker; activate purges every cache */
+const CACHE_NAME="nexa-v18-15-0-20261211-plantao-ui";
+const HOTFIX_URL="./nexa-hotfix.js?v=20261211-plantao";
 const INDEX_URL="./index.html";
 
 async function injectHotfix(response){

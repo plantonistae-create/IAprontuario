@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { buildRadarRecord, verifyRadarRecord, deriveChangeLog } from '../../core/radar/record.mjs';
+import { splitDataClasses, buildRadarExportManifest, verifyRadarExportManifest, REAL_EXPORT_ENABLED, TRAINING_ENABLED, pseudonymFor } from '../../core/radar/export.mjs';
+import { validateRadarRecord, RadarConsultRecordSchema } from '../../core/schemas/index.mjs';
+import { CHAIN_KINDS } from '../../core/export/chain.mjs';
+import { SALT } from './helpers.mjs';
+
+const require = createRequire(import.meta.url);
+globalThis.window = globalThis; const E = require('../../nexa-radar-engine'); globalThis.NexaRadarEngine = E; require('../../nexa-radar-controller');
+const C = globalThis.NexaRadarController;
+const OWNER = '2c1c3b2a-0000-4000-8000-000000000001';
+const NOTE = { hda: 'Dor no pescoço.', exame_fisico: 'Sem alterações.' };
+function session(transcript = 'Paciente: Estou com dor no pescoço há dois dias. Febre não.\nMédico: Tem alguma alergia?\nPaciente: Não.') {
+  const fields = structuredClone(NOTE); let applied = 0;
+  const api = C.create({ context: () => ({ fields, transcript }), publish() {}, apply() { applied++; }, analyze: () => new Promise(() => {}), persist() {} });
+  api.setOwner(OWNER); api.recalculate({ force: true });
+  return { api, fields, applied: () => applied };
+}
+const build = (api, meta = {}) => buildRadarRecord({ snapshot: api.snapshot(), state: api.state, meta: { synthetic: true, now: '2026-12-04T12:00:00.000Z', ...meta } });
+
+test('the Radar record travels on the existing Data/Audit chain kind "radar" (no parallel infrastructure)', () => { assert.ok(CHAIN_KINDS.includes('radar')); });
+
+test('builds a valid versioned record from a real controller session: questions with origin+pathway, manual vs recognised answers, pain kept separate', () => {
+  const { api, fields, applied } = session();
+  const pain = api.state.items.find((i) => i.concept === 'intensity'); api.respond(pain.id, 'Intensidade da dor: forte; Escala numérica: 7/10', 'answer', { pain: { qualitative: 'forte', numeric: 7 } });
+  const fr = api.state.items.find((i) => i.concept === 'focal'); api.noteDeferred(fr.id);
+  const r = build(api);
+  assert.equal(validateRadarRecord(r).ok, true, JSON.stringify(validateRadarRecord(r).errors));
+  assert.equal(r.consultive_only, true); assert.equal(r.writes_to_record, false); assert.equal(r.professional_id, OWNER);
+  assert.notEqual(r.consult_id, api.snapshot().encounter, 'consult id is opaque, not the raw encounter id');
+  assert.ok(r.pathways.some((p) => p.id === 'pw.cervicalgia' && p.version === '1.0.0')); assert.equal(r.engine.library_id, 'nexa.radar.pathways'); assert.equal(r.engine.engine_version, E.ENGINE_VERSION);
+  assert.ok(r.questions.every((q, i) => q.order === i + 1 && q.presented_at) && r.questions.some((q) => q.origin === 'library' && q.pathway));
+  const manual = r.responses.find((x) => x.concept === 'intensity');
+  assert.equal(manual.origin, 'physician_manual'); assert.equal(manual.validated_by_physician, true);
+  assert.equal(manual.pain.qualitative.value, 'forte'); assert.equal(manual.pain.numeric.value, 7); assert.equal(manual.pain.qualitative.origin, 'physician_manual'); assert.ok(manual.pain.numeric.at);
+  const recognised = r.responses.filter((x) => x.origin === 'speech_recognized'); assert.ok(recognised.length >= 1, 'speech-recognised items present');
+  assert.ok(recognised.every((x) => x.validated_by_physician === false), 'automatic ≠ validated');
+  assert.ok(r.deferred.some((d) => d.item_id === fr.id));
+  assert.equal(r.coverage.note, 'Cobertura não é garantia de segurança clínica.');
+  assert.equal(applied(), 0); assert.deepEqual(fields, NOTE);
+  assert.deepEqual(r.eligibility, { evaluation: false, evaluation_grant_id: null, training: false, training_grant_id: null }, 'eligibility is never presumed');
+  assert.equal(verifyRadarRecord(r).ok, true);
+});
+
+test('transcript text and review justifications are included only when authorised (minimisation)', () => {
+  const { api } = session();
+  const off = build(api); assert.ok(off.responses.every((x) => x.evidence_text === null)); assert.equal(JSON.stringify(off).includes('Paciente: Não'), false);
+  const on = build(api, { evidenceTextAuthorized: true }); assert.equal(on.evidence_text_authorized, true);
+  // an unauthorised record carrying evidence text is refused by the schema
+  const bad = structuredClone(on); bad.evidence_text_authorized = false;
+  if (!bad.responses.some((x) => x.evidence_text !== null)) bad.responses[0].evidence_text = 'texto';
+  assert.ok(validateRadarRecord(bad).errors.some((e) => e.code === 'EVIDENCE_NOT_AUTHORIZED'));
+});
+
+test('schema invariants: automatic answers cannot be physician-validated, eligibility needs a grant, no clinical write flag, strict fields', () => {
+  const { api } = session(); const r = build(api);
+  const a = structuredClone(r); const rec = a.responses.find((x) => x.origin === 'speech_recognized'); rec.validated_by_physician = true;
+  assert.ok(validateRadarRecord(a).errors.some((e) => e.code === 'AUTO_NOT_VALIDATED'));
+  const b = structuredClone(r); b.eligibility.training = true; assert.ok(validateRadarRecord(b).errors.some((e) => e.code === 'ELIGIBILITY_REQUIRES_GRANT'));
+  const c = structuredClone(r); c.writes_to_record = true; assert.equal(validateRadarRecord(c).ok, false);
+  const d = structuredClone(r); d.unexpected = 1; assert.ok(validateRadarRecord(d).errors.some((e) => e.code === 'UNKNOWN_FIELD'));
+  const e = structuredClone(r); e.engine.model = 'm'; assert.ok(validateRadarRecord(e).errors.some((x) => x.code === 'MODEL_PROVENANCE_PARTIAL'));
+  assert.equal(RadarConsultRecordSchema.version, 'nexa-core-radar-consult-record-v1');
+});
+
+test('change log is append-only and tamper-evident; a revised answer keeps its history', () => {
+  const { api } = session(); const it = api.state.items.find((i) => i.concept === 'intensity');
+  api.respond(it.id, 'Intensidade da dor: moderada', 'answer', { pain: { qualitative: 'moderada' } });
+  const ledger = E.answer({ fields: NOTE, transcript: '' }, api.snapshot().ledger, it, 'Escala numérica: 4/10', 'answer', { write: false, pain: { numeric: 4 } }).ledger;
+  const snap = { ...api.snapshot(), ledger }; const r = buildRadarRecord({ snapshot: snap, state: api.state, meta: { synthetic: true, now: '2026-12-04T12:00:00.000Z' } });
+  const resp = r.responses.find((x) => x.concept === 'intensity'); assert.equal(resp.revisions, 1);
+  assert.ok(r.change_log.some((c) => c.kind === 'response_revised'));
+  assert.deepEqual(deriveChangeLog(r), r.change_log);
+  const t = structuredClone(r); t.responses.find((x) => x.concept === 'intensity').pain.numeric.value = 9; assert.deepEqual(verifyRadarRecord(t).reasons, ['CHANGE_LOG_MISMATCH']);
+  const u = structuredClone(r); u.change_log.pop(); assert.equal(verifyRadarRecord(u).ok, false);
+});
+
+test('Core data classes A/B/C/D are logically separate; C/D never presume eligibility; training is off; protected ids are pseudonymised', () => {
+  const { api } = session(); const r = build(api); const { A, B, C: Cc, D } = splitDataClasses(r, { salt: SALT });
+  assert.ok(A.questions && A.responses && !('alerts' in A) && !('change_log' in A));
+  assert.ok(B.alerts && B.change_log && B.engine && !('responses' in B));
+  assert.equal(Cc.eligible, false); assert.equal(Cc.reason, 'NOT_AUTHORIZED_FOR_EVALUATION'); assert.equal(D.eligible, false); assert.equal(D.reason, 'TRAINING_DISABLED');
+  assert.equal(TRAINING_ENABLED, false);
+  const flat = JSON.stringify({ A, B, Cc, D }); assert.equal(flat.includes(OWNER), false); assert.equal(flat.includes(r.consult_id), false);
+  assert.equal(pseudonymFor(r, SALT), A.pseudonym); assert.throws(() => pseudonymFor(r, 'short'), /PSEUDONYM_SALT_REQUIRED/);
+});
+
+test('verifiable export manifest for synthetic records; real-data export stays disabled; tampering is detected', () => {
+  assert.equal(REAL_EXPORT_ENABLED, false);
+  const { api } = session(); const synth = build(api); const m = buildRadarExportManifest([synth], { salt: SALT, generatedAt: '2026-12-04T12:00:00.000Z' });
+  assert.equal(m.real_export_enabled, false); assert.equal(m.training_enabled, false); assert.equal(m.record_count, 1); assert.match(m.banner, /SYNTHETIC/);
+  assert.deepEqual(verifyRadarExportManifest(m, [synth], { salt: SALT }), { ok: true, reasons: [] });
+  const real = { ...synth, synthetic: false }; assert.throws(() => buildRadarExportManifest([real], { salt: SALT }), /REAL_EXPORT_DISABLED/);
+  const forged = structuredClone(synth); forged.responses[0].value += ' (alterado)'; assert.equal(verifyRadarExportManifest(m, [forged], { salt: SALT }).ok, false);
+  assert.equal(verifyRadarExportManifest({ ...m, real_export_enabled: true }, [synth], { salt: SALT }).ok, false);
+  assert.throws(() => buildRadarExportManifest([], { salt: SALT }), /EXPORT_EMPTY/);
+});
+
+test('a record needs an authorised professional and an encounter (never invented)', () => {
+  const { api } = session(); const s = api.snapshot();
+  assert.throws(() => buildRadarRecord({ snapshot: { ...s, owner: '' }, state: api.state }), /PROFESSIONAL_REQUIRED/);
+  assert.throws(() => buildRadarRecord({ snapshot: { ...s, encounter: '' }, state: api.state }), /ENCOUNTER_REQUIRED/);
+});

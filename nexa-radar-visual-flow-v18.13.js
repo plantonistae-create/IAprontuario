@@ -360,10 +360,10 @@ function comfortablyVisible(el){
   const r=el.getBoundingClientRect(),top=stickyOffset();
   return r.top>=top&&r.top<=Math.max(top+36,innerHeight*.45);
 }
-function scrollComfortably(el,block='start'){
+function scrollComfortably(el,block='start',instant=false){
   if(!el||!el.getClientRects?.().length||comfortablyVisible(el))return false;
   if(block==='center'){
-    el.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
+    el.scrollIntoView({behavior:instant?'auto':'smooth',block:'center',inline:'nearest'});
     return true;
   }
   const r=el.getBoundingClientRect();
@@ -614,7 +614,8 @@ function onFinalized(){
   navigateToRadar();
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     const target=postRecordingTarget();
-    if(target)scrollComfortably(target,'center');
+    // instantâneo: uma rolagem suave em andamento disputava com o ajuste do CTA "Transcrever" (nexaScrollToProcessCta) e podia deixá-lo fora da tela
+    if(target)scrollComfortably(target,'center',true);
   }));
 }
 

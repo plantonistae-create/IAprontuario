@@ -11,7 +11,8 @@ function fixture(fields={hda:'Dor torácica.'}){
 test('last medical answer can be undone without inventing a negative; audited',()=>{
  const f=fixture(),api=f.api,before=structuredClone(f.context.fields);
  assert.equal(api.respond('dyspnea','Não'),true);
- assert.equal(api.state.facts.dyspnea.state,'known_absent');
+ assert.deepEqual(f.context.fields,before,'Radar 3.2: answer never writes the record');
+ assert.equal(api.snapshot().ledger.dyspnea.action,'answer');
  assert.equal(api.state.undoAvailable,true);
  assert.equal(api.undoLast(),true);
  assert.deepEqual(f.context.fields,before);

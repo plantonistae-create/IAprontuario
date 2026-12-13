@@ -190,6 +190,7 @@ function evidenceVital(id,fact){
  return{status:'clear',value:last.value,quote:last.quote};
 }
 function writeVital(id,value){
+ return false;   /* Radar 3.2: consultive only — spoken vitals are never written into the record automatically */
  const meta=VITALS[id],ta=vitalField();if(!meta||!ta||!value)return false;
  const existing=fieldVitalValue(id,ta.value);
  if(existing&&existing!==value){vitalAmbiguities.set(id,{value,quote:'',reason:`Valor falado (${value}) difere do valor já registrado (${existing}).`});return false}
@@ -264,10 +265,11 @@ function renderFinalPending(state=lastState){
 function render(state){
  lastState=state||lastState||window.nexaRadar?.state||{};
  ensureLayout();ensureReview();renderMetrics(lastState);renderNext(lastState);renderPriorities(lastState);captureVitals(lastState);renderVitals();if(phase==='review')renderFinalPending(lastState);
- const live=q('#nexaFlowLive .nexa-flow-section-head h2');if(live)live.textContent='Consulta em andamento · Radar automático';
+ const live=q('#nexaFlowLive .nexa-flow-section-head h2');if(live)live.textContent=(document.body.dataset.nexaRadar3==='1'&&document.body.dataset.r3Phase==='pre')?'Nova consulta':'Consulta em andamento · Radar automático';
  const desc=q('#nexaFlowLive .nexa-flow-section-head p');if(desc)desc.textContent='Atenda normalmente. O NEXA acompanha a conversa e mostra apenas o que merece atenção agora.';
 }
 function mergePreProcessVitals(){
+ return;   /* Radar 3.2: consultive only */
  const ta=vitalField(),saved=String(preProcessVitals||'').trim();if(!ta||!saved)return;
  const lines=String(ta.value||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),norms=new Set(lines.map(norm));let changed=false;
  for(const line of saved.split(/\n+/).map(x=>x.trim()).filter(Boolean)){if(!norms.has(norm(line))){lines.push(line);norms.add(norm(line));changed=true}}

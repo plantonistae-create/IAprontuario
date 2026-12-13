@@ -1,0 +1,3 @@
+S112-unseen-bare (unseen-bare-third-person): correct 12/14, false_negatives 0, false_positives 2, redundant 0
+  MISS {"case":"b12_symptom_anda_com_febre","concept":"fever","truth":"unknown","got":"present","ok":false,"asked_again":false}
+  MISS {"case":"b13_symptom_esta_com_febre","concept":"fever","truth":"unknown","got":"present","ok":false,"asked_again":false}

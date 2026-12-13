@@ -26,7 +26,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
  let browser;
  try{
   browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
-  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844}].filter(v=>!process.env.NEXA_ONLY_VIEWPORT||String(v.width)===process.env.NEXA_ONLY_VIEWPORT)){
    const page=await browser.newPage({viewport,permissions:['microphone']});page.setDefaultTimeout(25000);
    const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    page.on('console',msg=>{if(msg.text().startsWith('NEXA_HISTORY_REOPEN_FAILED')||msg.text().startsWith('NEXA_TEST_REOPEN_CAUSE')||msg.text().startsWith('NEXA_TEST_REOPEN_STACK')||msg.text().startsWith('NEXA reset checkpoint'))console.error('CLINICAL_RESET_DIAGNOSTIC',msg.text())});
@@ -61,7 +61,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
     if(n===1){
       await sleep(1250);
       const before=parseTimer(await page.locator('#timer').innerText());assert.ok(before>=1,'timer must advance while recording');
-      await page.locator('#recBtn').click();
+      await page.locator('#nfTopPause:visible,#nfPause:visible,#recBtn:visible').first().click();
       try{
         await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='paused'&&/pausada/i.test(document.getElementById('status')?.textContent||''));
       }catch(error){
@@ -83,27 +83,33 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       assert.match(await page.locator('#recBtn').getAttribute('aria-label'),/Retomar gravação/i);
       const paused=parseTimer(await page.locator('#timer').innerText());await sleep(1250);
       assert.equal(parseTimer(await page.locator('#timer').innerText()),paused,'timer must stop while paused');
-      await page.locator('#recBtn').click();
+      await page.locator('#nfTopPause:visible,#nfPause:visible,#recBtn:visible').first().click();
       await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='recording'&&/gravando consulta/i.test(document.getElementById('status')?.textContent||''));
       assert.match(await page.locator('#recBtn').getAttribute('aria-label'),/Pausar gravação/i);
       await sleep(1150);assert.ok(parseTimer(await page.locator('#timer').innerText())>paused,'timer must resume from the previous value');
     }
 
-    await sleep(1100);   // V5.22: a recording with no audio frames yields no chunk (zero-chunk message); real visits always capture audio
-    await page.locator('#nfFinish').click();
+    await sleep(1600);   // > 1000 ms dos timers de rolagem ao topo do início da gravação (nexa-radar3 setPhase); V5.22: a recording with no audio frames yields no chunk (zero-chunk message); real visits always capture audio
+    await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();
     await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
-    await page.waitForFunction(()=>document.getElementById('nfProcess')?.dataset.nexaAutofocus==='process');
+    await page.waitForFunction(()=>['nfProcess','nfTopProcess','processBtn'].some(id=>document.getElementById(id)?.dataset.nexaAutofocus==='process'&&document.getElementById(id).getClientRects().length));
     assert.equal(await page.locator('#recBtn').getAttribute('data-recording-state'),'stopped','Finalizar must leave the recorder stopped');
     assert.equal(await page.locator('#recBtn').isDisabled(),true,'finalized circular control must not start a new recording');
-    assert.match(await page.locator('#nfProcess').innerText(),/Transcrever e estruturar/i);
-    await page.waitForFunction(()=>{const r=document.getElementById('nfProcess')?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<=innerHeight},{},{timeout:5000});
-    assert.equal(await page.evaluate(()=>{const r=document.getElementById('nfProcess').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),true,'structure CTA must be fully visible after Finalizar');
-    assert.ok(await page.evaluate(()=>window.__nexaScrollIntoViewCalls.some(x=>x.id==='nfProcess')),'Finalizar must scroll the visible structure CTA into view');
+    assert.match(await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().innerText(),/Transcrever e estruturar/i);
+    await page.waitForFunction(()=>{const r=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length)?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<=innerHeight},{},{timeout:5000}).catch(async error=>{
+      console.error('PROCESS_CTA_DIAGNOSTIC',JSON.stringify(await page.evaluate(()=>({
+        viewport:{w:innerWidth,h:innerHeight},scroll:scrollY,phase:document.body.dataset.r3Phase,
+        buttons:['nfProcess','nfTopProcess','processBtn'].map(id=>{const el=document.getElementById(id);const r=el?.getBoundingClientRect();return {id,visible:!!el?.getClientRects().length,top:r?.top,bottom:r?.bottom,display:el&&getComputedStyle(el).display,autofocus:el?.dataset.nexaAutofocus};})
+      }))));
+      throw error;
+    });
+    assert.equal(await page.evaluate(()=>{const r=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),true,'structure CTA must be fully visible after Finalizar');
+    assert.ok(await page.evaluate(()=>window.__nexaScrollIntoViewCalls.some(x=>['nfProcess','nfTopProcess','processBtn'].includes(x.id))),'Finalizar must scroll the visible structure CTA into view');
 
     await page.evaluate(()=>{window.__qa.processDelayMs=450;});
     if(n===1){
       await page.evaluate(()=>window.__qa.processFailureStatus=503);
-      await page.locator('#nfProcess').click();
+      await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
       await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='processing');
       assert.equal(await page.locator('#nexaFlowHistory').isVisible(),true,'History/HDA section must stay mounted during processing');
       assert.equal(await page.locator('#nexaFlowAssessment').isVisible(),true,'Assessment section must stay mounted during processing');
@@ -115,7 +121,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       await page.evaluate(()=>window.__qa.processAuthFailures=1);
     }
 
-    await page.locator('#nfProcess').click();
+    await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
     await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='processing');
     assert.equal(await page.locator('#nexaFlowHistory').isVisible(),true);
     await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
@@ -175,7 +181,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
 
       await page.evaluate(()=>{const values={queixa_principal:'DOR ABDOMINAL',hda:'DOR HÁ 2 DIAS',antecedentes:'HAS',alergias:'NEGA',comorbidades:'',medicacoes:''};for(const[k,v]of Object.entries(values)){const el=document.querySelector('.field[data-key="'+k+'"] textarea');el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}});
       const copiedS=await page.evaluate(()=>window.nexaContinuousSoap1811.composeS());
-      assert.equal(copiedS,'QP:\nDOR ABDOMINAL\n\nHDA:\nDOR HÁ 2 DIAS\n\nANTECEDENTES:\nHAS\n\nALERGIAS:\nNEGA');
+      assert.equal(copiedS,'QP:\nDOR ABDOMINAL\n\nHDA:\nDOR HÁ 2 DIAS\n\nHMP — HISTÓRIA MÓRBIDA PREGRESSA:\nHAS\n\nALERGIAS:\nNEGA');
       assert.doesNotMatch(await page.evaluate(()=>window.nexaContinuousSoap1811.composeA()),/CID:/);
       await page.evaluate(()=>window.nexaContinuousSoap1811.setMode('soap'));
       await page.locator('.nexa-flow-copy[data-copy="S"]').click();

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NEXA — Central de inspeção</title>
+<style>:root{--bg:#f6f7f9;--card:#fff;--ink:#15202b;--mut:#5b6b7a;--line:#d9e0e7;--ok:#0b7a43;--okbg:#e4f6ec;--bad:#b3261e;--badbg:#fdeceb}
+@media (prefers-color-scheme:dark){:root{--bg:#10161c;--card:#18212a;--ink:#e8eef4;--mut:#9fb0c0;--line:#2b3947;--ok:#4fd18b;--okbg:#12311f;--bad:#ff8d85;--badbg:#3a1815}}
+body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}main{max-width:1000px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+.ok{background:var(--okbg);color:var(--ok);padding:10px;border-radius:8px}.bad{background:var(--badbg);color:var(--bad);padding:10px;border-radius:8px;font-weight:600}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}.mut{color:var(--mut)}code{font-size:13px}</style></head>
+<body><main>
+<h1>Central de inspeção de exportação</h1>
+<p class="mut">Funciona só neste navegador, sem enviar nada. Escolha <code>manifest.json</code> e <code>export.jsonl</code> gerados pela exportação <strong>sintética</strong>. Exportação para treinamento NÃO existe aqui.</p>
+<div class="card"><label>manifest.json <input type="file" id="fm" accept=".json"></label> &nbsp; <label>export.jsonl <input type="file" id="fj" accept=".jsonl,.json"></label> <button id="go">Verificar</button></div>
+<div id="out"></div>
+<script>
+const $=id=>document.getElementById(id), hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const sha=async t=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function verify(){
+  const fm=$('fm').files[0],fj=$('fj').files[0];if(!fm||!fj){$('out').innerHTML='<div class="bad">Escolha os dois arquivos.</div>';return}
+  const man=JSON.parse(await fm.text()),text=await fj.text(),why=[];
+  const copy={...man,manifest_sha256:undefined};if(await sha(JSON.stringify(copy))!==man.manifest_sha256)why.push('manifesto alterado (hash próprio não confere)');
+  const f=(man.files||[])[0]||{};if(await sha(text)!==f.sha256)why.push('export.jsonl alterado (SHA-256 não confere)');
+  const rows=text.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch{return null}});if(rows.some(r=>!r))why.push('linha que não é JSON');
+  if(rows.length!==f.rows)why.push(`número de linhas ${rows.length} ≠ ${f.rows}`);
+  rows.forEach((r,i)=>{if(r&&(r.training_eligible!==false||r.label!==null||r.adjudication!==null))why.push(`linha ${i+1} viola as regras de elegibilidade`)});
+  if(man.training_eligible_rows!==0)why.push('training_eligible_rows ≠ 0');
+  if(man.purpose==='training')why.push('finalidade "training" não é permitida');
+  const verdict=why.length?`<div class="bad">NÃO ÍNTEGRO: ${why.map(esc).join(' · ')}</div>`:'<div class="ok"><strong>Íntegro.</strong> Hashes, contagens e regras de elegibilidade conferem.</div>';
+  const cnt=Object.entries(man.counts||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('');
+  const encs=(man.encounters||[]).map(e=>`<tr><td><code>${esc(e.encounter)}</code></td><td><code>${esc(e.author)}</code></td><td>${e.records}</td></tr>`).join('');
+  const body=rows.filter(Boolean).slice(0,200).map(r=>`<tr><td>${esc(r.view)}</td><td>${r.seq}</td><td>${esc(r.event||r.stage||r.source_layer||'')}</td><td>${esc(r.source_layer||'')}</td><td><code>${esc(String(r.record_digest||'').slice(0,12))}</code></td><td>${r.training_eligible===false?'não elegível':'<b>ELEGÍVEL?</b>'}</td></tr>`).join('');
+  $('out').innerHTML=`<div class="card" id="verdict">${verdict}</div>
+  <div class="card"><strong>Finalidade:</strong> ${esc(man.purpose)} (${esc(man.purpose_gate?.basis)}) · <strong>Contrato:</strong> ${esc(man.contract)} · <strong>Identificadores exportados:</strong> ${man.identifiers_exported?'SIM':'não'} · <strong>Linhas elegíveis a treinamento:</strong> ${man.training_eligible_rows}</div>
+  <div class="card"><table><tr><th>Visão</th><th>Linhas</th></tr>${cnt}</table></div><div class="card"><table><tr><th>Consulta (pseudônimo)</th><th>Autor (pseudônimo)</th><th>Registros</th></tr>${encs}</table></div>
+  <div class="card"><table><tr><th>Visão</th><th>seq</th><th>Evento/etapa</th><th>Camada</th><th>Digest</th><th>Elegibilidade</th></tr>${body}</table></div>`;
+}
+$('go').onclick=verify;
+</script></main></body></html>

@@ -1,0 +1,197 @@
+{
+ "schema": "nexa-radar-studio-engine-coverage-1",
+ "families": [
+  {
+   "family": "ivas",
+   "wired": true,
+   "via": [
+    "pathway pw.respiratorio"
+   ],
+   "questions_total": 9,
+   "questions_effective": 4,
+   "questions_blocked": 4,
+   "questions_without_engine_equivalent": [
+    "weightLoss"
+   ],
+   "alerts_total": 2,
+   "alerts_effective": 1,
+   "alerts_blocked": 1
+  },
+  {
+   "family": "dispneia",
+   "wired": true,
+   "via": [
+    "pathway pw.respiratorio"
+   ],
+   "questions_total": 15,
+   "questions_effective": 6,
+   "questions_blocked": 5,
+   "questions_without_engine_equivalent": [
+    "orthopnea",
+    "pnd",
+    "vteRisk",
+    "weightLoss"
+   ],
+   "alerts_total": 3,
+   "alerts_effective": 1,
+   "alerts_blocked": 2
+  },
+  {
+   "family": "diarreia",
+   "wired": true,
+   "via": [
+    "pathway pw.gastrointestinal"
+   ],
+   "questions_total": 10,
+   "questions_effective": 5,
+   "questions_blocked": 2,
+   "questions_without_engine_equivalent": [
+    "exposure",
+    "antibiotic",
+    "weightLoss"
+   ],
+   "alerts_total": 1,
+   "alerts_effective": 0,
+   "alerts_blocked": 1
+  },
+  {
+   "family": "dor_abdominal",
+   "wired": true,
+   "via": [
+    "contexto do motor \"abdomen\""
+   ],
+   "questions_total": 9,
+   "questions_effective": 4,
+   "questions_blocked": 4,
+   "questions_without_engine_equivalent": [
+    "weightLoss"
+   ],
+   "alerts_total": 2,
+   "alerts_effective": 1,
+   "alerts_blocked": 1
+  },
+  {
+   "family": "cefaleia",
+   "wired": true,
+   "via": [
+    "pathway pw.cefaleia"
+   ],
+   "questions_total": 10,
+   "questions_effective": 8,
+   "questions_blocked": 2,
+   "questions_without_engine_equivalent": [],
+   "alerts_total": 5,
+   "alerts_effective": 5,
+   "alerts_blocked": 0
+  },
+  {
+   "family": "lombalgia",
+   "wired": true,
+   "via": [
+    "pathway pw.lombalgia"
+   ],
+   "questions_total": 10,
+   "questions_effective": 4,
+   "questions_blocked": 3,
+   "questions_without_engine_equivalent": [
+    "bowel",
+    "cancerHistory",
+    "weightLoss"
+   ],
+   "alerts_total": 3,
+   "alerts_effective": 3,
+   "alerts_blocked": 0
+  },
+  {
+   "family": "artralgia",
+   "wired": true,
+   "via": [
+    "pathway pw.artralgia"
+   ],
+   "questions_total": 9,
+   "questions_effective": 4,
+   "questions_blocked": 5,
+   "questions_without_engine_equivalent": [],
+   "alerts_total": 1,
+   "alerts_effective": 1,
+   "alerts_blocked": 0
+  },
+  {
+   "family": "entorse",
+   "wired": true,
+   "via": [
+    "pathway pw.entorse"
+   ],
+   "questions_total": 8,
+   "questions_effective": 1,
+   "questions_blocked": 7,
+   "questions_without_engine_equivalent": [],
+   "alerts_total": 2,
+   "alerts_effective": 0,
+   "alerts_blocked": 2
+  },
+  {
+   "family": "contusao",
+   "wired": true,
+   "via": [
+    "pathway pw.contusao"
+   ],
+   "questions_total": 6,
+   "questions_effective": 1,
+   "questions_blocked": 5,
+   "questions_without_engine_equivalent": [],
+   "alerts_total": 2,
+   "alerts_effective": 0,
+   "alerts_blocked": 2
+  },
+  {
+   "family": "trauma_extremidades",
+   "wired": true,
+   "via": [
+    "pathway pw.trauma-extremidades"
+   ],
+   "questions_total": 8,
+   "questions_effective": 1,
+   "questions_blocked": 7,
+   "questions_without_engine_equivalent": [],
+   "alerts_total": 3,
+   "alerts_effective": 0,
+   "alerts_blocked": 3
+  },
+  {
+   "family": "urinario",
+   "wired": true,
+   "via": [
+    "contexto do motor \"urinary\""
+   ],
+   "questions_total": 7,
+   "questions_effective": 3,
+   "questions_blocked": 3,
+   "questions_without_engine_equivalent": [
+    "weightLoss"
+   ],
+   "alerts_total": 2,
+   "alerts_effective": 1,
+   "alerts_blocked": 1
+  },
+  {
+   "family": "sindrome_febril",
+   "wired": true,
+   "via": [
+    "contexto do motor \"fever\""
+   ],
+   "questions_total": 10,
+   "questions_effective": 6,
+   "questions_blocked": 3,
+   "questions_without_engine_equivalent": [
+    "nightSweats"
+   ],
+   "alerts_total": 3,
+   "alerts_effective": 3,
+   "alerts_blocked": 0
+  }
+ ],
+ "wired": 12,
+ "total": 12,
+ "note": "Perguntas sem equivalente no motor ou bloqueadas permanecem sem efeito operacional; as 18 trilhas de expansão não estão aqui e nunca são ativadas."
+}

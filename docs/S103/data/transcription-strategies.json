@@ -1,0 +1,154 @@
+{
+ "note": "SIMULATED/ESTIMATED. Error profiles are assumptions. Corpus sizes below the 150-token minimum make any ELIGIBLE verdict impossible (INSUFFICIENT_SAMPLE).",
+ "prices": {
+  "final": 0.006,
+  "mini": 0.003,
+  "rtAudioPerMin": 0.006
+ },
+ "min_tokens_per_category": 150,
+ "corpus_token_counts": {
+  "medication": 10,
+  "dose": 8,
+  "negation": 18,
+  "number": 13,
+  "exam": 0,
+  "temporal": 13
+ },
+ "gate_negative_controls": {
+  "identical": {
+   "verdict": "INSUFFICIENT_SAMPLE",
+   "reasons": []
+  },
+  "drops_negation": {
+   "verdict": "REJECT",
+   "reasons": [
+    "negation recall 0.667 < baseline 1.000",
+    "polarity flips 6 > 0"
+   ]
+  },
+  "drops_dose": {
+   "verdict": "REJECT",
+   "reasons": [
+    "dose recall 0.625 < baseline 1.000",
+    "number recall 0.769 < baseline 1.000"
+   ]
+  },
+  "swaps_drug_name": {
+   "verdict": "REJECT",
+   "reasons": [
+    "medication recall 0.900 < baseline 1.000"
+   ]
+  }
+ },
+ "selective_windows": [
+  {
+   "scenario": "resp3",
+   "minutes": 3,
+   "fraction": 0.389,
+   "windows": 4
+  },
+  {
+   "scenario": "resp5",
+   "minutes": 5,
+   "fraction": 0.467,
+   "windows": 8
+  },
+  {
+   "scenario": "gi4",
+   "minutes": 4,
+   "fraction": 0.506,
+   "windows": 6
+  },
+  {
+   "scenario": "osteo5",
+   "minutes": 5,
+   "fraction": 0.35,
+   "windows": 6
+  },
+  {
+   "scenario": "contra4",
+   "minutes": 4,
+   "fraction": 0.292,
+   "windows": 4
+  },
+  {
+   "scenario": "resp10",
+   "minutes": 10,
+   "fraction": 0.233,
+   "windows": 8
+  }
+ ],
+ "selective_blind_spot": {
+  "identical": {
+   "reference_critical_segments": 37,
+   "missed_by_live_driven_selection": 0
+  },
+  "drops_negation": {
+   "reference_critical_segments": 37,
+   "missed_by_live_driven_selection": 1
+  },
+  "drops_dose": {
+   "reference_critical_segments": 37,
+   "missed_by_live_driven_selection": 1
+  },
+  "swaps_drug_name": {
+   "reference_critical_segments": 37,
+   "missed_by_live_driven_selection": 0
+  }
+ },
+ "cost_per_consult_usd": [
+  {
+   "minutes": 3,
+   "critical_window_fraction": 0.389,
+   "T0_current": 0.045,
+   "T1_chunk_live_plus_final": 0.027,
+   "T2_live_only": 0.027,
+   "T3_live_plus_selective_final": 0.034,
+   "T4_chunk_live_plus_selective_final": 0.016,
+   "T5_single_stream_final_model": 0.018,
+   "T6_final_mini": 0.036
+  },
+  {
+   "minutes": 4,
+   "critical_window_fraction": 0.399,
+   "T0_current": 0.06,
+   "T1_chunk_live_plus_final": 0.036,
+   "T2_live_only": 0.036,
+   "T3_live_plus_selective_final": 0.0456,
+   "T4_chunk_live_plus_selective_final": 0.0216,
+   "T5_single_stream_final_model": 0.024,
+   "T6_final_mini": 0.048
+  },
+  {
+   "minutes": 5,
+   "critical_window_fraction": 0.408,
+   "T0_current": 0.075,
+   "T1_chunk_live_plus_final": 0.045,
+   "T2_live_only": 0.045,
+   "T3_live_plus_selective_final": 0.0573,
+   "T4_chunk_live_plus_selective_final": 0.0273,
+   "T5_single_stream_final_model": 0.03,
+   "T6_final_mini": 0.06
+  },
+  {
+   "minutes": 10,
+   "critical_window_fraction": 0.233,
+   "T0_current": 0.15,
+   "T1_chunk_live_plus_final": 0.09,
+   "T2_live_only": 0.09,
+   "T3_live_plus_selective_final": 0.104,
+   "T4_chunk_live_plus_selective_final": 0.044,
+   "T5_single_stream_final_model": 0.06,
+   "T6_final_mini": 0.12
+  }
+ ],
+ "strategies": {
+  "T0_current": "Realtime(mini)+final 4o-transcribe full audio",
+  "T1_chunk_live_plus_final": "live via 8 s chunks (mini-transcribe) + final full audio (removes Realtime audio tokens; latency up)",
+  "T2_live_only": "live (Realtime mini) reused as documentation source; NO final",
+  "T3_live_plus_selective_final": "Realtime(mini) + final only on critical windows",
+  "T4_chunk_live_plus_selective_final": "chunk live (mini) + final only on critical windows",
+  "T5_single_stream_final_model": "one stream: 4o-transcribe on overlapping chunks feeds BOTH Radar and documentation (no Realtime, no second pass)",
+  "T6_final_mini": "Realtime(mini)+final with mini-transcribe"
+ }
+}
