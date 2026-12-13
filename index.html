@@ -4076,12 +4076,9 @@ function nexaScrollToProcessCta(){
       const topGuard=innerWidth<=820?148:84,bottomGuard=innerWidth<=820?28:16;
       const rect=target.getBoundingClientRect();
       const visibleTop=topGuard,visibleBottom=innerHeight-bottomGuard;
-      if(rect.top<visibleTop){
-        const delta=rect.top-visibleTop-10;
-        try{window.scrollBy({top:delta,left:0,behavior:'auto'})}catch{if(scroller)scroller.scrollTop+=delta}
-      }else if(rect.bottom>visibleBottom){
-        const delta=rect.bottom-visibleBottom+10;
-        try{window.scrollBy({top:delta,left:0,behavior:'auto'})}catch{if(scroller)scroller.scrollTop+=delta}
+      if(rect.top<visibleTop||rect.bottom>visibleBottom){
+        // scrollIntoView também rola o contêiner interno (#nexaStageHost); window.scrollBy não o alcançava e outra rolagem concorrente deixava o CTA fora da tela
+        try{target.scrollIntoView({behavior:'auto',block:'center',inline:'nearest'})}catch{target.scrollIntoView?.()}
       }
       const next=target.getBoundingClientRect();
       const fullyVisible=next.top>=0&&next.bottom<=innerHeight;
