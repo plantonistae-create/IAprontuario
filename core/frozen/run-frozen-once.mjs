@@ -27,15 +27,21 @@ const slim = (rates) => Object.fromEntries(Object.entries(rates).map(([k, v]) =>
 
 export function readLog(logPath = DEFAULT_LOG) { return existsSync(logPath) ? JSON.parse(readFileSync(logPath, 'utf8')) : { schema_version: 'nexa-core-frozen-test-run-log-v1', banner: BANNER, runs: [] }; }
 
-/** @param {{logPath?:string, unfreezeReason?:string|null, now?:Date, iterations?:number}} o */
-export function runFrozenOnce({ logPath = DEFAULT_LOG, unfreezeReason = null, now = new Date(), iterations = 1000 } = {}) {
+/** Token the OWNER passes (CLI: --authorize-protected-run) to run the REAL consumed split. The ordinary suite never has it; it uses an injected open fixture `source` instead. */
+export const PROTECTED_RUN_AUTHORIZATION = 'owner-authorized-protected-run';
+const realSource = () => { const D = loadDiverse(), M = JSON.parse(readFileSync(join(here, '..', 'fixtures', 'diverse', 'splits-manifest.json'), 'utf8')); return { kind: 'protected', D, M, pinned: PINNED_TEST_DIGEST, verify: () => verifyManifest(M, D.records, digestOf(D.gold)) }; };
+/** @param {{logPath?:string, unfreezeReason?:string|null, now?:Date, iterations?:number, source?:{kind:'open_fixture',D:object,M:object,pinned:string,verify?:Function}|null, authorization?:string|null}} o
+ *  `source` = an OPEN development fixture (mechanism test). Without `source` the real protected split is used, and ONLY with PROTECTED_RUN_AUTHORIZATION; the check happens before anything is loaded. */
+export function runFrozenOnce({ logPath = DEFAULT_LOG, unfreezeReason = null, now = new Date(), iterations = 1000, source = null, authorization = null } = {}) {
+  if (source === null && authorization !== PROTECTED_RUN_AUTHORIZATION) throw new CoreError('FROZEN_ACCESS_NOT_AUTHORIZED', 'the protected consumed split can only be evaluated with the owner authorization; mechanism tests must inject an open fixture `source`');
+  if (source !== null && source.kind !== 'open_fixture') throw new CoreError('FROZEN_SOURCE_NOT_OPEN_FIXTURE', 'an injected source must declare kind "open_fixture"');
   const log = readLog(logPath);
   if (log.runs.length && !unfreezeReason) throw new CoreError('FROZEN_TEST_ALREADY_RUN', `frozen test already evaluated ${log.runs.length} time(s); pass --unfreeze-reason "<why>" to run again (it is logged)`);
   if (unfreezeReason !== null && (typeof unfreezeReason !== 'string' || unfreezeReason.trim().length < 15)) throw new CoreError('UNFREEZE_REASON_TOO_SHORT', 'unfreeze reason must be at least 15 characters');
-  const D = loadDiverse(), M = JSON.parse(readFileSync(join(here, '..', 'fixtures', 'diverse', 'splits-manifest.json'), 'utf8')), ver = verifyManifest(M, D.records, digestOf(D.gold));
+  const src = source ?? realSource(), { D, M, pinned } = src, ver = src.verify ? src.verify() : { ok: true, reasons: [] };
   const ids = new Set(M.splits.test), test = D.records.filter((r) => ids.has(r.record_id)), digest = splitDigest(D.records, M.splits.test);
   if (!ver.ok) throw new CoreError('FROZEN_MANIFEST_INVALID', ver.reasons.join(','));
-  if (digest !== PINNED_TEST_DIGEST || M.frozen_test_set.digest !== PINNED_TEST_DIGEST) throw new CoreError('FROZEN_DIGEST_MISMATCH', `${digest} != pinned`);
+  if (digest !== pinned || M.frozen_test_set.digest !== pinned) throw new CoreError('FROZEN_DIGEST_MISMATCH', `${digest} != pinned`);
   const dev = loadDev(), trainPts = ['clean', 'noisy_low', 'noisy_high'].flatMap((m) => collectPoints(dev.train, dev.goldById, runV2, { mode: m })), cal = fitCalibrator(trainPts), tau = chooseThreshold(trainPts, cal, 0.02);
   const fake = createFakeAdapters().find((a) => a.component === 'diarization').run, res = { modes: {} };
   for (const mode of ['clean', 'noisy_low', 'noisy_high']) {
@@ -47,13 +53,13 @@ export function runFrozenOnce({ logPath = DEFAULT_LOG, unfreezeReason = null, no
   const e2a = scoreSystem(test, D.goldById, { system: runBaseline, diarize: fake }), e2b = scoreSystem(test, D.goldById, { system: runV2, diarize: diarize2, supported: isSupportedLex });
   res.end_to_end_wrong_speaker = { baseline_fake_diarizer: e2a.errors.speaker_attribution, v2_diarizer: e2b.errors.speaker_attribution };
   res.diarization = { baseline_fake: evaluateDiarization(test, fake), v2: evaluateDiarization(test, diarize2) };
-  const entry = { run_index: log.runs.length + 1, at: now.toISOString(), unfreeze_reason: unfreezeReason, test_split_digest: digest, pinned_digest_match: digest === PINNED_TEST_DIGEST, records: test.length, critical_classes: CRITICAL_CLASSES, tau_chosen_on_train: tau, results: res };
+  const entry = { run_index: log.runs.length + 1, at: now.toISOString(), unfreeze_reason: unfreezeReason, test_split_digest: digest, pinned_digest_match: digest === pinned, source_kind: src.kind ?? 'open_fixture', records: test.length, critical_classes: CRITICAL_CLASSES, tau_chosen_on_train: tau, results: res };
   entry.results_digest = digestOf(res);
   log.runs.push(entry); writeFileSync(logPath, JSON.stringify(log, null, 1) + '\n');
   return entry;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const i = process.argv.indexOf('--unfreeze-reason'), reason = i >= 0 ? process.argv[i + 1] ?? '' : null;
-  try { const e = runFrozenOnce({ unfreezeReason: reason }); process.stdout.write(`${BANNER}\nfrozen test digest: ${e.test_split_digest}\nrun ${e.run_index} recorded at ${e.at} (${e.records} records)\n${JSON.stringify(e.results, null, 1)}\n`); }
+  const i = process.argv.indexOf('--unfreeze-reason'), reason = i >= 0 ? process.argv[i + 1] ?? '' : null, auth = process.argv.includes('--authorize-protected-run') ? PROTECTED_RUN_AUTHORIZATION : null;
+  try { const e = runFrozenOnce({ unfreezeReason: reason, authorization: auth }); process.stdout.write(`${BANNER}\nfrozen test digest: ${e.test_split_digest}\nrun ${e.run_index} recorded at ${e.at} (${e.records} records)\n${JSON.stringify(e.results, null, 1)}\n`); }
   catch (err) { process.stderr.write(`${err.code ?? 'ERROR'}: ${err.message}\n`); process.exit(3); }
 }
