@@ -247,13 +247,9 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
    assert.equal(await page.evaluate(()=>window.__qa.consultationRows.length),3,'Three sequential visits must persist as three History encounters');
    assert.equal(await page.evaluate(()=>window.__qa.auditSubmissions.length),3,'Three eligible sequential visits must produce three Audit submissions');
 
-   if(viewport.width<=820){
-    const mobileHistory='#nexaMobileBottomNav [data-mobile-stage="history"]';
-    await page.waitForFunction(sel=>{const el=document.querySelector(sel);return !!el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0},mobileHistory);
-    await page.locator(mobileHistory).click();
-   }else{
-    await page.locator('#nfSide [data-go="history"]').click();
-   }
+   // Commercial 4.1: Histórico pelo menu aprovado (no celular, aberto pelo botão de menu).
+   if(viewport.width<=820)await page.locator('#nmMenu').click();
+   await page.locator('#ce41Side [data-a="nav:history"]').click();
    await page.waitForFunction(()=>document.body.dataset.nexaStage==='history'&&document.getElementById('nexa197History'));
    await page.evaluate(()=>{window.__qa.consultationRows.push({id:'55555555-5555-4555-8555-555555555555',user_id:'aaaaaaaa-0000-4000-8000-0000000000a1',fields:{queixa_principal:'Atendimento legado QA',hda:'Registro antigo compatível.',hipotese_diagnostica:'Gastroenterite',cid:'A09',conduta:'Orientar hidratação oral'},status:'draft',created_at:new Date().toISOString(),updated_at:new Date().toISOString()});return window.nexaRefreshHistory197?.()});
    await page.waitForFunction(()=>document.querySelectorAll('#n197List .n197-item').length===4);
@@ -296,12 +292,9 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
      throw error;
    }
 
-   if(viewport.width<=820){
-    const mobileHistory='#nexaMobileBottomNav [data-mobile-stage="history"]';
-    await page.locator(mobileHistory).click();
-   }else{
-    await page.locator('#nfSide [data-go="history"]').click();
-   }
+   // Commercial 4.1: Histórico pelo menu aprovado (no celular, aberto pelo botão de menu).
+   if(viewport.width<=820)await page.locator('#nmMenu').click();
+   await page.locator('#ce41Side [data-a="nav:history"]').click();
    await page.waitForFunction(()=>document.body.dataset.nexaStage==='history'&&document.getElementById('nexa197History'));
    const structuredItem=page.locator('#n197List .n197-item').filter({hasText:/Cefaleia/i}).first();
    await structuredItem.locator('button').click();

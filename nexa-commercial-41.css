@@ -37,7 +37,7 @@ body.commercial41.nexa-doctor-view{
 .commercial41 #mainApp #nexaUnifiedFlow :is(.nexa-flow-section h3,.field-head label,.field>label){color:var(--ce-ink)!important;font-weight:640!important}
 .commercial41 #mainApp #nexaUnifiedFlow :is(textarea,.nexa-flow-preview,input[type=text],select,#nexaUnifiedConsent,#nfQuick){background:var(--ce-bg)!important;color:var(--ce-ink)!important;border-color:var(--ce-line)!important;border-radius:11px!important}
 .commercial41 #mainApp #nexaUnifiedFlow textarea{font-size:15px!important;line-height:1.55!important}
-.commercial41 #mainApp #nexaUnifiedFlow :is(.nexa-flow-kicker,#nfStart,.field-copy-btn){color:var(--ce-teal)!important}
+.commercial41 #mainApp #nexaUnifiedFlow :is(.nexa-flow-kicker,.field-copy-btn){color:var(--ce-teal)!important}
 .commercial41 #mainApp #nexaUnifiedFlow :is(#processBtn,#nexaFlowCopyAll,[data-r3pre][aria-checked=true]){background:#006d60!important;color:white!important;border-color:#006d60!important;border-radius:10px!important}
 .commercial41 #mainApp #nexaUnifiedFlow #recBtn:not(.recording):not(:disabled):not([data-recording-state=paused]){background:#006d60!important;box-shadow:0 0 0 11px var(--ce-tint)!important}
 .commercial41 #nexaR3{--r3-brand:var(--ce-teal);--r3-bg:var(--ce-panel);--r3-ink:var(--ce-ink);--r3-mute:var(--ce-sub);--r3-line:var(--ce-line)}
@@ -51,3 +51,213 @@ body.commercial41.nexa-doctor-view{
 @media(max-width:1100px){
  .commercial41[data-r3-phase=rec] #ce41Top{display:none!important}
 }
+
+/* ───────── Casca Commercial 4.1 (aprovada) ───────── */
+body.commercial41.nexa-doctor-view{--nf-side:226px;--nf-top:68px;--ce-gold:#855412;--ce-warm:#fff3db;--ce-red:#a8393c}
+html:is([data-theme=dark],[data-nexa-theme=dark]) body.commercial41.nexa-doctor-view{--ce-gold:#fbd497;--ce-warm:#463624;--ce-red:#ffaaaa}
+body.commercial41.nexa-doctor-view :is(#nfSide,#nexaDesktopSidebar,#nexaDesktopSessionbar,#nexaFlowModeBar,#nexaMobileBottomNav,#nexaMobileDrawer,#nexaMobileDrawerOverlay){display:none!important}
+body.commercial41.nexa-doctor-view #ce41Page{position:fixed;inset:68px 0 0 226px;overflow:auto;z-index:10005;background:var(--ce-bg)}
+body.commercial41.nexa-doctor-view .ce41-ico,body.commercial41.nexa-doctor-view #ce41Live .ce41-ico{display:grid;place-items:center;background:var(--ce-tint);color:var(--ce-teal);width:39px;height:39px;border-radius:12px;flex:none}
+body.commercial41.nexa-doctor-view :is(#ce41Live,#ce41ReviewHead,#ce41Bar,#ce41Greet,#ce41HeroCopy,#ce41RecentHead) .icon{width:18px;height:18px;flex:none}
+
+/* Topo */
+@media(min-width:821px){
+ body.commercial41.nexa-doctor-view #nfTop{left:226px!important;height:68px!important;padding:12px 3.1%!important;gap:10px!important;background:var(--ce-panel)!important;border-bottom:1px solid var(--ce-line)!important;box-shadow:none!important}
+ body.commercial41.nexa-doctor-view #nfTop :is(.nf-score,.nf-top-metric,.nf-profile,.nf-grow){display:none!important}
+ body.commercial41.nexa-doctor-view #ce41Title{font-weight:600;font-size:15px;color:var(--ce-ink);margin-right:auto}
+ body.commercial41.nexa-doctor-view #ce41Menu{display:none}
+}
+body.commercial41.nexa-doctor-view #nfThemeToggle{background:transparent!important;border:1px solid transparent!important;border-radius:10px!important;color:var(--ce-ink)!important;min-height:38px;padding:5px 10px!important;font-size:15px}
+body.commercial41.nexa-doctor-view #nfThemeToggle:hover{background:var(--ce-tint)!important;color:var(--ce-teal)!important}
+
+/* Início */
+body.commercial41.nexa-doctor-view #mainApp>#nexaDoctorHome{box-sizing:border-box;flex:1 1 auto;width:auto;max-width:none!important;margin:68px 0 0 226px!important;padding:30px max(calc((100vw - 226px)*.045),calc((100vw - 226px - 1230px)/2 + 30px)) 64px!important}
+body.commercial41.nexa-doctor-view #ce41Greet{margin-bottom:22px}
+body.commercial41.nexa-doctor-view #ce41Greet h1{margin:0;font-size:clamp(25px,2.6vw,34px);line-height:1.22;font-weight:630;letter-spacing:-.035em;color:var(--ce-ink)}
+body.commercial41.nexa-doctor-view #ce41Greet p{margin:2px 0 0;color:var(--ce-sub);font-size:15px}
+body.commercial41.nexa-doctor-view #mainApp #nexaDoctorHome .nexa-home-hero{background:linear-gradient(115deg,#10323b,#0e4c52 78%,#166761)!important;border-radius:17px!important;padding:30px 34px!important;display:flex;flex-direction:column;align-items:flex-start;gap:16px;box-shadow:none!important}
+/* Só o texto antigo do cartão sai; avisos montados no cartão (armazenamento, recuperação) continuam visíveis. */
+body.commercial41.nexa-doctor-view #nexaDoctorHome .nexa-home-hero>:is(div[style*="letter-spacing"]:not([id]),#nexaHomeGreeting,p:not([id])){display:none!important}
+body.commercial41.nexa-doctor-view #nexaDoctorHome .nexa-home-hero>:not(#ce41HeroCopy,#nexaNewCaseBtn,#ce41HeroNote,.art,svg){position:relative;z-index:1;color:#fff8ec!important;max-width:640px}
+body.commercial41.nexa-doctor-view #nexaDoctorHome .nexa-home-hero .art{display:block!important;opacity:.88!important;mask-image:linear-gradient(to right,transparent,#000 28%);-webkit-mask-image:linear-gradient(to right,transparent,#000 28%)}
+body.commercial41.nexa-doctor-view #ce41HeroCopy{display:flex!important;flex-direction:column;gap:10px}
+body.commercial41.nexa-doctor-view #ce41HeroCopy .ce41-tag{font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#92e6d4!important}
+body.commercial41.nexa-doctor-view #ce41HeroCopy h2{margin:0;font-size:28px;line-height:1.22;font-weight:630;letter-spacing:-.035em;color:#fff!important}
+body.commercial41.nexa-doctor-view #ce41HeroCopy p{display:block!important;margin:0;color:#d0e6e5!important;font-size:15px}
+body.commercial41.nexa-doctor-view #mainApp #nexaNewCaseBtn{display:inline-flex!important;align-items:center;gap:8px;width:auto!important;min-height:48px!important;padding:11px 20px!important;font-size:1rem!important;font-weight:550!important;background:#9debd4!important;color:#103733!important;border-radius:10px!important;box-shadow:none!important}
+body.commercial41.nexa-doctor-view #nexaNewCaseBtn .icon{width:18px;height:18px}
+body.commercial41.nexa-doctor-view #ce41HeroNote{color:#b6d0d2;font-size:.835rem}
+body.commercial41.nexa-doctor-view #nexaDoctorHome .nexa-home-grid{display:block!important;margin-top:22px}
+body.commercial41.nexa-doctor-view #nexaDoctorHome .nexa-home-grid>.nexa-home-card:not(:has(#nexaRecentCases)){display:none!important}
+body.commercial41.nexa-doctor-view #nexaDoctorHome .nexa-home-card{padding:22px!important;border-radius:17px!important}
+body.commercial41.nexa-doctor-view #ce41RecentHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+body.commercial41.nexa-doctor-view #ce41RecentHead h3{margin:0;font-size:17px;font-weight:630;letter-spacing:-.02em;color:var(--ce-ink)}
+body.commercial41.nexa-doctor-view #ce41RecentHead button{display:inline-flex;align-items:center;gap:7px;background:transparent;border:0;color:var(--ce-teal);font-weight:550;font-size:.91rem;cursor:pointer;padding:5px 7px;border-radius:10px}
+body.commercial41.nexa-doctor-view #nexaRecentCases{color:var(--ce-sub)}
+body.commercial41.nexa-doctor-view #nexaRecentCases .nexa-recent-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0!important;border:0!important;border-bottom:1px solid var(--ce-line)!important;border-radius:0!important;background:transparent!important;cursor:pointer}
+body.commercial41.nexa-doctor-view #nexaRecentCases .nexa-recent-item:last-child{border-bottom:0!important}
+body.commercial41.nexa-doctor-view #nexaRecentCases .nexa-recent-item strong{color:var(--ce-ink);font-weight:650}
+body.commercial41.nexa-doctor-view #nexaRecentCases .nexa-mini-status{color:var(--ce-teal);background:var(--ce-tint);border-radius:30px;padding:5px 10px;font-size:12px;font-weight:600}
+
+/* Atendimento ao vivo */
+html body.commercial41.nexa-doctor-view #mainApp #nexaUnifiedFlow>#nexaFlowLive{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body.commercial41.nexa-doctor-view #mainApp>#nexaDoctorHome>*{box-sizing:border-box;width:100%!important;max-width:1230px!important;margin-left:auto!important;margin-right:auto!important}
+@media(min-width:821px){html body.commercial41.nexa-doctor-view.nexa-v340:not(.doctor-home-open) #mainApp>main>#nexaStageHost,html body.commercial41.nexa-doctor-view #mainApp #nexaStageHost{padding:30px max(calc((100vw - 226px)*.045),calc((100vw - 226px - 1230px)/2 + 30px)) 40px!important}}
+html body.commercial41.nexa-doctor-view #mainApp #nexaUnifiedFlow{padding:0!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive>.nexa-flow-section-head{display:none!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive>.nexa-flow-body{display:flex!important;flex-direction:column;gap:22px;padding:0!important}
+body.commercial41.nexa-doctor-view #nexaUnifiedFlow{max-width:1230px;margin-left:auto!important;margin-right:auto!important}
+body.commercial41.nexa-doctor-view #ce41Live{display:flex;flex-direction:column;gap:22px;color:var(--ce-ink)}
+body.commercial41.nexa-doctor-view .ce41-between{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;min-width:0}
+body.commercial41.nexa-doctor-view .ce41-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+body.commercial41.nexa-doctor-view .ce41-chip{display:inline-flex;align-items:center;padding:5px 10px;border-radius:30px;color:var(--ce-teal);background:var(--ce-tint);font-size:12px;font-weight:600}
+body.commercial41.nexa-doctor-view .ce41-seg{display:inline-flex;flex-wrap:wrap;padding:3px;background:var(--ce-bg);border:1px solid var(--ce-line);border-radius:11px;gap:3px}
+body.commercial41.nexa-doctor-view .ce41-seg button{border:0;min-height:32px;padding:6px 10px;background:transparent;color:var(--ce-sub);border-radius:10px;font:inherit;font-size:.91rem;font-weight:550;cursor:pointer}
+body.commercial41.nexa-doctor-view .ce41-seg button.on{background:var(--ce-panel);color:var(--ce-teal);box-shadow:0 1px 4px #1232}
+body.commercial41.nexa-doctor-view .ce41-recbox{display:flex;flex-direction:column;gap:16px;padding:22px;border:1px solid var(--ce-line);background:var(--ce-panel);border-radius:17px;box-shadow:0 4px 14px #11394504}
+body.commercial41.nexa-doctor-view .ce41-recbox b{font-weight:650;font-size:15px}
+body.commercial41.nexa-doctor-view .ce41-recbox small{display:block;color:var(--ce-sub);font-size:.835rem}
+body.commercial41.nexa-doctor-view #ce41TimerSlot .nf-timer{display:inline-flex!important;align-items:center;gap:12px;border:0!important;background:transparent!important;padding:0 0 0 8px!important;height:auto!important;box-shadow:none!important}
+body.commercial41.nexa-doctor-view #ce41TimerSlot #nfTimer{font-variant-numeric:tabular-nums;font-size:21px!important;letter-spacing:-.03em;font-weight:650;color:var(--ce-ink)!important}
+body.commercial41.nexa-doctor-view #ce41Live :is(#nfTopPause,#nfTopEnd,#nfTopProcess,#nfTopClear){position:static!important;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px!important;height:auto!important;padding:8px 14px!important;border-radius:10px!important;font:inherit!important;font-size:.91rem!important;font-weight:550!important;box-shadow:none!important;width:auto!important}
+body.commercial41.nexa-doctor-view #ce41Live #nfTopPause{background:var(--ce-panel)!important;color:var(--ce-teal)!important;border:1px solid var(--ce-teal)!important}
+body.commercial41.nexa-doctor-view #ce41Live #nfTopProcess{background:#006d60!important;color:#fff!important;border:1px solid transparent!important}
+html:is([data-theme=dark],[data-nexa-theme=dark]) body.commercial41.nexa-doctor-view #ce41Live #nfTopProcess{background:#80e2ce!important;color:#092729!important}
+body.commercial41.nexa-doctor-view #ce41Live #nfTopClear{background:transparent!important;border:0!important;color:var(--ce-red)!important;padding:5px 10px!important;min-height:33px!important;font-size:.85rem!important}
+body.commercial41.nexa-doctor-view #ce41Live :is(#nfTopEnd,#nfTopProcess,#nfTopClear,#nfTopPause):disabled{opacity:.48}
+
+/* Radar clínico */
+body.commercial41.nexa-doctor-view #realtimeRadarCard{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+body.commercial41.nexa-doctor-view #nexaR3{color:var(--ce-ink);font-family:inherit}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-title{display:inline-flex;align-items:center;gap:14px;font-size:22px!important;font-weight:630!important;letter-spacing:-.035em;color:var(--ce-ink)!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-title::before{content:"";width:42px;height:42px;border-radius:50%;background:var(--ce-teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M21 11a9 9 0 1 1-8-8M16 12a4 4 0 1 1-4-4M12 12l8-8'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:0 0 0 6px var(--ce-tint);margin:4px 5px;flex:none}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-chip{background:transparent!important;border:0!important;color:var(--ce-sub)!important;font-weight:500!important;font-size:.835rem!important;padding:0!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-link{color:var(--ce-teal)!important;font-weight:550}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-switch{margin-left:auto}
+body.commercial41.nexa-doctor-view #nexaR3 :is(.r3-cov,.r3-ind){color:var(--ce-sub)!important;font-size:.835rem!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-ess{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-ess>*{display:flex!important;flex-direction:column-reverse;align-items:flex-start;gap:6px;padding:14px 16px!important;background:var(--ce-panel)!important;border:1px solid var(--ce-line)!important;border-radius:15px!important;box-shadow:none!important;text-align:left}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-ess>* span{font-size:14px!important;font-weight:650!important;color:var(--ce-ink)!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-ess>* small{font-size:.835rem!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important;color:var(--ce-gold)!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-focus{background:linear-gradient(120deg,var(--ce-panel) 32%,var(--ce-tint))!important;border:1px solid var(--ce-line)!important;border-radius:18px!important;padding:22px!important;display:flex!important;flex-direction:column;gap:0!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-card{background:transparent!important;border:0!important;border-bottom:1px solid var(--ce-line)!important;border-radius:0!important;box-shadow:none!important;padding:19px 0!important;margin:0!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-card:first-child{padding-top:0!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-card:last-child{border-bottom:0!important;padding-bottom:0!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-card button{min-height:39px;border-radius:10px!important;background:var(--ce-panel)!important;border:1px solid var(--ce-line)!important;color:var(--ce-teal)!important;font-weight:550!important;box-shadow:none!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-card button:hover{background:var(--ce-tint)!important}
+body.commercial41.nexa-doctor-view #nexaR3 :is(.r3-pendbox,.r3-sec2){color:var(--ce-sub)}
+
+/* Revisão */
+body.commercial41.nexa-doctor-view #ce41ReviewHead{display:flex;flex-direction:column;gap:18px;margin:0 0 22px;color:var(--ce-ink)}
+body.commercial41.nexa-doctor-view #ce41ReviewHead h1{margin:0;font-size:clamp(25px,2.6vw,34px);line-height:1.22;font-weight:630;letter-spacing:-.035em}
+body.commercial41.nexa-doctor-view #ce41ReviewHead p{margin:2px 0 0;color:var(--ce-sub)}
+body.commercial41.nexa-doctor-view .ce41-tabs{display:flex;flex-wrap:wrap;gap:5px}
+body.commercial41.nexa-doctor-view .ce41-tabs button{color:var(--ce-sub);font:inherit;font-weight:550;font-size:13px;padding:6px 9px;background:transparent;border:0;border-bottom:2px solid var(--ce-line);cursor:pointer}
+body.commercial41.nexa-doctor-view .ce41-tabs button:hover{color:var(--ce-teal)}
+body.commercial41.nexa-doctor-view #nexaUnifiedFlow>.nexa-flow-section:not(#nexaFlowLive){padding:22px!important;border-radius:17px!important;scroll-margin-top:84px}
+body.commercial41.nexa-doctor-view #nexaUnifiedFlow .nexa-flow-section-head h2{font-size:22px!important;font-weight:630!important;letter-spacing:-.035em;color:var(--ce-ink)!important}
+body.commercial41.nexa-doctor-view #nexaUnifiedFlow .nexa-flow-kicker{display:none!important}
+body.commercial41.nexa-doctor-view #nexaUnifiedFlow .field{background:transparent!important;border:0!important;box-shadow:none!important;padding:10px 0!important}
+body.commercial41.nexa-doctor-view #nexaUnifiedFlow .field-copy-btn{background:transparent!important;border:0!important;font-weight:550!important;font-size:.91rem!important}
+body.commercial41.nexa-doctor-view #mainApp #nexaUnifiedFlow textarea{background:var(--ce-bg)!important;border-color:transparent!important;border-radius:9px!important}
+body.commercial41.nexa-doctor-view #mainApp #nexaUnifiedFlow textarea:focus{background:var(--ce-panel)!important;border-color:var(--ce-line)!important}
+body.commercial41.nexa-doctor-view #ce41Bar{position:sticky;bottom:0;z-index:30;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin:16px auto 0;max-width:1230px;background:var(--ce-panel);border:1px solid var(--ce-line);padding:10px;border-radius:14px;box-shadow:0 -5px 30px #10263609}
+body.commercial41.nexa-doctor-view:not([data-nexa-clinical-phase=review]):not([data-nexa-clinical-phase=error]) #ce41Bar,body.commercial41.nexa-doctor-view:not([data-nexa-clinical-phase=review]):not([data-nexa-clinical-phase=error]) #ce41ReviewHead{display:none!important}
+body.commercial41.nexa-doctor-view #ce41Bar button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--ce-line);background:var(--ce-panel);color:var(--ce-ink);font:inherit;font-size:.91rem;font-weight:550;cursor:pointer}
+body.commercial41.nexa-doctor-view #ce41Bar button:first-child{border-color:transparent;background:transparent;color:var(--ce-teal)}
+body.commercial41.nexa-doctor-view #ce41Bar button.primary{background:#006d60;color:#fff;border-color:transparent}
+html:is([data-theme=dark],[data-nexa-theme=dark]) body.commercial41.nexa-doctor-view #ce41Bar button.primary{background:#80e2ce;color:#092729}
+
+/* Celular */
+@media(max-width:820px){
+ html body.commercial41.nexa-doctor-view[data-nexa-radar3] #nfTop,html body.commercial41.nexa-doctor-view #nfTop{display:none!important}
+ body.commercial41.nexa-doctor-view #nexaMobileHeader{background:var(--ce-panel)!important;border-bottom:1px solid var(--ce-line)!important;box-shadow:none!important}
+ body.commercial41.nexa-doctor-view #nexaMobileHeader :is(.nm-brand,#nmMore,.nm-metrics){display:none!important}
+ body.commercial41.nexa-doctor-view #nexaMobileHeader .nm-head-main{height:60px!important;min-height:60px!important}
+ body.commercial41.nexa-doctor-view #nexaMobileHeader .nm-icon-btn{background:transparent!important;border:0!important;color:var(--ce-ink)!important}
+ body.commercial41.nexa-doctor-view #ce41MobileSite{margin-left:auto;margin-right:6px;max-width:44vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-height:38px;padding:8px 12px;border-radius:10px;border:1px solid var(--ce-line);background:var(--ce-panel);color:var(--ce-ink);font:inherit;font-size:13px;font-weight:600}
+ body.commercial41.nexa-doctor-view #ce41Page{inset:60px 0 0 0}
+ html body.commercial41.nexa-doctor-view #mainApp>#nexaDoctorHome{margin:0!important;padding:80px 12px 34px!important}
+ body.commercial41.nexa-doctor-view #mainApp #nexaDoctorHome .nexa-home-hero{padding:24px 18px!important}
+ body.commercial41.nexa-doctor-view #ce41HeroCopy h2{font-size:24px}
+ body.commercial41.nexa-doctor-view #nexaR3 .r3-ess{gap:5px!important}
+ body.commercial41.nexa-doctor-view #nexaR3 .r3-ess>*{padding:11px 7px!important}
+ body.commercial41.nexa-doctor-view #nexaR3 .r3-ess>* span{font-size:12px!important}
+ body.commercial41.nexa-doctor-view #nexaR3 .r3-ess>* small{font-size:11px!important}
+ body.commercial41.nexa-doctor-view #nexaR3 .r3-focus{padding:16px!important}
+ body.commercial41.nexa-doctor-view #ce41Bar{gap:5px;padding:7px;bottom:4px}
+ body.commercial41.nexa-doctor-view #ce41Bar button{font-size:12px;padding:7px;flex:1;justify-content:center}
+ body.commercial41.nexa-doctor-view #ce41Bar .icon{display:none}
+ body.commercial41.nexa-doctor-view .ce41-recbox{padding:15px}
+}
+
+/* Radar: respostas no formato aprovado */
+body.commercial41.nexa-doctor-view #nexaR3 .r3-head{margin-bottom:6px}
+body.commercial41.nexa-doctor-view #nexaR3 :is(.r3-cov,.r3-ind){margin:4px 0}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-tag{font-size:11px!important;font-weight:700!important;letter-spacing:.13em!important;text-transform:uppercase;color:var(--ce-teal)!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-q{font-size:19px!important;font-weight:630!important;letter-spacing:-.02em;color:var(--ce-ink)!important;margin:12px 0 14px!important}
+body.commercial41.nexa-doctor-view #nexaR3 :is(.r3-big,.r3-sec){display:flex!important;flex-wrap:wrap;gap:8px!important;grid-template-columns:none!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-card :is(.r3-big,.r3-sec) button{width:auto!important;flex:none!important;text-transform:none!important;letter-spacing:0!important;font-size:.91rem!important;padding:8px 12px!important}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-card .r3-sec{margin-top:8px}
+body.commercial41.nexa-doctor-view #nexaR3 .r3-card .r3-sec button{border-color:transparent!important;background:transparent!important;color:var(--ce-sub)!important}
+body.commercial41.nexa-doctor-view #ce41Live #ce41EndProcess{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:#006d60;color:#fff;font:inherit;font-size:.91rem;font-weight:550;cursor:pointer}
+html:is([data-theme=dark],[data-nexa-theme=dark]) body.commercial41.nexa-doctor-view #ce41Live #ce41EndProcess{background:#80e2ce;color:#092729}
+body.commercial41.nexa-doctor-view[data-ce41-rec=off] #ce41Live :is(#ce41EndProcess,#nfTopPause,#nfTopEnd){display:none!important}
+body.commercial41.nexa-doctor-view:not([data-ce41-rec=off]) #ce41Live #nfTopProcess{display:none!important}
+body.commercial41.nexa-doctor-view #ce41Live #nfTopEnd{background:transparent!important;border:0!important;color:var(--ce-teal)!important;padding:5px 10px!important;min-height:33px!important;font-size:.85rem!important}
+body.commercial41.nexa-doctor-view[data-r3-phase=pre] #ce41Live .ce41-recbox{display:none}
+
+/* Antes da gravação: Novo atendimento */
+body.commercial41.nexa-doctor-view #ce41PreTitle{display:none}
+body.commercial41.nexa-doctor-view[data-r3-phase=pre] #ce41PreTitle{display:block}
+body.commercial41.nexa-doctor-view #ce41PreTitle h1{margin:0;font-size:clamp(25px,2.6vw,34px);line-height:1.22;font-weight:630;letter-spacing:-.035em;color:var(--ce-ink)}
+body.commercial41.nexa-doctor-view #ce41PreTitle p{margin:2px 0 0;color:var(--ce-sub);font-size:15px}
+html body.commercial41.nexa-doctor-view[data-r3-phase=pre] #mainApp #nexaFlowLive .rec-zone{background:var(--ce-panel)!important;border:1px solid var(--ce-line)!important;border-radius:17px!important;box-shadow:0 4px 14px #11394504!important;padding:22px!important;display:flex!important;flex-direction:column;gap:14px!important;min-height:0!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive .rec-zone :is(#nexaUnifiedConsent,#r3PreToggle){background:var(--ce-bg)!important;border:1px solid var(--ce-line)!important;border-radius:13px!important;box-shadow:none!important;padding:14px 16px!important;margin:0!important;color:var(--ce-ink)!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive .rec-zone :is(#nexaUnifiedConsent,#r3PreToggle) strong{font-size:14px!important;font-weight:650!important;color:var(--ce-ink)!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive .rec-zone :is(#nexaUnifiedConsent,#r3PreToggle) small{font-size:.835rem!important;font-weight:400!important;color:var(--ce-sub)!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive .rec-zone #consent{accent-color:var(--ce-teal);width:20px;height:20px}
+body.commercial41.nexa-doctor-view #nexaFlowLive #r3PreToggle .r3-seg{background:var(--ce-panel)!important;border:1px solid var(--ce-line)!important;border-radius:11px!important;padding:3px!important;gap:3px!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #r3PreToggle .r3-seg button{min-height:34px!important;border-radius:9px!important;border:0!important;background:transparent!important;color:var(--ce-sub)!important;font-weight:550!important;font-size:.91rem!important;box-shadow:none!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #r3PreToggle .r3-seg button[aria-checked=true]{background:var(--ce-tint)!important;color:var(--ce-teal)!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #nfRecMain{display:flex!important;flex-direction:row!important;align-items:center;gap:14px;min-height:0!important;padding:4px 0 0!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #nfRecBody{min-height:0!important;height:auto!important;padding:0!important;display:block!important;flex:none}
+body.commercial41.nexa-doctor-view #nexaFlowLive #recBtn{width:52px!important;height:52px!important;min-width:52px!important;border-radius:50%!important;background:var(--ce-teal)!important;box-shadow:0 0 0 6px var(--ce-tint)!important;margin:6px!important;padding:0!important;border:0!important;transform:none!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #recBtn svg{width:24px!important;height:24px!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #nfRecActions{display:flex!important;margin:0!important;padding:0!important;gap:10px}
+html body.commercial41.nexa-doctor-view #mainApp #nexaFlowLive #nfStart{min-height:46px!important;padding:11px 20px!important;border-radius:10px!important;background:#006d60!important;color:#fff!important;border:0!important;font-weight:550!important;box-shadow:none!important}
+html:is([data-theme=dark],[data-nexa-theme=dark]) body.commercial41.nexa-doctor-view #mainApp #nexaFlowLive #nfStart{background:#80e2ce!important;color:#092729!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #nfQuick{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:4px 0 0!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #nfQuick h3{font-size:11px!important;font-weight:700!important;letter-spacing:.13em;text-transform:uppercase;color:var(--ce-sub)!important;text-align:left!important;margin:0 0 8px!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #nfQuickGrid button{background:var(--ce-panel)!important;border:1px solid var(--ce-line)!important;border-radius:13px!important;box-shadow:none!important;color:var(--ce-ink)!important;font-size:13px!important;font-weight:650!important;padding:12px 14px!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #nfQuickGrid button span{color:var(--ce-sub)!important;font-weight:400!important}
+html body.commercial41.nexa-doctor-view #mainApp #nexaFlowLive .nexa-flow-process-row{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px!important;background:transparent!important;border:0!important;padding:0!important;margin:0!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive .nexa-flow-process-row .nexa-speaker-optin{margin-right:auto!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 0!important;color:var(--ce-ink)!important;flex:1 1 300px}
+body.commercial41.nexa-doctor-view #nexaFlowLive .nexa-flow-process-row .nexa-speaker-optin small{color:var(--ce-sub)!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive .nexa-flow-process-row :is(#processBtn,#resetBtn){width:auto!important;flex:none!important;min-height:38px!important;padding:8px 14px!important;border-radius:10px!important;font-size:.91rem!important;font-weight:550!important;box-shadow:none!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive .nexa-flow-process-row #processBtn{background:var(--ce-panel)!important;color:var(--ce-teal)!important;border:1px solid var(--ce-teal)!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive .nexa-flow-process-row #processBtn:disabled{opacity:.45}
+body.commercial41.nexa-doctor-view #nexaFlowLive .nexa-flow-process-row #resetBtn{background:transparent!important;color:var(--ce-red)!important;border:0!important}
+/* Campos da revisão */
+body.commercial41.nexa-doctor-view #nexaUnifiedFlow .field label,body.commercial41.nexa-doctor-view #nexaUnifiedFlow .field .field-head>*:first-child{font-size:15px!important;font-weight:650!important;color:var(--ce-ink)!important}
+body.commercial41.nexa-doctor-view #nexaUnifiedFlow .nexa-flow-section-head p{color:var(--ce-sub)!important;font-size:14px!important}
+body.commercial41.nexa-doctor-view #mainApp #nexaFlowLive #nfStart:after{font-size:1rem!important;font-weight:550!important}
+body.commercial41.nexa-doctor-view #nexaFlowLive #r3PreToggle>span:first-child{text-align:left!important;align-items:flex-start!important}
+
+/* Celular: cabeçalho compacto no padrão aprovado */
+@media(max-width:820px){
+ html:has(body.commercial41.nexa-doctor-view),body.commercial41.nexa-doctor-view{--nm-header:60px!important;--nm-header-live:calc(60px + env(safe-area-inset-top,0px))!important;--nm18-header:60px!important;--nm-bottom:0px!important;--nm-bottom-live:env(safe-area-inset-bottom,0px)!important;--n7-mobile-header:60px!important}
+ html body.commercial41.nexa-doctor-view #nexaMobileHeader{height:calc(60px + env(safe-area-inset-top,0px))!important;min-height:calc(60px + env(safe-area-inset-top,0px))!important}
+}
+
+/* Histórico como página */
+body.commercial41.nexa-doctor-view[data-ce41-page=history][data-r3-phase=pre] #nexaUnifiedFlow{display:none!important}
+body.commercial41.nexa-doctor-view #ce41HistHead{display:none;margin:0 0 22px}
+body.commercial41.nexa-doctor-view[data-ce41-page=history] #ce41HistHead{display:block}
+body.commercial41.nexa-doctor-view #ce41HistHead h1{margin:0;font-size:clamp(25px,2.6vw,34px);line-height:1.22;font-weight:630;letter-spacing:-.035em;color:var(--ce-ink)}
+body.commercial41.nexa-doctor-view #ce41HistHead p{margin:2px 0 0;color:var(--ce-sub);font-size:15px}
+body.commercial41.nexa-doctor-view #ce41Side{position:relative;z-index:10010}
+body.commercial41.nexa-doctor-view #ce41ReviewTools #nfTopClear{position:static!important;display:inline-flex;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ce-red)!important;font:inherit!important;font-size:.85rem!important;font-weight:550!important;padding:5px 10px!important;min-height:33px!important;width:auto!important;height:auto!important}
+/* O cabeçalho antigo da revisão continua como âncora de rolagem (invisível); o cabeçalho aprovado vem logo abaixo. */
+html body.commercial41.nexa-doctor-view #nexaReviewHeader{display:block!important;height:1px!important;min-height:0!important;overflow:hidden!important;opacity:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;pointer-events:none}

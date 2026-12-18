@@ -519,10 +519,16 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'saveTpl':{let v={id:k||uid(),name:$('tplName').value.trim(),type:$('tplType').value,text:$('tplText').value.trim()};if(!v.name||!v.text)return fail('Preencha nome e texto.');if(t)Object.assign(t,v);else prefs.templates.push(v);closeBox();libPage='Meus modelos';break}
  case 'removeTpl':if(confirm('Excluir o modelo?'))prefs.templates=prefs.templates.filter(x=>x!==t);break
  case 'close':return closeBox()
- case 'prefs':return preferences()
- case 'go':return k==='site'?modal('Locais de trabalho',sites()):preferences()
- case 'library':libPage='Condutas';category='Frequentes';filter='';return browse()
- case 'templates':libPage='Meus modelos';return browse()
+ case 'prefs':return showPage('prefs')
+ case 'go':return showPage(k==='site'?'site':'prefs')
+ case 'library':libPage='Condutas';category='Frequentes';filter='';return showPage('library')
+ case 'templates':libPage='Meus modelos';return showPage('library')
+ case 'nav':return navigate(k)
+ case 'tool':return openTool(k)
+ case 'tab':return jump(k)
+ case 'flowMode':return setFlowMode(k)
+ case 'conclude':return conclude()
+ case 'drawer':return drawer(!document.documentElement.classList.contains('ce41-drawer'))
  case 'insert':if(t?.type==='Conduta')return act(k)
    if(t?.type==='Exame'){d.edited[7]=true;update(7,join([d.f[7],t.text]));return render()}
    return
@@ -612,19 +618,21 @@ function applyDefaults(){
  if(typeof on==='boolean'&&gate()?.capability('radar')&&gate().isOn()!==on)gate().set(on,{persist:false})
 }
 function use(id){
- prefs.site=id;save();closeBox();applyDefaults();render()
+ prefs.site=id;save();closeBox();applyDefaults();render();shell()
  if(d)toast('Preferência para as próximas consultas. Atendimento atual preservado.')
 }
-function preferences(){
+function preferences(){showPage('prefs')}
+function prefsPage(){
  const rad=gate()?.capability('radar')?check('pRad','Radar ao iniciar',prefs.radar??gate().preferenceFor()):''
- modal('Preferências',`<label>Documentação<select id=pMode>${options(modes,prefs.mode)}</select></label>
+ return heading('Preferências','Padrões para atendimentos sem local definido.')+`<section class="box stack"><label>Documentação<select id=pMode>${options(modes,prefs.mode)}</select></label>
  <label>Estilo de cópia<select id=pCopy>${options(copies,prefs.copy)}</select></label>${rad}
  <div class=row>${b('savePrefs','Salvar preferências','primary')}${b('go:site','Locais de trabalho')}${b('templates','Meus modelos')}</div>
  <h3>Ordem do exame físico</h3><div class=between>Global ${b('orderGlobal','Organizar','sm')}</div>
  ${prefs.sites.filter(s=>!s.archived).map(s=>`<div class=between><div>${esc(s.name)}<small>${validOrder(s.examOrder)?'Ordem própria':'Herda a ordem global'}</small></div>${b('orderSite:'+s.id,'Organizar','sm')}</div>`).join('')}
- <small>Preferências desta conta neste navegador. Os locais podem ter padrões próprios. Não inclua dados de pacientes.</small>`)
+ <small>Preferências desta conta neste navegador. Os locais podem ter padrões próprios. Não inclua dados de pacientes.</small></section>
+ <section class="box stack"><h2>Conta</h2><p>Dados de acesso, senha e configurações do aplicativo.</p><div class=row>${b('tool:settings','Configurações da conta','','prefs')}</div></section>`
 }
-function browse(){modal('Biblioteca clínica',libraryPage())}
+function browse(){showPage('library')}
 function syncFields(){
  if(writing||!d)return
  for(const i of visibleFields){
@@ -686,7 +694,7 @@ function mount(name,parent,html,before=null){
  const el=document.createElement('div')
  el.id='ce41'+name
  const r=el.attachShadow({mode:'open'})
- r.innerHTML=`<link rel="stylesheet" href="./nexa-commercial-controls.css?v=41a">${html}`
+ r.innerHTML=`<link rel="stylesheet" href="./nexa-commercial-controls.css?v=41b">${html}`
  sheets.set(name,r)
  parent.insertBefore(el,before)
 }
@@ -718,6 +726,7 @@ function sync(){
   syncFields();render()
  }else if(!d)render()
  for(const name of ['Exam','Acts','Copy'])sheets.get(name).host.hidden=!withinVisit()
+ shell()
 }
 function boot(){
  if(!flow()||!byId('nfSide')||!byId('conductRecordText')||!byId('nexaFlowCopyAll')||!byId('examPhysicalBlock')||!gate()){
@@ -738,10 +747,7 @@ function boot(){
  mount('Acts',byId('conductBlock'),'<div class=stack id=act41></div>',byId('conductBlock').querySelector('.conduct-picker'))
  mount('Copy',byId('nexaFlowCopyAll').parentElement,b('customCopy','Cópia personalizada','sm','library'))
  mount('Top',byId('nfTop'),b('switch','Local','sm','site'),byId('nfThemeToggle'))
- const links=b('go:site','Locais de trabalho','','site')+b('library','Biblioteca clínica','','library')+b('prefs','Preferências','','prefs')
- mount('Links',byId('nfSide'),links,byId('nfSide').querySelector('.nf-sep'))
- const live=byId('nexaFlowLive').querySelector('.nexa-flow-body')
- mount('Mobile',live,`<div class=row>${b('switch','Local','sm','site')}${ib('go:site','site','Locais de trabalho')}${ib('library','library','Biblioteca clínica')}${ib('prefs','prefs','Preferências')}</div>`,live.firstChild)
+ shellBoot()
  for(const [k,root] of sheets)if(['Exam','Acts','Copy'].includes(k))root.host.hidden=true
  tooltips()
  listen('click',dispatch)
@@ -760,7 +766,7 @@ function boot(){
  })
  document.addEventListener('input',e=>{if(withinVisit()&&!writing&&[native(7),native(9)].includes(e.target))syncFields()})
  window.addEventListener('nexa:consultation-reset',()=>{reset();schedule();setTimeout(applyDefaults,100)})
- window.addEventListener('nexa:commercial-account',()=>{owner='';ready=false;reset();document.body.classList.remove('commercial41');schedule()})
+ window.addEventListener('nexa:commercial-account',()=>{owner='';page='';ready=false;reset();document.body.classList.remove('commercial41');schedule()})
  window.addEventListener('pagehide',()=>{owner='';ready=false;reset();prefs=null})
  window.addEventListener('pageshow',schedule)
  const w=new MutationObserver(schedule)
@@ -769,6 +775,216 @@ function boot(){
  document.addEventListener('click',e=>{if(e.target.closest('#nexaNewCaseBtn'))setTimeout(applyDefaults,100)},true)
  window.nexaCommercial41=Object.freeze({formatCopy})
  schedule()
+}
+
+
+// ───────── Casca Commercial 4.1 ─────────
+// Apresentação aprovada (menu, topo, início, atendimento, revisão) sobre os controles reais do aplicativo.
+// Nenhum controle clínico é recriado: gravação, Radar, transcrição, histórico e cópia continuam sendo os botões nativos.
+const pageTitles={home:'Início',mic:'Atendimento',history:'Histórico',library:'Biblioteca clínica',site:'Locais de trabalho',prefs:'Preferências',help:'Suporte',review:'Atendimento'}
+const navOrder=['home','mic','history','library','site','prefs','help']
+const navIcon={home:'home',mic:'mic',history:'history',library:'library',site:'site',prefs:'prefs',help:'help'}
+const ownPages=['library','site','prefs','help']
+let page='',shellReady=false
+const homeOpen=()=>document.body.classList.contains('doctor-home-open')
+const phase=()=>document.body.dataset.r3Phase||''
+const privileged=()=>!!(window.currentProf?.is_admin||window.currentProf?.is_reviewer)
+const mobile=()=>matchMedia('(max-width:820px)').matches
+function busy(){
+ try{if(window.nexaRadarTransport?.recording?.())return true}catch{}
+ if(reviewing())return true
+ const p=phase();return !!p&&p!=='pre'
+}
+function where(){
+ if(page)return page
+ if(homeOpen())return 'home'
+ if(document.body.dataset.nexaStage==='history')return 'history'
+ return 'mic'
+}
+function firstName(){const n=String(window.currentProf?.name||'').trim().replace(/^(dr\.?a?|dra\.?)\s+/i,'');return n.split(/\s+/)[0]||'Doutor(a)'}
+function drawer(on){document.documentElement.classList.toggle('ce41-drawer',!!on);const r=sheets.get('Side');if(r){r.getElementById('nav').classList.toggle('show',!!on);r.getElementById('scrim').classList.toggle('show',!!on)}}
+function showPage(k){
+ if(!ownPages.includes(k))return navigate(k)
+ page=k;closeBox();drawer(false);shell();scrollTo(0,0)
+ const host=sheets.get('Page')?.host;if(host)host.scrollTop=0
+}
+function navigate(k){
+ drawer(false)
+ if(k==='logout'){byId('nfLogout')?.click();return}
+ if(k==='admin'){if(privileged())byId('nfAuditor')?.click();return}
+ if(k==='theme'){byId('nfThemeToggle')?.click();return}
+ if(ownPages.includes(k))return showPage(k)
+ page=''
+ if(k==='home'){byId('nexaHomeNav')?.click();if(!homeOpen())document.body.classList.add('doctor-home-open')}
+ else if(k==='history'){const native=document.querySelector('#nfSide [data-go="history"]');if(native)native.click();else window.nexaNavigateClinicalStage18131?.('history')}
+ else if(k==='mic'){
+   if(homeOpen()&&!busy())byId('nexaNewCaseBtn')?.click()
+   else window.nexaNavigateClinicalStage18131?.('radar')
+ }
+ shell();scrollTo(0,0)
+}
+const tools={protocols:'nfProtocols',calc:'nfCalc',models:'nfModels',radio:'nfRadio',ecg:'nfEcg',settings:'nfSettings'}
+function openTool(k){const id=tools[k];if(!id)return;page='';shell();byId(id)?.click()}
+function setFlowMode(k){if(flow()&&['continuous','soap'].includes(k)){flow().setMode(k);shell()}}
+const sections=[['nexaFlowHistory','História e antecedentes'],['nexaFlowExam','Exame físico'],['nexaFlowAssessment','Avaliação'],['nexaFlowPlan','Condutas e documentos']]
+function jump(k){const el=byId(sections[+k]?.[0]);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+async function conclude(){
+ const save=byId('updateHistoryBtn')
+ if(save&&!save.disabled){try{save.click()}catch{}await new Promise(r=>setTimeout(r,400))}
+ byId('resetBtn')?.click()
+ await new Promise(r=>setTimeout(r,250))
+ if(!reviewing()&&phase()==='pre')navigate('home')
+}
+const radarOn=()=>{try{return gate()?.capability('radar')?!!(defaults().radar??gate().isOn()):false}catch{return false}}
+function sidebar(){
+ const on=where()==='review'?'mic':where()
+ const items=navOrder.map(k=>b('nav:'+k,pageTitles[k],k===on?'on':'',navIcon[k])).join('')
+ const admin=privileged()?b('nav:admin','Auditoria e administração','','eye'):''
+ const name=window.currentProf?.name||''
+ return `<aside class=side>${brand}${items}${admin}<div class=bottom><div class="row item"><span class=avatar>${esc((name[0]||'N').toUpperCase())}</span><div><b>${esc(name)}</b><small>Médico</small></div></div>${b('nav:logout','Sair','','out')}</div></aside>`
+}
+function helpPage(){
+ const faq=[['Como começar?','Em Início, toque em Novo atendimento. Confirme o consentimento do paciente, escolha Contínuo ou SOAP Rápido e inicie a gravação.'],['Como encerrar?','Toque em Encerrar e depois em Transcrever e estruturar. Revise cada campo antes de copiar ou concluir.'],['O microfone não funciona','Permita o microfone para este site nas configurações do navegador e confira a entrada de áudio do dispositivo.'],['Onde está meu atendimento?','Histórico reúne as consultas salvas nesta conta. Uma consulta interrompida pode ser recuperada ao abrir o NEXA novamente.'],['Por que não vejo o Radar?','O Radar depende da liberação da sua conta e da escolha feita para o local ou para a consulta. Ele é apenas consultivo e nunca escreve no prontuário.'],['Como copiar?','Use Copiar ao lado de cada campo, a cópia por seção ou a barra inferior da revisão. A Cópia personalizada escolhe os campos.']]
+ return heading('Suporte','Ajuda rápida para o uso diário.')+`<div class="box stack">${faq.map(([t,f])=>`<details><summary>${esc(t)}</summary><p>${esc(f)}</p></details>`).join('')}</div>`
+}
+function toolsBox(){
+ const list=[['protocols','Protocolos','Biblioteca de protocolos clínicos','library'],['calc','Calculadoras','Escores e doses','pulse'],['models','Meu estilo','Modelos e preferências de escrita','prefs'],['radio','Radiologia','Apoio à leitura de imagem','eye'],['ecg','ECG','Apoio à leitura do traçado','pulse']]
+ return `<div class=between><h2>Ferramentas clínicas</h2></div><div class="grid">${list.map(([k,t,s,i])=>`<button class=tile data-a="tool:${k}"><div class="between full"><span class=ico>${icon(i)}</span>${icon('arrow')}</div><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>`
+}
+function pageHtml(k){
+ if(k==='site')return sites()
+ if(k==='prefs')return prefsPage()
+ if(k==='help')return helpPage()
+ return libraryPage()+toolsBox()
+}
+function homeDecor(){
+ const home=byId('nexaDoctorHome');if(!home)return
+ let greet=byId('ce41Greet')
+ if(!greet){greet=document.createElement('div');greet.id='ce41Greet';home.prepend(greet)}
+ const date=new Intl.DateTimeFormat('pt-BR',{dateStyle:'full'}).format(new Date())
+ const g=`<h1>Olá, ${esc(firstName())}.</h1><p>${esc(date)}</p>`
+ if(greet.innerHTML!==g)greet.innerHTML=g
+ const hero=home.querySelector('.nexa-home-hero');if(!hero)return
+ let copy=byId('ce41HeroCopy')
+ if(!copy){copy=document.createElement('div');copy.id='ce41HeroCopy';hero.insertBefore(copy,byId('nexaNewCaseBtn'))}
+ const going=busy()
+ const sub=going?'Há uma consulta aberta. Retome para revisar ou concluir.':esc(defaults().mode)+(gate()?.capability('radar')?'　·　Radar '+(radarOn()?'ligado':'desligado'):'')
+ const h=`<span class=ce41-tag>${esc(siteName())}</span><h2>${going?'Atendimento em andamento':'Seu próximo atendimento'}</h2><p>${sub}</p>`
+ if(copy.innerHTML!==h)copy.innerHTML=h
+ const btn=byId('nexaNewCaseBtn'),label=going?'Retomar atendimento':'Novo atendimento'
+ if(btn&&btn.dataset.ce41!==label){btn.dataset.ce41=label;btn.innerHTML=`${icon(going?'arrow':'add')}<span>${label}</span>`}
+ let note=byId('ce41HeroNote')
+ if(!note){note=document.createElement('small');note.id='ce41HeroNote';note.textContent='Gravação somente com o consentimento do paciente';btn?.after(note)}
+ const recent=byId('nexaRecentCases')?.closest('.nexa-home-card')
+ if(recent&&!byId('ce41RecentHead')){
+   const head=document.createElement('div');head.id='ce41RecentHead'
+   head.innerHTML=`<h3>Atendimentos recentes</h3><button type=button>${icon('history')}<span>Ver histórico</span></button>`
+   head.querySelector('button').onclick=()=>navigate('history')
+   recent.querySelector('h3')?.replaceWith(head)
+ }
+}
+// Um único gesto: encerra a gravação e chama o mesmo botão nativo de transcrição (uma chamada, como antes).
+let ending=false
+async function endAndProcess(){
+ if(ending)return;ending=true
+ try{
+  byId('nfTopEnd')?.click()
+  const until=Date.now()+20000
+  while(Date.now()<until){const pb=byId('processBtn');if(pb&&!pb.disabled)break;await new Promise(r=>setTimeout(r,150))}
+  const pb=byId('processBtn');if(pb&&!pb.disabled)pb.click()
+ }finally{ending=false}
+}
+function liveDecor(){
+ const live=byId('nexaFlowLive'),body=live?.querySelector('.nexa-flow-body');if(!body)return
+ let box=byId('ce41Live')
+ if(!box){
+   box=document.createElement('div');box.id='ce41Live'
+   box.innerHTML=`<div id=ce41PreTitle><h1>Novo atendimento</h1><p>Confirme o consentimento do paciente e inicie a gravação.</p></div><div class=ce41-between><span class=ce41-chip id=ce41LivePill></span><div class=ce41-seg id=ce41Seg></div></div><div class=ce41-recbox><div class=ce41-between><div class=ce41-row><span class=ce41-ico>${icon('mic')}</span><div><b id=ce41RecState></b><small id=ce41RecSub></small></div><span id=ce41TimerSlot></span></div><div class="ce41-row" id=ce41Actions></div></div><div class=ce41-between><small id=ce41RecHint></small><div class=ce41-row id=ce41Minor></div></div></div>`
+   body.prepend(box)
+   box.addEventListener('click',e=>{const t=e.target.closest('[data-ce41-mode]');if(t)setFlowMode(t.dataset.ce41Mode)})
+ }
+ // Os botões nativos do topo passam a morar na caixa de gravação (mesmos elementos, mesmos manipuladores).
+ const timer=document.querySelector('#nfTop .nf-timer')||document.querySelector('#ce41TimerSlot .nf-timer')
+ if(timer&&timer.parentElement!==byId('ce41TimerSlot'))byId('ce41TimerSlot').append(timer)
+ if(!byId('ce41EndProcess')){const e=document.createElement('button');e.type='button';e.id='ce41EndProcess';e.innerHTML='<span>Encerrar e transcrever</span>';e.onclick=endAndProcess;byId('ce41Actions').append(e)}
+ for(const id of ['nfTopPause','ce41EndProcess','nfTopProcess'])if(byId(id)&&byId(id).parentElement!==byId('ce41Actions'))byId('ce41Actions').append(byId(id))
+ for(const id of reviewing()?['nfTopEnd']:['nfTopEnd','nfTopClear'])if(byId(id)&&byId(id).parentElement!==byId('ce41Minor'))byId('ce41Minor').append(byId(id))
+ const endLabel='Encerrar sem transcrever';if(byId('nfTopEnd')&&byId('nfTopEnd').textContent!==endLabel)byId('nfTopEnd').textContent=endLabel
+ const procLabel='Transcrever e estruturar';if(byId('nfTopProcess')&&byId('nfTopProcess').textContent!==procLabel)byId('nfTopProcess').textContent=procLabel
+ const rec=(()=>{try{return !!window.nexaRadarTransport?.recording?.()}catch{return false}})()
+ const paused=/Retomar/.test(byId('nfTopPause')?.textContent||'')
+ const p=phase()
+ const state=p==='pre'?'Pronto para iniciar':paused?'Pausado':rec?'Microfone ativo':p==='post'||p==='done'?'Gravação encerrada':'Atendimento'
+ const subText=p==='pre'?'Confirme o consentimento e inicie a gravação':rec||paused?'Gravação autorizada pelo paciente':'Transcreva para estruturar a documentação'
+ const set=(id,v)=>{const el=byId(id);if(el&&el.textContent!==v)el.textContent=v}
+ set('ce41LivePill',siteName()+' · Consulta');set('ce41RecState',state);set('ce41RecSub',subText)
+ set('ce41RecHint',gate()?.capability('radar')?'Radar consultivo · não escreve no prontuário':'Transcrição ao encerrar a gravação')
+ const mode=flow()?.mode==='soap'?'soap':'continuous'
+ const seg=`<button type=button data-ce41-mode=continuous class="${mode==='continuous'?'on':''}">Contínuo</button><button type=button data-ce41-mode=soap class="${mode==='soap'?'on':''}">SOAP Rápido</button>`
+ if(byId('ce41Seg').innerHTML!==seg)byId('ce41Seg').innerHTML=seg
+ document.body.dataset.ce41Rec=rec?'on':paused?'paused':'off'
+}
+function reviewDecor(){
+ const head=byId('nexaReviewHeader');if(!head)return
+ let mine=byId('ce41ReviewHead')
+ if(!mine){
+   mine=document.createElement('div');mine.id='ce41ReviewHead'
+   mine.innerHTML=`<div class=ce41-between><div><h1>Revisão do atendimento</h1><p id=ce41ReviewSub></p></div><div class=ce41-row><span id=ce41ReviewTools></span><div class=ce41-seg id=ce41ReviewSeg></div></div></div><nav class=ce41-tabs>${sections.map(([,t],i)=>`<button type=button data-ce41-tab="${i}">${esc(t)}</button>`).join('')}</nav>`
+   head.after(mine)
+   mine.addEventListener('click',e=>{const t=e.target.closest('[data-ce41-tab]');if(t)jump(t.dataset.ce41Tab);const m=e.target.closest('[data-ce41-mode]');if(m)setFlowMode(m.dataset.ce41Mode)})
+ }
+ const timer=byId('nfTimer')?.textContent||''
+ const sub=[siteName(),flow()?.mode==='soap'?'SOAP Rápido':'Contínuo',timer&&timer!=='00:00'?timer:''].filter(Boolean).join(' · ')
+ if(byId('ce41ReviewSub').textContent!==sub)byId('ce41ReviewSub').textContent=sub
+ const mode=flow()?.mode==='soap'?'soap':'continuous'
+ const seg=`<button type=button data-ce41-mode=continuous class="${mode==='continuous'?'on':''}">Contínuo</button><button type=button data-ce41-mode=soap class="${mode==='soap'?'on':''}">SOAP Rápido</button>`
+ if(byId('ce41ReviewSeg').innerHTML!==seg)byId('ce41ReviewSeg').innerHTML=seg
+ const clear=byId('nfTopClear');if(clear&&clear.parentElement!==byId('ce41ReviewTools'))byId('ce41ReviewTools')?.append(clear)
+ const final=byId('nexaFlowFinal')
+ if(final&&!byId('ce41Bar')){
+   const bar=document.createElement('div');bar.id='ce41Bar'
+   bar.innerHTML=`<button type=button data-ce41-bar=copy>${icon('copy')}<span>Copiar tudo</span></button><button type=button data-ce41-bar=custom>Personalizar cópia</button><button type=button class=primary data-ce41-bar=conclude>${icon('check')}<span>Concluir atendimento</span></button>`
+   bar.addEventListener('click',e=>{const t=e.target.closest('[data-ce41-bar]');if(!t)return;const k=t.dataset.ce41Bar
+     if(k==='copy')byId('nexaFlowCopyAll')?.click()
+     else if(k==='custom')action('customCopy')
+     else conclude()})
+   byId('nexaUnifiedFlow')?.after(bar)
+ }
+}
+function shell(){
+ if(!shellReady||!validScope())return
+ const w=where()
+ document.body.dataset.ce41Page=w
+ const side=sheets.get('Side');if(side){const html=sidebar();if(side.querySelector('#nav')?.dataset.html!==html){side.querySelector('#nav').innerHTML=html;side.querySelector('#nav').dataset.html=html}}
+ const ms=byId('ce41MobileSite');if(ms){const t=siteName()+'  ▾';if(ms.textContent!==t)ms.textContent=t}
+ const title=byId('ce41Title');if(title){const t=pageTitles[w]||'Atendimento';if(title.textContent!==t)title.textContent=t}
+ const pg=sheets.get('Page')
+ if(pg){pg.host.hidden=!page;if(page){const html=`<main><div class=stack>${pageHtml(page)}</div></main>`;if(pg.getElementById('pg').dataset.html!==html){pg.getElementById('pg').innerHTML=html;pg.getElementById('pg').dataset.html=html}}}
+ for(const root of [side,pg])if(root)root.host.classList.toggle('dark',isDark())
+ homeDecor();liveDecor();if(reviewing())reviewDecor();historyDecor()
+}
+function historyDecor(){
+ const view=document.querySelector('#nexaStageHost .nexa-stage-view[data-stage="history"]');if(!view||byId('ce41HistHead'))return
+ const head=document.createElement('div');head.id='ce41HistHead'
+ head.innerHTML='<h1>Histórico</h1><p>Consultas salvas nesta conta e rascunhos recuperáveis.</p>'
+ view.prepend(head)
+}
+function shellBoot(){
+ mount('Side',document.body,'<style>@media(min-width:821px){.side{display:flex!important}#scrim{display:none!important}}@media(max-width:820px){.side{display:none}#nav.show .side{display:flex;box-shadow:none}}#scrim{display:none;position:fixed;inset:0;background:#08182177;z-index:4}#scrim.show{display:block}</style><div id=nav></div><div id=scrim data-a="drawer"></div>')
+ mount('Page',document.body,'<div id=pg></div>')
+ sheets.get('Page').host.hidden=true
+ const top=byId('nfTop')
+ if(top&&!byId('ce41Title')){const t=document.createElement('b');t.id='ce41Title';top.prepend(t);const m=document.createElement('button');m.type='button';m.id='ce41Menu';m.setAttribute('aria-label','Abrir navegação');m.innerHTML=icon('menu');m.onclick=()=>drawer(true);top.prepend(m)}
+ const mh=document.querySelector('#nexaMobileHeader .nm-head-main')
+ if(mh&&!byId('ce41MobileSite')){const sb=document.createElement('button');sb.type='button';sb.id='ce41MobileSite';sb.onclick=()=>action('switch');mh.insertBefore(sb,byId('nmTheme'))}
+ // O menu do celular passa a abrir a navegação aprovada.
+ byId('nmMenu')?.addEventListener('click',e=>{if(!validScope())return;e.preventDefault();e.stopImmediatePropagation();drawer(true)},true)
+ document.addEventListener('click',e=>{
+   if(e.target.closest?.('#nexaNewCaseBtn,#nexaHomeNav,[data-go],#nexaMobileBottomNav button,.nexa-recent-item'))page=''
+ },true)
+ window.addEventListener('nexa:consultation-reset',()=>{page=''})
+ shellReady=true
+ setInterval(()=>{if(validScope()&&(busy()||homeOpen()))shell()},500)
 }
 
 function tooltips(){

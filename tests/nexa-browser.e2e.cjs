@@ -62,14 +62,14 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   const encounterId=await page.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
   assert.match(encounterId,/^[0-9a-f-]{36}$/i,'New encounter receives a persistent UUID');
   assert.equal(await page.evaluate(()=>document.body.classList.contains('doctor-home-open')),false,'New encounter must leave home and reveal Radar');
-  const historyControl=viewport.width<=820?'#nexaMobileBottomNav [data-mobile-stage="history"]':'#nfQuickHistory';
-  const radarControl=viewport.width<=820?'#nexaMobileBottomNav [data-mobile-stage="radar"]':'#nfShell [data-go="radar"]';
-  await page.locator(historyControl).click();
+  // Commercial 4.1: navegação pelo menu aprovado (no celular, aberto pelo botão de menu).
+  const navTo=async k=>{if(viewport.width<=820)await page.locator('#nmMenu').click();await page.locator('#ce41Side [data-a="nav:'+k+'"]').click()};
+  await navTo('history');
   await page.waitForFunction(()=>document.body.dataset.nexaStage==='history'&&document.querySelector('.nexa-stage-view[data-stage="history"]')?.classList.contains('active'));
   await page.waitForFunction(()=>document.getElementById('nexa197History')&&document.getElementById('n197Status'));
   assert.equal(await page.locator('.nexa-stage-view[data-stage="history"]').isVisible(),true,'History must open its native clinical stage');
   assert.equal(await page.evaluate(()=>document.body.classList.contains('nexa-workspace-only')),false,'Native History must not depend on the legacy summary workspace');
-  await page.locator(radarControl).click();
+  await navTo('mic');
   await page.waitForFunction(()=>document.querySelector('.nexa-stage-view[data-stage="radar"]')?.classList.contains('active')&&!document.querySelector('.nexa-stage-view[data-stage="radar"]')?.hidden);
   assert.equal(await page.evaluate(()=>document.body.classList.contains('nexa-workspace-only')),false,'Returning to a clinical stage must leave history-only mode');
   console.log('New encounter and history navigation checked',viewport.width);

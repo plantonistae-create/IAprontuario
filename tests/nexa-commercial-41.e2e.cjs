@@ -15,14 +15,18 @@ async function test(browser,port,engine,width){
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  const one=s=>p.locator(s).first(),click=s=>one(s).click(),btn=k=>'[data-a="'+k+'"]',c=k=>click(btn(k))
- const nav=k=>click((mobile?'#ce41Mobile ':'#ce41Links ')+btn(k))
+ // Navegação aprovada do 4.1: menu lateral (no celular, aberto pelo botão de menu).
+ const nav=async k=>{if(mobile)await click('#nmMenu');await click('#ce41Side '+btn('nav:'+k))}
  const wait=fn=>p.waitForFunction(fn)
  const snap=async name=>{if(process.env.CE41_SCREEN)await p.screenshot({path:process.env.CE41_SCREEN+'/'+engine+width+name+'.png'})}
  const exam=one('[data-key=exame_fisico] textarea'),act=one('#conductRecordText')
  const key=engine+'-'+width
  try{
  await wait(()=>document.body.classList.contains('commercial41'))
- await nav('go:site');await c('profile');await p.fill('#ce41Panel #name','Plantão '+key)
+ // Casca aprovada: menu do 4.1 e tela Início.
+ assert.deepEqual(await p.evaluate(()=>[...document.getElementById('ce41Side').shadowRoot.querySelectorAll('[data-a^="nav:"]')].map(b=>b.textContent.trim())),['Início','Atendimento','Histórico','Biblioteca clínica','Locais de trabalho','Preferências','Suporte','Sair'])
+ assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('nfSide')).display),'none')
+ await nav('site');await c('profile');await p.fill('#ce41Panel #name','Plantão '+key)
  await one('#ce41Panel #mode').selectOption({index:1});await c('saveSite:')
  await wait(()=>Object.keys(localStorage).some(k=>k.startsWith('nexa.commercial41.')))
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage).includes('Plantão ')),false)
@@ -30,11 +34,12 @@ async function test(browser,port,engine,width){
  await wait(()=>document.body.classList.contains('commercial41'))
  if(await one('#nexaNewCaseBtn').isVisible())await click('#nexaNewCaseBtn')
  await wait(()=>window.nexaContinuousSoap1811.mode==='soap')
- assert.match(await one((mobile?'#ce41Mobile':'#ce41Top')+' '+btn('switch')).innerText(),/Plantão/)
+ assert.match(await one(mobile?'#ce41MobileSite':'#ce41Top '+btn('switch')).innerText(),/Plantão/)
  await nav('prefs');await c('orderGlobal')
  assert.equal(await p.locator('#ce41Panel .grip').count(),22)
  await one('#ce41Panel [data-sys="2"] .grip').press('Home')
  await click('#applyOrder')
+ await nav('mic')
  assert.equal(await one('#consent').isChecked(),false)
  await one('#consent').check()
  await click('#recBtn')

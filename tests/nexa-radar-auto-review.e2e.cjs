@@ -101,7 +101,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    });
 
    const copy=async locator=>{await locator.click();return page.evaluate(()=>window.__qa.clipboard);};
-   await page.locator('[data-flow-mode="soap"]').click();
+   await page.locator('[data-ce41-mode="soap"]:visible').first().click();
    await page.waitForFunction(()=>document.body.dataset.nexaFlow==='soap');
    for(const key of ['S','O','A','P']){
     const text=await copy(page.locator(`.nexa-flow-copy[data-copy="${key}"]`));
@@ -109,7 +109,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    }
    const soap=await copy(page.locator('#nexaFlowCopyAll'));assert.match(soap,/S — SUBJETIVO/);assert.match(soap,/O — OBJETIVO/);assert.match(soap,/A — AVALIAÇÃO/);assert.match(soap,/P — PLANO/);
 
-   await page.locator('[data-flow-mode="continuous"]').click();
+   await page.locator('[data-ce41-mode="continuous"]:visible').first().click();
    await page.waitForFunction(()=>document.body.dataset.nexaFlow==='continuous');
    const continuous=await copy(page.locator('#nexaFlowCopyAll'));assert.match(continuous,/HISTÓRIA DA DOENÇA ATUAL/);assert.match(continuous,/SINAIS VITAIS/);assert.match(continuous,/PA: 120\/80/);
 
