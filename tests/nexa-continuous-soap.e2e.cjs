@@ -69,11 +69,12 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    assert.equal(await page.locator('#nexaFlowPlan [data-plan-jump="conductBlock"]').isVisible(),false,'No duplicate conduct tile');
    assert.equal(await page.locator('#nexaFlowPlan [data-plan-jump="rxGuidancePreview"]').isVisible(),false,'Guidance remains within prescription');
    if(viewport.width>820){
-    const shellLabels=await page.locator('#nfShell [data-go]').allTextContents();
-    assert.deepEqual(shellLabels,['Contínuo','SOAP rápido','Histórico'],'Desktop sidebar must not expose legacy clinical pages');
-    await page.locator('#nfShell [data-go="summary"]').click();
+    // Commercial 4.1: o modo fica no seletor Contínuo/SOAP Rápido do atendimento; o menu não expõe páginas clínicas antigas.
+    const shellLabels=await page.locator('#ce41Side [data-a^="nav:"]').allTextContents();
+    assert.deepEqual(shellLabels.map(s=>s.trim()),['Início','Atendimento','Histórico','Biblioteca clínica','Locais de trabalho','Preferências','Suporte','Sair'],'Desktop sidebar must be the approved 4.1 navigation');
+    await page.locator('[data-ce41-mode="soap"]:visible').first().click();
     await page.waitForFunction(()=>document.body.dataset.nexaFlow==='soap'&&document.body.dataset.nexaStage==='radar');
-    await page.locator('#nfShell [data-go="radar"]').click();
+    await page.locator('[data-ce41-mode="continuous"]:visible').first().click();
     await page.waitForFunction(()=>document.body.dataset.nexaFlow==='continuous'&&document.body.dataset.nexaStage==='radar');
    }
 
@@ -156,9 +157,9 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
 
    await page.screenshot({path:path.join(root,'test-results',`continuous-flow-${viewport.width}.png`),fullPage:true});
    const before=await page.evaluate(()=>({hda:document.querySelector('.field[data-key="hda"] textarea').value,exam:document.querySelector('.field[data-key="exame_fisico"] textarea').value,hyp:document.querySelector('.field[data-key="hipotese_diagnostica"] textarea').value,plan:document.getElementById('conductRecordText').value,encounter:window.nexaEncounterAutosave18101.currentEncounterId()}));
-   await page.locator('[data-flow-mode="soap"]').click();
+   await page.locator('[data-ce41-mode="soap"]:visible').first().click();
    await page.waitForFunction(()=>document.body.dataset.nexaFlow==='soap');
-   if(viewport.width>820){assert.equal(await page.locator('#nfShell [data-go="summary"]').evaluate(el=>el.classList.contains('active')),true,'SOAP sidebar item must be active');assert.equal(await page.locator('#nfShell [data-go="radar"]').evaluate(el=>el.classList.contains('active')),false,'Continuous sidebar item must be inactive in SOAP mode')}
+   await page.waitForFunction(()=>[...document.querySelectorAll('[data-ce41-mode="soap"]')].some(el=>el.offsetParent&&el.classList.contains('on'))&&![...document.querySelectorAll('[data-ce41-mode="continuous"]')].some(el=>el.offsetParent&&el.classList.contains('on')));
    const soap=await page.evaluate(()=>window.nexaContinuousSoap1811.composeSoap());
    assert.match(soap,/S — SUBJETIVO/);assert.match(soap,/O — OBJETIVO/);assert.match(soap,/A — AVALIAÇÃO/);assert.match(soap,/P — PLANO/);assert.match(soap,/GECA/);assert.doesNotMatch(soap,/CID:/,'SOAP assessment must remain valid without confirmed CID');
 
@@ -169,9 +170,9 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await page.locator('[data-copy="A"]').click();
    await page.locator('#nexaFlowCopyAll').click();
    assert.match(await page.locator('#nexaFlowPreview').textContent(),/A — AVALIAÇÃO/);
-   await page.locator('[data-flow-mode="continuous"]').click();
+   await page.locator('[data-ce41-mode="continuous"]:visible').first().click();
    await page.waitForFunction(()=>document.body.dataset.nexaFlow==='continuous');
-   if(viewport.width>820){assert.equal(await page.locator('#nfShell [data-go="radar"]').evaluate(el=>el.classList.contains('active')),true,'Continuous sidebar item must be active after swap back');assert.equal(await page.locator('#nfShell [data-go="summary"]').evaluate(el=>el.classList.contains('active')),false,'SOAP sidebar item must be inactive after swap back')}
+   await page.waitForFunction(()=>[...document.querySelectorAll('[data-ce41-mode="continuous"]')].some(el=>el.offsetParent&&el.classList.contains('on'))&&![...document.querySelectorAll('[data-ce41-mode="soap"]')].some(el=>el.offsetParent&&el.classList.contains('on')));
    const back=await page.evaluate(()=>({hda:document.querySelector('.field[data-key="hda"] textarea').value,hyp:document.querySelector('.field[data-key="hipotese_diagnostica"] textarea').value,encounter:window.nexaEncounterAutosave18101.currentEncounterId()}));
    assert.equal(back.hda,before.hda);assert.equal(back.hyp,'GECA');assert.equal(back.encounter,before.encounter);
 
