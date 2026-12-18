@@ -1,0 +1,53 @@
+/* Tokens da Commercial 4.1. As páginas administrativas não recebem o tema do consultório. */
+:root {
+ --ce-bg:#f4f7f7;--ce-panel:#fff;--ce-ink:#132f37;--ce-sub:#526a72;--ce-line:#dce6e6;
+ --ce-teal:#016c62;--ce-tint:#def3ed;--ce-nav:#0f3039;
+}
+html:is([data-theme=dark],[data-nexa-theme=dark]){
+ --ce-bg:#0c1e24;--ce-panel:#142d34;--ce-ink:#e8f3f3;--ce-sub:#a9c1c6;--ce-line:#2b474e;
+ --ce-teal:#75dfca;--ce-tint:#184943;--ce-nav:#0a2027;
+}
+#loginGate{background:var(--ce-bg)!important}
+#loginGate .login-box{background:var(--ce-panel)!important;color:var(--ce-ink)!important;border:1px solid var(--ce-line)!important;border-radius:20px!important;box-shadow:0 16px 58px #0f303911!important}
+#loginGate .brand strong{color:var(--ce-teal)!important;letter-spacing:.09em}
+#loginGate input{border-radius:10px!important;color:var(--ce-ink)!important;background:var(--ce-panel)!important;border-color:var(--ce-line)!important}
+#loginGate #authSubmitBtn{background:#006d60!important;color:white!important}
+body:not(.commercial41) [id^=ce41],body:not(.nexa-doctor-view) [id^=ce41],body.commercial41 #ce41Mobile{display:none!important}
+body.commercial41.nexa-doctor-view{
+ --nf-bg:var(--ce-bg);--nf-card:var(--ce-panel);--nf-card2:var(--ce-bg);--nf-text:var(--ce-ink);--nf-muted:var(--ce-sub);--nf-line:var(--ce-line);--nf-brand:var(--ce-teal);
+ --nexa-surface:var(--ce-panel);--nexa-surface-2:var(--ce-bg);--nexa-brand:var(--ce-teal);--nexa-text:var(--ce-ink);--nexa-muted:var(--ce-sub);--nexa-line:var(--ce-line);
+ background:var(--ce-bg)!important;color:var(--ce-ink);font-family:-apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Arial,sans-serif;
+}
+.commercial41 #nfSide{background:var(--ce-nav)!important;color:#fff!important;padding:22px 12px;overflow:auto}
+.commercial41 #nfSide>*{flex-shrink:0}
+.commercial41 #nfBrand .brand{display:flex;gap:10px;align-items:center;font-weight:730;letter-spacing:.14em;font-size:22px;color:white}
+.commercial41 #nfBrand svg{width:34px;height:34px;color:#85e6cd}
+.commercial41 #nfSide :is(.nf-side-label,#nfSideFooter){color:#a8c6cb!important}
+.commercial41 #nfSide button{background:transparent!important;border-color:transparent!important;color:#cfdee0!important;font-weight:500!important;min-height:40px!important;font-size:14px!important;display:flex;align-items:center;gap:12px}
+.commercial41 #nfSide button:is(:hover,.active,[aria-current=page]){background:#234952!important;color:white!important;border-radius:10px}
+.commercial41 #nfSide .nf-sep{background:#32535b!important}
+.commercial41 #nfSide .icon{width:18px;height:18px;flex-shrink:0}
+.commercial41 #nfTop{background:var(--ce-panel)!important;border-color:var(--ce-line)!important}
+.commercial41 #ce41Top{min-width:0;max-width:210px}
+.commercial41 #mainApp #nexaDoctorHome .nexa-home-hero{background:var(--ce-nav)!important;border:none!important;border-radius:18px!important;color:white!important;padding:clamp(20px,4vw,42px)!important;position:relative;isolation:isolate;overflow:hidden}
+.commercial41 #nexaDoctorHome .nexa-home-hero :is(h1,p,div){color:white!important}
+.commercial41 #nexaDoctorHome .nexa-home-hero .art{position:absolute;right:0;top:0;height:100%;width:60%;color:#80e2ce;opacity:.4;z-index:-1;pointer-events:none}
+.commercial41 #mainApp #nexaNewCaseBtn{background:#b8f2df!important;color:#0f3039!important;border:none!important;border-radius:12px!important}
+.commercial41 #mainApp :is(.nexa-home-card,.nexa-flow-section,#nexaFlowModeBar){background:var(--ce-panel)!important;color:var(--ce-ink)!important;border:1px solid var(--ce-line)!important;border-radius:16px!important;box-shadow:0 4px 14px #11394504!important}
+.commercial41 #mainApp #nexaUnifiedFlow :is(.nexa-flow-section h3,.field-head label,.field>label){color:var(--ce-ink)!important;font-weight:640!important}
+.commercial41 #mainApp #nexaUnifiedFlow :is(textarea,.nexa-flow-preview,input[type=text],select,#nexaUnifiedConsent,#nfQuick){background:var(--ce-bg)!important;color:var(--ce-ink)!important;border-color:var(--ce-line)!important;border-radius:11px!important}
+.commercial41 #mainApp #nexaUnifiedFlow textarea{font-size:15px!important;line-height:1.55!important}
+.commercial41 #mainApp #nexaUnifiedFlow :is(.nexa-flow-kicker,#nfStart,.field-copy-btn){color:var(--ce-teal)!important}
+.commercial41 #mainApp #nexaUnifiedFlow :is(#processBtn,#nexaFlowCopyAll,[data-r3pre][aria-checked=true]){background:#006d60!important;color:white!important;border-color:#006d60!important;border-radius:10px!important}
+.commercial41 #mainApp #nexaUnifiedFlow #recBtn:not(.recording):not(:disabled):not([data-recording-state=paused]){background:#006d60!important;box-shadow:0 0 0 11px var(--ce-tint)!important}
+.commercial41 #nexaR3{--r3-brand:var(--ce-teal);--r3-bg:var(--ce-panel);--r3-ink:var(--ce-ink);--r3-mute:var(--ce-sub);--r3-line:var(--ce-line)}
+.commercial41 #ce41Exam,.commercial41 #ce41Acts{width:100%;min-width:0;margin:12px auto 20px;grid-column:1/-1}
+.commercial41 #nexaMobileHeader{background:var(--ce-nav)!important}
+.commercial41 #nexaMobileHeader .nm-brand{color:#b8f2df!important}
+@media(max-width:820px){
+ body.commercial41 #ce41Mobile{display:block!important;margin:4px auto 10px;max-width:100%;grid-column:1/-1}
+ .commercial41 #mainApp #nexaUnifiedFlow textarea{font-size:16px!important}
+}
+@media(max-width:1100px){
+ .commercial41[data-r3-phase=rec] #ce41Top{display:none!important}
+}
