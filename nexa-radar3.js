@@ -11,7 +11,7 @@
  const PR={critical:0,high:1,moderate:2,low:3};
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const api=()=>root.nexaRadar,gate=()=>root.nexaRadarGate;
- let pinned=[],trOpen=false,focusId=null,manual=false,shown=[],seenConf=new Set(),skipped=new Map(),lastTrAt=0,trLen=0,scope='',lastHtml={},tempMode=false,openAlert=null,undoable=false;
+ let pinned=[],essOpen=null,trOpen=false,focusId=null,manual=false,shown=[],seenConf=new Set(),skipped=new Map(),lastTrAt=0,trLen=0,scope='',lastHtml={},tempMode=false,openAlert=null,undoable=false;
  // ---------------------------------------------------------------- style
  const CSS=`
  #nexaR3{--r3-bg:var(--nexa-surface,#fff);--r3-bg2:var(--nexa-surface-2,#f8fbfd);--r3-ink:var(--nexa-text,#102333);--r3-mute:var(--nexa-muted,#667785);--r3-line:var(--nexa-line,#dbe4ea);--r3-brand:var(--nexa-brand,#087ca7);--r3-brand2:var(--nexa-brand-2,#05a6c7);--r3-ok:var(--nexa-ok,#1b9a68);--r3-warn:var(--nexa-warn,#d98a12);--r3-danger:var(--nexa-danger,#df3d43);
@@ -46,6 +46,7 @@
  .r3-ess [data-st="pending"] small{color:var(--r3-warn)}.r3-ess [data-st="informed"] small,.r3-ess [data-st="denied"] small{color:var(--r3-ok)}.r3-ess [data-st="unknown"] small{color:var(--r3-mute)}.r3-ess [data-st="confirm"] small{color:var(--r3-warn)}
  .r3-ess [data-st="pending"],.r3-ess [data-st="confirm"]{border-color:color-mix(in srgb,var(--r3-warn) 50%,var(--r3-line))}
  .r3-ess [aria-current="true"]{box-shadow:0 0 0 2px var(--r3-brand)}
+ #nexaR3 #r3EssEdit:empty{display:none!important;margin:0;padding:0;border:0;min-height:0}#nexaR3 #r3EssEdit{margin-top:8px}
  .r3-focus{border:1px solid color-mix(in srgb,var(--r3-brand) 35%,var(--r3-line));background:var(--r3-bg);border-radius:14px;padding:14px;display:grid;gap:10px;box-shadow:0 6px 18px color-mix(in srgb,var(--r3-brand) 8%,transparent)}
  .r3-tag{font-size:11px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--r3-brand)}
  .r3-tag[data-p="critical"]{color:var(--r3-danger)}.r3-tag[data-confirm="1"]{color:var(--r3-warn)}
@@ -192,6 +193,9 @@
  /* a skipped (deferred) question leaves the focus until NEW evidence for it appears, a contradiction, or the physician picks it again — no immediate return */
  function isDeferred(i){if(!skipped.has(i.id))return false;return skipped.get(i.id)===ekey(i)}
  function queue(){return ordered().filter(i=>!isDeferred(i)&&!isExam(i))}
+ /* 4.1.1: allergies / comorbidities / continuous medicines live ONLY in their permanent cards (voice or manual answer through the card's own editor).
+    The lower priority section is reserved for contextual questions; a contradiction on an essential is an alert and stays there. */
+ const isPermanentCard=i=>ESS_IDS.has(i.concept)&&i.category!=='contradiction'
  function deferred(){return ordered().filter(isDeferred)}
  function examItems(){return ordered().filter(i=>isExam(i)&&!isDeferred(i))}
  const isUnknown=e=>e?.action==='does_not_know'||e?.action==='answer'&&/^não sabe(?: informar)?$/i.test(e.value);
@@ -232,6 +236,7 @@
  // ---------------------------------------------------------------- render
  function setHtml(id,html){const el=$(id);if(!el)return;if(lastHtml[id]===html)return;lastHtml[id]=html;el.innerHTML=html}
  function editingNow(){const f=$('r3Focus');if(!f)return false;const a=doc.activeElement;if(a&&f.contains(a)&&(a.matches('input,textarea')))return true;return [...f.querySelectorAll('input,textarea')].some(x=>String(x.value||'').trim())}
+ function editingEss(){const f=$('r3EssEdit');if(!f)return false;const a=doc.activeElement;if(a&&f.contains(a)&&a.matches('input,textarea'))return true;return [...f.querySelectorAll('input,textarea')].some(x=>String(x.value||'').trim())}
  function statusOf(st){
   if(st.radarEnabled===false||!gate().isOn())return['off','Desligado',''];
   const T=root.nexaRadarTransport,rec=!!T?.recording?.(),ts=st.transcriptStatus,remote=st.remote?.status;
@@ -324,7 +329,7 @@
  }
  function render(){
   style();const host=ensureRoot();if(!host||!api())return;
-  const sc=String(api().state?.encounter||'');if(sc!==scope){$('r3Focus')?.replaceChildren();scope=sc;focusId=null;manual=false;shown=[];pinned=[];seenConf=new Set();skipped=new Map();openAlert=null;lastHtml={}}
+  const sc=String(api().state?.encounter||'');if(sc!==scope){$('r3Focus')?.replaceChildren();scope=sc;focusId=null;essOpen=null;lastHtml.r3EssEdit=null;$('r3EssEdit')?.replaceChildren();manual=false;shown=[];pinned=[];seenConf=new Set();skipped=new Map();openAlert=null;lastHtml={}}
   const st=api().state,on=st.radarEnabled!==false&&gate().isOn(),cov=coverage();
   setHtml('r3Head',headHtml(st,cov));
   doc.body.dataset.nexaRadar3State=on?'on':'off';
@@ -332,17 +337,19 @@
   const f=$('r3Focus');if(f&&f.dataset.off){delete f.dataset.off;lastHtml.r3Focus=null}
   const v=alertsView(),q=queue();
   setHtml('r3Alerts',alertHtml(v));setHtml('r3Ess',essHtml(st));
+  {const pq=q.find(i=>i.id===essOpen&&isPermanentCard(i));if(!pq)essOpen=null
+   if(!editingEss()||!$('r3EssEdit')?.innerHTML)setHtml('r3EssEdit',pq?cardHtml(pq,st,9)+'<div class="r3-sec"><button type="button" data-r3="ess-close">Fechar</button></div>':'')}
   const editing=editingNow();
   q.forEach(i=>{if(i.status==='confirm')seenConf.add(i.id)});
   /* up to three simultaneous priority questions: a question the physician picked stays first; the rest follow the clinical ranking (ambiguities/contradictions first, then critical/high, essentials, others). Frozen while typing. */
   if(!editing||!f.innerHTML){
-   const ids=new Set(q.map(i=>i.id));pinned=pinned.filter(id=>ids.has(id));
-   let keep=[...pinned,...q.map(i=>i.id).filter(id=>!pinned.includes(id))];
+   const pq0=q.filter(i=>!isPermanentCard(i)),ids=new Set(pq0.map(i=>i.id));pinned=pinned.filter(id=>ids.has(id));
+   let keep=[...pinned,...pq0.map(i=>i.id).filter(id=>!pinned.includes(id))];
    keep=keep.slice(0,3);shown=keep;focusId=keep[0]||null;
-   const list=keep.map(id=>q.find(i=>i.id===id)).filter(Boolean);
+   const list=keep.map(id=>pq0.find(i=>i.id===id)).filter(Boolean);
    const html=focusHtml(list,st)+(undoable?'<!--u-->':'');if(lastHtml.r3Focus!==html){lastHtml.r3Focus=html;f.innerHTML=html}
   }
-  const rest=q.filter(i=>!shown.includes(i.id)).slice(0,3);
+  const rest=q.filter(i=>!isPermanentCard(i)&&!shown.includes(i.id)).slice(0,3);
   if(![...($('r3Exam')?.querySelectorAll('input')||[])].some(x=>x===doc.activeElement||String(x.value||'').trim()))setHtml('r3Exam',examHtml(examItems()));setHtml('r3Next',nextHtml(rest));setHtml('r3Clar',clarHtml(st));setHtml('r3Pend',pendHtml(cov,deferred()));setHtml('r3Close',closeHtml(st,cov));
   const tp=$('r3TrPanel');if(tp)tp.hidden=!trOpen;
  }
@@ -350,7 +357,7 @@
  function ensureRoot(){
   const card=$('realtimeRadarCard');if(!card)return null;let h=$('nexaR3');
   if(!h){h=doc.createElement('section');h.id='nexaR3';h.setAttribute('aria-label','Radar clínico');
-   h.innerHTML='<div id="r3Head"></div><div class="r3-alerts" id="r3Alerts"></div><div class="r3-ess" id="r3Ess" role="group" aria-label="Pendências essenciais"></div><div class="r3-main"><div class="r3-focus" id="r3Focus" aria-live="off"></div><aside class="r3-exam-box" id="r3Exam" aria-label="Lembretes de exame físico"></aside></div><div class="r3-sec2"><div class="r3-next" id="r3Next"></div><div class="r3-clar" id="r3Clar"></div><div class="r3-pendbox" id="r3Pend"></div></div><div id="r3Close"></div><div id="r3TrPanel" class="r3-trp" hidden></div>';
+   h.innerHTML='<div id="r3Head"></div><div class="r3-alerts" id="r3Alerts"></div><div class="r3-ess" id="r3Ess" role="group" aria-label="Pendências essenciais"></div><div class="r3-focus r3-essedit" id="r3EssEdit" aria-live="off"></div><div class="r3-main"><div class="r3-focus" id="r3Focus" aria-live="off"></div><aside class="r3-exam-box" id="r3Exam" aria-label="Lembretes de exame físico"></aside></div><div class="r3-sec2"><div class="r3-next" id="r3Next"></div><div class="r3-clar" id="r3Clar"></div><div class="r3-pendbox" id="r3Pend"></div></div><div id="r3Close"></div><div id="r3TrPanel" class="r3-trp" hidden></div>';
    card.prepend(h);doc.body.dataset.nexaRadar3='1';h.addEventListener('click',onClick);h.addEventListener('input',()=>{});
   }
   return h;
@@ -359,10 +366,10 @@
  function answer(id,value,action='answer',extra){
   const it=itemById(id);if(!it)return;
   try{const ok=api().respond(it.id,value,action,extra);if(ok===false){say('Resposta não aceita para esta pergunta.',id);return}
-   undoable=true;pinned=pinned.filter(x=>x!==id);manual=false;lastHtml.r3Focus=null;lastHtml.r3Exam=null;$('r3Focus')?.replaceChildren();render();
+   undoable=true;pinned=pinned.filter(x=>x!==id);manual=false;essOpen=null;lastHtml.r3Focus=null;lastHtml.r3EssEdit=null;lastHtml.r3Exam=null;$('r3Focus')?.replaceChildren();$('r3EssEdit')?.replaceChildren();render();
   }catch(e){say(String(e&&e.message||'Resposta não aceita.'),id)}
  }
- const say=(t,id)=>{const c=id?doc.querySelector(`#r3Focus [data-r3item="${CSS_.escape?CSS_.escape(id):id}"] .r3-msg`):null;const m=c||$('r3Msg');if(m)m.textContent=t};
+ const say=(t,id)=>{const c=id?doc.querySelector(`#r3Focus [data-r3item="${CSS_.escape?CSS_.escape(id):id}"] .r3-msg,#r3EssEdit [data-r3item="${CSS_.escape?CSS_.escape(id):id}"] .r3-msg`):null;const m=c||$('r3Msg');if(m)m.textContent=t};
  const CSS_=root.CSS||{};
  function onClick(e){
   const b=e.target.closest('[data-r3]');if(!b||b.disabled)return;const k=b.dataset.r3;
@@ -371,7 +378,9 @@
   if(!api()||!gate().isOn())return;
   const card=b.closest('[data-r3item]'),cid=card?.dataset.r3item||focusId;
   const comp=card?card.querySelector('[data-r3="comp"]'):null;
-  if(k==='ess'||k==='pick'||k==='evaluate'){const id=b.dataset.q;if(itemById(id)){skipped.delete(id);pinned=[id,...pinned.filter(x=>x!==id)].slice(0,3);focusId=id;manual=true;lastHtml.r3Focus=null;render();doc.querySelector('#r3Focus [data-r3item="'+(CSS_.escape?CSS_.escape(id):id)+'"] input,#r3Focus [data-r3item] button')?.focus({preventScroll:true})}else if(k==='ess'){say('')}return}
+  if(k==='ess-close'){essOpen=null;lastHtml.r3EssEdit=null;render();return}
+  if(k==='ess'){const id=b.dataset.q,it=itemById(id);if(it&&isPermanentCard(it)){essOpen=essOpen===id?null:id;lastHtml.r3EssEdit=null;render();if(essOpen)doc.querySelector('#r3EssEdit button')?.focus({preventScroll:true})}return}
+  if(k==='pick'||k==='evaluate'){const id=b.dataset.q;if(itemById(id)){skipped.delete(id);pinned=[id,...pinned.filter(x=>x!==id)].slice(0,3);focusId=id;manual=true;lastHtml.r3Focus=null;render();doc.querySelector('#r3Focus [data-r3item="'+(CSS_.escape?CSS_.escape(id):id)+'"] input,#r3Focus [data-r3item] button')?.focus({preventScroll:true})}else if(k==='ess'){say('')}return}
   if(k==='v'){const t=String(comp?.value||'').trim(),v=b.dataset.v;answer(cid,t&&b.dataset.complement?v+', '+t:v);return}
   if(k==='s'){answer(cid,b.dataset.v,b.dataset.a);return}
   if(k==='ex'){answer(cid,b.dataset.v);return}

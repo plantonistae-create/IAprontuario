@@ -65,7 +65,7 @@ async function main(){
       assert.deepEqual(await note(),before,label+': NSA wrote nothing to the note');
       // Explicit free-text complement on the allergy question, stored solely in the consultive ledger.
       await page.locator('#r3Ess [data-c="allergies"]').click();
-      const allergy=page.locator('#r3Focus [data-r3item="allergies"]');
+      const allergy=page.locator('#r3EssEdit [data-r3item="allergies"]');
       await allergy.locator('[data-r3="detail"]').click();
       await allergy.locator('[data-r3="comp"]').fill('Relato sintético de reação cutânea');
       await allergy.locator('[data-r3="save"]').click();
