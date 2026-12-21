@@ -38,7 +38,7 @@ const timeout=setTimeout(()=>{console.error('History/audit recovery E2E exceeded
    // Supabase session remains valid even though the doctor elected NOT to store the login.
    await page.evaluate(()=>localStorage.removeItem('sb-synthetic-auth-token'));
    assert.equal(await page.evaluate(()=>window.nexaAuditOutbox18919.owner()),'aaaaaaaa-0000-4000-8000-0000000000a1','Audit must identify in-memory authenticated doctor');
-   const note='Paciente QA sintético com sintomas há 24 horas, sem sinais de alarme.';
+   const note='PACIENTE QA SINTÉTICO COM SINTOMAS HÁ 24 HORAS, SEM SINAIS DE ALARME.'; // 4.1.1: documentation case defaults to CAIXA ALTA
    await page.locator('.field[data-key="hda"] textarea').fill(note);
    await page.locator('.field[data-key="hipotese_diagnostica"] textarea').fill('Quadro clínico sintético a esclarecer.');
    const stored=await page.evaluate(async()=>{

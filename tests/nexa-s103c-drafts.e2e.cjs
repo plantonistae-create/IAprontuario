@@ -23,13 +23,16 @@ async function main(){
           
           // Radar 3.3 shows its cards (and free-text complement inputs) only while recording: start the (fake) recording once per page.
           if(!await page.evaluate(()=>window.nexaRadarTransport.recording())){if(!await page.locator('#consent').isChecked())await page.locator('#consent').check();await page.locator('#nfStart').click();await page.waitForFunction(()=>window.nexaRadarTransport.recording());}
-          await page.waitForFunction(()=>window.nexaRadar.state.items.length>=3&&document.querySelector('#r3Focus [data-r3="comp"]'),null,{timeout:20000}).catch(async e=>{console.error('DIAG',JSON.stringify(await page.evaluate(()=>({n:window.nexaRadar.state.items.length,rec:window.nexaRadarTransport.recording(),ph:document.body.dataset.r3Phase,cards:[...document.querySelectorAll('#r3Focus .r3-card')].map(c=>c.dataset.r3item+':'+[...c.querySelectorAll('input,textarea')].map(i=>i.dataset.r3).join('|'))}))));throw e});};
-        const focused=()=>page.evaluate(()=>document.querySelector('#r3Focus [data-r3="comp"]')?.closest('.r3-card')?.dataset.r3item);
-        const val=()=>page.evaluate(()=>document.querySelector('#r3Focus [data-r3="comp"]')?.value??null);
-        const ph=()=>page.evaluate(()=>document.querySelector('#r3Focus [data-r3="comp"]')?.placeholder??null);
+          await page.waitForFunction(()=>window.nexaRadar.state.items.length>=3,null,{timeout:20000});
+          // 4.1.1: allergies / comorbidities / medicines are answered in their permanent card (editor below the cards), no longer in the priority list.
+          if(!await page.locator('#r3EssEdit [data-r3item]').count())await page.locator('#r3Ess [data-c="allergies"]').click();
+          await page.waitForFunction(()=>document.querySelector('#nexaR3 [data-r3="comp"]'),null,{timeout:20000}).catch(async e=>{console.error('DIAG',JSON.stringify(await page.evaluate(()=>({n:window.nexaRadar.state.items.length,rec:window.nexaRadarTransport.recording(),ph:document.body.dataset.r3Phase,cards:[...document.querySelectorAll('#r3Focus .r3-card')].map(c=>c.dataset.r3item+':'+[...c.querySelectorAll('input,textarea')].map(i=>i.dataset.r3).join('|'))}))));throw e});};
+        const focused=()=>page.evaluate(()=>document.querySelector('#nexaR3 [data-r3="comp"]')?.closest('.r3-card')?.dataset.r3item);
+        const val=()=>page.evaluate(()=>document.querySelector('#nexaR3 [data-r3="comp"]')?.value??null);
+        const ph=()=>page.evaluate(()=>document.querySelector('#nexaR3 [data-r3="comp"]')?.placeholder??null);
         const drafts=()=>page.evaluate(()=>[...document.querySelectorAll('#nexaR3 input,#nexaR3 textarea')].filter(i=>i.value&&i.type!=='checkbox').length);
-        const type=async t=>{const L=page.locator('#r3Focus [data-r3="comp"]').first();if(!await L.isVisible()){const d=page.locator('#r3Focus .r3-card:has([data-r3="comp"]) [data-r3="detail"]').first();if(await d.count())await d.click()}await page.locator('#r3Focus [data-r3="comp"]').first().fill(t);await page.waitForTimeout(150)};
-        const sameQuestionAgain=async(idA)=>{await page.waitForFunction(()=>document.querySelector('#r3Focus [data-r3="comp"]'),null,{timeout:20000});assert.equal(await focused(),idA,tag+': same question is focused again')};
+        const type=async t=>{const L=page.locator('#nexaR3 [data-r3="comp"]').first();if(!await L.isVisible()){const d=page.locator('#nexaR3 .r3-card:has([data-r3="comp"]) [data-r3="detail"]').first();if(await d.count())await d.click()}await page.locator('#nexaR3 [data-r3="comp"]').first().fill(t);await page.waitForTimeout(150)};
+        const sameQuestionAgain=async(idA)=>{await page.waitForFunction(()=>document.querySelector('#nexaR3 [data-r3="comp"]'),null,{timeout:20000});assert.equal(await focused(),idA,tag+': same question is focused again')};
         // ---- consultation A ----
         await begin();const idA=await focused();assert.ok(idA,tag+': focused question');
         await type('COMPLEMENTO-A-nao-registrado');assert.equal(await val(),'COMPLEMENTO-A-nao-registrado');
@@ -38,15 +41,15 @@ async function main(){
         await page.waitForTimeout(700);assert.equal(await val(),'COMPLEMENTO-A-nao-registrado',tag+': draft survives re-render of the SAME consultation');
         // (5)/(6) a temperature prefix + focus set on A must not leak either: open the "detail" form when the focused question offers it
         const phDefault=await ph();   // placeholder de uma faixa recém-criada
-        const hasDetail=await page.locator('#r3Focus button[data-r3="detail"]').count();
-        if(hasDetail){await page.locator('#r3Focus button[data-r3="detail"]').first().click();await page.waitForTimeout(150);rep[tag+'_placeholder_A']=await ph();/* Radar 3.3: the complement input is already open by default, so the placeholder does not change; the 'detail' click is still exercised before the reset */}
+        const hasDetail=await page.locator('#nexaR3 button[data-r3="detail"]').count();
+        if(hasDetail){await page.locator('#nexaR3 button[data-r3="detail"]').first().click();await page.waitForTimeout(150);rep[tag+'_placeholder_A']=await ph();/* Radar 3.3: the complement input is already open by default, so the placeholder does not change; the 'detail' click is still exercised before the reset */}
         // ---- (2) end A, start B with the SAME question ----
         await page.evaluate(()=>{window.nexaRadar.reset(window.currentProf.id);window.dispatchEvent(new Event('nexa:consultation-reset'))});
         await page.waitForTimeout(300);assert.equal(await drafts()<=0,true,tag+': drafts cleared immediately on reset ('+await drafts()+')');
         await begin();await sameQuestionAgain(idA);
         assert.equal(await val(),'',tag+': NEW consultation, same question -> NO complement from A');
         assert.equal(await ph(),phDefault,tag+': placeholder da consulta B == placeholder padrão (nenhum texto/prefixo de A)');
-        const prefix=await page.evaluate(()=>document.querySelector('#r3Focus [data-r3="comp"]').dataset.prefix||'');assert.equal(prefix,'',tag+': no prefix leaked');
+        const prefix=await page.evaluate(()=>document.querySelector('#nexaR3 [data-r3="comp"]').dataset.prefix||'');assert.equal(prefix,'',tag+': no prefix leaked');
         const active=await page.evaluate(()=>document.activeElement?.classList?.contains('nexa-quick-input18160'));assert.equal(active,false,tag+': focus flag did not leak');
         // ---- (3) logout / login ----
         await type('COMPLEMENTO-B-antes-do-logout');
@@ -56,7 +59,7 @@ async function main(){
         await page.waitForFunction(()=>true);
         const afterLogin=await val();assert.ok(afterLogin===''||afterLogin===null,tag+': no complement visible after logout/login: '+afterLogin);
         // ---- (4) physician switch ----
-        await begin().catch(()=>{});if(await page.locator('#r3Focus [data-r3="comp"]').count()){await type('COMPLEMENTO-DR-1')}
+        await begin().catch(()=>{});if(await page.locator('#nexaR3 [data-r3="comp"]').count()){await type('COMPLEMENTO-DR-1')}
         await page.evaluate(()=>{window.nexaRadar.setOwner('physician-2-synthetic')});await page.waitForTimeout(400);
         assert.equal(await drafts()<=0,true,tag+': drafts cleared on physician switch ('+await drafts()+')');
         const leftover=await page.evaluate(()=>[...document.querySelectorAll('[data-r3="comp"]')].map(i=>i.value).filter(Boolean));assert.deepEqual(leftover,[],tag+': no complement of physician 1 rendered for physician 2');

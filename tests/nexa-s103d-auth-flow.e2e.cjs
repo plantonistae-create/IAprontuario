@@ -20,18 +20,21 @@ const root = path.resolve(__dirname, '..'), fixture = fs.readFileSync(path.join(
           
           // Radar 3.3 shows its cards (and free-text complement inputs) only while recording: start the (fake) recording after each login/reset.
           if (!await page.evaluate(() => window.nexaRadarTransport.recording())) { if (!await page.locator('#consent').isChecked()) await page.locator('#consent').check(); await page.locator('#nfStart').click(); await page.waitForFunction(() => window.nexaRadarTransport.recording()); }
-          await page.waitForFunction(() => window.nexaRadar.state.items.length >= 3 && document.querySelector('#r3Focus [data-r3="comp"]'), null, { timeout: 25000 }); };
-        const openComp = async () => { const L = page.locator('#r3Focus [data-r3="comp"]').first(); if (!await L.isVisible()) { const d = page.locator('#r3Focus .r3-card:has([data-r3="comp"]) [data-r3="detail"]').first(); if (await d.count()) await d.click(); } };
+          await page.waitForFunction(() => window.nexaRadar.state.items.length >= 3, null, { timeout: 25000 });
+          // 4.1.1: essentials are answered in their permanent card editor, not in the priority list.
+          if (!await page.locator('#r3EssEdit [data-r3item]').count()) await page.locator('#r3Ess [data-c="allergies"]').click();
+          await page.waitForFunction(() => document.querySelector('#nexaR3 [data-r3="comp"]'), null, { timeout: 25000 }); };
+        const openComp = async () => { const L = page.locator('#nexaR3 [data-r3="comp"]').first(); if (!await L.isVisible()) { const d = page.locator('#nexaR3 .r3-card:has([data-r3="comp"]) [data-r3="detail"]').first(); if (await d.count()) await d.click(); } };
         const stopRec = async () => { await page.waitForTimeout(400); if (await page.evaluate(() => window.nexaRadarTransport?.recording?.())) { await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click(); await page.waitForFunction(() => !window.nexaRadarTransport.recording()); const cta = page.locator('#nfTopProcess:visible,#nfProcess:visible,#processBtn:visible').first(); const enabled = await page.waitForFunction(() => { const b = [...document.querySelectorAll('#nfTopProcess,#nfProcess,#processBtn')].find(x => x.getClientRects().length); return !!b && !b.disabled; }, null, { timeout: 6000 }).then(() => true, () => false);   /* no audio chunk (very short fake recording) => nothing to process, logout is not blocked */
  if (enabled) { await cta.click(); await page.waitForFunction(() => document.body.dataset.nexaClinicalPhase === 'review', null, { timeout: 25000 }); } } };   // product rule: logout is refused while unprocessed audio exists, so the consultation is processed first   // logout is a post-recording action in Radar 3.3
         // Corrigido: após logout→login na MESMA aba a barra de gravação (#nfStart) é reconstruída sem recarregar a página.
         const reloadSession = async id => { /* sem recarregar: a barra de gravação deve ser reconstruída após logout→login na MESMA aba (correção em nexa-final-ui-v18.js) */ await page.waitForFunction(i => window.currentProf?.id === i && window.nexaRadar && document.getElementById('nfStart'), id, { timeout: 30000 }); };
         const settle = async () => { await page.waitForLoadState('domcontentloaded'); await page.waitForTimeout(1200); await page.waitForLoadState('domcontentloaded'); };
         const quick = async () => { for (let i = 0; ; i++) { try { return await quickOnce(); } catch (e) { if (i > 4 || !/context was destroyed|navigation/i.test(e.message)) throw e; await settle(); } } };
-        const quickOnce = () => page.evaluate(() => ({ id: document.querySelector('#r3Focus [data-r3="comp"]')?.closest('.r3-card')?.dataset.r3item || null, value: document.querySelector('#r3Focus [data-r3="comp"]')?.value ?? null, drafts: [...document.querySelectorAll('#nexaR3 input,#nexaR3 textarea')].filter(i => i.value && i.type !== 'checkbox').length, ledger: Object.keys(window.nexaRadar.snapshot().ledger) }));
+        const quickOnce = () => page.evaluate(() => ({ id: document.querySelector('#nexaR3 [data-r3="comp"]')?.closest('.r3-card')?.dataset.r3item || null, value: document.querySelector('#nexaR3 [data-r3="comp"]')?.value ?? null, drafts: [...document.querySelectorAll('#nexaR3 input,#nexaR3 textarea')].filter(i => i.value && i.type !== 'checkbox').length, ledger: Object.keys(window.nexaRadar.snapshot().ledger) }));
         // ---- médico A, consulta 1: complemento digitado (não registrado) + uma resposta registrada ----
         step = 'begin A'; await begin(); const a = await quick(); assert.ok(a.id);
-        await openComp(); await page.locator('#r3Focus [data-r3="comp"]').first().fill('COMPLEMENTO-MEDICO-A'); await page.waitForTimeout(200);
+        await openComp(); await page.locator('#nexaR3 [data-r3="comp"]').first().fill('COMPLEMENTO-MEDICO-A'); await page.waitForTimeout(200);
         await page.evaluate(() => window.nexaRadar.respond('allergies', 'Alergia a dipirona')); const ledgerA = (await quick()).ledger; assert.ok(ledgerA.includes('allergies'));
         const profA = await page.evaluate(() => window.currentProf.id);
         step = 'logout A'; // ---- LOGOUT pelo botão real ----
@@ -47,7 +50,7 @@ const root = path.resolve(__dirname, '..'), fixture = fs.readFileSync(path.join(
         assert.equal(b.value, '', tag + ': médico B não vê o complemento do médico A (' + b.value + ')'); assert.equal(b.ledger.includes('allergies'), false, tag + ': médico B não herda a resposta de alergias do A');
         const fieldsB = await page.evaluate(() => document.querySelector('.field[data-key="hda"] textarea').value); assert.ok(!/COMPLEMENTO-MEDICO-A|dipirona/i.test(fieldsB));
         // ---- B digita, sai, A volta: nada de B ----
-        await openComp(); await page.locator('#r3Focus [data-r3="comp"]').first().fill('COMPLEMENTO-MEDICO-B'); await page.waitForTimeout(200);
+        await openComp(); await page.locator('#nexaR3 [data-r3="comp"]').first().fill('COMPLEMENTO-MEDICO-B'); await page.waitForTimeout(200);
         step = 'logout B'; await stopRec(); await page.evaluate(() => document.getElementById('logoutBtn').click()); await page.waitForSelector('#authEmail', { state: 'visible', timeout: 30000 });
         step = 'login A'; await page.fill('#authEmail', 'a@example.invalid'); await page.fill('#authPassword', 'senha-sintetica-1'); await page.click('#authSubmitBtn');
         await page.waitForFunction(id => window.currentProf?.id === id, profA, { timeout: 25000 }); await reloadSession(profA); await begin(); const a2 = await quick();
