@@ -2662,14 +2662,14 @@ function ta(k){return k==='conduta'?$('conductRecordText'):document.querySelecto
 function norm(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()}
 function esc(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}
 function normalizeHda(value){
-  const text=String(value||'').trim().toLocaleUpperCase('pt-BR');
+  const raw=String(value||'').trim(),text=(typeof mode==='function'&&mode()!=='upper')?raw:raw.toLocaleUpperCase('pt-BR');
   return text&&!/[.!?]$/.test(text)?text+'.':text;
 }
 function normalizeOutput(value){
   const fields={...(value||{})};
   if(typeof fields.hda==='string')fields.hda=normalizeHda(fields.hda);
   for(const key of ['comorbidades','medicacoes','alergias']){
-    if(typeof fields[key]==='string')fields[key]=fields[key].trim().toLocaleUpperCase('pt-BR');
+    if(typeof fields[key]==='string')fields[key]=(typeof mode==='function'&&mode()!=='upper')?fields[key].trim():fields[key].trim().toLocaleUpperCase('pt-BR');
   }
   return fields;
 }

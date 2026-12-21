@@ -185,16 +185,43 @@ const placeholders=text=>[...new Set(Array.from(text.matchAll(/\[([^\[\]\n]+)\]/
 function previewAction(key,label){
  const item=sourceFor(key)
  const more=placeholders(item.text)
- const description=item.text+(more.length?'\n\nPreencher • '+more.map(x=>x==='N'?'Número de dias':x).join(', '):'')
+ const description=cs(item.text)+(more.length?'\n\nPreencher • '+more.map(x=>x==='N'?'Número de dias':x).join(', '):'')
  return b((typeof key==='number'?'act:':'insert:')+key,label,'sm phrase','',`data-tip="${esc(description)}" aria-description="${esc(description)}"`)
 }
 let area=-1,region='',variant=0,category='Frequentes',recent=-1,libPage='Condutas',filter='',pendingAct=null
 function resetReview(){area=-1;region='';variant=0;category='Frequentes';filter='';recent=-1;pendingAct=null}
 const clean=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),join=(list,sep='\n')=>list.filter(Boolean).join(sep)
 const copyB=(k,t='Copiar')=>b('copy:'+k,t,'link sm','copy')
-function update(i,v){assertWritable(i);if(d.f[i]!==v){d.edits.push({i,old:d.f[i],at:Date.now()});d.f[i]=v;write(i,v)}}
-function composeExam(exam=d.exam){return join(Object.entries(exam).sort(([a],[b])=>orderOf().indexOf(+a)-orderOf().indexOf(+b)).map(([n,r])=>{let s=join(Object.entries(r).map(([where,parts])=>{let row=join(Object.entries(parts).map(([k,v])=>v?(k==='Modelo'||v.toLowerCase().startsWith(k.toLowerCase()+' ')?'':k+': ')+v:''),'. ');return row?(where==='geral'?'':where+' — ')+row:''}),'. ');return s?systems[n].toUpperCase()+': '+s:''}))}
-function composeActs(acts=d.acts){return join(acts.map(x=>x.text))}
+// ───────── Capitalização da documentação (CAIXA ALTA por padrão ou convencional) ─────────
+const capsList=['upper','normal'],capsLabel={upper:'CAIXA ALTA',normal:'Capitalização convencional'}
+const capsOptions=sel=>capsList.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${capsLabel[k]}</option>`).join('')
+const capsPref=()=>(active()?.caps&&capsList.includes(active().caps)?active().caps:capsList.includes(prefs?.caps)?prefs.caps:'upper')
+const capsNow=()=>d?.profile?.caps||capsPref()
+// Siglas médicas (mantidas em maiúsculas na capitalização convencional) e unidades sensíveis à caixa.
+const ACR=new Set('HAS DM DPOC IAM AVC ITU AINE IECA BRA DRGE GECA VO EV IM SC SOS BEG REG MEG LOTE MVUA RA RCR BNF TEC RHA DB FID FIE MMII MMSS HDA HMP PA FC FR CID PEC ECG RX TC USG UPA PS TCE IOT SNG SVD IV AAS IC TEP LABS EPF EAS PCR TGO TGP CPK HIV HCV HBV COVID LCR SRAG ICC FA TV TSV PNM RM EDA ECO'.split(' '))
+const UNITS={mg:'mg',mcg:'mcg','µg':'µg','μg':'µg',kg:'kg',ml:'mL',mmhg:'mmHg',bpm:'bpm',irpm:'irpm',rpm:'rpm',meq:'mEq',mmol:'mmol',kcal:'kcal',cm:'cm',mm:'mm',dl:'dL',g:'g',l:'L',h:'h',min:'min',ui:'UI',m2:'m²'}
+const unitRe=/(\d(?:[.,]\d+)?\s?)(MG|MCG|[ΜµμΜ]G|KG|ML|MMHG|BPM|IRPM|RPM|MEQ|MMOL|KCAL|CM|MM|DL|G|L|H|MIN)(?![A-Za-zÀ-ÿ0-9])((?:\/(?:ML|DL|L|H|MIN|KG|M2))?)/giu
+const unitFix=t=>t.replace(unitRe,(_,n,u,r)=>n+(UNITS[u.toLowerCase()]||u)+(r?'/'+(UNITS[r.slice(1).toLowerCase()]||r.slice(1)):''))
+function cs(text,mode=capsNow()){
+ const t=String(text??'');if(!t)return t
+ if(mode==='upper')return unitFix(t.toLocaleUpperCase('pt-BR'))
+ // Convencional: baixa só palavras inteiramente em caixa alta que não sejam siglas, números ou códigos; depois capitaliza início de frase.
+ const low=unitFix(t).replace(/[A-Za-zÀ-ÿµμ0-9][A-Za-zÀ-ÿµμ0-9'’\-]*/gu,w=>{
+   if(/\d/.test(w)||w!==w.toLocaleUpperCase('pt-BR')||(w.length>1&&ACR.has(w.replace(/-/g,''))))return w
+   return w.toLocaleLowerCase('pt-BR')})
+ return low.replace(/(^|[.!?]\s+|\n\s*)([a-zà-ÿ])/gu,(_,a,c)=>a+c.toLocaleUpperCase('pt-BR'))
+}
+const upperNow=()=>capsNow()==='upper'
+// Texto digitado ou ditado nos campos nativos segue a preferência (só em caixa alta; na convencional o texto do médico é preservado).
+function normalizeNative(){
+ if(!withinVisit()||!upperNow())return
+ for(const i of visibleFields){const n=native(i);if(!n||n.disabled||n.readOnly)continue;const v=cs(n.value);if(v!==n.value){writing=true;try{n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}))}finally{writing=false}}}
+ syncFields()
+}
+function update(i,v){v=cs(v);assertWritable(i);if(d.f[i]!==v){d.edits.push({i,old:d.f[i],at:Date.now()});d.f[i]=v;write(i,v)}}
+function composeExam(exam=d.exam){return cs(composeExamRaw(exam))}
+function composeExamRaw(exam=d.exam){return join(Object.entries(exam).sort(([a],[b])=>orderOf().indexOf(+a)-orderOf().indexOf(+b)).map(([n,r])=>{let s=join(Object.entries(r).map(([where,parts])=>{let row=join(Object.entries(parts).map(([k,v])=>v?(k==='Modelo'||v.toLowerCase().startsWith(k.toLowerCase()+' ')?'':k+': ')+v:''),'. ');return row?(where==='geral'?'':where+' — ')+row:''}),'. ');return s?systems[n].toUpperCase()+': '+s:''}))}
+function composeActs(acts=d.acts){return join(acts.map(x=>cs(x.text)))}
 function reconcile(i,computed){
  if(!d.disputed?.[i])return ''
  return `<div class=hint><b>Texto editado preservado • confira divergências</b><p class=flow>${esc(computed||'Sem seleções estruturadas')}</p>${b('replace:'+i,'Usar somente a composição','sm')}</div>`
@@ -297,7 +324,7 @@ function templateButtons(type){
 function conduct(){
  return `<div class=between><b>Condutas rápidas</b><small>Passe o mouse ou mantenha o toque para prévia</small></div>
  ${shelf()}${templateButtons('Conduta')}
- <div>${d.acts.map((x,i)=>`<div class="between item"><div class="grow quickLine">${esc(x.text)}</div><div class=row>${x.source===11?b('procedure:'+i,'Detalhar','sm'):''}${b('editAct:'+i,'Editar','sm')}${b('up:'+i,'↑','sm','',i?'aria-label="Subir"':'disabled')}${ib('deleteAct:'+i,'close','Remover')}</div></div>`).join('')}</div>
+ <div>${d.acts.map((x,i)=>`<div class="between item"><div class="grow quickLine">${esc(cs(x.text))}</div><div class=row>${x.source===11?b('procedure:'+i,'Detalhar','sm'):''}${b('editAct:'+i,'Editar','sm')}${b('up:'+i,'↑','sm','',i?'aria-label="Subir"':'disabled')}${ib('deleteAct:'+i,'close','Remover')}</div></div>`).join('')}</div>
  ${d.edited[9]?reconcile(9,composeActs()):''}<div class=between>${b('undoAct','Desfazer','sm','undo')}${copyB(9,'Copiar condutas')}</div>`
 }
 function addAct(item,params={}){
@@ -311,7 +338,7 @@ function act(key){
  const fields=placeholders(item.text)
  if(!fields.length)return addAct(item)
  pendingAct=item
- modal(item.label,`<p class=flow>${esc(item.text)}</p>${fields.map((k,i)=>`<label>${k==='N'?'Número de dias':esc(k)}<input id="param${i}" required ${k==='N'?'type=number min=1 step=1':''}></label>`).join('')}${b('paramOK','Inserir','primary')}`)
+ modal(item.label,`<p class=flow>${esc(cs(item.text))}</p>${fields.map((k,i)=>`<label>${k==='N'?'Número de dias':esc(k)}<input id="param${i}" required ${k==='N'?'type=number min=1 step=1':''}></label>`).join('')}${b('paramOK','Inserir','primary')}`)
 }
 function fillParams(){
  const params=Object.create(null)
@@ -467,7 +494,7 @@ function organize(scope,id){
 }
 function sites(){return heading('Locais de trabalho','Cada local guarda suas preferências para os próximos atendimentos.',b('profile','Criar local','primary','add'))+`<section class=box>${siteRow()}${prefs.sites.map(siteRow).join('')}</section>`}
 function siteRow(x){let id=x?.id||'';return `<div class="item between"><div><b>${esc(x?.name||'Sem local de trabalho')}</b> ${x?.archived?pill('Arquivado'):prefs.site===id?pill('Ativo'):''}<small>${x?esc(x.mode)+' · '+(window.nexaRadarGate.capability("radar")?(x.radar?'Radar ligado':'Radar desligado')+' · ':'')+esc(x.copy):'Escolha o modo ao iniciar'}</small></div><div class=row>${!x?.archived?b('use:'+id,'Selecionar','sm'):''}${x?b('profile:'+id,'Editar','sm')+b('duplicate:'+id,'Duplicar','sm')+b('archive:'+id,x.archived?'Restaurar':'Arquivar','sm')+b('remove:'+id,'Remover','sm danger'):''}</div></div>`}
-function profile(x={},dup=false){modal(dup||!x.id?'Criar local':'Editar local',`<label>Nome do local<input id=name maxlength=60 placeholder="Nome escolhido por você" value="${esc((x.name||'')+(dup?' • cópia':''))}"></label><label>Documentação<select id=mode>${options(modes,x.mode||prefs.mode)}</select></label>${window.nexaRadarGate.capability("radar")?check('rad','Radar ao iniciar',x.radar??prefs.radar??gate().preferenceFor()):''}<label>Cópia<select id=copy>${options(copies,x.copy||prefs.copy)}</select></label><label>Modelo pessoal favorito<select id=template><option value="">Nenhum</option>${prefs.templates.map(t=>`<option value="${t.id}" ${x.template===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>${b('saveSite:'+(dup?'':x.id||''),'Salvar e selecionar','primary')}`)}
+function profile(x={},dup=false){modal(dup||!x.id?'Criar local':'Editar local',`<label>Nome do local<input id=name maxlength=60 placeholder="Nome escolhido por você" value="${esc((x.name||'')+(dup?' • cópia':''))}"></label><label>Documentação<select id=mode>${options(modes,x.mode||prefs.mode)}</select></label>${window.nexaRadarGate.capability("radar")?check('rad','Radar ao iniciar',x.radar??prefs.radar??gate().preferenceFor()):''}<label>Cópia<select id=copy>${options(copies,x.copy||prefs.copy)}</select></label><label>Texto da documentação<select id=caps>${capsOptions(x.caps||prefs.caps||'upper')}</select></label><label>Modelo pessoal favorito<select id=template><option value="">Nenhum</option>${prefs.templates.map(t=>`<option value="${t.id}" ${x.template===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>${b('saveSite:'+(dup?'':x.id||''),'Salvar e selecionar','primary')}`)}
 function libraryPage(){
  return heading('Biblioteca clínica','Textos para revisão e inserção explícita.',b('template','Novo modelo','primary','add'))+`<div class=row>${['Condutas','Exame físico','Meus modelos'].map(k=>b('lib:'+k,k,k===libPage?'on':'')).join('')}</div><div class="box stack">${libPage==='Condutas'?shelf(true):libPage==='Exame físico'?Object.entries(originals).map(([k,v],i)=>`<details><summary>${variants[i]}</summary>${Object.entries(v).map(([a,t])=>`<div class=item><b>${esc(a)}</b><p>${esc(t)}</p></div>`).join('')}</details>`).join('')+`<small>${systems.length} sistemas no catálogo, incluindo medidas no exame direcionado.</small>`:prefs.templates.map(t=>`<div class="item between"><div><b>${esc(t.name)}</b> · ${esc(t.type)}<p class=flow>${esc(t.text)}</p></div><div class=row>${b('template:'+t.id,'Editar','sm')}${b('removeTpl:'+t.id,'Excluir','sm danger')}</div></div>`).join('')||'Crie um modelo pessoal ou conjunto de condutas.'}</div>`}
 function action(a,k,j,el){let i=Number(k),x=prefs.sites.find(v=>v.id===k),t=prefs.templates.find(v=>v.id===k)
@@ -476,7 +503,7 @@ case 'switch':return modal('Local ativo',`<small>Aplica-se ao próximo atendimen
 case 'profile':case 'duplicate':return profile(x,a==='duplicate')
 case 'use':return use(k)
 case 'saveSite':{let name=$('name').value.trim();if(!name||prefs.sites.some(v=>v.id!==k&&v.name.toLowerCase()===name.toLowerCase()))return fail('Informe um nome exclusivo.')
-let v={id:k||uid(),name,mode:$('mode').value,copy:$('copy').value,radar:$('rad')?.checked??false,template:$('template').value}
+let v={id:k||uid(),name,mode:$('mode').value,copy:$('copy').value,caps:$('caps').value,radar:$('rad')?.checked??false,template:$('template').value}
 if(x)Object.assign(x,v,{archived:false});else prefs.sites.push(v);return use(v.id)}
 case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O histórico será mantido.'))return;prefs.sites=prefs.sites.filter(v=>v!==x)}else x.archived=!x.archived;return use(prefs.site===k?'':prefs.site)
  case 'copy':return copy(k)
@@ -533,7 +560,7 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
    if(t?.type==='Exame'){d.edited[7]=true;update(7,join([d.f[7],t.text]));return render()}
    return
  case 'savePrefs':
-   prefs.mode=$('pMode').value;prefs.copy=$('pCopy').value
+   prefs.mode=$('pMode').value;prefs.copy=$('pCopy').value;prefs.caps=$('pCaps').value
    if($('pRad'))prefs.radar=$('pRad').checked
    return use(prefs.site)
  case 'quickCopy':return copy('all')
@@ -563,7 +590,7 @@ let owner='',ready=false,prefs,d,revision=0,writing=false,task=Promise.resolve()
 const prefKey=id=>'nexa.commercial41.'+id
 const aad=id=>({ownerId:id,queue:'commercial41',recordId:'prefs',seq:1})
 function blank(){
- return {sites:[],site:'',mode:flow().mode==='soap'?modes[1]:modes[0],copy:copies[0],templates:[],fav:[0,1,2,3,5,7]}
+ return {caps:'upper',sites:[],site:'',mode:flow().mode==='soap'?modes[1]:modes[0],copy:copies[0],templates:[],fav:[0,1,2,3,5,7]}
 }
 function reset(){
  revision++;d=null;resetReview()
@@ -573,9 +600,9 @@ function reset(){
 }
 function stale(){reset();toast('O atendimento mudou. Confira o registro atual antes de continuar.');schedule()}
 function safePrefs(x){
- return x&&Array.isArray(x.sites)&&Array.isArray(x.templates)&&Array.isArray(x.fav)&&modes.includes(x.mode)&&copies.includes(x.copy)&&
+ return x&&Array.isArray(x.sites)&&Array.isArray(x.templates)&&Array.isArray(x.fav)&&modes.includes(x.mode)&&copies.includes(x.copy)&&(x.caps===undefined||capsList.includes(x.caps))&&
  [...x.sites,...x.templates].every(t=>/^[0-9a-f-]{36}$/.test(t.id)&&typeof t.name==='string')&&
- x.sites.every(s=>modes.includes(s.mode)&&copies.includes(s.copy))&&x.templates.every(t=>typeof t.text==='string')
+ x.sites.every(s=>modes.includes(s.mode)&&copies.includes(s.copy)&&(s.caps===undefined||capsList.includes(s.caps)))&&x.templates.every(t=>typeof t.text==='string')
 }
 async function load(id){
  reset();owner=id;ready=false;baseline=null;unavailable=false;prefs=blank()
@@ -612,6 +639,7 @@ function save(){
 }
 function applyDefaults(){
  if(!validScope()||reviewing()||document.body.dataset.r3Phase!=='pre'||window.nexaRadarTransport?.recording?.())return
+ {const r=document.querySelector(`input[name=caseMode][value="${capsPref()}"]`);if(r&&!r.checked){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}}
  if(!baseline&&!active()&&prefs.radar===undefined)return
  flow().setMode(defaults().mode===modes[1]?'soap':'continuous')
  const on=defaults().radar
@@ -625,7 +653,7 @@ function preferences(){showPage('prefs')}
 function prefsPage(){
  const rad=gate()?.capability('radar')?check('pRad','Radar ao iniciar',prefs.radar??gate().preferenceFor()):''
  return heading('Preferências','Padrões para atendimentos sem local definido.')+`<section class="box stack"><label>Documentação<select id=pMode>${options(modes,prefs.mode)}</select></label>
- <label>Estilo de cópia<select id=pCopy>${options(copies,prefs.copy)}</select></label>${rad}
+ <label>Estilo de cópia<select id=pCopy>${options(copies,prefs.copy)}</select></label><label>Texto da documentação<select id=pCaps>${capsOptions(prefs.caps||'upper')}</select></label>${rad}
  <div class=row>${b('savePrefs','Salvar preferências','primary')}${b('go:site','Locais de trabalho')}${b('templates','Meus modelos')}</div>
  <h3>Ordem do exame físico</h3><div class=between>Global ${b('orderGlobal','Organizar','sm')}</div>
  ${prefs.sites.filter(s=>!s.archived).map(s=>`<div class=between><div>${esc(s.name)}<small>${validOrder(s.examOrder)?'Ordem própria':'Herda a ordem global'}</small></div>${b('orderSite:'+s.id,'Organizar','sm')}</div>`).join('')}
@@ -656,6 +684,7 @@ function write(i,text){
 }
 function formatCopy(text){
  if(!withinVisit())return text
+ if(upperNow())text=cs(text)
  const style=d.profile.copy
  if(style===copies[1])return text.replace(/\n+/g,' · ')
  if(style===copies[2]){
@@ -722,7 +751,7 @@ function sync(){
  for(const root of sheets.values())root.host.classList.toggle('dark',isDark())
  if(d&&(d.id!==visit()||!reviewing()))reset()
  if(!d&&reviewing()&&visit()){
-  d={id:visit(),profile:{siteName:siteName(),siteId:active()?.id,copy:defaults().copy,template:defaults().template},examOrder:preferredOrder(active()),exam:{},acts:[],edited:{},edits:[],f:[]}
+  d={id:visit(),profile:{siteName:siteName(),siteId:active()?.id,copy:defaults().copy,caps:capsPref(),template:defaults().template},examOrder:preferredOrder(active()),exam:{},acts:[],edited:{},edits:[],f:[]}
   syncFields();render()
  }else if(!d)render()
  for(const name of ['Exam','Acts','Copy'])sheets.get(name).host.hidden=!withinVisit()
@@ -773,7 +802,7 @@ function boot(){
  w.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-nexa-theme','data-nexa-encounter-id']})
  w.observe(document.body,{attributes:true,attributeFilter:['class','data-r3-phase','data-nexa-clinical-phase']})
  document.addEventListener('click',e=>{if(e.target.closest('#nexaNewCaseBtn'))setTimeout(applyDefaults,100)},true)
- window.nexaCommercial41=Object.freeze({formatCopy})
+ window.nexaCommercial41=Object.freeze({formatCopy,cs})
  schedule()
 }
 
@@ -983,6 +1012,8 @@ function shellBoot(){
    if(e.target.closest?.('#nexaNewCaseBtn,#nexaHomeNav,[data-go],#nexaMobileBottomNav button,.nexa-recent-item'))page=''
  },true)
  window.addEventListener('nexa:consultation-reset',()=>{page=''})
+ document.addEventListener('change',e=>{if(e.target?.closest?.('.field[data-key] textarea,#conductRecordText'))normalizeNative()},true)
+ document.addEventListener('click',e=>{if(e.target?.closest?.('.field-copy-btn,[data-copy],#nexaFlowCopyAll,#copyFieldHdaBtn,[id^=copyField]'))normalizeNative()},true)
  shellReady=true
  setInterval(()=>{if(validScope()&&(busy()||homeOpen()))shell()},500)
 }

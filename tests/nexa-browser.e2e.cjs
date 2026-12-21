@@ -217,10 +217,10 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   // The nested template editor is not the patient's clinical conduct field.
   await page.locator('#conductContentInput').evaluate(el=>{el.value='RASCUNHO DE MODELO NÃO INCORPORADO';});
   await page.locator('#conductRecordText').evaluate(el=>{el.value='Conduta revisada do caso sintético.';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  assert.equal(await copied('copyConductBtn'),'Conduta revisada do caso sintético.');
+  assert.equal(await copied('copyConductBtn'),'CONDUTA REVISADA DO CASO SINTÉTICO.'); // 4.1.1: CAIXA ALTA is the default documentation case
   // Physical exam is physician-entered (Radar 3.3 never writes it): fill it so that all nine sections are exercised in the final copy.
   await page.locator('.field[data-key="exame_fisico"] textarea').evaluate(el=>{el.value='Exame físico sintético: sensibilidade e motricidade preservadas.';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  const note=await copied('copyBtn');assert.match(note,/CONDUTAS:[\s\S]*Conduta revisada/);assert.doesNotMatch(note,/RASCUNHO DE MODELO/);
+  const note=await copied('copyBtn');assert.match(note,/CONDUTAS:[\s\S]*CONDUTA REVISADA/);assert.doesNotMatch(note,/RASCUNHO DE MODELO/);
   for(const section of ['QUEIXA PRINCIPAL','HISTÓRIA DA DOENÇA ATUAL','ALERGIAS','COMORBIDADES','MEDICAÇÕES','HMP — HISTÓRIA MÓRBIDA PREGRESSA','EXAME FÍSICO','HIPÓTESE DIAGNÓSTICA','CONDUTAS'])assert.ok(note.includes(section),section);
   console.log('Summary, hypothesis, plan and copies checked',viewport.width);
   // Reopening a saved consultation during recording must also stop the primary recorder.

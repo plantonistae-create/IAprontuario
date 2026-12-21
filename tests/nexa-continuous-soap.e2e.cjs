@@ -151,6 +151,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    plan=await page.locator('#conductRecordText').inputValue();
    assert.match(plan,/Reavaliar após resultado de exames\. Orientar sinais de alarme\./i,'Clicking new template must append its complete text');
    await page.locator('#conductRecordText').fill(plan+'\nConduta individualizada conforme reavaliação médica.');
+   await page.locator('#conductRecordText').dispatchEvent('change'); // 4.1.1: committing the edit applies the documentation case (CAIXA ALTA by default)
    plan=await page.locator('#conductRecordText').inputValue();
    assert.match(plan,/Conduta individualizada conforme reavaliação médica\.$/i,'Free text editing must remain possible');
    assert.ok(plan.toLowerCase().indexOf('oriento hidratação')<plan.toLowerCase().indexOf('oriento retorno'),'Manual edits must not reorder previously selected conducts');
