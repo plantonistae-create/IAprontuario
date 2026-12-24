@@ -7,7 +7,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 button.on{background:var(--brand);border-color:var(--brand);color:var(--card);font-weight:600}button.sm{font-size:13px;padding:5px 9px}
 input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;width:100%;min-width:0}
 .vit{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:6px}.vit label{font-size:12px;color:var(--mut);display:block;min-width:0}.vit input{text-align:center;font-size:17px}
-.vit input.alto,.vit input.baixo{border-color:var(--red);background:var(--redbg);color:var(--red);font-weight:700}.vit input.erro{border-color:var(--amb);background:var(--ambbg)}.vit small{display:block;min-height:16px;text-align:center}
+.vit input.alto,.vit input.baixo{border-color:var(--red);background:var(--redbg);color:var(--red);font-weight:700}.vit input.limitrofe{border-color:var(--amb);background:var(--ambbg);color:var(--amb);font-weight:700}.vit input.erro{border-color:var(--amb);background:var(--ambbg)}.vit small{display:block;min-height:16px;text-align:center}
 @media(max-width:520px){.vit{grid-template-columns:repeat(3,1fr)}}
 .q{border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:10px;display:grid;gap:8px;margin-bottom:8px}.q.al{border-left-color:var(--red)}.q b{font-size:17px}
 .val{width:110px}.ess{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}.e{border:1px solid var(--line);border-radius:12px;padding:8px}.e.ok{background:var(--soft)}
@@ -15,7 +15,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 .alarm{background:var(--redbg);border-color:var(--red);color:var(--red);font-weight:600}.note{font-size:12px;color:var(--mut)}.warn{background:var(--ambbg);color:var(--amb);border-color:var(--amb);font-size:13px}
 </style></head><body><main>
 <section class="warn">PILOTO DE TESTE. Não é o NEXA em uso. Só casos inventados: não digite dados de paciente. Perguntas e faixas são propostas, ainda sem sua aprovação. Nada é enviado para fora desta página.</section>
-<section><h2>Paciente</h2><div class="row" id="sexo"></div><div class="row" id="faixa" style="margin-top:6px"></div><div class="row" id="gest" style="margin-top:6px"></div><div class="note" id="modelo"></div></section>
+<section><h2>Paciente</h2><div class="row" id="sexo"></div><div class="row" id="faixa" style="margin-top:6px"></div><div class="row" id="idade" style="margin-top:6px"></div><div class="row" id="gest" style="margin-top:6px"></div><div class="note" id="modelo"></div></section>
 <section><h2>Sinais vitais (Tab passa para o próximo)</h2><div class="vit" id="vit"></div><div class="note" id="doc"></div></section>
 <section class="alarm" id="alarmes" hidden></section>
 <section><h2>Sempre perguntar</h2><div class="ess" id="ess"></div></section>
@@ -34,7 +34,7 @@ resp:['Tô com falta de ar e uma tosse.','Começou de repente?','Não, foi aos p
 let E=P.novoEstado(),fila=null,puladas=new Set()
 const btn=(a,v,t,on,cls='')=>`<button type="button" class="${cls} ${on?'on':''}" data-a="${a}" data-v="${esc(v)}">${esc(t)}</button>`
 function vitaisDom(){$('vit').innerHTML=P.VITAIS.map(([k,l,ex])=>`<label>${l}<input data-vit="${k}" inputmode="${k==='pa'?'text':'decimal'}" placeholder="${ex}"><small></small></label>`).join('')}
-function pintaVitais(){for(const i of document.querySelectorAll('[data-vit]')){const k=i.dataset.vit,v=P.lerVital(k,E.vitais[k]),c=P.classificar(k,v,E.perfil.faixa);i.className=v?.erro?'erro':c;i.nextElementSibling.textContent=v?.erro||(c==='alto'?'alto':c==='baixo'?'baixo':v&&!c?'sem faixa':'')}
+function pintaVitais(){for(const i of document.querySelectorAll('[data-vit]')){const k=i.dataset.vit,v=P.lerVital(k,E.vitais[k]),c=P.classificar(k,v,E.perfil);i.className=v?.erro?'erro':c;i.nextElementSibling.textContent=v?.erro||(c==='limitrofe'?'limítrofe':c==='alto'||c==='baixo'?c:v&&!c?(k!=='pa'&&P.precisaIdade(E.perfil)?'escolha a idade':'sem faixa'):'')}
  const t=P.textoVitais(E.vitais);$('doc').textContent=t?'Vai para o prontuário: '+t:'Vazio conta como não aferido.'}
 function cartao(q){const extra=q.num?`<input class="val" data-extra="${q.id}" inputmode="decimal" placeholder="${q.num.rotulo}">`:''
  let ctl
@@ -45,8 +45,9 @@ function cartao(q){const extra=q.num?`<input class="val" data-extra="${q.id}" in
 function render(){
  $('sexo').innerHTML=P.SEXOS.map(([k,l])=>btn('sexo',k,l,E.perfil.sexo===k)).join('')
  $('faixa').innerHTML=P.FAIXAS.map(([k,l])=>btn('faixa',k,l,E.perfil.faixa===k,'sm')).join('')
+ $('idade').innerHTML=(P.IDADES[E.perfil.faixa]||[]).map(x=>btn('idade',x[0],x[1],E.perfil.idade===x[0],'sm')).join('')
  $('gest').innerHTML=P.podeGestar(E.perfil)?'<span class="note">Gestante?</span>'+btn('gest','sim','Sim',E.perfil.gestante==='sim','sm')+btn('gest','nao','Não',E.perfil.gestante==='nao','sm'):''
- const m=P.modeloExame(E.perfil);$('modelo').textContent=m?'Modelo de exame físico: '+m:'Sem perfil: a consulta segue, os vitais ficam sem classificação.'
+ const m=P.modeloExame(E.perfil);$('modelo').textContent=m?'Modelo de exame físico: '+m+(P.precisaIdade(E.perfil)?'. Escolha a idade para avaliar FC e FR.':''):'Sem perfil: a consulta segue, os vitais ficam sem classificação.'
  derivados()
  $('ess').innerHTML=P.ESSENCIAIS.map(q=>{const r=E.respostas[q.id];return`<div class="e ${r&&!r.confirmar?'ok':''}"><div class="note">${q.curta}${q.opcional?' (opcional)':''}</div>${r?`<b>${esc(r.v)}${r.extra?' · '+esc(r.extra):''}</b> ${r.confirmar?'<div class="note">ouvido, confirme</div>'+btn('confirmar',q.id,'Confirmar',false,'sm'):''}${btn('desfazer',q.id,'desfazer',false,'sm')}`:`<div class="row">${btn('r',q.id+'|Não','Nega',false,'sm')}<input data-extra="${q.id}" placeholder="qual?" style="width:90px">${btn('valor',q.id,'OK',false,'sm')}</div>`}</div>`}).join('')
  $('hip').innerHTML=Object.values(P.PROTOCOLOS).map(p=>btn('hip',p.id,p.titulo+(p.cid?' · '+p.cid:''),E.hipoteses.includes(p.id))).join('')+`<span class="note">${E.hipoteses.length?'Sugerida pela queixa. Toque para tirar ou incluir.':'Aparece quando a queixa for dita.'}</span>`
@@ -65,7 +66,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(b.dataset.demo){zerar();fila=[...DEMO[b.dataset.demo]];toca();return}
  const a=b.dataset.a,v=b.dataset.v;if(!a)return
  if(a==='zerar')return zerar()
- if(a==='sexo')E.perfil.sexo=v;if(a==='faixa')E.perfil.faixa=v;if(a==='gest')E.perfil.gestante=v
+ if(a==='sexo')E.perfil.sexo=v;if(a==='faixa'){E.perfil.faixa=v;delete E.perfil.idade}if(a==='idade')E.perfil.idade=v;if(a==='sexo'||a==='faixa'){if(!P.podeGestar(E.perfil))delete E.perfil.gestante}if(a==='gest')E.perfil.gestante=v
  if(a==='r'){const[id,x]=v.split('|'),t=extraDe(id),q=[...P.ESSENCIAIS,...P.perguntasDe(E.hipoteses)].find(q=>q.id===id);P.gravar(E,id,{v:x,extra:t?(t+(q?.num?' '+q.num.rotulo:'')):undefined,origem:'clique'})}
  if(a==='valor'){const t=extraDe(v);if(!t)return;const ess=P.ESSENCIAIS.some(q=>q.id===v);P.gravar(E,v,{v:ess?'Sim':t,extra:ess?t:undefined,origem:'clique'})}
  if(a==='confirmar')P.gravar(E,v,{...E.respostas[v],confirmar:false,origem:'clique'});if(a==='pular')puladas.add(v);if(a==='voltar')puladas.clear();if(a==='desfazer')P.desfazer(E,v)

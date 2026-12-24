@@ -17,14 +17,22 @@ const podeGestar=p=>p?.sexo==='F'&&['adolescente','adulto'].includes(p?.faixa)
 
 // ───── sinais vitais ─────
 const VITAIS=[['pa','PA','120x80','mmHg'],['fc','FC','88','bpm'],['fr','FR','18','irpm'],['sat','Sat','97','%'],['t','T','36,8','°C']]
-// [min,max] por faixa; null = não classificar (sem faixa proposta).
-const FAIXAS_VITAIS={
-  adulto:{pas:[90,139],pad:[60,89],fc:[60,100],fr:[12,20],sat:[95,100],t:[35.5,37.7]},
-  idoso:{pas:[90,139],pad:[60,89],fc:[60,100],fr:[12,20],sat:[95,100],t:[35.5,37.7]},
-  adolescente:{pas:null,pad:null,fc:[60,100],fr:[12,20],sat:[95,100],t:[35.5,37.7]},
-  crianca:{pas:null,pad:null,fc:[70,130],fr:[18,40],sat:[95,100],t:[35.5,37.7]},
-  lactente:{pas:null,pad:null,fc:[100,160],fr:[30,60],sat:[95,100],t:[35.5,37.7]}
+// Idade fina: FC e FR mudam muito nos primeiros anos. [p1,p10,p90,p99] de Fleming et al., Lancet 2011;377:1011-18, Web Tables 4 e 5.
+const IDADES={
+  lactente:[
+    ['0-3m','< 3 meses',[107,123,164,181],[25,34,57,66]],['3-6m','3 a 5 meses',[104,120,159,175],[24,33,55,64]],
+    ['6-9m','6 a 8 meses',[98,114,152,168],[23,31,52,61]],['9-12m','9 a 11 meses',[93,109,145,161],[22,30,50,58]],
+    ['12-18m','12 a 17 meses',[88,103,140,156],[21,28,46,53]],['18-24m','18 a 23 meses',[82,98,135,149],[19,25,40,46]]],
+  crianca:[
+    ['2-3a','2 anos',[76,92,128,142],[18,22,34,38]],['3-4a','3 anos',[70,86,123,136],[17,21,29,33]],
+    ['4-6a','4 e 5 anos',[65,81,117,131],[17,20,27,29]],['6-8a','6 e 7 anos',[59,74,111,123],[16,18,24,27]],
+    ['8-12a','8 a 11 anos',[52,67,103,115],[14,16,22,25]]],
+  adolescente:[['12-15a','12 a 14 anos',[47,62,96,108],[12,15,21,23]],['15-18a','15 a 17 anos',[43,58,92,104],[11,13,19,22]]]
 }
+const ADULTO={pas:[90,139],pad:[60,89],fc:[60,100],fr:[12,20]}
+const COMUM={sat:[95,100],t:[35.5,37.7]}
+const idadeDe=p=>(IDADES[p?.faixa]||[]).find(x=>x[0]===p?.idade)
+const precisaIdade=p=>!!IDADES[p?.faixa]&&!idadeDe(p)
 function lerVital(k,raw){
   const s=String(raw??'').trim().replace(',','.');if(!s)return null
   if(k==='pa'){
@@ -37,12 +45,18 @@ function lerVital(k,raw){
   if(!Number.isFinite(n)||n<lim[0]||n>lim[1]||(k!=='t'&&!Number.isInteger(n)))return{erro:'Valor fora do intervalo plausível'}
   return{n,texto:String(n).replace('.',',')}
 }
-function classificar(k,v,faixa){
-  if(!v||v.erro)return ''
-  const r=FAIXAS_VITAIS[faixa];if(!r)return ''
-  const um=(x,lim)=>!lim?'':x<lim[0]?'baixo':x>lim[1]?'alto':'normal'
-  if(k==='pa'){const s=um(v.pas,r.pas),d=um(v.pad,r.pad);if(!s||!d)return '';if(s==='baixo'||d==='baixo')return 'baixo';return s==='alto'||d==='alto'?'alto':'normal'}
-  return um(v.n,r[k])
+// '' = sem classificação. Pediátrico: fora de p10-p90 = limítrofe; fora de p1-p99 = baixo/alto. PA pediátrica não é classificada.
+function classificar(k,v,perfil){
+  if(!v||v.erro||!perfil?.faixa)return ''
+  const um=(x,l)=>x<l[0]?'baixo':x>l[1]?'alto':'normal'
+  if(COMUM[k])return um(v.n,COMUM[k])
+  if(IDADES[perfil.faixa]){
+    const id=idadeDe(perfil);if(!id||k==='pa')return ''
+    const [p1,p10,p90,p99]=k==='fc'?id[2]:id[3]
+    return v.n<p1?'baixo':v.n>p99?'alto':v.n<p10||v.n>p90?'limitrofe':'normal'
+  }
+  if(k==='pa'){const s=um(v.pas,ADULTO.pas),d=um(v.pad,ADULTO.pad);return s==='baixo'||d==='baixo'?'baixo':s==='alto'||d==='alto'?'alto':'normal'}
+  return um(v.n,ADULTO[k])
 }
 // Só o que o médico preencheu; vazio = não aferido (nunca "normal").
 function textoVitais(vit){
@@ -143,7 +157,7 @@ const emFoco=estado=>abertas(estado).slice(0,MAX_PERGUNTAS)
 const ehAlarme=(q,r)=>!!(q.alarme&&r&&r.v===(q.alarmeSe==='nao'?'Não':'Sim'))
 function alarmes(estado){
   const out=perguntasDe(estado.hipoteses).filter(q=>ehAlarme(q,estado.respostas[q.id])).map(q=>q.curta+': '+estado.respostas[q.id].v)
-  for(const[k,l]of VITAIS){const v=lerVital(k,estado.vitais[k]),c=classificar(k,v,estado.perfil.faixa);if(c&&c!=='normal')out.push(l+' '+v.texto+' ('+c+')')}
+  for(const[k,l]of VITAIS){const v=lerVital(k,estado.vitais[k]),c=classificar(k,v,estado.perfil);if(c==='baixo'||c==='alto')out.push(l+' '+v.texto+' ('+c+')')}
   return out
 }
 function antesDeLiberar(estado){
@@ -151,5 +165,5 @@ function antesDeLiberar(estado){
   faltam.sort((a,b)=>(b.alarme?1:0)-(a.alarme?1:0))
   return{perguntas:faltam.map(q=>q.curta),vitais:VITAIS.filter(([k])=>!String(estado.vitais[k]||'').trim()).map(v=>v[1])}
 }
-return{norm,SEXOS,FAIXAS,VITAIS,FAIXAS_VITAIS,ESSENCIAIS,PROTOCOLOS,MAX_PERGUNTAS,modeloExame,podeGestar,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,abertas,emFoco,ehAlarme,alarmes,antesDeLiberar}
+return{norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,PROTOCOLOS,MAX_PERGUNTAS,modeloExame,podeGestar,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,abertas,emFoco,ehAlarme,alarmes,antesDeLiberar}
 })

@@ -34,9 +34,15 @@ test('nome solto depois da pergunta fica a confirmar; comentário do médico nã
 })
 test('perfil e sinais vitais: classificação só com faixa; vazio é não aferido',()=>{
   assert.equal(P.modeloExame({sexo:'F',faixa:'lactente'}),'Lactente menina');assert.equal(P.modeloExame({sexo:'M',faixa:'adulto'}),'Homem')
-  const c=(k,x,f)=>P.classificar(k,P.lerVital(k,x),f)
-  assert.equal(c('sat','92','adulto'),'baixo');assert.equal(c('fc','130','lactente'),'normal');assert.equal(c('fc','130','adulto'),'alto');assert.equal(c('pa','12x8','adulto'),'normal');assert.equal(c('pa','90x60','crianca'),'');assert.equal(c('sat','92',undefined),'')
+  const c=(k,x,faixa,idade)=>P.classificar(k,P.lerVital(k,x),{faixa,idade})
+  assert.equal(c('sat','92','adulto'),'baixo');assert.equal(c('fc','130','lactente'),'','sem idade não classifica');assert.equal(c('fc','130','adulto'),'alto');assert.equal(c('pa','12x8','adulto'),'normal');assert.equal(c('pa','90x60','crianca'),'');assert.equal(c('sat','92',undefined),'')
   assert.ok(P.lerVital('sat','920').erro);assert.equal(P.textoVitais({pa:'12x8',sat:'92',fc:''}),'PA 120x80 mmHg, Sat 92%')
+})
+test('FC de 150: normal aos 3 meses, limítrofe com 1 ano, alta aos 5 anos',()=>{
+  const c=(k,x,faixa,idade)=>P.classificar(k,P.lerVital(k,x),{faixa,idade})
+  assert.equal(c('fc','150','lactente','3-6m'),'normal');assert.equal(c('fc','150','lactente','12-18m'),'limitrofe');assert.equal(c('fc','150','crianca','4-6a'),'alto');assert.equal(c('fc','95','lactente','3-6m'),'baixo')
+  assert.equal(c('fr','45','lactente','0-3m'),'normal');assert.equal(c('fr','45','crianca','4-6a'),'alto')
+  for(const f of Object.values(P.IDADES))for(const x of f)for(const l of[x[2],x[3]])assert.deepEqual([...l].sort((a,b)=>a-b),l,x[0])
 })
 test('antes de liberar: alarmes primeiro; alarme positivo aparece',()=>{
   const e=conversa(['Estou com diarreia.']);const a=P.antesDeLiberar(e);assert.equal(a.perguntas[0],'Sangue, muco ou pus');assert.ok(a.vitais.includes('Sat'))
