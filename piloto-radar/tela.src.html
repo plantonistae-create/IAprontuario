@@ -13,69 +13,85 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 .val{width:110px}.ess{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}.e{border:1px solid var(--line);border-radius:12px;padding:8px}.e.ok{background:var(--soft)}
 .ans{display:flex;gap:8px;justify-content:space-between;align-items:start;border-top:1px solid var(--line);padding:7px 0}.ans:first-of-type{border-top:0}.fr{font-size:12px;color:var(--mut)}
 .alarm{background:var(--redbg);border-color:var(--red);color:var(--red);font-weight:600}.note{font-size:12px;color:var(--mut)}.warn{background:var(--ambbg);color:var(--amb);border-color:var(--amb);font-size:13px}
+.q{padding:8px 10px;gap:6px;margin-bottom:6px}.q b{font-size:16px}.tag{font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}.tag.al{background:var(--redbg);color:var(--red)}.tag.ri{background:var(--ambbg);color:var(--amb)}
+button.sug{border-style:dashed}button.gr{border-color:var(--red);color:var(--red)}button.on.gr{background:var(--red);color:var(--card)}.comb{background:var(--ambbg);border-color:var(--amb);color:var(--amb);font-weight:600}.comb div+div{margin-top:4px}
+.lembrar{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
 </style></head><body><main>
-<section class="warn">PILOTO DE TESTE. Não é o NEXA em uso. Só casos inventados: não digite dados de paciente. Perguntas e faixas são propostas, ainda sem sua aprovação. Nada é enviado para fora desta página.</section>
+<section class="warn">PILOTO DE TESTE. Não é o NEXA em uso. Só casos inventados: não digite dados de paciente. Perguntas, faixas e avisos são propostas, ainda sem sua aprovação. Nada é enviado para fora desta página.</section>
 <section><h2>Paciente</h2><div class="row" id="sexo"></div><div class="row" id="faixa" style="margin-top:6px"></div><div class="row" id="idade" style="margin-top:6px"></div><div class="row" id="gest" style="margin-top:6px"></div><div class="note" id="modelo"></div></section>
-<section><h2>Sinais vitais (Tab passa para o próximo)</h2><div class="vit" id="vit"></div><div class="note" id="doc"></div></section>
+<section><h2>Sinais vitais (Tab passa para o próximo)</h2><div class="vit" id="vit"></div><div class="row" id="co2" style="margin-top:6px"></div><div class="note" id="doc"></div></section>
 <section class="alarm" id="alarmes" hidden></section>
+<section class="comb" id="comb" hidden></section>
 <section><h2>Sempre perguntar</h2><div class="ess" id="ess"></div></section>
-<section><h2>Hipótese</h2><div class="row" id="hip"></div></section>
+<section><h2>Hipótese</h2><div class="row" id="hip"></div><div class="row" id="sug" style="margin-top:6px"></div><input id="busca" placeholder="Incluir outra queixa (ex.: gota, picada, azia)" autocomplete="off" style="margin-top:8px"><div class="row" id="achados" style="margin-top:6px"></div></section>
 <section><h2>Perguntar agora</h2><div id="foco"></div></section>
+<section id="secexame" hidden><h2>Para lembrar</h2><div id="exame" class="note"></div></section>
 <section id="secans" hidden><h2>Já respondido</h2><div id="ans"></div></section>
 <section><h2>Antes de liberar</h2><div id="antes" class="note"></div></section>
-<section><h2>Simular a conversa (no app, isto vem do microfone)</h2><div class="row"><button class="sm" data-demo="geca">Tocar exemplo de diarreia</button><button class="sm" data-demo="resp">Tocar exemplo respiratório</button><button class="sm" data-a="zerar">Nova consulta</button></div>
+<section><h2>Simular a conversa (no app, isto vem do microfone)</h2><div class="row"><button class="sm" data-demo="geca">Diarreia</button><button class="sm" data-demo="resp">Falta de ar</button><button class="sm" data-demo="peito">Dor no peito</button><button class="sm" data-demo="lomb">Dor nas costas</button><button class="sm" data-a="zerar">Nova consulta</button></div>
 <form id="fala" class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="linha" placeholder="Digite uma fala, sem dizer quem falou" autocomplete="off"><button>Falar</button></form><div class="note" id="log"></div></section>
 </main>
 <script>/*CORE*/</script>
 <script>
 const P=RadarPiloto,$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
-const DEMO={geca:['Estou com diarreia desde ontem.','Tem sangue, muco ou pus nas fezes?','Não.','Teve febre?','Não, não tive.','Quantas vezes foi ao banheiro?','Umas seis vezes.','Está com dor na barriga?','Sim, um pouco.','Teve vômito?','Vomitei duas vezes.','Está conseguindo tomar líquido?','Sim.','Está urinando menos?','Não.','Tem alergia a algum remédio?','Não.','Tem alguma doença?','Tenho pressão alta.','Usa algum remédio todo dia?','Losartana.'],
-resp:['Tô com falta de ar e uma tosse.','Começou de repente?','Não, foi aos poucos.','Piora quando faz esforço?','Isso, quando subo escada.','A tosse é seca ou com catarro?','Com catarro amarelo.','Teve febre?','Tive, trinta e oito e meio.','Tem dor no peito?','Não.','Há quanto tempo começou?','Faz três dias.']}
-let E=P.novoEstado(),fila=null,puladas=new Set()
+const DEMO={geca:['Estou com diarreia desde ontem.','Tem sangue, muco ou pus nas fezes?','Não.','Teve febre?','Não, não tive.','Quantas vezes por dia está evacuando?','Umas seis vezes.','Está com dor na barriga?','Sim, um pouco.','Teve vômito?','Vomitei duas vezes.','Está conseguindo beber líquido?','Sim.','Está urinando menos?','Não.','Tem alergia a algum remédio?','Não.','Tem alguma doença?','Tenho pressão alta.','Usa algum remédio todo dia?','Losartana.'],
+resp:['Tô com falta de ar e uma tosse.','Começou de repente?','Não, foi aos poucos.','Piora quando faz esforço?','Isso, quando subo escada.','A tosse é seca ou com catarro?','Com catarro amarelo.','Teve febre?','Tive, trinta e oito e meio.','Eu não tenho dor no peito.','Tem alguma doença?','Tenho DPOC.','Há quanto tempo começou?','Faz três dias.'],
+peito:['Doutor, tô com um aperto no peito.','A dor vai para o braço, pescoço, queixo ou costas?','Vai para o braço esquerdo.','Teve suor frio ou enjoo?','Tive.','Há quanto tempo começou?','Faz duas horas.','Alguém da família teve infarto cedo?','Meu pai.','Sim, com quarenta e cinco anos.','Você fuma?','Parei de fumar.'],
+lomb:['Travei as costas ontem carregando peso.','Perdeu o controle da urina ou das fezes?','Não.','Perdeu força na perna?','Não.','A dor desce para a perna?','Desce para a perna direita.','A dor é fraca, moderada ou forte?','Oito.','Também estou com dor de garganta e tontura.']}
+let E=P.novoEstado(),fila=null
 const btn=(a,v,t,on,cls='')=>`<button type="button" class="${cls} ${on?'on':''}" data-a="${a}" data-v="${esc(v)}">${esc(t)}</button>`
+const hipBtn=(p,on,cls='')=>btn('hip',p.id,p.titulo+(on&&p.cid?' · '+p.cid:''),on,(p.grave?'gr ':'')+cls)
 function vitaisDom(){$('vit').innerHTML=P.VITAIS.map(([k,l,ex])=>`<label>${l}<input data-vit="${k}" inputmode="${k==='pa'?'text':'decimal'}" placeholder="${ex}"><small></small></label>`).join('')}
-function pintaVitais(){for(const i of document.querySelectorAll('[data-vit]')){const k=i.dataset.vit,v=P.lerVital(k,E.vitais[k]),c=P.classificar(k,v,E.perfil);i.className=v?.erro?'erro':c;i.nextElementSibling.textContent=v?.erro||(c==='limitrofe'?'limítrofe':c==='alto'||c==='baixo'?c:v&&!c?(k!=='pa'&&P.precisaIdade(E.perfil)?'escolha a idade':'sem faixa'):'')}
+function pintaVitais(){for(const i of document.querySelectorAll('[data-vit]')){const k=i.dataset.vit,v=P.lerVital(k,E.vitais[k]),c=P.classificar(k,v,E.perfil);i.className=v?.erro?'erro':c;i.nextElementSibling.textContent=v?.erro||(c==='limitrofe'?'limítrofe':c==='alto'||c==='baixo'?c:v&&!c?(!E.perfil.faixa?'marque o perfil':P.precisaIdade(E.perfil)?'escolha a idade':'sem faixa'):'')}
  const t=P.textoVitais(E.vitais);$('doc').textContent=t?'Vai para o prontuário: '+t:'Vazio conta como não aferido.'}
 function cartao(q){const extra=q.num?`<input class="val" data-extra="${q.id}" inputmode="decimal" placeholder="${q.num.rotulo}">`:''
  let ctl
  if(q.tipo==='sn')ctl=btn('r',q.id+'|Sim','Sim')+btn('r',q.id+'|Não','Não')+extra
- else if(q.tipo==='escolha')ctl=q.opcoes.map(o=>btn('r',q.id+'|'+o,o)).join('')
- else ctl=`<input class="val" data-extra="${q.id}" placeholder="${q.tipo==='num'?'nº':'ex.: 2 dias'}">`+btn('valor',q.id,'OK')
- return`<div class="q ${q.alarme?'al':''}" data-q="${q.id}"><b>${esc(q.texto)}</b><div class="row">${ctl}${btn('r',q.id+'|Não se aplica','Não se aplica',false,'sm')}${btn('pular',q.id,'Pular',false,'sm')}</div></div>`}
+ else if(q.tipo==='escolha')ctl=q.ops.map(o=>btn('r',q.id+'|'+o[0],o[0])).join('')+(q.dor?`<input class="val" data-extra="${q.id}" inputmode="numeric" placeholder="0 a 10">`+btn('valor',q.id,'OK',false,'sm'):'')
+ else ctl=`<input class="val" data-extra="${q.id}" placeholder="${q.tipo==='num'?'nº':q.tipo==='tempo'?'ex.: 2 dias':'escreva'}">`+btn('valor',q.id,'OK')
+ return`<div class="q ${q.alarme?'al':''}" data-q="${q.id}"><b>${esc(q.texto)}${q.alarme?'<span class="tag al">alarme</span>':q.risco?'<span class="tag ri">risco</span>':''}</b><div class="row">${ctl}${btn('r',q.id+'|Não se aplica','Não se aplica',false,'sm')}${btn('pular',q.id,'Pular',false,'sm')}</div></div>`}
+function achados(){const t=P.norm($('busca').value);$('achados').innerHTML=t.length<2?'':Object.values(P.PROTOCOLOS).filter(p=>!E.hipoteses.includes(p.id)&&P.cabe(p.so,E.perfil)&&(P.norm(p.titulo+' '+p.nome+' '+p.pensar).includes(t)||p.gatilho.test(t))).slice(0,8).map(p=>hipBtn(p,false,'sm')).join('')||'<span class="note">Nada encontrado.</span>'}
 function render(){
  $('sexo').innerHTML=P.SEXOS.map(([k,l])=>btn('sexo',k,l,E.perfil.sexo===k)).join('')
  $('faixa').innerHTML=P.FAIXAS.map(([k,l])=>btn('faixa',k,l,E.perfil.faixa===k,'sm')).join('')
  $('idade').innerHTML=(P.IDADES[E.perfil.faixa]||[]).map(x=>btn('idade',x[0],x[1],E.perfil.idade===x[0],'sm')).join('')
  $('gest').innerHTML=P.podeGestar(E.perfil)?'<span class="note">Gestante?</span>'+btn('gest','sim','Sim',E.perfil.gestante==='sim','sm')+btn('gest','nao','Não',E.perfil.gestante==='nao','sm'):''
- const m=P.modeloExame(E.perfil);$('modelo').textContent=m?'Modelo de exame físico: '+m+(P.precisaIdade(E.perfil)?'. Escolha a idade para avaliar FC e FR.':''):'Sem perfil: a consulta segue, os vitais ficam sem classificação.'
+ const m=P.modeloExame(E.perfil);$('modelo').textContent=m?'Modelo de exame físico: '+m+(P.precisaIdade(E.perfil)?'. Escolha a idade para avaliar FC, FR e PA.':''):'Sem perfil: a consulta segue, os vitais ficam sem classificação.'
+ $('co2').innerHTML=E.perfil.co2||P.podeReterCO2(E)?'<span class="note">DPOC que retém CO₂? Muda a faixa da saturação.</span>'+btn('co2','sim','Sim',E.perfil.co2==='sim','sm')+btn('co2','nao','Não',E.perfil.co2==='nao','sm'):''
  derivados()
  $('ess').innerHTML=P.ESSENCIAIS.map(q=>{const r=E.respostas[q.id];return`<div class="e ${r&&!r.confirmar?'ok':''}"><div class="note">${q.curta}${q.opcional?' (opcional)':''}</div>${r?`<b>${esc(r.v)}${r.extra?' · '+esc(r.extra):''}</b> ${r.confirmar?'<div class="note">ouvido, confirme</div>'+btn('confirmar',q.id,'Confirmar',false,'sm'):''}${btn('desfazer',q.id,'desfazer',false,'sm')}`:`<div class="row">${btn('r',q.id+'|Não','Nega',false,'sm')}<input data-extra="${q.id}" placeholder="qual?" style="width:90px">${btn('valor',q.id,'OK',false,'sm')}</div>`}</div>`}).join('')
- $('hip').innerHTML=Object.values(P.PROTOCOLOS).map(p=>btn('hip',p.id,p.titulo+(p.cid?' · '+p.cid:''),E.hipoteses.includes(p.id))).join('')+`<span class="note">${E.hipoteses.length?'Sugerida pela queixa. Toque para tirar ou incluir.':'Aparece quando a queixa for dita.'}</span>`
- const foco=P.abertas(E).filter(q=>!puladas.has(q.id)).slice(0,P.MAX_PERGUNTAS)
- $('foco').innerHTML=foco.map(cartao).join('')||`<div class="note">${E.hipoteses.length?'Nenhuma pergunta aberta.'+(puladas.size?' '+btn('voltar','x','Ver as puladas',false,'sm'):''):'Sem contexto ainda.'}</div>`
- const resp=P.perguntasDe(E.hipoteses).filter(q=>E.respostas[q.id]);$('secans').hidden=!resp.length
- $('ans').innerHTML=resp.map(q=>{const r=E.respostas[q.id];return`<div class="ans"><div><b>${esc(q.curta)}: ${esc(r.v)}${r.extra?' · '+esc(r.extra):''}</b><div class="fr">${r.origem==='clique'?'marcado por você':'ouvido: “'+esc(r.frase)+'”'}</div></div>${btn('desfazer',q.id,'Desfazer',false,'sm')}</div>`}).join('')
+ $('hip').innerHTML=E.hipoteses.map(h=>hipBtn(P.PROTOCOLOS[h],true)).join('')+`<span class="note">${E.hipoteses.length?'Toque para tirar.':'Aparece quando a queixa for dita.'}</span>`
+ $('sug').innerHTML=E.sugeridas.length?'<span class="note">Considerar também:</span>'+E.sugeridas.map(h=>hipBtn(P.PROTOCOLOS[h],false,'sm sug')).join(''):''
+ achados()
+ const foco=P.emFoco(E),resto=P.abertas(E).length-foco.length
+ $('foco').innerHTML=(foco.map(cartao).join('')||`<div class="note">${E.hipoteses.length?'Nenhuma pergunta aberta.':'Sem contexto ainda.'}</div>`)+`<div class="row note">${resto>0?'Mais '+resto+' na fila.':''}${E.puladas.length?btn('voltar','x','Ver as puladas ('+E.puladas.length+')',false,'sm'):''}</div>`
+ $('secexame').hidden=!E.hipoteses.length;$('exame').innerHTML=E.hipoteses.map(h=>{const p=P.PROTOCOLOS[h];return`<div><b>${esc(p.titulo)}</b><br>No exame: ${esc(p.exame)}.<br>Pensar também em: ${esc(p.pensar)}.</div>`}).join('<div class="lembrar"></div>')
+ const ids=P.perguntasDe(E.hipoteses).map(q=>q.id),resp=Object.keys(E.respostas).filter(id=>P.BANCO[id]).sort((a,b)=>ids.indexOf(a)-ids.indexOf(b));$('secans').hidden=!resp.length
+ $('ans').innerHTML=resp.map(id=>{const q=P.BANCO[id],r=E.respostas[id];return`<div class="ans"><div><b>${esc(q.curta)}: ${esc(r.v)}${r.extra?' · '+esc(r.extra):''}</b><div class="fr">${r.origem==='clique'?'marcado por você':'ouvido: “'+esc(r.frase)+'”'}</div></div>${btn('desfazer',q.id,'Desfazer',false,'sm')}</div>`}).join('')
 }
 function derivados(){
  pintaVitais()
  const al=P.alarmes(E);$('alarmes').hidden=!al.length;$('alarmes').textContent='Atenção: '+al.join(' · ')
- const a=P.antesDeLiberar(E);$('antes').innerHTML=(a.perguntas.length?'Falta perguntar: <b>'+esc(a.perguntas.join(' · '))+'</b>':'Perguntas completas.')+'<br>'+(a.vitais.length?'Não aferidos: '+esc(a.vitais.join(', ')):'Vitais completos.')
+ const co=P.combinados(E);$('comb').hidden=!co.length;$('comb').innerHTML=co.map(x=>'<div>'+esc(x)+'</div>').join('')
+ const a=P.antesDeLiberar(E),l=[];if(a.essenciais.length)l.push('Sempre perguntar: <b>'+esc(a.essenciais.join(' · '))+'</b>');if(a.alarmes.length)l.push('Alarmes sem resposta: <b>'+esc(a.alarmes.join(' · '))+'</b>');if(a.riscos.length)l.push('Fatores de risco sem resposta: '+esc(a.riscos.join(' · ')));if(a.outras)l.push('Outras perguntas abertas: '+a.outras)
+ l.push(a.vitais.length?'Não aferidos: '+esc(a.vitais.join(', ')):'Vitais completos.');$('antes').innerHTML=l.join('<br>')
 }
 const extraDe=id=>document.querySelector(`[data-extra="${id}"]`)?.value.trim()||''
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return
  if(b.dataset.demo){zerar();fila=[...DEMO[b.dataset.demo]];toca();return}
  const a=b.dataset.a,v=b.dataset.v;if(!a)return
  if(a==='zerar')return zerar()
- if(a==='sexo')E.perfil.sexo=v;if(a==='faixa'){E.perfil.faixa=v;delete E.perfil.idade}if(a==='idade')E.perfil.idade=v;if(a==='sexo'||a==='faixa'){if(!P.podeGestar(E.perfil))delete E.perfil.gestante}if(a==='gest')E.perfil.gestante=v
- if(a==='r'){const[id,x]=v.split('|'),t=extraDe(id),q=[...P.ESSENCIAIS,...P.perguntasDe(E.hipoteses)].find(q=>q.id===id);P.gravar(E,id,{v:x,extra:t?(t+(q?.num?' '+q.num.rotulo:'')):undefined,origem:'clique'})}
- if(a==='valor'){const t=extraDe(v);if(!t)return;const ess=P.ESSENCIAIS.some(q=>q.id===v);P.gravar(E,v,{v:ess?'Sim':t,extra:ess?t:undefined,origem:'clique'})}
- if(a==='confirmar')P.gravar(E,v,{...E.respostas[v],confirmar:false,origem:'clique'});if(a==='pular')puladas.add(v);if(a==='voltar')puladas.clear();if(a==='desfazer')P.desfazer(E,v)
- if(a==='hip'){const i=E.hipoteses.indexOf(v);if(i>=0){E.hipoteses.splice(i,1);E.descartadas.push(v)}else{E.descartadas=E.descartadas.filter(x=>x!==v);if(E.hipoteses.length>=2)E.hipoteses.shift();E.hipoteses.push(v)}}
- render()})
-document.addEventListener('input',ev=>{const k=ev.target.dataset?.vit;if(!k)return;E.vitais[k]=ev.target.value;derivados()})
+ if(a==='sexo')E.perfil.sexo=v;if(a==='faixa'){E.perfil.faixa=v;delete E.perfil.idade}if(a==='idade')E.perfil.idade=v;if(a==='gest')E.perfil.gestante=v;if(a==='co2')E.perfil.co2=v
+ if(['sexo','faixa','idade','gest'].includes(a))P.ajustarPerfil(E)
+ if(a==='r'){const i=v.indexOf('|'),id=v.slice(0,i),x=v.slice(i+1),t=extraDe(id),q=P.BANCO[id];P.gravar(E,id,{v:x,extra:t?(t+(q?.num?' '+q.num.rotulo:q?.dor?'/10':'')):undefined,origem:'clique'})}
+ if(a==='valor'){const t=extraDe(v);if(!t)return;const ess=P.ESSENCIAIS.some(q=>q.id===v);if(P.BANCO[v]?.dor&&!(Number(t)>=0&&Number(t)<=10))return;P.gravar(E,v,{v:ess?'Sim':P.BANCO[v]?.dor?t+'/10':t,extra:ess?t:undefined,origem:'clique'})}
+ if(a==='confirmar')P.gravar(E,v,{...E.respostas[v],confirmar:false,origem:'clique'});if(a==='pular')E.puladas.push(v);if(a==='voltar')E.puladas=[];if(a==='desfazer')P.desfazer(E,v)
+ if(a==='hip'){P.alternarHipotese(E,v);$('busca').value=''}
+ P.cruzar(E);render()})
+document.addEventListener('input',ev=>{if(ev.target.id==='busca')return achados();const k=ev.target.dataset?.vit;if(!k)return;E.vitais[k]=ev.target.value;derivados()})
 function falar(l){P.ouvir(E,l);$('log').textContent='Última fala: “'+l+'”';render()}
 function toca(){if(!fila?.length)return;falar(fila.shift());setTimeout(toca,900)}
-function zerar(){fila=null;E=P.novoEstado();puladas=new Set();vitaisDom();$('log').textContent='';render()}
+function zerar(){fila=null;E=P.novoEstado();$('busca').value='';vitaisDom();$('log').textContent='';render()}
 $('fala').addEventListener('submit',ev=>{ev.preventDefault();const l=$('linha').value.trim();if(l){$('linha').value='';falar(l)}})
 zerar()
 </script></body></html>
