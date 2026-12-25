@@ -17,7 +17,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 button.sug{border-style:dashed}button.gr{border-color:var(--red);color:var(--red)}button.on.gr{background:var(--red);color:var(--card)}.comb{background:var(--ambbg);border-color:var(--amb);color:var(--amb);font-weight:600}.comb div+div{margin-top:4px}
 .lembrar{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
 </style></head><body><main>
-<section class="warn">PILOTO DE TESTE. Não é o NEXA em uso. Só casos inventados: não digite dados de paciente. Perguntas, faixas e avisos são propostas, ainda sem sua aprovação. Nada é enviado para fora desta página.</section>
+<section class="warn">PILOTO DE TESTE. Não é o NEXA em uso. Só casos inventados: não digite dados de paciente. As faixas dos vitais, os avisos e 12 queixas já têm sua aprovação; as outras 36 são propostas. Nada é enviado para fora desta página.</section>
 <section><h2>Paciente</h2><div class="row" id="sexo"></div><div class="row" id="faixa" style="margin-top:6px"></div><div class="row" id="idade" style="margin-top:6px"></div><div class="row" id="gest" style="margin-top:6px"></div><div class="note" id="modelo"></div></section>
 <section><h2>Sinais vitais (Tab passa para o próximo)</h2><div class="vit" id="vit"></div><div class="row" id="co2" style="margin-top:6px"></div><div class="note" id="doc"></div></section>
 <section class="alarm" id="alarmes" hidden></section>
@@ -31,7 +31,8 @@ button.sug{border-style:dashed}button.gr{border-color:var(--red);color:var(--red
 <section><h2>Simular a conversa (no app, isto vem do microfone)</h2><div class="row"><button class="sm" data-demo="geca">Diarreia</button><button class="sm" data-demo="resp">Falta de ar</button><button class="sm" data-demo="peito">Dor no peito</button><button class="sm" data-demo="lomb">Dor nas costas</button><button class="sm" data-a="zerar">Nova consulta</button></div>
 <form id="fala" class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="linha" placeholder="Digite uma fala, sem dizer quem falou" autocomplete="off"><button>Falar</button></form><div class="note" id="log"></div></section>
 </main>
-<script>/* NEXA Radar — PILOTO. Conteúdo clínico PROPOSTO, sem aprovação do proprietário: banco de perguntas, roteiros por queixa e fontes.
+<script>/* NEXA Radar — PILOTO. Banco de perguntas, roteiros por queixa e fontes. Só os roteiros com `aprovado` foram aprovados pelo proprietário (perguntas e ordem); os demais são PROPOSTA.
+ * `escuta`: pergunta que o proprietário tirou, mas que alimenta um aviso aprovado. Nunca é perguntada; conta se for dita.
  * `conduta` e `exame` são texto para revisão: `conduta` NÃO aparece na tela. Expressões avaliadas sobre texto sem acento e em minúsculas. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RadarRoteiros=api})(globalThis,()=>{
 'use strict'
@@ -336,40 +337,40 @@ const F={
 /* Pergunta: prefixo "!" = sinal de alarme, "*" = fator de risco, "~" = prática clínica sem fonte lida nesta rodada; sufixo "<id" = só depois de "Sim" em id. */
 const ROTEIROS=[
  {id:'avc',titulo:'AVC',cid:'I64',nome:'Déficit neurológico súbito',grave:true,gatilho:/\brosto (paralisad\w+|torto)\b|\bboca (dele |dela )?(torta|entortou)\b|\bfala\w* (enrolad\w+|embolad\w+)\b|\bperdeu a (fala|forca)\b|\b(braco|perna|lado)\b.{0,20}\b(sem forca|paralisad\w+)\b|\bderrame\b|\bavc\b/,
-  p:['!vistobem','!deficit','!subita','*anticoag','!dorcabeca','!convulsao','visao','melhorou','*avcrec','*sangrec','~testa'],
+  p:['!vistobem','!deficit','!subita','*anticoag','!dorcabeca','!convulsao','*avcrec','*sangrec','~testa'],escuta:['visao'],aprovado:'2026-12-25',
   pensar:'AVC isquêmico, hemorrágico, AIT, hipoglicemia, crise convulsiva',exame:'Glicemia capilar, PA, exame neurológico, ritmo do pulso',conduta:'A hora em que foi visto bem define a janela: trombólise até 4h30 e trombectomia até 8 h (8 a 24 h em casos selecionados).',f:['avc']},
  {id:'toracica',titulo:'Dor torácica',cid:'R07.4',nome:'Dor no peito, investigar infarto',grave:true,gatilho:/\bdor (no|do) peito\b(?! do pe)|\bdor toracica\b|\bpeito (doendo|apertad\w+|apertando)\b|\b(aperto|peso) no peito\b|\binfart(o|ando)\b/,
-  p:['!tipodor','!irradia','!suor','!faltaar','tempo','!subita','esforco','!desmaio','pleur','*infarto','*fuma','*famdac','*imob','intens'],
+  p:['!tipodor','!irradia','!faltaar','!subita','tempo','pleur','esforco','intens','!suor','!desmaio','*infarto','*fuma','*famdac','*imob'],aprovado:'2026-12-25',
   pensar:'Infarto, dissecção de aorta, embolia pulmonar, pneumotórax, refluxo, dor muscular, ansiedade',exame:'ECG em até 10 minutos, PA nos dois braços, pulsos, ausculta, panturrilhas',conduta:'Dor atual, ou que durou mais de 10 minutos, pede ECG em até 10 minutos, mesmo que já tenha passado.',f:['tor','uftm']},
  {id:'alergia',titulo:'Alergia / anafilaxia',cid:'T78.4',nome:'Reação alérgica',grave:true,gatilho:/\b(alergia|reacao alergica)\b.{0,30}\b(agora|hoje|comi|tomei|atacou|corpo)\b|\burticaria\b|\bempolad\w+|\b(labio|lingua|garganta|rosto) (esta |ta )?(inchad\w+|inchando|fechando|inchou)\b|\bcoceira no corpo\b|\bplacas (vermelhas )?(no|pelo) corpo\b/,
-  p:['!faltaar','!incboca','!desmaio','!vomito','urtica','gatilho','tempo','*anafprev','!dorabd'],
+  p:['!faltaar','!incboca','urtica','tempo','gatilho','*anafprev','!dorabd'],escuta:['!desmaio'],aprovado:'2026-12-25',
   pensar:'Anafilaxia, urticária, angioedema',exame:'PA, saturação, ausculta, voz, pele e mucosas',conduta:'Pele ou mucosa com falta de ar, PA baixa ou sintoma digestivo intenso preenche critério de anafilaxia; após alérgeno provável, PA baixa ou broncoespasmo bastam, mesmo sem pele.',f:['ana']},
  {id:'convulsao',titulo:'Convulsão',cid:'R56.8',nome:'Crise convulsiva',grave:true,gatilho:/\bconvuls\w+|\bcrise epileptica\b|\bepilepsia\b|\bse debat\w+/,
-  p:['!duracao','!primeira','!febre','!trauma','!sonolento','!deficit','*parouanti','*alcool','!gravida','lingua','*sono','*remnovo','*diabetes','~*diuretico'],
+  p:['!duracao','!primeira','!febre','!trauma','!sonolento','lingua','!deficit','*parouanti','*alcool','*sono','*remnovo','*diabetes','!gravida'],aprovado:'2026-12-25',
   pensar:'Epilepsia, convulsão febril, hipoglicemia, abstinência, meningite, trauma, eclâmpsia, síncope',exame:'Glicemia capilar, temperatura, nuca, exame neurológico, língua',conduta:'Febre com rigidez de nuca, déficit focal ou confusão que não melhora apontam causa secundária.',f:['cvs','cab']},
  {id:'dispneia',titulo:'Falta de ar / asma',cid:'R06.0',nome:'Dispneia',grave:true,gatilho:/\bfalta de ar\b|\bdispneia\b|\bchiad\w*|\bchiando\b|\bdificuldade (para|pra) respirar\b|\bcrise de (asma|bronquite)\b/,
-  p:['!repouso','!subita','!dorpeito','febre','chiado','esforco','tosse','tempo','!perna','deitar','!hemoptise','*imob','*asmagrave<chiado','*fuma','*cardiaco'],
+  p:['!subita','tempo','!dorpeito','!repouso','febre','chiado','esforco','tosse','!hemoptise','!perna','deitar','*imob','*asmagrave<chiado','*fuma','*cardiaco'],aprovado:'2026-12-25',
   pensar:'Asma, DPOC, pneumonia, insuficiência cardíaca, embolia pulmonar',exame:'Saturação, FR, fala frases?, tiragem, ausculta, edema de pernas',conduta:'Na asma, não conseguir falar ou beber, cianose ou saturação abaixo de 92% indica gravidade. Na pneumonia, CRB-65 ajuda a decidir o local de tratamento.',f:['cab','asm','uftm']},
  {id:'tce',titulo:'Pancada na cabeça',cid:'S09.9',nome:'Traumatismo craniano',grave:true,gatilho:/\b(bati|bateu|pancada|batida|trauma)\b.{0,15}\bcabeca\b|\btraumatismo\b/,
-  p:['!perdacons','!vomito','!amnesia','!sonolento','!convulsao','!altura','*anticoag','!dorcabeca','!deficit','tempo','*alcool'],
+  p:['!perdacons','!vomito','!amnesia','!sonolento','!convulsao','!altura','!dorcabeca','*anticoag','!deficit','*alcool'],aprovado:'2026-12-25',
   pensar:'Hematoma intracraniano, fratura de crânio, lesão cervical',exame:'Glasgow, pupilas, sinais de fratura de base, coluna cervical, hematoma no couro cabeludo',conduta:'No adulto, favorecem tomografia: mais de 65 anos, 2 ou mais vômitos, convulsão, perda de consciência acima de 5 min, amnésia de 30 min ou mais, déficit, suspeita de fratura, coagulopatia. Na criança, regra PECARN.',f:['tce','tcp']},
  {id:'cefaleia',titulo:'Dor de cabeça',cid:'R51',nome:'Cefaleia',gatilho:/\bdor de cabeca\b|\bcabeca (doendo|doi)\b|\benxaqueca\b|\bcefaleia\b/,
-  p:['!subita','!piorvida','!febre','!deficit','!nuca','!padrao','!visao','vomito','!trauma','luz','valsalva','*cancer','*imuno','!gravida','*analgesico','intens','tempo'],
+  p:['!subita','tempo','intens','!piorvida','!padrao','!visao','vomito','luz','!trauma','!febre','!deficit','!nuca','valsalva','*cancer','*imuno','!gravida','*analgesico'],aprovado:'2026-12-25',
   pensar:'Enxaqueca, cefaleia tensional, hemorragia subaracnóidea, meningite, massa, trombose venosa, pré-eclâmpsia',exame:'PA, temperatura, nuca, exame neurológico, fundo de olho',conduta:'Início súbito, febre com nuca rígida, déficit, mudança de padrão, início após os 50 anos, gestação ou imunossupressão pedem investigação antes da alta.',f:['cab','snn']},
  {id:'febreinf',titulo:'Febre na criança',cid:'R50.9',nome:'Febre em lactente ou criança',so:'crianca',gatilho:/\bfebre\b|\bfebril\b/,
-  p:['!sonolento','!liquido','!faltaar','!manchas','!convulsao','febre','tempo','!urina','!semfebre','vomito','tosse','*vacina'],
+  p:['tempo','!sonolento','!liquido','!semfebre','!faltaar','!urina','vomito','tosse','!convulsao','!manchas','*vacina'],escuta:['febre'],aprovado:'2026-12-25',
   pensar:'Virose, otite, pneumonia, infecção urinária, meningite, sepse',exame:'Estado geral, perfusão, FR, tiragem, fontanela, nuca, pele, ouvidos, garganta',conduta:'Menor de 3 meses com febre é grupo de alto risco. FC alta para a idade, FR alta, saturação até 95% ou enchimento capilar acima de 3 s apontam maior risco.',f:['feb','cab','pel']},
  {id:'dengue',titulo:'Suspeita de dengue',cid:'A90',nome:'Síndrome febril, investigar dengue',gatilho:/\bdengue\b|\bdor atras dos olhos\b|\bfebre\b.*\bdor(es)? (no|pelo) corpo\b|\bdor(es)? (no|pelo) corpo\b.*\bfebre\b/,
-  p:['febre','tempo','!dorabd','!vomito','!sangramento','!tontlev','!sonolento','dorolhos','manchas','dorcorpo','!urina','liquido','*gravida'],
+  p:['febre','tempo','dorolhos','dorcorpo','manchas','!dorabd','!vomito','!tontlev','!sangramento','!sonolento','!urina','*gravida'],aprovado:'2026-12-25',
   pensar:'Dengue, chikungunya, influenza, leptospirose, outras viroses',exame:'PA deitado e em pé, prova do laço, abdome, hidratação, enchimento capilar',conduta:'Os sinais de alarme costumam aparecer quando a febre cede. Classificar em grupos A, B, C ou D antes de liberar.',f:['den']},
  {id:'gripal',titulo:'Síndrome gripal / IVAS',cid:'J06.9',nome:'Quadro gripal ou resfriado',gatilho:/\btosse\b|\btossindo\b|\bgripe\b|\bgripad\w+|\bresfriad\w+|\bcoriza\b|\bnariz (entupido|escorrendo)\b/,
-  p:['!faltaar','febre','tempo','tosse','!dorpeito','!sonolento','!liquido','dorcorpo','coriza','*imuno','*gravida','hemoptise','~*tbsem','~suornot','peso'],
+  p:['!faltaar','febre','tempo','tosse','dorcorpo','coriza','!dorpeito','!sonolento','!liquido','*imuno','*gravida','~*tbsem','hemoptise','~suornot','peso'],aprovado:'2026-12-25',
   pensar:'Resfriado, influenza, covid-19, pneumonia, sinusite',exame:'Saturação, FR, ausculta, garganta, ouvidos',conduta:'Falta de ar, FR acima de 30, PA baixa ou confusão apontam gravidade. O antiviral, quando indicado, rende mais nas primeiras 48 h.',f:['cab']},
  {id:'geca',titulo:'Diarreia / GECA',cid:'A09',nome:'Gastroenterocolite aguda',gatilho:/\bdiarrei\w*|\bgastroenterite\b|\bfezes (moles|liquidas)\b|\bevacuac\w* liquidas?|\bintestino solto\b/,
-  p:['!sangue','febre','tempo','!liquido','vomito','dorabd','evac','!urina','!sonolento','*imuno'],
+  p:['tempo','febre','evac','!sangue','vomito','dorabd','!liquido','!urina','!sonolento','*imuno'],aprovado:'2026-12-25',
   pensar:'Gastroenterite viral, disenteria, intoxicação alimentar, apendicite, medicamento',exame:'Hidratação (olhos, boca, prega, pulso), abdome',conduta:'Pelo Ministério da Saúde, antibiótico só na diarreia com sangue e comprometimento do estado geral, ou na suspeita de cólera grave. Sem sinal de alarme: hidratação, sintomáticos e orientação de retorno.',f:['dia']},
  {id:'dorabd',titulo:'Dor abdominal',cid:'R10.4',nome:'Dor na barriga',gatilho:/\bpedra na vesicula\b|\bapendicite\b|\bdiverticulite\b|\bdor (na|de|no pe da) barriga\b|\bdor abdominal\b|\bbarriga doendo\b|\bdor na boca do estomago\b|\bdor no estomago\b/,
-  p:['localabd','!subita','!vomito','febre','!gravida','!gases','!sangdig','tempo','intens','*operado','*alcool','!desmaio','ardencia','*imuno'],
+  p:['localabd','!subita','tempo','intens','!vomito','febre','!gases','*operado','!gravida','!sangdig','*alcool','!desmaio','ardencia','*imuno'],aprovado:'2026-12-25',
   pensar:'Apendicite, colecistite, pancreatite, obstrução, úlcera perfurada, gravidez ectópica, cólica renal, infarto',exame:'Defesa, descompressão brusca, Murphy, distensão, Giordano, hérnias',conduta:'Dor intensa, sinal de choque, peritonite ou distensão pedem prioridade. Mulher que pode engravidar: afastar gestação.',f:['cab','abd']},
  {id:'lombar',titulo:'Dor lombar',cid:'M54.5',nome:'Lombalgia',gatilho:/\bdor (na lombar|nas costas|na coluna)\b|\blombalgia\b|\bcostas (doendo|travou|travad\w+)\b|\btravei as costas\b/,
   p:['!esfincter','!fracperna','!sela','!trauma','!febre','irradperna','tempo','intens','!noturna','*cancer','!peso','*osteo','*imuno','ardencia'],
@@ -484,7 +485,7 @@ return{BANCO,ROTEIROS,FONTES:F}
 })
 
 ;/* NEXA Radar — PILOTO. Lógica pura: sem rede, sem DOM, sem chamada paga, sem escrita no prontuário.
- * Conteúdo clínico em roteiros.js. Faixas, perguntas e alertas são PROPOSTAS, ainda não aprovadas clinicamente (ver REGRAS-PARA-APROVACAO.md). */
+ * Conteúdo clínico em roteiros.js. Faixas de vitais e avisos combinados aprovados pelo proprietário em 25/12/2026; roteiros, só os marcados `aprovado` (ver REGRAS-PARA-APROVACAO.md). */
 (function(root,factory){const no=typeof module==='object'&&module.exports;const api=factory(no?require('./roteiros.js'):root.RadarRoteiros);if(no)module.exports=api;else root.RadarPiloto=api})(globalThis,dados=>{
 'use strict'
 const {BANCO,ROTEIROS,FONTES}=dados
@@ -571,6 +572,7 @@ function classificar(k,v,perfil){
     return anos>=12?'normal':''   // 1 a 11 anos abaixo de 120x80: depende de percentil por sexo, idade e altura
   }
   const [p1,p10,p90,p99]=k==='fc'?id[2]:id[3]
+  if(ehCrianca(perfil))return v.n<p10?'baixo':v.n>p90?'alto':'normal'   // decisão do proprietário: avisar mais cedo em lactente e criança
   return v.n<p1?'baixo':v.n>p99?'alto':v.n<p10||v.n>p90?'limitrofe':'normal'
 }
 // Só o que o médico preencheu; vazio = não aferido (nunca "normal").
@@ -587,8 +589,9 @@ const ESSENCIAIS=[
   Q('antec',['Antecedentes','Já fez cirurgia ou ficou internado?','sn',{ask:/\bja (fez|teve) (alguma )?cirurgia\b|\bficou internad\w+|\bja (operou|internou)\b(?!.*\b(barriga|asma)\b)/,valorTexto:true,opcional:true}])
 ]
 const BANCOQ=Object.fromEntries(Object.entries(BANCO).map(([id,q])=>[id,Q(id,q)]))
-const PROTOCOLOS=Object.fromEntries(ROTEIROS.map(r=>[r.id,{...r,perguntas:r.p.map(x=>{const m=x.match(/^([!~*]*)(\w+)(?:<(\w+))?$/);return{...BANCOQ[m[2]],alarme:m[1].includes('!'),risco:m[1].includes('*'),semFonte:m[1].includes('~'),depende:m[3]||null}})}]))
-const MAX_PERGUNTAS=5   // autorizado pelo proprietário para o piloto; o CLAUDE.md ainda diz três
+const montaQ=x=>{const m=x.match(/^([!~*]*)(\w+)(?:<(\w+))?$/);return{...BANCOQ[m[2]],alarme:m[1].includes('!'),risco:m[1].includes('*'),semFonte:m[1].includes('~'),depende:m[3]||null}}
+const PROTOCOLOS=Object.fromEntries(ROTEIROS.map(r=>[r.id,{...r,perguntas:r.p.map(montaQ),escuta:(r.escuta||[]).map(montaQ)}]))
+const MAX_PERGUNTAS=5   // decisão do proprietário, registrada no CLAUDE.md
 const MAX_HIPOTESES=2
 // Une as hipóteses intercalando; pergunta repetida aparece uma vez, com alarme se for alarme em qualquer uma.
 function perguntasDe(hips,estado){
@@ -669,7 +672,9 @@ function valorDe(q,t,{resposta,original}){
   return out
 }
 function novoEstado(){return{perfil:{},vitais:{},hipoteses:[],sugeridas:[],descartadas:[],respostas:{},puladas:[],pendente:null,linhas:0,historico:[]}}
-const todas=estado=>[...ESSENCIAIS,...perguntasDe(estado.hipoteses,estado)]
+// Só escuta: fora das perguntas e do "Antes de liberar", mas vale para alarmes e avisos quando alguém diz.
+function escutaDe(estado){const ja=new Set(perguntasDe(estado.hipoteses,estado).map(q=>q.id)),out=[];for(const h of estado.hipoteses)for(const q of PROTOCOLOS[h].escuta)if(!ja.has(q.id)){ja.add(q.id);out.push(q)}return out}
+const todas=estado=>[...ESSENCIAIS,...perguntasDe(estado.hipoteses,estado),...escutaDe(estado)]
 function gravar(estado,id,resp){
   const atual=estado.respostas[id]
   if(atual&&atual.origem==='clique'&&resp.origem!=='clique')return false   // clique do médico prevalece sobre a escuta
@@ -752,11 +757,11 @@ function ehAlarme(q,r){
 const vital=(e,k)=>{const v=lerVital(k,e.vitais[k]);return v&&!v.erro?v:null}
 const classe=(e,k)=>classificar(k,vital(e,k),e.perfil)
 function alarmes(estado){
-  const out=perguntasDe(estado.hipoteses,estado).filter(q=>ehAlarme(q,estado.respostas[q.id])).map(q=>q.curta+': '+estado.respostas[q.id].v)
+  const out=[...perguntasDe(estado.hipoteses,estado),...escutaDe(estado)].filter(q=>ehAlarme(q,estado.respostas[q.id])).map(q=>q.curta+': '+estado.respostas[q.id].v)
   for(const[k,l]of VITAIS){const c=classe(estado,k);if(c==='baixo'||c==='alto')out.push(l+' '+vital(estado,k).texto+' ('+c+')')}
   return out
 }
-// Combinações de dados que juntas pesam mais. PROPOSTAS: avisam, não concluem nem prescrevem.
+// Combinações de dados que juntas pesam mais. Aprovadas em 25/12/2026: avisam, não concluem nem prescrevem.
 function combinados(estado){
   const e=estado,p=e.perfil,out=[],T=vital(e,'t')?.n,pa=vital(e,'pa'),fc=vital(e,'fc')?.n,fr=vital(e,'fr')?.n,ped=ehCrianca(p)
   const febre=T>37.3||sim(e,'febre'),paBaixa=classe(e,'pa')==='baixo',satBaixa=classe(e,'sat')==='baixo',gest=p.gestante==='sim'||sim(e,'gravida')
@@ -778,7 +783,7 @@ function antesDeLiberar(estado){
   return{essenciais:ESSENCIAIS.filter(q=>!q.opcional&&falta(q)).map(q=>q.curta),alarmes:abertasT.filter(q=>q.alarme).map(q=>q.curta),riscos:abertasT.filter(q=>!q.alarme&&q.risco).map(q=>q.curta),outras:abertasT.filter(q=>!q.alarme&&!q.risco).length,vitais:VITAIS.filter(([k])=>!vital(estado,k)).map(v=>v[1])}
 }
 const podeReterCO2=estado=>!ehCrianca(estado.perfil)&&/\b(dpoc|enfisema|bronquite cronica)\b/.test(norm(Object.values(estado.respostas).map(r=>(r.extra||'')+' '+(r.frase||'')).join(' ')))
-return{norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
+return{norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,todas,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
 })
 </script>
 <script>

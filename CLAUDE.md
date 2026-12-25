@@ -14,7 +14,7 @@ How to comply without creating parallel infrastructure:
 
 ## Radar contract
 - The Radar is **consultive only**: its answers, interpretations and exam reminders never write to the medical record (HDA, queixa, alergias, antecedentes, medicações, exame físico, avaliação, plano) nor to the original transcript.
-- Questions come from the local pathway library first (`nexa-radar-pathways.js`, versioned); AI is complementary and cannot create questions outside an activated pathway. At most three priority questions are shown at once.
+- Questions come from the local pathway library first (`nexa-radar-pathways.js`, versioned); AI is complementary and cannot create questions outside an activated pathway. At most five priority questions are shown at once (owner decision, 2026-12-25; it was three, and the Radar in production keeps three until the pilot is integrated).
 - Pain intensity is standardised: [FRACA][MODERADA][FORTE] plus optional 0–10, recorded separately with origin and time; never converted into each other.
 
 ## Standing restrictions

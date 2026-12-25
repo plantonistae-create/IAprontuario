@@ -1,5 +1,5 @@
 /* NEXA Radar — PILOTO. Lógica pura: sem rede, sem DOM, sem chamada paga, sem escrita no prontuário.
- * Conteúdo clínico em roteiros.js. Faixas, perguntas e alertas são PROPOSTAS, ainda não aprovadas clinicamente (ver REGRAS-PARA-APROVACAO.md). */
+ * Conteúdo clínico em roteiros.js. Faixas de vitais e avisos combinados aprovados pelo proprietário em 25/12/2026; roteiros, só os marcados `aprovado` (ver REGRAS-PARA-APROVACAO.md). */
 (function(root,factory){const no=typeof module==='object'&&module.exports;const api=factory(no?require('./roteiros.js'):root.RadarRoteiros);if(no)module.exports=api;else root.RadarPiloto=api})(globalThis,dados=>{
 'use strict'
 const {BANCO,ROTEIROS,FONTES}=dados
@@ -86,6 +86,7 @@ function classificar(k,v,perfil){
     return anos>=12?'normal':''   // 1 a 11 anos abaixo de 120x80: depende de percentil por sexo, idade e altura
   }
   const [p1,p10,p90,p99]=k==='fc'?id[2]:id[3]
+  if(ehCrianca(perfil))return v.n<p10?'baixo':v.n>p90?'alto':'normal'   // decisão do proprietário: avisar mais cedo em lactente e criança
   return v.n<p1?'baixo':v.n>p99?'alto':v.n<p10||v.n>p90?'limitrofe':'normal'
 }
 // Só o que o médico preencheu; vazio = não aferido (nunca "normal").
@@ -102,8 +103,9 @@ const ESSENCIAIS=[
   Q('antec',['Antecedentes','Já fez cirurgia ou ficou internado?','sn',{ask:/\bja (fez|teve) (alguma )?cirurgia\b|\bficou internad\w+|\bja (operou|internou)\b(?!.*\b(barriga|asma)\b)/,valorTexto:true,opcional:true}])
 ]
 const BANCOQ=Object.fromEntries(Object.entries(BANCO).map(([id,q])=>[id,Q(id,q)]))
-const PROTOCOLOS=Object.fromEntries(ROTEIROS.map(r=>[r.id,{...r,perguntas:r.p.map(x=>{const m=x.match(/^([!~*]*)(\w+)(?:<(\w+))?$/);return{...BANCOQ[m[2]],alarme:m[1].includes('!'),risco:m[1].includes('*'),semFonte:m[1].includes('~'),depende:m[3]||null}})}]))
-const MAX_PERGUNTAS=5   // autorizado pelo proprietário para o piloto; o CLAUDE.md ainda diz três
+const montaQ=x=>{const m=x.match(/^([!~*]*)(\w+)(?:<(\w+))?$/);return{...BANCOQ[m[2]],alarme:m[1].includes('!'),risco:m[1].includes('*'),semFonte:m[1].includes('~'),depende:m[3]||null}}
+const PROTOCOLOS=Object.fromEntries(ROTEIROS.map(r=>[r.id,{...r,perguntas:r.p.map(montaQ),escuta:(r.escuta||[]).map(montaQ)}]))
+const MAX_PERGUNTAS=5   // decisão do proprietário, registrada no CLAUDE.md
 const MAX_HIPOTESES=2
 // Une as hipóteses intercalando; pergunta repetida aparece uma vez, com alarme se for alarme em qualquer uma.
 function perguntasDe(hips,estado){
@@ -184,7 +186,9 @@ function valorDe(q,t,{resposta,original}){
   return out
 }
 function novoEstado(){return{perfil:{},vitais:{},hipoteses:[],sugeridas:[],descartadas:[],respostas:{},puladas:[],pendente:null,linhas:0,historico:[]}}
-const todas=estado=>[...ESSENCIAIS,...perguntasDe(estado.hipoteses,estado)]
+// Só escuta: fora das perguntas e do "Antes de liberar", mas vale para alarmes e avisos quando alguém diz.
+function escutaDe(estado){const ja=new Set(perguntasDe(estado.hipoteses,estado).map(q=>q.id)),out=[];for(const h of estado.hipoteses)for(const q of PROTOCOLOS[h].escuta)if(!ja.has(q.id)){ja.add(q.id);out.push(q)}return out}
+const todas=estado=>[...ESSENCIAIS,...perguntasDe(estado.hipoteses,estado),...escutaDe(estado)]
 function gravar(estado,id,resp){
   const atual=estado.respostas[id]
   if(atual&&atual.origem==='clique'&&resp.origem!=='clique')return false   // clique do médico prevalece sobre a escuta
@@ -267,11 +271,11 @@ function ehAlarme(q,r){
 const vital=(e,k)=>{const v=lerVital(k,e.vitais[k]);return v&&!v.erro?v:null}
 const classe=(e,k)=>classificar(k,vital(e,k),e.perfil)
 function alarmes(estado){
-  const out=perguntasDe(estado.hipoteses,estado).filter(q=>ehAlarme(q,estado.respostas[q.id])).map(q=>q.curta+': '+estado.respostas[q.id].v)
+  const out=[...perguntasDe(estado.hipoteses,estado),...escutaDe(estado)].filter(q=>ehAlarme(q,estado.respostas[q.id])).map(q=>q.curta+': '+estado.respostas[q.id].v)
   for(const[k,l]of VITAIS){const c=classe(estado,k);if(c==='baixo'||c==='alto')out.push(l+' '+vital(estado,k).texto+' ('+c+')')}
   return out
 }
-// Combinações de dados que juntas pesam mais. PROPOSTAS: avisam, não concluem nem prescrevem.
+// Combinações de dados que juntas pesam mais. Aprovadas em 25/12/2026: avisam, não concluem nem prescrevem.
 function combinados(estado){
   const e=estado,p=e.perfil,out=[],T=vital(e,'t')?.n,pa=vital(e,'pa'),fc=vital(e,'fc')?.n,fr=vital(e,'fr')?.n,ped=ehCrianca(p)
   const febre=T>37.3||sim(e,'febre'),paBaixa=classe(e,'pa')==='baixo',satBaixa=classe(e,'sat')==='baixo',gest=p.gestante==='sim'||sim(e,'gravida')
@@ -293,5 +297,5 @@ function antesDeLiberar(estado){
   return{essenciais:ESSENCIAIS.filter(q=>!q.opcional&&falta(q)).map(q=>q.curta),alarmes:abertasT.filter(q=>q.alarme).map(q=>q.curta),riscos:abertasT.filter(q=>!q.alarme&&q.risco).map(q=>q.curta),outras:abertasT.filter(q=>!q.alarme&&!q.risco).length,vitais:VITAIS.filter(([k])=>!vital(estado,k)).map(v=>v[1])}
 }
 const podeReterCO2=estado=>!ehCrianca(estado.perfil)&&/\b(dpoc|enfisema|bronquite cronica)\b/.test(norm(Object.values(estado.respostas).map(r=>(r.extra||'')+' '+(r.frase||'')).join(' ')))
-return{norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
+return{norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,todas,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
 })

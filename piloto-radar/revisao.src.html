@@ -20,27 +20,27 @@ li{display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padd
 <h1>Revisão do Radar</h1>
 <p class="mut">Toque numa queixa para abrir. Suba, desça, tire ou inclua perguntas e marque Aprovo ou Ajustar. Pode fazer aos poucos. No fim, toque em Copiar revisão e cole na conversa com o Claude. Não escreva dados de paciente.</p>
 <p class="mut" id="aviso" role="status" hidden></p>
-<section><b>Decisões gerais</b><div id="dec"></div></section>
-<div class="row"><input id="busca" type="search" placeholder="Procurar queixa" aria-label="Procurar queixa" style="flex:1 1 200px;width:auto"><button id="pend" aria-pressed="false">Só pendentes</button></div>
+<p class="mut" id="feitas"></p>
+<div class="row"><input id="busca" type="search" placeholder="Procurar queixa" aria-label="Procurar queixa" style="flex:1 1 200px;width:auto"><button id="pend" class="on" aria-pressed="true">Só pendentes</button></div>
 <div id="lista" style="display:grid;gap:8px;grid-template-columns:minmax(0,1fr)"></div><p class="mut" id="vazio" hidden>Nenhuma queixa aqui.</p>
 <section id="saida" hidden><b id="saidat"></b><textarea id="texto" rows="10" readonly aria-label="Texto da revisão" style="margin-top:8px"></textarea></section>
 </main><div id="barra"><div><span id="prog"></span><button class="on" id="copiar">Copiar revisão</button></div></div>
 <script>
 const D=/*DADOS*/null
-const DEC=[['crianca','Criança: quando FC e FR ficam vermelhas?',['Só em valores muito raros para a idade','Avisar mais cedo, com mais alarme falso']],['conduta','Mostrar as condutas na tela do Radar?',['Sim','Não']],['hda','Ter um botão para levar as respostas clicadas para a HDA?',['Sim','Não']],['vitais','Faixas dos sinais vitais (seção 4 do PDF)',['Aprovo','Ajustar']],['avisos','Avisos combinados (seção 5 do PDF)',['Aprovo','Ajustar']],['cinco','Mostrar até cinco perguntas por vez? A regra do projeto ainda diz três.',['Sim','Não']]]
 const ST={aprovo:'Aprovo',ajustar:'Ajustar',tirar:'Tirar do Radar'}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-const CH='nexa-radar-revisao-'+D.versao,POR=Object.fromEntries(D.fichas.map(f=>[f.id,f]))
-let S={dec:{},f:{}},aberta=null,soPend=false
+// Guardado por ficha: tela nova não apaga o que já foi marcado numa ficha que não mudou.
+const CH='nexa-radar-revisao-fichas',POR=Object.fromEntries(D.fichas.map(f=>[f.id,f]))
+let S={f:{}},aberta=null,soPend=true
 const semSalvar=()=>{$('aviso').hidden=false;$('aviso').textContent='Este navegador não está guardando a revisão. Copie antes de fechar a página.'}
-try{const x=JSON.parse(localStorage.getItem(CH));if(x&&x.dec&&x.f)S=x}catch{semSalvar()}
+try{const x=JSON.parse(localStorage.getItem(CH));if(x&&x.f)S.f=Object.fromEntries(Object.entries(x.f).filter(([id,e])=>POR[id]&&e.h===POR[id].h))}catch{semSalvar()}
 const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(S))}catch{semSalvar()}prog()}
 // Cada item da lista é {id} (pergunta existente) ou {novo:texto}; fora=true quando retirada.
-const de=id=>S.f[id]||{st:'',nota:'',itens:POR[id].perguntas.map(q=>({id:q.id}))}
+const de=id=>S.f[id]||{h:POR[id].h,st:POR[id].aprovado?'aprovo':'',nota:'',itens:POR[id].perguntas.map(q=>({id:q.id}))}
 const pega=id=>S.f[id]||(S.f[id]=de(id))
 const mudou=(f,e)=>e.itens.length!==f.perguntas.length||e.itens.some((x,i)=>x.fora||x.id!==f.perguntas[i].id)
-const mexida=(f,e)=>!!(e.st||e.nota.trim()||mudou(f,e))
-const rot=(f,e)=>e.st?ST[e.st]+(e.st==='aprovo'&&mudou(f,e)?' com mudanças':''):mexida(f,e)?'Falta marcar':'Pendente'
+const mexida=(f,e)=>e.st!==(f.aprovado?'aprovo':'')||!!e.nota.trim()||mudou(f,e)
+const rot=(f,e)=>f.aprovado&&!mexida(f,e)?'Aprovada':f.aprovado&&!e.st?'Aprovação retirada':e.st?ST[e.st]+(e.st==='aprovo'&&mudou(f,e)?' com mudanças':''):mexida(f,e)?'Falta marcar':'Pendente'
 function cartao(f){const e=de(f.id),ab=aberta===f.id,q=Object.fromEntries(f.perguntas.map(x=>[x.id,x]))
  const li=e.itens.map((x,i)=>{const p=q[x.id],t=p?p.texto:x.novo
   return`<li class="${x.fora?'fora':''}"><span class="t">${esc(t)} ${p?.alarme?'<span class="tag al">alarme</span> ':''}${p?.risco?'<span class="tag ri">risco</span> ':''}${p?.semFonte?'<span class="tag sf">sem fonte lida</span> ':''}${p?'':'<span class="tag sf">nova</span> '}${p?.depende?`<span class="mut">só se “${esc(p.depende)}”</span>`:''}</span><button data-a="sobe" data-i="${i}" aria-label="Subir: ${esc(t)}" ${i?'':'disabled'}>↑</button><button data-a="desce" data-i="${i}" aria-label="Descer: ${esc(t)}" ${i<e.itens.length-1?'':'disabled'}>↓</button><button data-a="fora" data-i="${i}" aria-label="${x.fora?'Voltar':'Tirar'}: ${esc(t)}">${x.fora?'Voltar':'Tirar'}</button></li>`}).join('')
@@ -53,10 +53,8 @@ function pinta(id){const el=document.querySelector(`[data-f="${id}"]`),f=POR[id]
 function lista(){const b=norm($('busca').value.trim()),v=D.fichas.filter(f=>(!soPend||!de(f.id).st)&&(!b||norm(f.titulo+' '+f.nome+' '+f.pensar).includes(b)))
  $('lista').innerHTML=v.map(f=>`<div class="f ${de(f.id).st}" data-f="${f.id}">${cartao(f)}</div>`).join('');$('vazio').hidden=!!v.length}
 function prog(){$('prog').textContent=D.fichas.filter(f=>de(f.id).st).length+' de '+D.fichas.length+' queixas'}
-function dec(){$('dec').innerHTML=DEC.map(([k,t,o])=>`<div class="d"><span>${t}</span><div class="row">${o.map(x=>`<button data-d="${k}" data-v="${x}" aria-pressed="${S.dec[k]?.v===x}" class="${S.dec[k]?.v===x?'on':''}">${x}</button>`).join('')}</div><input data-dn="${k}" placeholder="Observação (opcional)" aria-label="Observação: ${t}" value="${esc(S.dec[k]?.nota)}"></div>`).join('')}
-function texto(){const L=['REVISÃO DO RADAR · versão '+D.versao],d=DEC.filter(([k])=>S.dec[k]?.v||S.dec[k]?.nota?.trim())
- if(d.length)L.push('','DECISÕES',...d.map(([k,t])=>`- ${t} ${S.dec[k].v||'(sem escolha)'}${S.dec[k].nota?.trim()?' | Obs.: '+S.dec[k].nota.trim():''}`))
- const m=D.fichas.filter(f=>mexida(f,de(f.id)));if(m.length)L.push('','QUEIXAS')
+function texto(){const L=['REVISÃO DO RADAR · versão '+D.versao]
+ const m=D.fichas.filter(f=>mexida(f,de(f.id)));L.push('',m.length?'QUEIXAS':'Nada marcado ainda.')
  for(const f of m){const e=de(f.id),q=Object.fromEntries(f.perguntas.map(x=>[x.id,x]));L.push(`- ${f.n}. ${f.titulo} [${f.id}]: ${rot(f,e).toUpperCase()}`)
   if(mudou(f,e)){const fora=e.itens.filter(x=>x.fora);L.push('  Ordem: '+(e.itens.filter(x=>!x.fora).map(x=>x.id?`${q[x.id].curta} [${x.id}]`:`NOVA "${x.novo}"`).join(' > ')||'(nenhuma pergunta)'));if(fora.length)L.push('  Tiradas: '+fora.map(x=>`${q[x.id].curta} [${x.id}]`).join(', '))}
   if(e.nota.trim())L.push('  Obs.: '+e.nota.trim().replace(/\s*\n\s*/g,' / '))}
@@ -74,12 +72,11 @@ $('lista').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');i
  const c=document.querySelector(`[data-f="${id}"]`),j=a==='sobe'?i-1:a==='desce'?i+1:i,alvo=a==='st'?c.querySelector(`[data-v="${b.dataset.v}"]`):a==='zera'?c.querySelector('.cab'):[c.querySelector(`[data-a="${a}"][data-i="${j}"]`),c.querySelector(`[data-a="fora"][data-i="${j}"]`)].find(x=>x&&!x.disabled);alvo?.focus({preventScroll:true})})
 $('lista').addEventListener('submit',ev=>{ev.preventDefault();const id=ev.target.closest('[data-f]').dataset.f,t=ev.target.nova.value.trim();if(!t)return;pega(id).itens.push({novo:t});salva();pinta(id);document.querySelector(`[data-f="${id}"] [name=nova]`).focus()})
 $('lista').addEventListener('input',ev=>{if(!('nota'in ev.target.dataset))return;const c=ev.target.closest('[data-f]'),id=c.dataset.f;pega(id).nota=ev.target.value;salva();c.querySelector('.st').textContent=rot(POR[id],de(id))})
-$('dec').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;const k=b.dataset.d,x=S.dec[k]||(S.dec[k]={});x.v=x.v===b.dataset.v?'':b.dataset.v;salva();dec();document.querySelector(`[data-d="${k}"][data-v="${b.dataset.v}"]`).focus()})
-$('dec').addEventListener('input',ev=>{const k=ev.target.dataset.dn;(S.dec[k]||(S.dec[k]={})).nota=ev.target.value;salva()})
 $('busca').addEventListener('input',lista)
 $('pend').onclick=()=>{soPend=!soPend;$('pend').className=soPend?'on':'';$('pend').setAttribute('aria-pressed',soPend);lista()}
 $('copiar').onclick=async()=>{const t=$('texto');t.value=texto();$('saida').hidden=false;let ok=false
  try{await navigator.clipboard.writeText(t.value);ok=true}catch{t.focus();t.select();try{ok=document.execCommand('copy')}catch{}}
  $('saidat').textContent=ok?'Copiado. Agora é só colar na conversa.':'Não consegui copiar sozinho. Selecione o texto abaixo e copie.';$('saida').scrollIntoView({block:'center'})}
-dec();lista();prog()
+$('feitas').textContent=D.fichas.filter(f=>f.aprovado).length+' queixas já aprovadas estão guardadas. Desligue “Só pendentes” para ver ou mudar.'
+lista();prog()
 </script></body></html>

@@ -8,7 +8,7 @@ test('banco: toda pergunta existe, tem fonte válida e é reconhecida só por el
   for(const r of Object.values(P.PROTOCOLOS)){
     assert.ok(r.f.length&&r.f.every(k=>P.FONTES[k]),r.id);assert.ok(r.perguntas.some(q=>q.alarme),r.id+' sem alarme')
     for(const q of r.perguntas){assert.ok(q.texto,r.id);const t=P.norm(q.texto).replace(/\?$/,'')
-      assert.deepEqual([...P.ESSENCIAIS,...r.perguntas].filter(x=>x.ask?.test(t)).map(x=>x.id),[q.id],r.id+'/'+q.id)
+      assert.deepEqual([...P.ESSENCIAIS,...r.perguntas,...r.escuta].filter(x=>x.ask?.test(t)).map(x=>x.id),[q.id],r.id+'/'+q.id)
       if(q.depende)assert.ok(r.perguntas.some(x=>x.id===q.depende),q.id)}
   }
 })
@@ -98,7 +98,7 @@ test('vitais do adulto: limites de cada faixa',()=>{
 })
 test('vitais da criança mudam com a idade',()=>{
   const k=(kk,x,faixa,idade)=>c(kk,x,{faixa,idade})
-  assert.equal(k('fc','150','lactente','3-6m'),'normal');assert.equal(k('fc','150','lactente','12-18m'),'limitrofe');assert.equal(k('fc','150','crianca','4-6a'),'alto');assert.equal(k('fc','130','lactente'),'','sem idade não classifica')
+  assert.equal(k('fc','150','lactente','3-6m'),'normal');assert.equal(k('fc','140','lactente','12-18m'),'normal');assert.equal(k('fc','141','lactente','12-18m'),'alto');assert.equal(k('fc','102','lactente','12-18m'),'baixo');assert.equal(k('fr','28','crianca','4-6a'),'alto');assert.equal(k('fc','100','adolescente','12-15a'),'limitrofe');assert.equal(k('fc','150','crianca','4-6a'),'alto');assert.equal(k('fc','130','lactente'),'','sem idade não classifica')
   assert.equal(k('fr','45','lactente','0-3m'),'normal');assert.equal(k('fr','45','crianca','4-6a'),'alto');assert.equal(k('sat','91','lactente','3-6m'),'baixo')
   assert.equal(k('pa','65x40','lactente','3-6m'),'baixo');assert.equal(k('pa','75x40','crianca','4-6a'),'baixo');assert.equal(k('pa','100x60','crianca','4-6a'),'','sem percentil');assert.equal(k('pa','142x80','crianca','8-12a'),'alto')
   for(const f of Object.values(P.IDADES))for(const x of f)for(const l of[x[2],x[3]])assert.deepEqual([...l].sort((a,b)=>a-b),l,x[0])
@@ -116,4 +116,15 @@ test('antes de liberar: separa alarmes; alarme positivo aparece; conduta nunca s
 })
 test('expressões que enganam: pé da barriga não é pé; peito do pé não é tórax',()=>{
   assert.deepEqual(conversa(['Dor no pé da barriga e um corrimento amarelo.']).hipoteses.sort(),['corrimento','dorabd']);assert.deepEqual(conversa(['Estou com dor no peito do pé.']).hipoteses,['membro'])
+})
+test('roteiros aprovados em 25/12/2026 ficam como o médico deixou, na tela e na ordem',()=>{
+  const A={avc:'vistobem deficit subita anticoag dorcabeca convulsao avcrec sangrec testa',toracica:'tipodor irradia faltaar subita tempo pleur esforco intens suor desmaio infarto fuma famdac imob',alergia:'faltaar incboca urtica tempo gatilho anafprev dorabd',convulsao:'duracao primeira febre trauma sonolento lingua deficit parouanti alcool sono remnovo diabetes gravida',dispneia:'subita tempo dorpeito repouso febre chiado esforco tosse hemoptise perna deitar imob asmagrave fuma cardiaco',tce:'perdacons vomito amnesia sonolento convulsao altura dorcabeca anticoag deficit alcool',cefaleia:'subita tempo intens piorvida padrao visao vomito luz trauma febre deficit nuca valsalva cancer imuno gravida analgesico',febreinf:'tempo sonolento liquido semfebre faltaar urina vomito tosse convulsao manchas vacina',dengue:'febre tempo dorolhos dorcorpo manchas dorabd vomito tontlev sangramento sonolento urina gravida',gripal:'faltaar febre tempo tosse dorcorpo coriza dorpeito sonolento liquido imuno gravida tbsem hemoptise suornot peso',geca:'tempo febre evac sangue vomito dorabd liquido urina sonolento imuno',dorabd:'localabd subita tempo intens vomito febre gases operado gravida sangdig alcool desmaio ardencia imuno'}
+  assert.deepEqual(Object.values(P.PROTOCOLOS).filter(r=>r.aprovado).map(r=>r.id).sort(),Object.keys(A).sort())
+  for(const[id,l]of Object.entries(A))assert.equal(P.PROTOCOLOS[id].perguntas.map(q=>q.id).join(' '),l,id)
+  const e=P.novoEstado();P.alternarHipotese(e,'geca');assert.deepEqual(P.emFoco(e).map(q=>q.id),['tempo','febre','evac','sangue','vomito'])
+})
+test('pergunta tirada que alimenta aviso: nunca é perguntada, mas vale se for dita',()=>{
+  const b=conversa(['Meu bebê está com febre.'],{sexo:'M',faixa:'lactente',idade:'0-3m'});assert.deepEqual(b.hipoteses,['febreinf']);assert.match(P.combinados(b).join(),/3 meses/);assert.ok(!P.abertas(b).some(q=>q.id==='febre'))
+  const a=conversa(['Fiquei todo empolado.']);assert.ok(!P.abertas(a).some(q=>q.id==='desmaio')&&!P.antesDeLiberar(a).alarmes.includes('Desmaio'))
+  P.gravar(a,'urtica',{v:'Sim',origem:'clique'});P.ouvir(a,'Eu desmaiei em casa.');assert.match(P.combinados(a).join(),/anafilaxia/);assert.match(P.alarmes(a).join(),/Desmaio/)
 })
