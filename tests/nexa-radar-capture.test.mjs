@@ -42,3 +42,10 @@ test('Radar 3.3: capture carries question origin/pathway and physician pain answ
   assert.equal(r.origin, 'physician_manual'); assert.equal(r.validated_by_physician, true); assert.equal(r.pain.qualitative.value, 'moderada'); assert.equal(r.pain.numeric.value, 6); assert.equal(r.revisions, 1);
   const legacy = apply(diff({ version: 1, items: [Q()] }, new Set(), mem(), ctx), new Set())[0]; assert.ok(!('question_origin' in legacy) && !('pathway' in legacy), 'legacy items unchanged');
 });
+
+test('guided Radar: each new log entry is captured once, corrections keep the link to the earlier entry, heard answers are not validated', () => {
+  const { diffGuided } = window.nexaRadarCaptureV524, seen = new Set(), e1 = { seq: 1, at: 't1', tipo: 'resposta', ref: 'febre', valor: 'Não', extra: null, classe: null, origem: 'speech_recognized', confirmar: false, revisa: null };
+  const a = diffGuided({ roteiros: '1.0.0', registro: [e1] }, seen, ctx); a.forEach(e => seen.add(e.key)); assert.equal(a.length, 1); assert.equal(a[0].payload.validated_by_physician, false);
+  const b = diffGuided({ roteiros: '1.0.0', registro: [e1, { ...e1, seq: 2, valor: 'Sim', origem: 'physician_manual', revisa: 1 }] }, seen, ctx);
+  assert.equal(b.length, 1); assert.deepEqual([b[0].payload.event, b[0].payload.revises, b[0].payload.validated_by_physician], ['guided_entry', 1, true]); assert.deepEqual(diffGuided(null, seen, ctx), []);
+});

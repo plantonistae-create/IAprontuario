@@ -135,7 +135,9 @@
           order:questionTrace.size+1,at:new Date().toISOString()});
       }
     }
-    function snapshot(){return {version:1,radar:{studio:state.studio&&state.studio.version?{version:state.studio.version,config_digest:state.studio.config_digest}:null,engine:E.ENGINE_VERSION||'unknown',library:E.pathways?E.pathways.LIBRARY_VERSION:null,pathways:(state.pathways||[]).map(w=>({...w})),painRecognized:state.painRecognized||null},owner,encounter,ledger:structuredClone(ledger),questionTrace:[...questionTrace.values()].map(x=>({...x})),questionTraceTruncated,clinicalAudit:clinicalAudit.map(x=>({...x})),alertJournal:[...alertJournal.values()].map(x=>({...x}))};}
+    // Guided Radar (nexa-radar-guiado.js): same encounter, same owner, same autosave/recovery; absent module = nothing changes.
+    const guided=(m,...a)=>{try{return root.nexaRadarGuiado?.[m]?.(...a)}catch{return null}};
+    function snapshot(){return {version:1,radar:{studio:state.studio&&state.studio.version?{version:state.studio.version,config_digest:state.studio.config_digest}:null,engine:E.ENGINE_VERSION||'unknown',library:E.pathways?E.pathways.LIBRARY_VERSION:null,pathways:(state.pathways||[]).map(w=>({...w})),painRecognized:state.painRecognized||null},owner,encounter,ledger:structuredClone(ledger),questionTrace:[...questionTrace.values()].map(x=>({...x})),questionTraceTruncated,clinicalAudit:clinicalAudit.map(x=>({...x})),alertJournal:[...alertJournal.values()].map(x=>({...x})),guided:guided('snapshot')||null};}
     // A streaming transcript usually grows monotonically. Retain one in-flight
     // analysis when new completed utterances only append text, then refresh it.
     // Changing clinical fields, owner, or encounter still invalidates immediately.
@@ -294,7 +296,7 @@
       logAction(id,'alert_reopened',{source:'physician'});
       recalculate();adapter.persist?.();return true;
     }
-    function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;try{root.nexaStudioRuntime?.end(encounter)}catch{}owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;publish();}
+    function reset(user=owner){invalidate();clearTimeout(timer);questionTrace.clear();clinicalAudit.length=0;alertJournal.clear();undoEntry=null;questionTraceTruncated=false;remoteMeta={provider:'unknown',model_version:'unknown',evidence_version:'unknown',prompt_version:'unknown'};ledger={};aiItems=[];observations=[];lastKey='';lastContext=null;aiKey='';error='';transcriptStatus='idle',transcriptIncomplete=false,lastRequestAt=0;dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;try{root.nexaStudioRuntime?.end(encounter)}catch{}owner=user;encounter=crypto.randomUUID();expanded=false;lastRequestAt=0;enabled=root.nexaRadarGate?root.nexaRadarGate.preferenceFor(user)!==false:true;state=E.analyze({});state.radarEnabled=enabled;guided('reset',user);publish();}
     function restore(saved,user){reset(user);if(saved?.version===1&&saved.owner===user&&user){ledger=saved.ledger||{};encounter=saved.encounter||encounter;
       for(const e of Array.isArray(saved.clinicalAudit)?saved.clinicalAudit.slice(-80):[]){
         if(!validId(e?.id)||!['medical_response','evaluated','dismissed','not_applicable','undo','alert_reviewed','alert_reopened','deferred'].includes(e?.action)||
@@ -315,10 +317,10 @@
           origin:['library','engine_rule','ai'].includes(x.origin)?x.origin:'engine_rule',
           ...(x.pathway&&/^pw\.[a-z0-9-]+$/.test(String(x.pathway.id))?{pathway:{id:String(x.pathway.id),version:String(x.pathway.version||'').slice(0,16)}}:{}),
           order:Number.isSafeInteger(x.order)&&x.order>0?x.order:questionTrace.size+1,at:typeof x.at==='string'&&/^\d{4}-\d\d-\d\dT/.test(x.at)?x.at.slice(0,32):new Date().toISOString()});
-      }}recalculate();}
+      }guided('restore',saved.guided,user);}recalculate();}
     function setOwner(user){if(owner!==user)reset(user);}
     function schedule(){if(!enabled)return;clearTimeout(timer);timer=setTimeout(()=>recalculate({remote:true}),150);}
-    return {get state(){return state;},get enabled(){return enabled},setEnabled,snapshot,restore,reset,setOwner,recalculate,respond,noteDeferred,undoLast,reviewAlert,reopenAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
+    return {get state(){return state;},get enabled(){return enabled},setEnabled,snapshot,restore,reset,setOwner,recalculate,respond,noteDeferred,undoLast,persist:()=>adapter.persist?.(),reviewAlert,reopenAlert,schedule,analyzeRemote,setTranscriptStatus(value){if(['unavailable','stale'].includes(value))transcriptIncomplete=true;if(value==='structured'){transcriptIncomplete=false;value='stopped';}const next=value==='live'&&transcriptIncomplete?'stale':value;if(next!==transcriptStatus){transcriptStatus=next;recalculate();if(next==='stopped'&&adapter.cadence?.()&&dirtyFirstAt)recalculate({remote:true,force:true});}},subscribe:fn=>listeners.add(fn),get expanded(){return expanded;},toggle(){expanded=!expanded;publish();}};
   }
   function mount(adapter){
     const api=create(adapter),q=id=>document.getElementById(id);

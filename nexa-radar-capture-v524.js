@@ -70,6 +70,16 @@ function diff(state,seen,memory,ctx){
   }
   return out;
 }
+/** Pure. Guided Radar log → one append-only event per NEW entry. Separate from diff(): the guided answers are not ledger entries and must never look like undone ones. The heard sentence is not in the log. */
+function diffGuided(detail,seen,ctx){
+  const out=[];for(const x of Array.isArray(detail?.registro)?detail.registro:[]){
+    if(!x||!Number.isSafeInteger(x.seq)||typeof x.ref!=='string')continue;const key='g|'+x.seq+'|'+h(stable(x));if(seen.has(key))continue;
+    out.push({key,commit(){},payload:{schema:SCHEMA,event:'guided_entry',library_id:'nexa.radar.roteiros',library_version:clip(detail.roteiros,16),seq:x.seq,at:clip(x.at,40),kind:clip(x.tipo,20),ref:clip(x.ref,160),
+      value:x.valor==null?null:clip(x.valor,200),detail:x.extra==null?null:clip(x.extra,200),vital_class:x.classe??null,origin:clip(x.origem,30),needs_confirmation:x.confirmar===true,revises:x.revisa??null,retracted:x.valor==null,
+      validated_by_physician:x.origem==='physician_manual'&&x.valor!=null&&['perfil','vital','resposta','hipotese'].includes(x.tipo),transcript_revision:ctx.transcriptRevision??null}});
+  }
+  return out;
+}
 function start({record,encounterId,ownerId=()=>null,transcriptRevision=()=>null,viewMode=()=>document.body?.dataset?.nexaRadarViewMode||null,evidenceLibraryVersion=()=>window.nexaRadar?.snapshot?.()?.evidence_library_version||null,storage=window.localStorage,throttleMs=0,target=window}){
   if(typeof record!=='function'||typeof encounterId!=='function')throw new Error('RADAR_CAPTURE_CONFIG_INVALID');
   const mem=new Map(),loadSeen=(owner,enc)=>{try{return new Set(JSON.parse(storage.getItem('nexa-radar-capture-seen:'+(owner||'-')+':'+enc)||'[]'))}catch{return new Set}},saveSeen=(owner,enc,s)=>{try{storage.setItem('nexa-radar-capture-seen:'+(owner||'-')+':'+enc,JSON.stringify([...s].slice(-1500)))}catch{}};
@@ -82,7 +92,7 @@ function start({record,encounterId,ownerId=()=>null,transcriptRevision=()=>null,
     const {state,enc,owner,rev,at}=job;if(!enc)return;
     const key=(owner||'-')+':'+enc;
     if(!mem.has(key)){if(mem.size>8)mem.delete(mem.keys().next().value);mem.set(key,{memory:{entries:new Map(),alerts:new Map(),sugg:new Map()},seen:loadSeen(owner,enc)})}
-    const m=mem.get(key),events=diff(state,m.seen,m.memory,{at,viewMode:viewMode(),evidenceLibraryVersion:evidenceLibraryVersion(),transcriptRevision:rev});
+    const m=mem.get(key),events=job.guided?diffGuided(job.guided,m.seen,{transcriptRevision:rev}):diff(state,m.seen,m.memory,{at,viewMode:viewMode(),evidenceLibraryVersion:evidenceLibraryVersion(),transcriptRevision:rev});
     const st=stats.by_encounter[enc]||(stats.by_encounter[enc]={recorded:0,failed:0});
     for(const e of events){
       if(encounterId()!==enc||(owner&&ownerId()!==owner)){stats.dropped_context_changed++;st.failed++;break}
@@ -92,6 +102,7 @@ function start({record,encounterId,ownerId=()=>null,transcriptRevision=()=>null,
     }
   }
   const handle=state=>{const enc=encounterId(),owner=ownerId();stats.published++;const job={state:clone(state),enc,owner,rev:transcriptRevision(),at:new Date().toISOString()};chain=chain.then(()=>process(job)).catch(()=>{});return chain};
+  const handleGuided=detail=>{const job={guided:structuredClone(detail||{}),enc:encounterId(),owner:ownerId(),rev:transcriptRevision(),at:new Date().toISOString()};chain=chain.then(()=>process(job)).catch(()=>{});return chain};
   /** Closing summary: counts only (no clinical text). Recorded once per call; idempotent per (encounter,digest-of-counts). */
   function finish(state,preservation={}){
     const enc=encounterId(),owner=ownerId(),snap=clone(state||{}),items=snap.items||[],ledger=snap.ledger||{};
@@ -106,7 +117,8 @@ function start({record,encounterId,ownerId=()=>null,transcriptRevision=()=>null,
     chain=chain.then(async()=>{if(!enc||encounterId()!==enc)return false;let ok=false;try{ok=(await record('radar',payload,enc,{expectedOwner:owner||undefined}))===true}catch{}if(!ok)stats.failed++;else stats.recorded++;return ok}).catch(()=>false);return chain;
   }
   target.addEventListener('nexa:radar-state',e=>{void handle(e.detail?.state)});
-  return{handle,finish,stats:()=>JSON.parse(JSON.stringify(stats)),flush:()=>chain};
+  target.addEventListener('nexa:radar-guided',e=>{void handleGuided(e.detail)});
+  return{handle,handleGuided,finish,stats:()=>JSON.parse(JSON.stringify(stats)),flush:()=>chain};
 }
-window.nexaRadarCaptureV524=Object.freeze({diff,start,answerClass,SCHEMA,mode:'candidate_not_deployed',trainingAuthorized:false});
+window.nexaRadarCaptureV524=Object.freeze({diff,diffGuided,start,answerClass,SCHEMA,mode:'candidate_not_deployed',trainingAuthorized:false});
 })();

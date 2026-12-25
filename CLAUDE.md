@@ -14,7 +14,9 @@ How to comply without creating parallel infrastructure:
 
 ## Radar contract
 - The Radar is **consultive only**: its answers, interpretations and exam reminders never write to the medical record (HDA, queixa, alergias, antecedentes, medicações, exame físico, avaliação, plano) nor to the original transcript.
-- Questions come from the local pathway library first (`nexa-radar-pathways.js`, versioned); AI is complementary and cannot create questions outside an activated pathway. At most five priority questions are shown at once (owner decision, 2026-12-25; it was three, and the Radar in production keeps three until the pilot is integrated).
+- Questions come from the local pathway library first (`nexa-radar-pathways.js`, versioned); AI is complementary and cannot create questions outside an activated pathway. At most five priority questions are shown at once (owner decision, 2026-12-25). The guided Radar (`nexa-radar-guiado.js`, `nexa-radar-guiado-core.js`, `nexa-radar-roteiros.js`: 48 complaints approved by the owner) is the default; Radar 3.3 stays loaded as the fallback and keeps three.
+- The guided Radar may show a collapsed "Conduta proposta" with sources (owner decision, 2026-12-25). It never goes to the record. The only record field the guided panel fills is "Sinais vitais", with what the physician TYPES in the five vitals boxes.
+- Guided profile, vitals, answers and corrections are an append-only log inside `nexaRadar.snapshot().guided`, representable by `RadarGuidedRecordSchema` (`core/schemas/radar-record.mjs`, builder `core/radar/guided.mjs`).
 - Pain intensity is standardised: [FRACA][MODERADA][FORTE] plus optional 0–10, recorded separately with origin and time; never converted into each other.
 
 ## Standing restrictions

@@ -1,3 +1,5 @@
+// Os testes do Radar 3.3 validam a reserva; o teste do Radar guiado define true antes desta linha.
+if(window.NEXA_RADAR_GUIADO_PADRAO===undefined)window.NEXA_RADAR_GUIADO_PADRAO=false;
 // Synthetic external services for browser regression. Never included by the production build.
 (()=>{
  let session={access_token:'synthetic-token',user:{id:'aaaaaaaa-0000-4000-8000-0000000000a1',email:'qa@example.invalid',user_metadata:{display_name:'Médico QA'}}},authChange;

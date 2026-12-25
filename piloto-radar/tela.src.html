@@ -17,7 +17,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 button.sug{border-style:dashed}button.gr{border-color:var(--red);color:var(--red)}button.on.gr{background:var(--red);color:var(--card)}.comb{background:var(--ambbg);border-color:var(--amb);color:var(--amb);font-weight:600}.comb div+div{margin-top:4px}
 .lembrar{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
 </style></head><body><main>
-<section class="warn">PILOTO DE TESTE. Não é o NEXA em uso. Só casos inventados: não digite dados de paciente. As faixas dos vitais, os avisos e 12 queixas já têm sua aprovação; as outras 36 são propostas. Nada é enviado para fora desta página.</section>
+<section class="warn">PILOTO DE TESTE. Não é o NEXA em uso. Só casos inventados: não digite dados de paciente. As 48 queixas, as faixas dos vitais e os avisos já têm sua aprovação. Nada é enviado para fora desta página.</section>
 <section><h2>Paciente</h2><div class="row" id="sexo"></div><div class="row" id="faixa" style="margin-top:6px"></div><div class="row" id="idade" style="margin-top:6px"></div><div class="row" id="gest" style="margin-top:6px"></div><div class="note" id="modelo"></div></section>
 <section><h2>Sinais vitais (Tab passa para o próximo)</h2><div class="vit" id="vit"></div><div class="row" id="co2" style="margin-top:6px"></div><div class="note" id="doc"></div></section>
 <section class="alarm" id="alarmes" hidden></section>
@@ -33,7 +33,7 @@ button.sug{border-style:dashed}button.gr{border-color:var(--red);color:var(--red
 </main>
 <script>/*CORE*/</script>
 <script>
-const P=RadarPiloto,$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const P=NexaRadarGuiadoCore,$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const DEMO={geca:['Estou com diarreia desde ontem.','Tem sangue, muco ou pus nas fezes?','Não.','Teve febre?','Não, não tive.','Quantas vezes por dia está evacuando?','Umas seis vezes.','Está com dor na barriga?','Sim, um pouco.','Teve vômito?','Vomitei duas vezes.','Está conseguindo beber líquido?','Sim.','Está urinando menos?','Não.','Tem alergia a algum remédio?','Não.','Tem alguma doença?','Tenho pressão alta.','Usa algum remédio todo dia?','Losartana.'],
 resp:['Tô com falta de ar e uma tosse.','Começou de repente?','Não, foi aos poucos.','Piora quando faz esforço?','Isso, quando subo escada.','A tosse é seca ou com catarro?','Com catarro amarelo.','Teve febre?','Tive, trinta e oito e meio.','Eu não tenho dor no peito.','Tem alguma doença?','Tenho DPOC.','Há quanto tempo começou?','Faz três dias.'],
 peito:['Doutor, tô com um aperto no peito.','A dor vai para o braço, pescoço, queixo ou costas?','Vai para o braço esquerdo.','Teve suor frio ou enjoo?','Tive.','Há quanto tempo começou?','Faz duas horas.','Alguém da família teve infarto cedo?','Meu pai.','Sim, com quarenta e cinco anos.','Você fuma?','Parei de fumar.'],

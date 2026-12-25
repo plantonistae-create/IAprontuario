@@ -1,8 +1,8 @@
-/* NEXA Radar — PILOTO. Lógica pura: sem rede, sem DOM, sem chamada paga, sem escrita no prontuário.
- * Conteúdo clínico em roteiros.js. Faixas de vitais e avisos combinados aprovados pelo proprietário em 25/12/2026; roteiros, só os marcados `aprovado` (ver REGRAS-PARA-APROVACAO.md). */
-(function(root,factory){const no=typeof module==='object'&&module.exports;const api=factory(no?require('./roteiros.js'):root.RadarRoteiros);if(no)module.exports=api;else root.RadarPiloto=api})(globalThis,dados=>{
+/* NEXA Radar guiado: lógica pura: sem rede, sem DOM, sem chamada paga, sem escrita no prontuário.
+ * Conteúdo clínico em nexa-radar-roteiros.js. Faixas de vitais, avisos combinados e os 48 roteiros aprovados pelo proprietário em 25/12/2026. */
+(function(root,factory){const no=typeof module==='object'&&module.exports;const api=factory(no?require('./nexa-radar-roteiros.js'):root.NexaRadarRoteiros);if(no)module.exports=api;else root.NexaRadarGuiadoCore=api})(globalThis,dados=>{
 'use strict'
-const {BANCO,ROTEIROS,FONTES}=dados
+const {BANCO,ROTEIROS,FONTES,VERSAO}=dados
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()
 
 // ───── perfil ─────
@@ -131,7 +131,7 @@ const INCERTO=/\b(nao sei|talvez|acho que|mais ou menos|as vezes|nao lembro)\b/
 const ENROLA=/^(vou|deixa|pode|espera|ta bom|ok|okay|entao|certo|bom|agora|vamos|hum|ah|obrigad\w+)\b/
 const PERGUNTA=/\?\s*$|^(e |mas )?(voce |o senhor |a senhora |ele |ela )?(tem|teve|sente|sentiu|esta|ta|usa|toma|consegue|saiu|piora|comecou|a tosse|a falta|quantas|quanto|ha quanto|faz quanto|desde quando)\b.*(\?|$)/
 const QTODAS=[...ESSENCIAIS,...Object.values(BANCOQ)]
-const limpa=l=>norm(l).replace(/^(medic[oa]|paciente):\s*/,'')
+const limpa=l=>norm(l).replace(/^(medic[oa]|profissional|paciente|acompanhante):\s*/,'')
 function ehPergunta(linha){const t=limpa(linha);if(/[.!]\s*$/.test(t))return false;return /\?\s*$/.test(t)||(PERGUNTA.test(t)&&!/^(tenho|tive|estou|to)\b/.test(t)&&QTODAS.some(q=>q.ask?.test(t)))}
 // Orações: a negação só vale dentro da própria oração.
 const oracoes=t=>t.split(/[,.;!]+| mas | porem | so que | e (?=(?:tenho|tive|estou|to|sinto|teve|tem|esta|ta)\b)/).map(s=>s.trim()).filter(Boolean)
@@ -297,5 +297,44 @@ function antesDeLiberar(estado){
   return{essenciais:ESSENCIAIS.filter(q=>!q.opcional&&falta(q)).map(q=>q.curta),alarmes:abertasT.filter(q=>q.alarme).map(q=>q.curta),riscos:abertasT.filter(q=>!q.alarme&&q.risco).map(q=>q.curta),outras:abertasT.filter(q=>!q.alarme&&!q.risco).length,vitais:VITAIS.filter(([k])=>!vital(estado,k)).map(v=>v[1])}
 }
 const podeReterCO2=estado=>!ehCrianca(estado.perfil)&&/\b(dpoc|enfisema|bronquite cronica)\b/.test(norm(Object.values(estado.respostas).map(r=>(r.extra||'')+' '+(r.frase||'')).join(' ')))
-return{norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,todas,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
+// ───── registro para Data/Audit e NEXA Core ─────
+// Só acrescenta: valor trocado ou desfeito vira nova linha, a anterior fica. Nunca guarda a frase ouvida (texto da conversa).
+const MAX_REGISTRO=1000
+function retrato(e){
+  const out={}
+  for(const k of ['sexo','faixa','idade','gestante','co2'])if(e.perfil[k])out['perfil|'+k]={valor:e.perfil[k],origem:'physician_manual'}
+  for(const [k] of VITAIS){const v=lerVital(k,e.vitais[k]);if(v&&!v.erro)out['vital|'+k]={valor:v.texto,classe:classificar(k,v,e.perfil)||null,origem:'physician_manual'}}
+  for(const h of e.hipoteses)out['hipotese|'+h]={valor:'ativa',origem:null}
+  for(const [id,r] of Object.entries(e.respostas))out['resposta|'+id]={valor:String(r.v).slice(0,200),extra:r.extra?String(r.extra).slice(0,200):null,origem:r.origem==='clique'?'physician_manual':'speech_recognized',confirmar:r.confirmar===true}
+  for(const id of e.puladas)out['pulada|'+id]={valor:'pulada',origem:'physician_manual'}
+  for(const q of emFoco(e))out['pergunta|'+q.id]={valor:'apresentada',origem:null}
+  for(const t of combinados(e))out['aviso|'+t]={valor:'exibido',origem:null}
+  return out
+}
+// origem: quem causou a mudança ('physician_manual' no toque, 'speech_recognized' na escuta).
+function registrar(e,reg,at,origem){
+  const atual=retrato(e),ultimo={};for(const x of reg)ultimo[x.tipo+'|'+x.ref]=x
+  const poe=(k,v)=>{if(reg.length>=MAX_REGISTRO)return;const i=k.indexOf('|');reg.push({seq:reg.length+1,at,tipo:k.slice(0,i),ref:k.slice(i+1).slice(0,160),valor:v.valor,extra:v.extra??null,classe:v.classe??null,origem:v.origem||origem,confirmar:v.confirmar===true,revisa:ultimo[k]?ultimo[k].seq:null})}
+  for(const [k,v] of Object.entries(atual)){const u=ultimo[k];if(!u||u.valor!==v.valor||u.extra!==(v.extra??null)||u.confirmar!==(v.confirmar===true)||u.classe!==(v.classe??null)||(k.startsWith('resposta')&&u.origem!==v.origem))
+    if(!(u&&/^(pergunta|aviso)\|/.test(k)))poe(k,v)}                                  // pergunta e aviso: conta a primeira vez que apareceram
+  for(const [k,u] of Object.entries(ultimo))if(!(k in atual)&&u.valor!==null&&!/^(pergunta|aviso)\|/.test(k))poe(k,{valor:null,origem})   // retirado ou desfeito
+  return reg
+}
+const FORMATO='nexa.radar.guiado.v1'
+function guardar(e,reg){const {historico,pendente,...resto}=e;return JSON.parse(JSON.stringify({formato:FORMATO,roteiros:VERSAO,estado:{...resto,historico:historico.slice(-60)},registro:reg}))}
+// Volta só o que este código conhece; formato estranho = começa vazio.
+function retomar(s){
+  if(!s||s.formato!==FORMATO||!s.estado||typeof s.estado!=='object')return null
+  const b=novoEstado(),o=s.estado,ids=l=>(Array.isArray(l)?l:[]).filter(h=>Object.hasOwn(PROTOCOLOS,h)),sabe=id=>Object.hasOwn(BANCOQ,id)||ESSENCIAIS.some(q=>q.id===id)
+  for(const k of ['sexo','faixa','idade','gestante','co2'])if(typeof o.perfil?.[k]==='string')b.perfil[k]=o.perfil[k]
+  for(const [k] of VITAIS)if(typeof o.vitais?.[k]==='string')b.vitais[k]=o.vitais[k].slice(0,12)
+  b.hipoteses=ids(o.hipoteses).slice(0,MAX_HIPOTESES);b.sugeridas=ids(o.sugeridas);b.descartadas=ids(o.descartadas)
+  for(const [id,r] of Object.entries(o.respostas||{}))if(sabe(id)&&r&&typeof r.v==='string')b.respostas[id]=r
+  b.puladas=(Array.isArray(o.puladas)?o.puladas:[]).filter(sabe);b.historico=(Array.isArray(o.historico)?o.historico:[]).filter(h=>h&&sabe(h.id))
+  return{estado:b,registro:(Array.isArray(s.registro)?s.registro:[]).slice(0,MAX_REGISTRO)}
+}
+// Uma transcrição traz várias frases no mesmo turno: separa sem perder o "?".
+const frases=t=>String(t||'').split(/\n+/).flatMap(l=>l.match(/[^.?!]+(?:[.?!]+(?=\s|$)|[.?!](?=\S)[^.?!]*)*[.?!]*/g)||[]).map(s=>s.trim()).filter(s=>/[a-zà-ú0-9]/i.test(s))
+const textoConduta=estado=>estado.hipoteses.map(h=>PROTOCOLOS[h]).map(p=>({id:p.id,titulo:p.titulo,texto:p.conduta,fontes:(p.f||[]).map(k=>FONTES[k])}))
+return{VERSAO,FORMATO,retrato,registrar,guardar,retomar,frases,textoConduta,norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,todas,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
 })

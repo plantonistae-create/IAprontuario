@@ -1,5 +1,5 @@
 /* Radar piloto: casos sintéticos, sem rótulo de quem falou (como a transcrição ao vivo). */
-const test=require('node:test'),assert=require('node:assert/strict'),P=require('../piloto-radar/core.js')
+const test=require('node:test'),assert=require('node:assert/strict'),P=require('../nexa-radar-guiado-core.js')
 const conversa=(linhas,perfil={})=>{const e=P.novoEstado();e.perfil=perfil;for(const l of linhas)P.ouvir(e,l);return e}
 const v=(e,id)=>e.respostas[id]?.v
 const ADULTO={sexo:'F',faixa:'adulto'}
@@ -109,17 +109,18 @@ test('avisos combinados aparecem só com os dados juntos',()=>{
   const g=P.novoEstado();g.perfil={...ADULTO,gestante:'sim'};g.vitais={pa:'14x9'};assert.match(P.combinados(g).join(),/pré-eclâmpsia/)
   const h=conversa(['Estou com dor no peito.'],ADULTO);h.vitais={pa:'19x11'};P.gravar(h,'faltaar',{v:'Sim',origem:'clique'});assert.match(P.combinados(h).join(),/emergência hipertensiva/)
 })
-test('antes de liberar: separa alarmes; alarme positivo aparece; conduta nunca sai do motor',()=>{
+test('antes de liberar: separa alarmes; alarme positivo aparece; conduta proposta fica num canto, com fonte, e nunca vai para o prontuário',()=>{
   const e=conversa(['Estou com diarreia.']);const a=P.antesDeLiberar(e);assert.ok(a.alarmes.includes('Sangue, muco ou pus nas fezes'));assert.ok(a.vitais.includes('Sat'))
   P.gravar(e,'sangue',{v:'Sim',origem:'clique'});P.gravar(e,'liquido',{v:'Não',origem:'clique'});const al=P.alarmes(e).join();assert.match(al,/Sangue/);assert.match(al,/beber: Não/)
-  const tela=require('node:fs').readFileSync(require('node:path').join(__dirname,'../piloto-radar/tela.src.html'),'utf8');assert.ok(!/\.conduta/.test(tela))
+  const c=P.textoConduta(e);assert.equal(c.length,1);assert.ok(c[0].texto&&c[0].fontes.length&&c[0].fontes.every(f=>/^https:/.test(f[1])))
+  const tela=require('node:fs').readFileSync(require('node:path').join(__dirname,'../nexa-radar-guiado.js'),'utf8');assert.deepEqual([...new Set(tela.match(/\$\('nexa[A-Z]\w*'\)/g))].sort(),["$('nexaR3')","$('nexaRG')","$('nexaRGStyle')","$('nexaRGTroca')","$('nexaVitalSigns')"],'único campo do prontuário tocado: sinais vitais digitados');assert.ok(!/fetch\(|XMLHttpRequest|WebSocket/.test(tela))
 })
 test('expressões que enganam: pé da barriga não é pé; peito do pé não é tórax',()=>{
   assert.deepEqual(conversa(['Dor no pé da barriga e um corrimento amarelo.']).hipoteses.sort(),['corrimento','dorabd']);assert.deepEqual(conversa(['Estou com dor no peito do pé.']).hipoteses,['membro'])
 })
 test('roteiros aprovados em 25/12/2026 ficam como o médico deixou, na tela e na ordem',()=>{
   const A={avc:'vistobem deficit subita anticoag dorcabeca convulsao avcrec sangrec testa visao',toracica:'tipodor irradia faltaar subita tempo pleur esforco intens suor desmaio infarto fuma famdac imob',alergia:'faltaar incboca urtica tempo gatilho anafprev dorabd desmaio vomito',convulsao:'duracao primeira febre trauma sonolento lingua deficit parouanti alcool sono remnovo diabetes gravida',dispneia:'subita tempo dorpeito repouso febre chiado esforco tosse hemoptise perna deitar imob asmagrave fuma cardiaco',tce:'perdacons vomito amnesia sonolento convulsao altura dorcabeca anticoag deficit alcool tempo',cefaleia:'subita tempo intens piorvida padrao visao vomito luz trauma febre deficit nuca valsalva cancer imuno gravida analgesico',febreinf:'tempo sonolento liquido semfebre faltaar urina vomito tosse convulsao manchas vacina',dengue:'febre tempo dorolhos dorcorpo manchas dorabd vomito tontlev sangramento sonolento urina gravida liquido',gripal:'faltaar febre tempo tosse dorcorpo coriza dorpeito sonolento liquido imuno gravida tbsem hemoptise suornot peso',geca:'tempo febre evac sangue vomito dorabd liquido urina sonolento imuno',dorabd:'localabd subita tempo intens vomito febre gases operado gravida sangdig alcool desmaio ardencia imuno'}
-  assert.deepEqual(Object.values(P.PROTOCOLOS).filter(r=>r.aprovado).map(r=>r.id).sort(),Object.keys(A).sort())
+  assert.ok(Object.values(P.PROTOCOLOS).every(r=>r.aprovado==='2026-12-25'))
   for(const[id,l]of Object.entries(A))assert.equal(P.PROTOCOLOS[id].perguntas.map(q=>q.id).join(' '),l,id)
   const e=P.novoEstado();P.alternarHipotese(e,'geca');assert.deepEqual(P.emFoco(e).map(q=>q.id),['tempo','febre','evac','sangue','vomito'])
 })
@@ -128,4 +129,15 @@ test('pergunta tirada que alimenta aviso: nunca é perguntada, mas vale se for d
   assert.ok(!P.antesDeLiberar(b).alarmes.includes('Febre'))
   const a=conversa(['Fiquei todo empolado.']);assert.deepEqual(P.abertas(a).slice(-2).map(q=>q.id),['desmaio','vomito'],'devolvidas ficam no fim')
   P.gravar(a,'urtica',{v:'Sim',origem:'clique'});P.ouvir(a,'Eu desmaiei em casa.');assert.match(P.combinados(a).join(),/anafilaxia/);assert.match(P.alarmes(a).join(),/Desmaio/)
+})
+
+test('AVC: trombólise até 4h30, janela estendida só com imagem; 6 h é da trombectomia',()=>{
+  const t=P.PROTOCOLOS.avc.conduta;assert.match(t,/Trombólise venosa até 4h30/);assert.match(t,/De 4h30 a 9 h.*só com imagem/);assert.match(t,/Trombectomia[^.]*até 6 h/)
+})
+test('frases: separa o turno da transcrição sem perder a pergunta nem o decimal',()=>{
+  assert.deepEqual(P.frases('Tem febre? Não. Deu 38.5 ontem.\nSim'),['Tem febre?','Não.','Deu 38.5 ontem.','Sim']);assert.deepEqual(P.frases(''),[])
+})
+test('retomar: formato estranho começa vazio; ids desconhecidos são ignorados',()=>{
+  assert.equal(P.retomar({formato:'x'}),null);assert.equal(P.retomar(null),null)
+  const r=P.retomar({formato:P.FORMATO,estado:{hipoteses:['geca','constructor'],respostas:{toString:{v:'Sim'},febre:{v:'Sim'}},vitais:{fc:7}}});assert.deepEqual(r.estado.hipoteses,['geca']);assert.deepEqual(Object.keys(r.estado.respostas),['febre'])
 })

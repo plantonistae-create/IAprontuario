@@ -103,3 +103,25 @@ test('a record needs an authorised professional and an encounter (never invented
   assert.throws(() => buildRadarRecord({ snapshot: { ...s, owner: '' }, state: api.state }), /PROFESSIONAL_REQUIRED/);
   assert.throws(() => buildRadarRecord({ snapshot: { ...s, encounter: '' }, state: api.state }), /ENCOUNTER_REQUIRED/);
 });
+
+test('guided Radar: profile, vitals and answers with corrections become a verifiable append-only Core record; heard answers are never validated', async () => {
+  const P = require('../../nexa-radar-guiado-core.js'), { buildGuidedRecord, verifyGuidedRecord, splitGuidedClasses } = await import('../../core/radar/guided.mjs');
+  const e = P.novoEstado(), log = [], at = (n) => '2026-12-25T12:00:0' + n + '.000Z';
+  e.perfil = { sexo: 'F', faixa: 'adulto', gestante: 'nao' }; e.vitais.sat = '92'; P.registrar(e, log, at(0), 'physician_manual');
+  for (const f of P.frases('Paciente: Estou com diarreia desde ontem.\nMédico: Tem sangue, muco ou pus nas fezes?\nPaciente: Não.')) P.ouvir(e, f);
+  P.registrar(e, log, at(1), 'speech_recognized');
+  P.gravar(e, 'sangue', { v: 'Sim', origem: 'clique' }); P.gravar(e, 'medic', { v: 'Sim', extra: 'losartana da vizinha', origem: 'clique' }); P.registrar(e, log, at(2), 'physician_manual');
+  P.desfazer(e, 'medic'); P.registrar(e, log, at(3), 'physician_manual');
+  const snapshot = { owner: OWNER, encounter: 'enc-guided', guided: P.guardar(e, log) };
+  const r = buildGuidedRecord({ snapshot, meta: { synthetic: true, now: at(4) } });
+  assert.equal(verifyGuidedRecord(r).ok, true);
+  const s = r.entries.filter((x) => x.kind === 'answer' && x.ref === 'sangue');
+  assert.deepEqual(s.map((x) => [x.value, x.origin, x.validated_by_physician]), [['Não', 'speech_recognized', false], ['Sim', 'physician_manual', true]]); assert.equal(s[1].revises, s[0].seq, 'the heard answer survives');
+  assert.deepEqual(r.entries.filter((x) => x.ref === 'medic').map((x) => [x.value, x.retracted, x.text_withheld]), [['Sim', false, true], [null, true, false]]);
+  assert.ok(!JSON.stringify(r).includes('losartana') && !JSON.stringify(r).includes('Estou com'), 'no free text, no transcript');
+  assert.equal(r.consult_id, buildRadarRecord({ snapshot: { ...session().api.snapshot(), encounter: 'enc-guided' }, state: {}, meta: { synthetic: true, now: at(4) } }).consult_id, 'joins with the main Radar record');
+  const { A, B, C: c, D } = splitGuidedClasses(r, { salt: SALT }); assert.ok(!JSON.stringify([A, B, c, D]).includes(OWNER)); assert.deepEqual([c.eligible, D.eligible], [false, false]);
+  assert.throws(() => splitGuidedClasses({ ...r, synthetic: false }, { salt: SALT }), /REAL_EXPORT_DISABLED/);
+  const bad = structuredClone(r); bad.entries[0].value = 'M'; assert.equal(verifyGuidedRecord(bad).ok, false);
+  const back = P.retomar(JSON.parse(JSON.stringify(snapshot.guided))); assert.equal(back.estado.respostas.sangue.v, 'Sim'); assert.equal(back.registro.length, log.length); assert.equal(P.registrar(back.estado, back.registro, at(5), 'physician_manual').length, log.length, 'recovery adds nothing');
+});

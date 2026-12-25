@@ -102,3 +102,41 @@ export const RadarConsultRecordSchema = defineSchema({
   },
 });
 export const validateRadarRecord = (o) => validate(RadarConsultRecordSchema, o);
+
+// ───── Guided Radar (nexa-radar-guiado.js, 2026-12-25): companion record of the same consult ─────
+// Append-only log of profile, vitals, hypotheses, questions shown, answers and notices. A changed or undone value is a NEW entry (`revises` points to the earlier one).
+// Heard answers are never validated truth. Free text stays out (`text_withheld`) unless explicitly authorised; the heard sentence is never part of this record.
+export const RADAR_GUIDED_VERSION = 'nexa-core-radar-guided-record-v1';
+export const GUIDED_KINDS = ['profile', 'vital', 'hypothesis', 'question_presented', 'answer', 'skipped', 'notice'];
+const GuidedEntrySchema = defineSchema({
+  nested: true, name: 'radar-guided-entry', version: 'nexa-core-radar-guided-entry-v1',
+  fields: {
+    seq: { type: 'integer', min: 1 }, at: { type: 'iso' }, kind: { type: 'enum', values: GUIDED_KINDS }, ref: T(160), value: TN(200), detail: TN(200),
+    vital_class: { type: 'enum', values: ['normal', 'baixo', 'alto', 'limitrofe'], nullable: true }, origin: { type: 'enum', values: RESPONSE_ORIGINS },
+    needs_confirmation: { type: 'boolean' }, validated_by_physician: { type: 'boolean' }, retracted: { type: 'boolean' }, text_withheld: { type: 'boolean' }, revises: { type: 'integer', min: 1, nullable: true },
+  },
+  refine(o, err) {
+    if (o.validated_by_physician && (o.origin !== 'physician_manual' || !['profile', 'vital', 'answer', 'hypothesis'].includes(o.kind))) err('validated_by_physician', 'AUTO_NOT_VALIDATED');
+    if (o.retracted && o.value !== null) err('value', 'RETRACTED_HAS_VALUE');
+    if (!o.retracted && o.value === null && !o.text_withheld) err('value', 'VALUE_REQUIRED');
+  },
+});
+export const RadarGuidedRecordSchema = defineSchema({
+  name: 'radar-guided-record', version: RADAR_GUIDED_VERSION,
+  fields: {
+    record_id: ID, consult_id: ID, professional_id: ID, synthetic: { type: 'boolean' }, consultive_only: { type: 'boolean', equals: true }, writes_to_record: { type: 'boolean', equals: false },
+    free_text_authorized: { type: 'boolean' }, library_id: { type: 'string', equals: 'nexa.radar.roteiros' }, library_version: T(16, { pattern: /^\d+\.\d+\.\d+$/ }),
+    entries: { type: 'array', items: { type: 'schema', schema: GuidedEntrySchema }, maxItems: 1000 }, log_digest: { type: 'sha256' }, snapshot_at: { type: 'iso' }, eligibility: { type: 'schema', schema: EligibilitySchema },
+  },
+  refine(o, err) {
+    const last = new Map();
+    o.entries.forEach((e, i) => {
+      const k = e.kind + '|' + e.ref, prev = last.get(k) ?? null;
+      if (e.seq !== i + 1) err(`entries[${i}].seq`, 'SEQ_GAP');
+      if (e.revises !== prev) err(`entries[${i}].revises`, 'REVISION_BROKEN');
+      if (e.text_withheld && o.free_text_authorized) err(`entries[${i}].text_withheld`, 'WITHHELD_BUT_AUTHORIZED');
+      last.set(k, e.seq);
+    });
+  },
+});
+export const validateRadarGuidedRecord = (o) => validate(RadarGuidedRecordSchema, o);
