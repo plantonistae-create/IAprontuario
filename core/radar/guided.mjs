@@ -7,11 +7,11 @@ import guiado from '../../nexa-radar-guiado-core.js';
 const KIND = { perfil: 'profile', vital: 'vital', hipotese: 'hypothesis', pergunta: 'question_presented', resposta: 'answer', pulada: 'skipped', aviso: 'notice' };
 const CODED = new Set(['Sim', 'Não', 'Não se aplica']);
 const measured = (s) => /^\d{1,3}([.,]\d+)?(\s?(°C|\/10|%))?$/.test(s);
-// Coded, numeric or time answers are structured data; anything typed or heard as free text is withheld without authorisation.
+// The VALUE itself must be coded, a number or a recognised time expression, whatever the question type; anything else is free text and is withheld without authorisation.
 const structured = (x) => {
   if (x.tipo !== 'resposta') return true;
   const q = guiado.BANCO[x.ref];
-  return CODED.has(x.valor) || (!!q && (q.tipo === 'num' || q.tipo === 'tempo' || (q.ops || []).some((o) => o[0] === x.valor)));
+  return CODED.has(x.valor) || (!!q && ((q.tipo === 'num' && /^\d{1,3}([.,]\d+)?$/.test(x.valor)) || (q.tipo === 'tempo' && guiado.ehTempo(x.valor)) || (q.ops || []).some((o) => o[0] === x.valor)));
 };
 
 export function buildGuidedRecord({ snapshot, meta = {} }) {

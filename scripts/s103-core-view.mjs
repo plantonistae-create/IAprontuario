@@ -36,7 +36,7 @@ export function buildViews(chain, { salt, include = ['asr', 'radar', 'clinical',
     } else if (r.kind === 'radar') {
       if (p.schema !== 'nexa.radar.event.v2') { out.rejected.push({ seq: r.seq, reason: 'LEGACY_RADAR_PAYLOAD' }); continue; }
       const val = validateRadarEvent(p); if (!val.ok) { out.rejected.push({ seq: r.seq, reason: 'SCHEMA_INVALID', errors: val.errors.slice(0, 3) }); continue; }
-      const layer = p.event === 'physician_response' || p.event === 'physician_response_undone' ? 'physician_response' : p.event === 'alert_status' ? 'physician_response' : p.event === 'session_close' ? 'explicit_review' : (p.generated_by === 'ai' ? 'ai_generated' : 'ai_generated_local_rule');
+      const layer = p.event === 'guided_entry' ? (p.origin === 'physician_manual' ? 'physician_response' : 'ai_generated_local_rule') : p.event === 'physician_response' || p.event === 'physician_response_undone' ? 'physician_response' : p.event === 'alert_status' ? 'physician_response' : p.event === 'session_close' ? 'explicit_review' : (p.generated_by === 'ai' ? 'ai_generated' : 'ai_generated_local_rule');
       if (include.includes('radar')) out.radar.push({ ...base(r, enc), source_layer: layer, event: p.event, event_payload: p });
       if (include.includes('quality')) {
         const q = qualitySignal(p); if (q) out.quality.push({ ...base(r, enc), source_layer: 'derived_signal', signal: q, note: 'signal only: not a quality label, not an adjudication' });

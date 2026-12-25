@@ -141,3 +141,14 @@ test('retomar: formato estranho começa vazio; ids desconhecidos são ignorados'
   assert.equal(P.retomar({formato:'x'}),null);assert.equal(P.retomar(null),null)
   const r=P.retomar({formato:P.FORMATO,estado:{hipoteses:['geca','constructor'],respostas:{toString:{v:'Sim'},febre:{v:'Sim'}},vitais:{fc:7}}});assert.deepEqual(r.estado.hipoteses,['geca']);assert.deepEqual(Object.keys(r.estado.respostas),['febre'])
 })
+
+test('áudio sintético: contradição ouvida fica com a última fala e a confirmar; clique resolve',()=>{
+  const a=conversa(['Estou com falta de ar e tosse faz três dias.','e vi febre.','Não tive febre.'],ADULTO).respostas.febre;assert.equal(a.v,'Não');assert.equal(a.confirmar,true)
+  const e=conversa(['Tô com diarreia desde anteontem.','Sem vômito.','Vomitei uma vez só.'],ADULTO);assert.equal(v(e,'vomito'),'Sim');assert.equal(e.respostas.vomito.conflito,true)
+  P.gravar(e,'vomito',{v:'Sim',origem:'clique'});P.ouvir(e,'Sem vômito.');assert.equal(e.respostas.vomito.origem,'clique');assert.ok(!e.respostas.vomito.confirmar)
+  const r=conversa(['Estou com diarreia.','Tive febre.','Tive febre sim.']);assert.ok(!r.respostas.febre.confirmar,'repetir não é contradição')
+})
+test('áudio sintético: familiar e paciente na mesma frase',()=>{
+  const e=conversa(['Minha mãe teve infarto e eu estou com dor no peito há duas horas.'],{sexo:'M',faixa:'adulto'});assert.deepEqual(e.hipoteses,['toracica']);assert.match(v(e,'tempo'),/duas horas/);assert.equal(v(e,'infarto'),undefined)
+  assert.deepEqual(conversa(['Meu marido está com diarreia e tem febre.'],ADULTO).hipoteses,[])
+})

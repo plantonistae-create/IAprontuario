@@ -115,11 +115,12 @@ function focoHtml(){
 }
 function respHtml(){
   const ord=P.perguntasDe(E.hipoteses).map(q=>q.id),l=Object.keys(E.respostas).filter(id=>P.BANCO[id]).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b))
-  return l.length?`<h3>Já respondido</h3>${l.map(id=>{const r=E.respostas[id];return `<div class="g-ans" data-a="${id}"><div><b>${esc(P.BANCO[id].curta)}: ${esc(r.v)}${r.extra?' · '+esc(r.extra):''}</b><div class="g-n">${r.origem==='clique'?'marcado por você':'ouvido: “'+esc(String(r.frase||'').slice(0,160))+'”'}</div></div>${bt('desfazer',id,'Desfazer',undefined,'g-q')}</div>`}).join('')}`:''
+  return l.length?`<h3>Já respondido</h3>${l.map(id=>{const r=E.respostas[id];return `<div class="g-ans" data-a="${id}"><div><b>${esc(P.BANCO[id].curta)}: ${esc(r.v)}${r.extra?' · '+esc(r.extra):''}</b><div class="g-n">${r.origem==='clique'?'marcado por você':(r.conflito?'<b class="g-tag" style="margin:0 6px 0 0">confirmar</b>Ouvi sim e não. ':'')+(!r.frase?'ouvido na conversa':'ouvido: “'+esc(String(r.frase||'').slice(0,160))+'”')}</div>${r.conflito?`<div class="g-row">${bt('r',id+'|Sim','Sim')}${bt('r',id+'|Não','Não')}</div>`:''}</div>${bt('desfazer',id,'Desfazer',undefined,'g-q')}</div>`}).join('')}`:''
 }
 function antesHtml(){
   if(!E.hipoteses.length&&!Object.keys(E.respostas).length)return ''
   const a=P.antesDeLiberar(E),l=[];if(a.essenciais.length)l.push('Sempre perguntar: <b>'+esc(a.essenciais.join(' · '))+'</b>');if(a.alarmes.length)l.push('Alarmes sem resposta: <b>'+esc(a.alarmes.join(' · '))+'</b>');if(a.riscos.length)l.push('Riscos sem resposta: '+esc(a.riscos.join(' · ')));if(a.outras)l.push('Outras perguntas abertas: '+a.outras)
+  const cf=Object.keys(E.respostas).filter(id=>E.respostas[id].confirmar);if(cf.length)l.unshift('Confirmar: <b>'+esc(cf.map(id=>(P.BANCO[id]||P.ESSENCIAIS.find(q=>q.id===id))?.curta).join(' · '))+'</b>')
   l.push(a.vitais.length?'Não aferidos: '+esc(a.vitais.join(', ')):'Vitais completos.')
   return `<h3>Antes de liberar</h3><div class="g-n">${l.join('<br>')}</div>`
 }

@@ -123,5 +123,10 @@ test('guided Radar: profile, vitals and answers with corrections become a verifi
   const { A, B, C: c, D } = splitGuidedClasses(r, { salt: SALT }); assert.ok(!JSON.stringify([A, B, c, D]).includes(OWNER)); assert.deepEqual([c.eligible, D.eligible], [false, false]);
   assert.throws(() => splitGuidedClasses({ ...r, synthetic: false }, { salt: SALT }), /REAL_EXPORT_DISABLED/);
   const bad = structuredClone(r); bad.entries[0].value = 'M'; assert.equal(verifyGuidedRecord(bad).ok, false);
+  for (const [id, v, ok] of [['tempo', 'há 2 dias', true], ['tempo', 'desde que brigou com o João', false], ['evac', '6', true], ['evac', 'muitas, segundo Maria', false]]) {
+    const l2 = [], e2 = P.novoEstado(); P.gravar(e2, id, { v, origem: 'clique' }); P.registrar(e2, l2, at(0), 'physician_manual');
+    const x = buildGuidedRecord({ snapshot: { ...snapshot, guided: P.guardar(e2, l2) }, meta: { synthetic: true, now: at(4) } }).entries.find((y) => y.ref === id); assert.deepEqual([x.value, x.text_withheld], ok ? [v, false] : [null, true], v);
+  }
+  assert.ok(!/fezes|Estou com|frase/.test(JSON.stringify(snapshot.guided)), 'the heard sentence is never saved');
   const back = P.retomar(JSON.parse(JSON.stringify(snapshot.guided))); assert.equal(back.estado.respostas.sangue.v, 'Sim'); assert.equal(back.registro.length, log.length); assert.equal(P.registrar(back.estado, back.registro, at(5), 'physician_manual').length, log.length, 'recovery adds nothing');
 });

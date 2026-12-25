@@ -225,7 +225,19 @@ function ajustarPerfil(estado){
   estado.sugeridas=estado.sugeridas.filter(h=>cabe(PROTOCOLOS[h].so,p))
   if(tinhaFebre)abrir(estado,PROTOCOLOS[ehCrianca(p)?'febreinf':'febread'])
 }
+// O que foi OUVIDO pode ser corrigido pelo que se ouve depois. Sim e Não trocados: vale o mais recente, mas fica A CONFIRMAR.
+function anotar(estado,id,r){
+  const a=estado.respostas[id],sn=v=>v==='Sim'||v==='Não'
+  if(a&&a.origem==='conversa'&&sn(a.v)&&sn(r.v)){
+    if(a.v===r.v&&(a.extra||!r.extra))return false
+    if(a.v!==r.v)r={...r,confirmar:true,conflito:true}
+  }
+  return gravar(estado,id,r)
+}
+// "Minha mãe teve infarto e eu estou com dor no peito": a segunda parte é do paciente.
+const PARA_MIM=/(?:,\s*|\s+)(?:(?:e|mas)\s+)?(?=(?:eu|estou|t[ôo]|tenho|tive|sinto)\s)/i
 function ouvir(estado,linha){
+  if(deTerceiro(limpa(linha),estado.perfil)&&!ehPergunta(linha)){const i=String(linha).split(PARA_MIM);if(i.length>1)return i.flatMap(x=>ouvir(estado,x))}
   const t=limpa(linha).replace(/[.!]+$/,'');if(!t)return[]
   estado.linhas++
   const marcadas=[]
@@ -245,12 +257,12 @@ function ouvir(estado,linha){
   // 2) resposta à pergunta que acabou de ser feita
   if(pend)for(const id of pend.ids){const q=pergs.find(x=>x.id===id);if(!q||(terceiro&&!q.familia))continue
     const r=valorDe({...q,multi:pend.ids.length>1},t,{resposta:true,original:linha})   // pergunta dupla: "sim" solto não marca nenhuma
-    if(r&&gravar(estado,id,{...r,origem:'conversa',frase}))marcadas.push(id)}
+    if(r&&anotar(estado,id,{...r,origem:'conversa',frase}))marcadas.push(id)}
   // 3) fala espontânea
-  if(!terceiro)for(const q of pergs){if(marcadas.includes(q.id)||estado.respostas[q.id])continue
+  if(!terceiro)for(const q of pergs){const ja=estado.respostas[q.id];if(marcadas.includes(q.id)||(ja&&(ja.origem==='clique'||q.tipo!=='sn'||ESSENCIAIS.includes(q))))continue
     if(!(q.dito?.test(t)||q.nega?.test(t)))continue
     if(q.tipo==='tempo'&&/\b(tomo|uso|fumo|bebo|operei|sou|diagnostic\w+|tenho (pressao|diabetes|asma))\b/.test(t))continue
-    const r=valorDe(q,t,{resposta:false,original:linha});if(r&&gravar(estado,q.id,{...r,origem:'conversa',frase:linha.trim()}))marcadas.push(q.id)}
+    const r=valorDe(q,t,{resposta:false,original:linha});if(r&&anotar(estado,q.id,{...r,origem:'conversa',frase:linha.trim()}))marcadas.push(q.id)}
   cruzar(estado);return marcadas
 }
 // Uma resposta pode apontar outra hipótese. Só SUGERE: quem inclui é o médico.
@@ -296,7 +308,7 @@ function antesDeLiberar(estado){
   const falta=q=>!estado.respostas[q.id]||estado.respostas[q.id].confirmar,abertasT=perguntasDe(estado.hipoteses,estado).filter(falta)
   return{essenciais:ESSENCIAIS.filter(q=>!q.opcional&&falta(q)).map(q=>q.curta),alarmes:abertasT.filter(q=>q.alarme).map(q=>q.curta),riscos:abertasT.filter(q=>!q.alarme&&q.risco).map(q=>q.curta),outras:abertasT.filter(q=>!q.alarme&&!q.risco).length,vitais:VITAIS.filter(([k])=>!vital(estado,k)).map(v=>v[1])}
 }
-const podeReterCO2=estado=>!ehCrianca(estado.perfil)&&/\b(dpoc|enfisema|bronquite cronica)\b/.test(norm(Object.values(estado.respostas).map(r=>(r.extra||'')+' '+(r.frase||'')).join(' ')))
+const podeReterCO2=estado=>!ehCrianca(estado.perfil)&&(estado.dpoc===true||/\b(dpoc|enfisema|bronquite cronica)\b/.test(norm(Object.values(estado.respostas).map(r=>(r.extra||'')+' '+(r.frase||'')).join(' '))))
 // ───── registro para Data/Audit e NEXA Core ─────
 // Só acrescenta: valor trocado ou desfeito vira nova linha, a anterior fica. Nunca guarda a frase ouvida (texto da conversa).
 const MAX_REGISTRO=1000
@@ -321,7 +333,10 @@ function registrar(e,reg,at,origem){
   return reg
 }
 const FORMATO='nexa.radar.guiado.v1'
-function guardar(e,reg){const {historico,pendente,...resto}=e;return JSON.parse(JSON.stringify({formato:FORMATO,roteiros:VERSAO,estado:{...resto,historico:historico.slice(-60)},registro:reg}))}
+// A frase ouvida é só da tela: sai de tudo o que é salvo ou recuperado.
+const semFrase=r=>{if(!r||typeof r!=='object')return r;const {frase,...x}=r;return x}
+const respostasSemFrase=o=>Object.fromEntries(Object.entries(o||{}).map(([k,r])=>[k,semFrase(r)]))
+function guardar(e,reg){const {historico,pendente,respostas,...resto}=e;return JSON.parse(JSON.stringify({formato:FORMATO,roteiros:VERSAO,estado:{...resto,dpoc:podeReterCO2(e),respostas:respostasSemFrase(respostas),historico:historico.slice(-60).map(h=>({...h,antes:semFrase(h.antes)}))},registro:reg}))}
 // Volta só o que este código conhece; formato estranho = começa vazio.
 function retomar(s){
   if(!s||s.formato!==FORMATO||!s.estado||typeof s.estado!=='object')return null
@@ -329,12 +344,14 @@ function retomar(s){
   for(const k of ['sexo','faixa','idade','gestante','co2'])if(typeof o.perfil?.[k]==='string')b.perfil[k]=o.perfil[k]
   for(const [k] of VITAIS)if(typeof o.vitais?.[k]==='string')b.vitais[k]=o.vitais[k].slice(0,12)
   b.hipoteses=ids(o.hipoteses).slice(0,MAX_HIPOTESES);b.sugeridas=ids(o.sugeridas);b.descartadas=ids(o.descartadas)
-  for(const [id,r] of Object.entries(o.respostas||{}))if(sabe(id)&&r&&typeof r.v==='string')b.respostas[id]=r
-  b.puladas=(Array.isArray(o.puladas)?o.puladas:[]).filter(sabe);b.historico=(Array.isArray(o.historico)?o.historico:[]).filter(h=>h&&sabe(h.id))
+  for(const [id,r] of Object.entries(o.respostas||{}))if(sabe(id)&&r&&typeof r.v==='string')b.respostas[id]=semFrase(r)
+  b.puladas=(Array.isArray(o.puladas)?o.puladas:[]).filter(sabe);b.historico=(Array.isArray(o.historico)?o.historico:[]).filter(h=>h&&sabe(h.id)).map(h=>({...h,antes:semFrase(h.antes)}));b.dpoc=o.dpoc===true
   return{estado:b,registro:(Array.isArray(s.registro)?s.registro:[]).slice(0,MAX_REGISTRO)}
 }
 // Uma transcrição traz várias frases no mesmo turno: separa sem perder o "?".
 const frases=t=>String(t||'').split(/\n+/).flatMap(l=>l.match(/[^.?!]+(?:[.?!]+(?=\s|$)|[.?!](?=\S)[^.?!]*)*[.?!]*/g)||[]).map(s=>s.trim()).filter(s=>/[a-zà-ú0-9]/i.test(s))
+// Formas aceitas de tempo e hora, ancoradas: o que passar disso é texto livre.
+const ehTempo=s=>{const t=norm(s).trim();return new RegExp('^(?:'+DUR.source+'|'+HORA.source+'|ontem|hoje|anteontem|agora)$').test(t)}
 const textoConduta=estado=>estado.hipoteses.map(h=>PROTOCOLOS[h]).map(p=>({id:p.id,titulo:p.titulo,texto:p.conduta,fontes:(p.f||[]).map(k=>FONTES[k])}))
-return{VERSAO,FORMATO,retrato,registrar,guardar,retomar,frases,textoConduta,norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,todas,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
+return{VERSAO,FORMATO,ehTempo,retrato,registrar,guardar,retomar,frases,textoConduta,norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,todas,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
 })

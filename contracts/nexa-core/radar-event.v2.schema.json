@@ -7,7 +7,7 @@
   "required": ["schema", "event"],
   "properties": {
     "schema": { "const": "nexa.radar.event.v2" },
-    "event": { "enum": ["suggestion_displayed", "suggestion_changed", "suggestion_removed", "physician_response", "physician_response_undone", "alert_status", "session_close"] },
+    "event": { "enum": ["suggestion_displayed", "suggestion_changed", "suggestion_removed", "physician_response", "physician_response_undone", "alert_status", "session_close", "guided_entry"] },
     "suggestion_id": { "type": "string", "maxLength": 80 },
     "transcript_revision": { "type": ["integer", "string", "null"] },
     "ai_output_is_clinical_truth": { "const": false },
@@ -30,6 +30,8 @@
     { "if": { "properties": { "event": { "const": "suggestion_displayed" } } }, "then": { "required": ["suggestion_id", "list", "generated_by", "ai_output_is_clinical_truth"] } },
     { "if": { "properties": { "event": { "const": "physician_response" } } }, "then": { "required": ["suggestion_id", "answer_class", "clinical_negative"] } },
     { "if": { "properties": { "event": { "const": "suggestion_removed" } } }, "then": { "required": ["suggestion_id", "removal_reason", "ignored_is_not_incorrect"] } },
+    { "if": { "properties": { "event": { "const": "guided_entry" } } }, "then": { "required": ["library_id", "library_version", "seq", "at", "kind", "ref", "origin", "validated_by_physician", "retracted", "revises"], "properties": { "seq": { "type": "integer", "minimum": 1 }, "kind": { "enum": ["perfil", "vital", "hipotese", "pergunta", "resposta", "pulada", "aviso"] }, "ref": { "type": "string", "maxLength": 160 }, "value": { "type": ["string", "null"], "maxLength": 200 }, "detail": { "type": ["string", "null"], "maxLength": 200 }, "origin": { "enum": ["physician_manual", "speech_recognized"] }, "validated_by_physician": { "type": "boolean" }, "revises": { "type": ["integer", "null"] } } } },
+    { "if": { "properties": { "event": { "const": "guided_entry" }, "origin": { "const": "speech_recognized" } }, "required": ["origin"] }, "then": { "properties": { "validated_by_physician": { "const": false } } } },
     { "if": { "properties": { "event": { "const": "session_close" } } }, "then": { "required": ["answered_count", "pending_count", "capture_state"] } },
     { "if": { "properties": { "answer_class": { "enum": ["not_applicable", "does_not_know", "dismissed", "evaluated_elsewhere"] } }, "required": ["answer_class"] }, "then": { "properties": { "clinical_negative": { "const": false } } } }
   ],
