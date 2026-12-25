@@ -3,6 +3,7 @@
 // (attested human review + rights per tuple + trainingAuthorized). Identifiers are pseudonymised with a caller-supplied salt; no owner id is ever emitted.
 import { createHash } from 'node:crypto';
 import { validateRadarEvent } from './s103-validate-radar-event.mjs';
+import { minimizeGuidedValue } from '../core/radar/guided.mjs';
 export const CONTRACT_VERSION = 'nexa.core.views.v1';
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const stable = (v) => (Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v));
@@ -36,8 +37,8 @@ export function buildViews(chain, { salt, include = ['asr', 'radar', 'clinical',
     } else if (r.kind === 'radar') {
       if (p.schema !== 'nexa.radar.event.v2') { out.rejected.push({ seq: r.seq, reason: 'LEGACY_RADAR_PAYLOAD' }); continue; }
       const val = validateRadarEvent(p); if (!val.ok) { out.rejected.push({ seq: r.seq, reason: 'SCHEMA_INVALID', errors: val.errors.slice(0, 3) }); continue; }
-      const layer = p.event === 'physician_response' || p.event === 'physician_response_undone' ? 'physician_response' : p.event === 'alert_status' ? 'physician_response' : p.event === 'session_close' ? 'explicit_review' : (p.generated_by === 'ai' ? 'ai_generated' : 'ai_generated_local_rule');
-      if (include.includes('radar')) out.radar.push({ ...base(r, enc), source_layer: layer, event: p.event, event_payload: p });
+      const layer = p.event === 'guided_entry' ? (p.origin === 'physician_manual' ? 'physician_response' : 'ai_generated_local_rule') : p.event === 'physician_response' || p.event === 'physician_response_undone' ? 'physician_response' : p.event === 'alert_status' ? 'physician_response' : p.event === 'session_close' ? 'explicit_review' : (p.generated_by === 'ai' ? 'ai_generated' : 'ai_generated_local_rule');
+      if (include.includes('radar')) out.radar.push({ ...base(r, enc), source_layer: layer, event: p.event, event_payload: p.event === 'guided_entry' ? { ...p, ...minimizeGuidedValue({ tipo: p.kind, ref: p.ref, valor: p.value, extra: p.detail }) } : p });
       if (include.includes('quality')) {
         const q = qualitySignal(p); if (q) out.quality.push({ ...base(r, enc), source_layer: 'derived_signal', signal: q, note: 'signal only: not a quality label, not an adjudication' });
       }

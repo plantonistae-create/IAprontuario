@@ -189,7 +189,8 @@ function previewAction(key,label){
  return b((typeof key==='number'?'act:':'insert:')+key,label,'sm phrase','',`data-tip="${esc(description)}" aria-description="${esc(description)}"`)
 }
 let area=-1,region='',variant=0,category='Frequentes',recent=-1,libPage='Condutas',filter='',pendingAct=null
-function resetReview(){area=-1;region='';variant=0;category='Frequentes';filter='';recent=-1;pendingAct=null}
+const perfilVariante=()=>{try{return window.nexaRadarGuiado?.variante?.()??0}catch{return 0}}   // sexo e idade marcados no Radar escolhem o modelo de exame; o médico pode trocar
+function resetReview(){area=-1;region='';variant=perfilVariante();category='Frequentes';filter='';recent=-1;pendingAct=null}
 const clean=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),join=(list,sep='\n')=>list.filter(Boolean).join(sep)
 const copyB=(k,t='Copiar')=>b('copy:'+k,t,'link sm','copy')
 // ───────── Capitalização da documentação (CAIXA ALTA por padrão ou convencional) ─────────
@@ -794,6 +795,7 @@ function boot(){
   r.getElementById('suggestions').innerHTML=quick(r===sheets.get('Panel'))
  })
  document.addEventListener('input',e=>{if(withinVisit()&&!writing&&[native(7),native(9)].includes(e.target))syncFields()})
+ window.addEventListener('nexa:radar-perfil',()=>{variant=perfilVariante();schedule()})
  window.addEventListener('nexa:consultation-reset',()=>{reset();schedule();setTimeout(applyDefaults,100)})
  window.addEventListener('nexa:commercial-account',()=>{owner='';page='';ready=false;reset();document.body.classList.remove('commercial41');schedule()})
  window.addEventListener('pagehide',()=>{owner='';ready=false;reset();prefs=null})
