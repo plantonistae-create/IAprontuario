@@ -14,6 +14,12 @@ const structured = (x) => {
   return CODED.has(x.valor) || (!!q && ((q.tipo === 'num' && /^\d{1,3}([.,]\d+)?$/.test(x.valor)) || (q.tipo === 'tempo' && guiado.ehTempo(x.valor)) || (q.ops || []).some((o) => o[0] === x.valor)));
 };
 
+/** Single minimisation rule for every path that shows or exports a guided entry. */
+export function minimizeGuidedValue({ tipo, ref, valor, extra }, authorized = false) {
+  const hideValue = !authorized && valor != null && !structured({ tipo, ref, valor }), hideDetail = !authorized && !!extra && !measured(extra);
+  return { value: hideValue ? null : valor ?? null, detail: hideDetail ? null : extra || null, text_withheld: hideValue || hideDetail };
+}
+
 export function buildGuidedRecord({ snapshot, meta = {} }) {
   const g = snapshot?.guided;
   if (typeof snapshot?.owner !== 'string' || !snapshot.owner) throw new Error('PROFESSIONAL_REQUIRED');
@@ -21,9 +27,9 @@ export function buildGuidedRecord({ snapshot, meta = {} }) {
   if (g?.formato !== guiado.FORMATO || !Array.isArray(g.registro)) throw new Error('GUIDED_FORMAT_UNKNOWN');
   const now = meta.now || new Date().toISOString(), authorized = meta.freeTextAuthorized === true;
   const entries = g.registro.map((x) => {
-    const retracted = x.valor === null, hideValue = !authorized && !retracted && !structured(x), hideDetail = !authorized && !!x.extra && !measured(x.extra), kind = KIND[x.tipo];
-    return { seq: x.seq, at: x.at, kind, ref: x.ref, value: hideValue ? null : x.valor, detail: hideDetail ? null : x.extra || null, vital_class: x.classe || null, origin: x.origem, needs_confirmation: x.confirmar === true,
-      validated_by_physician: x.origem === 'physician_manual' && !retracted && ['profile', 'vital', 'answer', 'hypothesis'].includes(kind), retracted, text_withheld: hideValue || hideDetail, revises: x.revisa };
+    const retracted = x.valor === null, m = minimizeGuidedValue(x, authorized), kind = KIND[x.tipo];
+    return { seq: x.seq, at: x.at, kind, ref: x.ref, value: m.value, detail: m.detail, vital_class: x.classe || null, origin: x.origem, needs_confirmation: x.confirmar === true,
+      validated_by_physician: x.origem === 'physician_manual' && !retracted && ['profile', 'vital', 'answer', 'hypothesis'].includes(kind), retracted, text_withheld: m.text_withheld, revises: x.revisa };
   });
   const record = {
     schema_version: RADAR_GUIDED_VERSION, record_id: meta.recordId || 'rg-' + sha256('radar-guided|' + snapshot.encounter + '|' + now).slice(0, 24),

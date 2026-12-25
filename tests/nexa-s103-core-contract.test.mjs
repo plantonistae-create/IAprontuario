@@ -53,3 +53,11 @@ test('integrity: gaps, reordering, tampered payloads and short salts are refused
   const onlyRadar = buildViews(c, { digest: payloadDigest, salt: SALT, include: ['radar'] }); assert.equal(onlyRadar.asr.length + onlyRadar.clinical.length + onlyRadar.quality.length, 0);
   const a = buildViews(c, { digest: payloadDigest, salt: SALT }).encounter, b = buildViews(c, { digest: payloadDigest, salt: SALT + 'x' }).encounter; assert.notEqual(a, b, 'pseudonym depends on the salt');
 });
+
+test('guided Radar entries: free text (typed or heard) is withheld in the Core view; coded values stay', () => {
+  const g = (seq, ref, value, detail, origin) => ({ schema: 'nexa.radar.event.v2', event: 'guided_entry', library_id: 'nexa.radar.roteiros', library_version: '1.0.0', seq, at: '2026-12-25T12:00:00.000Z', kind: 'resposta', ref, value, detail, vital_class: null, origin, needs_confirmation: false, revises: null, retracted: false, validated_by_physician: origin === 'physician_manual' });
+  const rows = [g(1, 'medic', 'Sim', 'tomo losartana da Maria', 'speech_recognized'), g(2, 'tempo', 'desde que o Joao viajou', null, 'physician_manual'), g(3, 'febre', 'Sim', '38,5 °C', 'physician_manual')];
+  const v = buildViews(chainOf(rows.map((payload) => ['radar', payload])), { digest: payloadDigest, salt: SALT }); assert.deepEqual(v.rejected, []);
+  assert.deepEqual(v.radar.map((r) => [r.event_payload.value, r.event_payload.detail, r.event_payload.text_withheld, r.source_layer]), [['Sim', null, true, 'ai_generated_local_rule'], [null, null, true, 'physician_response'], ['Sim', '38,5 °C', false, 'physician_response']]);
+  assert.ok(!/Maria|Joao/.test(JSON.stringify(v)));
+});
