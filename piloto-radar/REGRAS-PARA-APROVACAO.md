@@ -11,11 +11,11 @@ Aprovado pelo proprietário em 25/12/2026, só para o piloto:
 5. Sem botão "Levar para a HDA": o Radar continua sem escrever no prontuário.
 6. Até cinco perguntas por vez (`CLAUDE.md` atualizado).
 
-Perguntas tiradas que alimentam aviso aprovado ficam em `escuta` (febre na criança, desmaio na alergia, visão no AVC): nunca são perguntadas, mas contam se alguém disser.
+A pedido do proprietário, voltaram no fim da lista as perguntas tiradas julgadas necessárias (`devolvidas`): visão no AVC, desmaio e vômitos na alergia, conseguir beber na dengue, tempo na pancada na cabeça. Continuam fora: melhora espontânea no AVC, diurético na convulsão e febre na criança. Esta última fica em `escuta`: nunca é perguntada, mas conta se alguém disser, porque alimenta avisos aprovados.
 
 Pendente:
 
-1. Os outros 36 roteiros.
+1. Os outros 36 roteiros, já reordenados seguindo o padrão dos 12 aprovados (nenhuma pergunta tirada ou incluída).
 2. Chamadas pagas, só com casos sintéticos, para testar a leitura da conversa por IA.
 
 Impacto no NEXA Core: Data e Audit, lacuna (perfil, vitais e respostas sem registro próprio). Preservação, recuperação e exportação, não se aplica (o piloto não grava). Evolução, coberto (banco de perguntas reutilizável).

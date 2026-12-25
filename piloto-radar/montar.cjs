@@ -4,7 +4,7 @@ fs.writeFileSync(path.join(d,'radar-piloto.html'),le('tela.src.html').replace('/
 /* Tela de revisão das fichas: mesma ordem e numeração do relatório. A versão muda com o conteúdo, para não misturar revisões. */
 const P=require('./core.js')
 const fichas=Object.values(P.PROTOCOLOS).map((r,i)=>({n:i+1,id:r.id,titulo:r.titulo,nome:r.nome,cid:r.cid,grave:!!r.grave,pensar:r.pensar,exame:r.exame,conduta:r.conduta,aprovado:r.aprovado||'',
- perguntas:r.perguntas.map(q=>({id:q.id,curta:q.curta,texto:q.texto,alarme:!!q.alarme,risco:!!q.risco,semFonte:!!q.semFonte,depende:q.depende?P.BANCO[q.depende].curta:''}))}))
+ perguntas:r.perguntas.map(q=>({id:q.id,curta:q.curta,texto:q.texto,alarme:!!q.alarme,risco:!!q.risco,semFonte:!!q.semFonte,depende:q.depende?P.BANCO[q.depende].curta:'',voltou:!!r.devolvidas?.includes(q.id)}))}))
 const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0,8)
 for(const f of fichas)f.h=hash([f.id,f.aprovado,f.perguntas])
 const versao=hash(fichas)
