@@ -29,20 +29,32 @@ export function readLog(logPath = DEFAULT_LOG) { return existsSync(logPath) ? JS
 
 /** Token the OWNER passes (CLI: --authorize-protected-run) to run the REAL consumed split. The ordinary suite never has it; it uses an injected open fixture `source` instead. */
 export const PROTECTED_RUN_AUTHORIZATION = 'owner-authorized-protected-run';
-const realSource = () => { const D = loadDiverse(), M = JSON.parse(readFileSync(join(here, '..', 'fixtures', 'diverse', 'splits-manifest.json'), 'utf8')); return { kind: 'protected', D, M, pinned: PINNED_TEST_DIGEST, verify: () => verifyManifest(M, D.records, digestOf(D.gold)) }; };
+const readSplitManifest = () => JSON.parse(readFileSync(join(here, '..', 'fixtures', 'diverse', 'splits-manifest.json'), 'utf8'));
+const realSource = () => { const D = loadDiverse(), M = readSplitManifest(); return { kind: 'protected', D, M, pinned: PINNED_TEST_DIGEST, verify: () => verifyManifest(M, D.records, digestOf(D.gold)) }; };
 /** @param {{logPath?:string, unfreezeReason?:string|null, now?:Date, iterations?:number, source?:{kind:'open_fixture',D:object,M:object,pinned:string,verify?:Function}|null, authorization?:string|null}} o
  *  `source` = an OPEN development fixture (mechanism test). Without `source` the real protected split is used, and ONLY with PROTECTED_RUN_AUTHORIZATION; the check happens before anything is loaded. */
 export function runFrozenOnce({ logPath = DEFAULT_LOG, unfreezeReason = null, now = new Date(), iterations = 1000, source = null, authorization = null } = {}) {
   if (source === null && authorization !== PROTECTED_RUN_AUTHORIZATION) throw new CoreError('FROZEN_ACCESS_NOT_AUTHORIZED', 'the protected consumed split can only be evaluated with the owner authorization; mechanism tests must inject an open fixture `source`');
   if (source !== null && source.kind !== 'open_fixture') throw new CoreError('FROZEN_SOURCE_NOT_OPEN_FIXTURE', 'an injected source must declare kind "open_fixture"');
+  if (source !== null) {
+    const { D, M, pinned } = source, protectedIds = new Set(readSplitManifest().splits.test);
+    const suppliedIds = [...Object.values(M.splits).flat(), ...D.records.map((r) => r.record_id),
+      ...(D.gold ?? []).map((g) => g.record_id), ...D.goldById.keys(), ...[...D.goldById.values()].map((g) => g.record_id)];
+    if (pinned === PINNED_TEST_DIGEST || M.frozen_test_set.digest === PINNED_TEST_DIGEST || suppliedIds.some((id) => protectedIds.has(id)))
+      throw new CoreError('FROZEN_ACCESS_NOT_AUTHORIZED', 'an open fixture cannot contain protected split ids or digest');
+  }
   const log = readLog(logPath);
   if (log.runs.length && !unfreezeReason) throw new CoreError('FROZEN_TEST_ALREADY_RUN', `frozen test already evaluated ${log.runs.length} time(s); pass --unfreeze-reason "<why>" to run again (it is logged)`);
   if (unfreezeReason !== null && (typeof unfreezeReason !== 'string' || unfreezeReason.trim().length < 15)) throw new CoreError('UNFREEZE_REASON_TOO_SHORT', 'unfreeze reason must be at least 15 characters');
   const src = source ?? realSource(), { D, M, pinned } = src, ver = src.verify ? src.verify() : { ok: true, reasons: [] };
   const ids = new Set(M.splits.test), test = D.records.filter((r) => ids.has(r.record_id)), digest = splitDigest(D.records, M.splits.test);
   if (!ver.ok) throw new CoreError('FROZEN_MANIFEST_INVALID', ver.reasons.join(','));
+  if (source !== null && digest === PINNED_TEST_DIGEST) throw new CoreError('FROZEN_ACCESS_NOT_AUTHORIZED', 'an open fixture cannot match the protected split digest');
   if (digest !== pinned || M.frozen_test_set.digest !== pinned) throw new CoreError('FROZEN_DIGEST_MISMATCH', `${digest} != pinned`);
-  const dev = loadDev(), trainPts = ['clean', 'noisy_low', 'noisy_high'].flatMap((m) => collectPoints(dev.train, dev.goldById, runV2, { mode: m })), cal = fitCalibrator(trainPts), tau = chooseThreshold(trainPts, cal, 0.02);
+  // Open fixtures supply their own training records; the corpus loader reads every split.
+  const trainIds = new Set(M.splits.train ?? []);
+  const dev = source === null ? loadDev() : { train: D.records.filter((r) => trainIds.has(r.record_id)), goldById: D.goldById };
+  const trainPts = ['clean', 'noisy_low', 'noisy_high'].flatMap((m) => collectPoints(dev.train, dev.goldById, runV2, { mode: m })), cal = fitCalibrator(trainPts), tau = chooseThreshold(trainPts, cal, 0.02);
   const fake = createFakeAdapters().find((a) => a.component === 'diarization').run, res = { modes: {} };
   for (const mode of ['clean', 'noisy_low', 'noisy_high']) {
     const a = scoreSystem(test, D.goldById, { system: runBaseline, mode }), b = scoreSystem(test, D.goldById, { system: runV2, mode, supported: isSupportedLex });

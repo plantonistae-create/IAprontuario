@@ -53,7 +53,10 @@ const sealed=()=>{if(sealedOutbox)return sealedOutbox;const S=window.nexaLocalSe
 const useSealed=async(key,ownerId)=>{if(storeAdapter)return false;try{await window.nexaLocalAtRestReady?.()}catch{}if(atRest(ownerId))return true;try{const S=window.nexaLocalSealS93;if(!S||!(await sealed().present()))return false;return key===undefined?true:!!(await sealed().hasRow(key))}catch{return false}};
 const store={get:async key=>storeAdapter?.get?storeAdapter.get(key):(await useSealed(key))?sealed().get(key):idbGet(key),put:async item=>storeAdapter?.put?storeAdapter.put(clone(item)):(await useSealed(item?.idempotency_key,item?.owner_user_id))?sealed().put(clone(item)):idbPut(item),all:async()=>storeAdapter?.all?storeAdapter.all():(await useSealed())?sealed().all():idbAll()};
 async function buildSnapshot(reason='reset_safety_net'){const raw=collect();if(!valid(raw))return null;const who=owner();if(!who)throw new Error('Sessão clínica não identificada.');const source=stableEncounterId(who),version=SNAPSHOT_VERSION,key=`${source}:${version}`,captured=nowIso(),fields=sanitize(raw),h=hypothesis(fields),dest=destination();let originalNexa={};try{originalNexa=clone(typeof lastProcessedMeta!=='undefined'&&lastProcessedMeta?.originalNexaFields?lastProcessedMeta.originalNexaFields:{})}catch{}const payload={source_consultation_id:source,snapshot_version:version,idempotency_key:key,fields,core_context:{schema_version:'3',radar_learning:{engine_version:'nexa-radar-engine-20261026-syndromic-v2',frontend_version:'18.15.0',evidence_version:window.nexaRadar?.state?.radarMeta?.evidence_version||'unknown',provider:window.nexaRadar?.state?.radarMeta?.provider||'unknown',model_version:window.nexaRadar?.state?.radarMeta?.model_version||'unknown',prompt_version:window.nexaRadar?.state?.radarMeta?.prompt_version||'unknown',trace_truncated:window.nexaRadar?.state?.questionTraceTruncated===true,items:clone(window.nexaRadar?.state?.questionTrace||window.nexaRadar?.state?.items||window.radarState?.items||[]),answers:clone(window.nexaRadar?.snapshot().ledger||{})},radar_feedback:{actions:clone(window.nexaRadar?.snapshot().ledger||{})},hypothesis_validation:{status:'reviewed',ai:h.ai,final:h.final,cid:h.cid},destination:dest,learning_layers:{original_ai:{fields:originalNexa,hypothesis:h.ai},physician_final:{fields:clone(fields),hypothesis:h.final,cid:h.cid,destination:clone(dest)},audit_corrected:null},audit_submission_snapshot:{captured_at:captured,source_consultation_id:source,snapshot_version:version,idempotency_key:key,immutable_submission:false,capture_reason:reason,frontend_version:'18.10.1'}}};return{local_submission_id:uuid(),idempotency_key:key,source_consultation_id:source,snapshot_version:version,owner_user_id:who,captured_at:captured,state:'queued',attempt_count:0,last_attempt_at:null,next_attempt_at:null,last_error:null,payload:clone(payload)}}
-async function enqueue(item){const existing=await store.get(item.idempotency_key);if(existing?.state==='locked'){window.dispatchEvent(new CustomEvent('nexa:audit-submission-deduplicated',{detail:{idempotency_key:item.idempotency_key,locked:true}}));return clone(existing)}if(heldEncounterIds.has(item.source_consultation_id)){if(existing?.state==='sending')throw new Error('AUDIT_SENDING_IN_PROGRESS');const held={...clone(existing||{}),...clone(item),state:'held_conflict',last_error:'SOURCE_ENCOUNTER_REQUIRES_RECONCILIATION',next_attempt_at:null};return store.put(held)}if(existing?.state==='held_conflict'){const held={...clone(existing),...clone(item),state:'held_conflict',last_error:'SOURCE_ENCOUNTER_REQUIRES_RECONCILIATION',next_attempt_at:null};return store.put(held)}if(existing?.state==='locked'){window.dispatchEvent(new CustomEvent('nexa:audit-submission-deduplicated',{detail:{idempotency_key:item.idempotency_key,locked:true}}));return clone(existing)}if(existing){const refreshed={...clone(existing),...clone(item),state:'queued',attempt_count:Number(existing.attempt_count||0),last_attempt_at:existing.last_attempt_at||null,next_attempt_at:null,last_error:blocked(existing)?existing.last_error:null};const persisted=await store.put(refreshed);window.dispatchEvent(new CustomEvent('nexa:audit-outbox-refreshed',{detail:{idempotency_key:item.idempotency_key}}));return persisted}const persisted=await store.put(clone(item));window.dispatchEvent(new CustomEvent('nexa:audit-snapshot-created',{detail:{idempotency_key:item.idempotency_key}}));window.dispatchEvent(new CustomEvent('nexa:audit-outbox-queued',{detail:{idempotency_key:item.idempotency_key}}));return persisted}
+let outboxWrites=Promise.resolve();
+function serializeOutboxWrite(fn){const task=outboxWrites.then(fn);outboxWrites=task.catch(()=>{});return task}
+function sameSnapshot(a,b){return !!a&&a.owner_user_id===b.owner_user_id&&a.captured_at===b.captured_at&&JSON.stringify(a.payload)===JSON.stringify(b.payload)}
+async function enqueue(item){return serializeOutboxWrite(async()=>{const existing=await store.get(item.idempotency_key);if(existing?.state==='locked'){window.dispatchEvent(new CustomEvent('nexa:audit-submission-deduplicated',{detail:{idempotency_key:item.idempotency_key,locked:true}}));return clone(existing)}if(heldEncounterIds.has(item.source_consultation_id)){if(existing?.state==='sending')throw new Error('AUDIT_SENDING_IN_PROGRESS');const held={...clone(existing||{}),...clone(item),state:'held_conflict',last_error:'SOURCE_ENCOUNTER_REQUIRES_RECONCILIATION',next_attempt_at:null};return store.put(held)}if(existing?.state==='held_conflict'){const held={...clone(existing),...clone(item),state:'held_conflict',last_error:'SOURCE_ENCOUNTER_REQUIRES_RECONCILIATION',next_attempt_at:null};return store.put(held)}if(existing?.state==='locked'){window.dispatchEvent(new CustomEvent('nexa:audit-submission-deduplicated',{detail:{idempotency_key:item.idempotency_key,locked:true}}));return clone(existing)}if(existing){const refreshed={...clone(existing),...clone(item),state:'queued',attempt_count:Number(existing.attempt_count||0),last_attempt_at:existing.last_attempt_at||null,next_attempt_at:null,last_error:blocked(existing)?existing.last_error:null};const persisted=await store.put(refreshed);window.dispatchEvent(new CustomEvent('nexa:audit-outbox-refreshed',{detail:{idempotency_key:item.idempotency_key}}));return persisted}const persisted=await store.put(clone(item));window.dispatchEvent(new CustomEvent('nexa:audit-snapshot-created',{detail:{idempotency_key:item.idempotency_key}}));window.dispatchEvent(new CustomEvent('nexa:audit-outbox-queued',{detail:{idempotency_key:item.idempotency_key}}));return persisted})}
 async function preserve(reason){const snap=await buildSnapshot(reason);return snap?enqueue(snap):null}
 async function releaseHeldAfterReconciliation(id){
  const autosave=window.nexaEncounterAutosave18101;
@@ -92,19 +95,60 @@ async function sendItem(item,manual=true){
   if(source.sync_state!=='synced'||source.encounter_state!=='ready_for_audit'){
    // The audit must not be abandoned when the source is still in IndexedDB.
    // Persist a retry deadline so scheduleRetry() can deliver it later.
-   const latest=await store.get(item.idempotency_key);
-   if(latest?.state==='queued'&&latest.owner_user_id===item.owner_user_id&&
-      latest.captured_at===item.captured_at){
-    const attempts=Number(latest.attempt_count||0)+1;
-    const pending={...latest,attempt_count:attempts,last_error:'SOURCE_NOT_SYNCED',
-      next_attempt_at:new Date(Date.now()+backoff(attempts)).toISOString()};
-    await store.put(pending);
-    return{sent:false,pending:true,reason:'SOURCE_NOT_SYNCED',item:pending};
-   }
-   return{sent:false,pending:true,reason:'SOURCE_NOT_SYNCED',item:latest};
+   return serializeOutboxWrite(async()=>{
+    const latest=await store.get(item.idempotency_key);
+    if(latest?.state==='queued'&&sameSnapshot(latest,item)){
+     const attempts=Number(latest.attempt_count||0)+1;
+     const pending={...latest,attempt_count:attempts,last_error:'SOURCE_NOT_SYNCED',
+       next_attempt_at:new Date(Date.now()+backoff(attempts)).toISOString()};
+     await store.put(pending);
+     return{sent:false,pending:true,reason:'SOURCE_NOT_SYNCED',item:pending};
+    }
+    return{sent:false,pending:true,reason:'SOURCE_NOT_SYNCED',item:latest};
+   });
   }
  }
-const auth=await sessionAuth();if(!auth.userId||auth.userId!==String(item.owner_user_id||''))return{skipped:true};if(!manual&&blocked(item))return{sent:false,skipped:true};const key=gateKey(auth.userId,item.source_consultation_id);if(submitting.has(key))return{skipped:true};submitting.add(key);try{gateBlocked.delete(key);const attempt=Number(item.attempt_count||0)+1,start=nowIso();let working={...clone(item),state:'sending',attempt_count:attempt,last_attempt_at:start,last_error:null};await store.put(working);window.dispatchEvent(new CustomEvent('nexa:audit-submission-started',{detail:{idempotency_key:item.idempotency_key,attempt}}));const controller=new AbortController(),timer=setTimeout(()=>controller.abort('audit-timeout'),SEND_TIMEOUT_MS);try{const response=await fetch(auditSubmitUrl(),{method:'POST',headers:authHeaders(auth),body:JSON.stringify(clone(item.payload)),signal:controller.signal}),data=await response.json().catch(()=>({}));if(response.status===423){gateBlocked.add(key);throw new Error(data?.error||'HTTP_423')}const terminal=data?.error==='ALREADY_REVIEWED',idempotent=data?.error==='ALREADY_SUBMITTED';if(!response.ok&&!idempotent&&!terminal)throw new Error(data?.error||`HTTP_${response.status}`);working={...working,state:terminal?'locked':'sent',sent_at:nowIso(),next_attempt_at:null,last_error:null,server_result:terminal?'ALREADY_REVIEWED':idempotent?'ALREADY_SUBMITTED':data?.updated?'updated':'accepted'};await store.put(working);window.dispatchEvent(new CustomEvent('nexa:audit-submission-success',{detail:{idempotency_key:item.idempotency_key,idempotent,locked:terminal,updated:data?.updated===true}}));return{sent:true,locked:terminal,item:working}}catch(error){const message=error?.name==='AbortError'||String(error||'').includes('audit-timeout')?'TIMEOUT':String(error?.message||error||'NETWORK_ERROR');working={...working,state:'queued',last_error:message,next_attempt_at:blocked(item)?null:new Date(Date.now()+backoff(attempt)).toISOString()};await store.put(working);window.dispatchEvent(new CustomEvent('nexa:audit-submission-failed',{detail:{idempotency_key:item.idempotency_key,error:message,attempt}}));return{sent:false,error:message,item:working}}finally{clearTimeout(timer)}}finally{submitting.delete(key)}}
+ const auth=await sessionAuth();
+ if(!auth.userId||auth.userId!==String(item.owner_user_id||''))return{skipped:true};
+ if(!manual&&blocked(item))return{sent:false,skipped:true};
+ const key=gateKey(auth.userId,item.source_consultation_id);
+ if(submitting.has(key))return{skipped:true};
+ submitting.add(key);
+ try{
+  const attempt=Number(item.attempt_count||0)+1,start=nowIso();
+  let working={...clone(item),state:'sending',attempt_count:attempt,last_attempt_at:start,last_error:null};
+  const started=await serializeOutboxWrite(async()=>{
+   const latest=await store.get(item.idempotency_key);
+   if(latest&&(!sameSnapshot(latest,item)||['locked','held_conflict'].includes(latest.state)))return false;
+   await store.put(working);return true;
+  });
+  if(!started)return{sent:false,stale:true};
+  gateBlocked.delete(key);
+  const saveResult=()=>serializeOutboxWrite(async()=>{
+   const latest=await store.get(item.idempotency_key);
+   if(!latest||!sameSnapshot(latest,item)||latest.state!=='sending')return false;
+   await store.put(working);return true;
+  });
+  window.dispatchEvent(new CustomEvent('nexa:audit-submission-started',{detail:{idempotency_key:item.idempotency_key,attempt}}));
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort('audit-timeout'),SEND_TIMEOUT_MS);
+  try{
+   const response=await fetch(auditSubmitUrl(),{method:'POST',headers:authHeaders(auth),body:JSON.stringify(clone(item.payload)),signal:controller.signal}),data=await response.json().catch(()=>({}));
+   if(response.status===423){gateBlocked.add(key);throw new Error(data?.error||'HTTP_423')}
+   const terminal=data?.error==='ALREADY_REVIEWED',idempotent=data?.error==='ALREADY_SUBMITTED';
+   if(!response.ok&&!idempotent&&!terminal)throw new Error(data?.error||`HTTP_${response.status}`);
+   working={...working,state:terminal?'locked':'sent',sent_at:nowIso(),next_attempt_at:null,last_error:null,server_result:terminal?'ALREADY_REVIEWED':idempotent?'ALREADY_SUBMITTED':data?.updated?'updated':'accepted'};
+   if(!(await saveResult()))return{sent:false,stale:true};
+   window.dispatchEvent(new CustomEvent('nexa:audit-submission-success',{detail:{idempotency_key:item.idempotency_key,idempotent,locked:terminal,updated:data?.updated===true}}));
+   return{sent:true,locked:terminal,item:working};
+  }catch(error){
+   const message=error?.name==='AbortError'||String(error||'').includes('audit-timeout')?'TIMEOUT':String(error?.message||error||'NETWORK_ERROR');
+   working={...working,state:'queued',last_error:message,next_attempt_at:blocked(item)?null:new Date(Date.now()+backoff(attempt)).toISOString()};
+   if(!(await saveResult()))return{sent:false,stale:true,error:message};
+   window.dispatchEvent(new CustomEvent('nexa:audit-submission-failed',{detail:{idempotency_key:item.idempotency_key,error:message,attempt}}));
+   return{sent:false,error:message,item:working};
+  }finally{clearTimeout(timer)}
+ }finally{submitting.delete(key)}
+}
 async function recoverStale(items){const t=Date.now();for(const item of items){if(item.state==='sending'&&t-new Date(item.last_attempt_at||0).getTime()>STALE_SENDING_MS)await store.put({...item,state:'queued',last_error:'RECOVERED_STALE_SENDING',next_attempt_at:null})}}
 function scheduleRetry(items){clearTimeout(retryTimer);retryTimer=null;const auth=currentAuth();if(!auth.userId)return;const times=items.filter(x=>x.owner_user_id===auth.userId&&!['sent','locked','held_conflict'].includes(x.state)&&!blocked(x)&&x.next_attempt_at).map(x=>new Date(x.next_attempt_at).getTime()).filter(Number.isFinite);if(!times.length)return;const delay=Math.max(500,Math.min(...times)-Date.now());retryTimer=setTimeout(()=>flush('scheduled_retry'),Math.min(delay,300000))}
 async function flush(reason='manual'){if(flushPromise)return flushPromise;flushPromise=(async()=>{const auth=await sessionAuth();if(!auth.userId||!auth.access)return{sent:0,pending:0,reason:'no_session'};let items=await store.all();await recoverStale(items);items=await store.all();let sent=0;const manual=reason==='manual'||reason==='manual_priority';for(const item of items.filter(x=>x.owner_user_id===auth.userId&&!['sent','locked','held_conflict'].includes(x.state)&&due(x)&&(manual||!blocked(x)))){const result=await sendItem(item,manual);if(result.sent)sent++}items=await store.all();scheduleRetry(items);return{sent,pending:items.filter(x=>x.owner_user_id===auth.userId&&!['sent','locked','held_conflict'].includes(x.state)).length,reason}})().finally(()=>{flushPromise=null});return flushPromise}
@@ -151,74 +195,87 @@ async function beforeReset(el){
  resetting=true;
  const who=owner();
  try{
-  const fields=collect(),hasClinical=Object.values(fields).some(v=>String(v||'').trim()),
-        hasValid=valid(fields);
+  const initialFields=collect(),hasClinical=Object.values(initialFields).some(v=>String(v||'').trim());
   const recorder=String(document.getElementById('recBtn')?.dataset?.recordingState||'');
   if(['recording','paused','stopped'].includes(recorder))throw new Error('TRANSCRIVA_OU_FINALIZE_O_AUDIO_ANTES_DE_LIMPAR');
   if(hasClinical&&typeof window.confirm==='function'&&!window.confirm(
    'Iniciar novo atendimento? A consulta atual será preservada localmente antes de limpar.'))return;
   const autosave=window.nexaEncounterAutosave18101;
-  let saved=null,snap=null,conflict=false;
-  if(hasClinical){
-   if(!who||!autosave?.preserve)throw new Error('SALVAMENTO_LOCAL_INDISPONIVEL');
-   // Do not assume a successful method call means that the currently visible
-   // edits are in the saved revision.
-   saved=await autosave.preserve('audit_final_checkpoint',{sync:false});
-   if(!saved?.encounter_id||saved.owner_user_id!==who)
-     throw new Error('CHECKPOINT_NOT_SAVED');
-   for(const [key,value] of Object.entries(fields)){
-     if(String(value||'').trim()&&String(saved.fields?.[key]||'').trim()!==String(value).trim())
-       throw new Error('CHECKPOINT_FIELD_NOT_PERSISTED:'+key);
+  let saved=null,snap=null,conflict=false,serverConfirmed=false;
+  for(;;){
+   const fields=collect(),hasValid=valid(fields),previousSaved=saved,previousSnap=snap;
+   snap=null;conflict=false;serverConfirmed=false;
+   if(previousSaved||Object.values(fields).some(Boolean)){
+    if(!who||!autosave?.preserve)throw new Error('SALVAMENTO_LOCAL_INDISPONIVEL');
+    // Do not assume a successful method call means that the currently visible
+    // edits are in the saved revision.
+    saved=await autosave.preserve('audit_final_checkpoint',{sync:false});
+    if(!saved?.encounter_id||saved.owner_user_id!==who||
+       (previousSaved&&saved.encounter_id!==previousSaved.encounter_id))
+      throw new Error('CHECKPOINT_NOT_SAVED');
+    for(const [key,value] of Object.entries(fields)){
+      if(String(saved.fields?.[key]||'').trim()!==String(value).trim())
+        throw new Error('CHECKPOINT_FIELD_NOT_PERSISTED:'+key);
+    }
+    const confirmed=await autosave.get?.(saved.encounter_id);
+    if(!confirmed||confirmed.encounter_id!==saved.encounter_id||confirmed.owner_user_id!==who||
+       Number(confirmed.local_revision||0)<Number(saved.local_revision||0))
+      throw new Error('CHECKPOINT_NOT_VERIFIED');
+    // Debounced autosaves can create a later local revision while the awaited
+    // reset checkpoint is pending. Accept it ONLY if every current field still
+    // matches the durable newer record, never by revision equality alone.
+    for(const [key,value] of Object.entries(fields)){
+      if(String(confirmed.fields?.[key]||'').trim()!==String(value).trim())
+        throw new Error('CHECKPOINT_FIELD_NEWER_VERSION_MISMATCH:'+key);
+    }
+    conflict=confirmed.sync_state==='conflict'||saved.sync_state==='conflict';
+    saved=confirmed;
+    if(conflict){
+      const previousAudit=await store.get(`${saved.encounter_id}:${SNAPSHOT_VERSION}`);
+      if(previousAudit?.state==='sending')throw new Error('AUDIT_SENDING_IN_PROGRESS');
+      if(previousAudit?.state==='locked')throw new Error('AUDIT_SNAPSHOT_LOCKED_OR_REVIEWED');
+      heldEncounterIds.add(saved.encounter_id);
+    }
    }
-   const confirmed=await autosave.get?.(saved.encounter_id);
-   if(!confirmed||confirmed.encounter_id!==saved.encounter_id||confirmed.owner_user_id!==who||
-      Number(confirmed.local_revision||0)<Number(saved.local_revision||0))
-     throw new Error('CHECKPOINT_NOT_VERIFIED');
-   // Debounced autosaves can create a later local revision while the awaited
-   // reset checkpoint is pending. Accept it ONLY if every current field still
-   // matches the durable newer record, never by revision equality alone.
-   for(const [key,value] of Object.entries(fields)){
-     if(String(value||'').trim()&&String(confirmed.fields?.[key]||'').trim()!==String(value).trim())
-       throw new Error('CHECKPOINT_FIELD_NEWER_VERSION_MISMATCH:'+key);
+   if(hasValid){
+    snap=await ensureAuditSnapshotBeforeReset();
+    if(!snap?.idempotency_key||snap.owner_user_id!==who||
+       (saved&&snap.source_consultation_id!==saved.encounter_id))
+      throw new Error('AUDIT_SNAPSHOT_NOT_SAVED');
+    const persisted=await store.get(snap.idempotency_key);
+    if(!persisted||persisted.state==='locked'||persisted.owner_user_id!==who||
+       !Object.entries(sanitize(fields)).every(([key,value])=>persisted.payload?.fields?.[key]===value))
+      throw new Error('AUDIT_SNAPSHOT_LOCKED_OR_NOT_SAVED');
+    if(conflict)await holdConflictSnapshot(snap);
+   }else if(previousSnap){
+    throw new Error('AUDIT_CHECKPOINT_NO_LONGER_VALID');
    }
-   conflict=confirmed.sync_state==='conflict'||saved.sync_state==='conflict';
-   if(conflict){
-     const previousAudit=await store.get(`${saved.encounter_id}:${SNAPSHOT_VERSION}`);
-     if(previousAudit?.state==='sending')throw new Error('AUDIT_SENDING_IN_PROGRESS');
-     if(previousAudit?.state==='locked')throw new Error('AUDIT_SNAPSHOT_LOCKED_OR_REVIEWED');
-     heldEncounterIds.add(saved.encounter_id);
-   }
-  }
-  if(hasValid){
-   snap=await ensureAuditSnapshotBeforeReset();
-   if(!snap?.idempotency_key||snap.owner_user_id!==who||
-      (saved&&snap.source_consultation_id!==saved.encounter_id))
-     throw new Error('AUDIT_SNAPSHOT_NOT_SAVED');
-   const persisted=await store.get(snap.idempotency_key);
-   if(!persisted||persisted.state==='locked')
-     throw new Error('AUDIT_SNAPSHOT_LOCKED_OR_NOT_SAVED');
-   if(conflict)await holdConflictSnapshot(snap);
-  }
-  // Prefer a real server acknowledgement before clearing the on-screen case.
-  // The already checked local and audit checkpoints remain durable if offline.
-  let serverConfirmed=false;
-  if(saved&&!conflict&&autosave?.syncOne&&navigator.onLine!==false){
-   try{
-    await autosave.syncOne(saved);
+   // Prefer a real server acknowledgement before clearing the on-screen case.
+   // The already checked local and audit checkpoints remain durable if offline.
+   if(saved&&!conflict&&autosave?.syncOne&&navigator.onLine!==false){
+    try{await autosave.syncOne(saved)}catch(error){console.warn('NEXA server save pending',String(error?.message||error))}
     const latest=await autosave.get?.(saved.encounter_id);
-    serverConfirmed=latest?.owner_user_id===who&&latest.sync_state==='synced'&&
-      Number(latest.local_revision||0)>=Number(saved.local_revision||0);
     if(latest?.sync_state==='conflict'){
      conflict=true;
      if(snap)await holdConflictSnapshot(snap);
     }
-   }catch(error){console.warn('NEXA server save pending',String(error?.message||error))}
-  }
-  if(saved&&!conflict&&autosave?.syncOne&&!serverConfirmed&&typeof window.confirm==='function'&&
-     !window.confirm('ATENÇÃO: o servidor ainda NÃO confirmou esta consulta. A cópia está preservada somente neste computador, e a auditoria permanece pendente. Não limpe os dados do navegador. Iniciar outro atendimento mantendo esta cópia para recuperação?'))return;
-  if(conflict){
-   if(typeof window.confirm==='function'&&!window.confirm(
-    'A consulta tem um CONFLITO entre versões. A cópia local ficou preservada; o envio dessa cópia à auditoria ficará bloqueado até a reconciliação. Iniciar outra consulta sem apagar o conflito?'))return;
+    if(JSON.stringify(collect())!==JSON.stringify(fields))continue;
+    if(!latest||latest.encounter_id!==saved.encounter_id||latest.owner_user_id!==who||
+       Number(latest.local_revision||0)<Number(saved.local_revision||0)||
+       !Object.entries(fields).every(([key,value])=>String(latest.fields?.[key]||'').trim()===value))
+     throw new Error('FINAL_CHECKPOINT_NOT_VERIFIED');
+    serverConfirmed=latest.sync_state==='synced';
+   }
+   if(JSON.stringify(collect())!==JSON.stringify(fields))continue;
+   if(saved&&!conflict&&autosave?.syncOne&&!serverConfirmed&&typeof window.confirm==='function'&&
+      !window.confirm('ATENÇÃO: o servidor ainda NÃO confirmou esta consulta. A cópia está preservada somente neste computador, e a auditoria permanece pendente. Não limpe os dados do navegador. Iniciar outro atendimento mantendo esta cópia para recuperação?'))return;
+   if(conflict){
+    if(typeof window.confirm==='function'&&!window.confirm(
+     'A consulta tem um CONFLITO entre versões. A cópia local ficou preservada; o envio dessa cópia à auditoria ficará bloqueado até a reconciliação. Iniciar outra consulta sem apagar o conflito?'))return;
+   }
+   // An edit made during the final sync must receive its own durable checkpoint.
+   if(owner()!==who)throw new Error('OWNER_CHANGED_DURING_CHECKPOINT');
+   if(JSON.stringify(collect())===JSON.stringify(fields))break;
   }
   performReset(el);
   rotateEncounter(who);

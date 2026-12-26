@@ -171,4 +171,35 @@ test('declining local-only custody retains the clinical form and queued audit sn
  assert.match(f.fields.hda,/Dor torácica/);
  assert.equal(f.rows.get(UUID+':final-v1').state,'queued');
 });
+test('edits during final synchronization receive a new verified clinical and audit checkpoint',async()=>{
+ const f=fixture({syncState:'pending'});
+ const sync=f.autosave.syncOne;
+ let calls=0;
+ f.autosave.syncOne=async()=>{
+  const result=await sync();
+  if(++calls===1){f.fields.hda='HDA revisada durante a sincronização.';f.fields.comorbidades='';}
+  return result;
+ };
+ await f.api.beforeReset({id:'resetBtn'});
+ assert.equal(calls,2);
+ assert.equal(f.cleared,1);
+ const saved=await f.autosave.get(UUID);
+ assert.equal(saved.fields.hda,'HDA revisada durante a sincronização.');
+ assert.equal(saved.fields.comorbidades,'');
+ assert.deepEqual(f.rows.get(UUID+':final-v1').payload.fields,saved.fields);
+});
+test('unconfirmed second checkpoint retains the edited form',async()=>{
+ for(const fail of ['write','read']){
+  const f=fixture({syncState:'pending'});
+  const sync=f.autosave.syncOne,preserve=f.autosave.preserve,get=f.autosave.get;
+  f.autosave.syncOne=async()=>{const result=await sync();f.fields.hda='HDA editada durante a sincronização.';return result};
+  let calls=0;
+  f.autosave.preserve=async(...args)=>{if(++calls===2&&fail==='write')throw Error('SIMULATED_SECOND_CHECKPOINT_FAILURE');return preserve(...args)};
+  f.autosave.get=async(...args)=>calls===2&&fail==='read'?null:get(...args);
+  await f.api.beforeReset({id:'resetBtn'});
+  assert.equal(calls,2);
+  assert.equal(f.cleared,0);
+  assert.equal(f.fields.hda,'HDA editada durante a sincronização.');
+ }
+});
 console.log('NEXA reset with checkpoint conflict: preservation, no overwrite and restart validated');

@@ -16,14 +16,14 @@ const EVALUATES = /evaluateSections|evaluateDiarization|scoreSystem|runBaseline|
 const CUSTODY = new Set(['core/splits.test.mjs', 'core/registry-sft.test.mjs', 'core/frozen.test.mjs']);   // read ids / records to VERIFY digests and contamination rules
 const GATED = new Set(['core/routing.test.mjs', 'core/diverse-eval.test.mjs']);                              // legacy tests that EVALUATE the split: kept, owner-gated
 
-test('dev view: train+validation only, disjoint from the consumed split; the ordinary suite evaluates this view', () => {
+test('dev view: train+validation only, disjoint from the consumed split; the ordinary suite evaluates this view', { skip: !PROTECTED_EVAL_ENABLED && 'loadDev reads the full corpus before filtering; owner-only' }, () => {
   const D = devDiverse(), dev = loadDev(); assert.equal(D.records.length, dev.train.length + dev.validation.length); assert.equal(D.records.length, 249);
   const M = JSON.parse(readFileSync(join(CORE, 'fixtures', 'diverse', 'splits-manifest.json'), 'utf8')), consumed = new Set(M.splits.test);   // ids only
   assert.equal(D.records.filter((r) => consumed.has(r.record_id)).length, 0); assert.equal([...D.goldById.keys()].filter((k) => consumed.has(k)).length, 0);
 });
-test('the mechanism fixture is built from development records and is not the consumed split', () => {
+test('the self-contained synthetic mechanism fixture is disjoint from the consumed split', () => {
   const src = openFixtureSource(), M = JSON.parse(readFileSync(join(CORE, 'fixtures', 'diverse', 'splits-manifest.json'), 'utf8')), consumed = new Set(M.splits.test);
-  assert.equal(src.kind, 'open_fixture'); assert.ok([...src.devIds].every((id) => !consumed.has(id))); assert.notEqual(src.pinned, M.frozen_test_set.digest);
+  assert.equal(src.kind, 'open_fixture'); assert.ok(src.D.records.every((r) => r.record_id.startsWith('mechanism-'))); assert.ok(!/loadDev|loadDiverse/.test(files.find((f) => f.rel === 'core/frozen-fixture.mjs').t)); assert.ok([...src.devIds].every((id) => !consumed.has(id))); assert.notEqual(src.pinned, M.frozen_test_set.digest);
 });
 test('static: only the declared custody and owner-gated tests mention the consumed split; nobody else does', () => {
   const touching = files.filter(({ t }) => TEST_SPLIT.test(t)).map(({ rel }) => rel).sort();

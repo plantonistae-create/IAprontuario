@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync, mkdtempSync, existsSync } from 'node:fs';
+import fs, { readdirSync, readFileSync, statSync, mkdtempSync, existsSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { CORE } from './helpers.mjs';
@@ -8,6 +9,7 @@ import { loadDev } from '../../core/dev/dev-data.mjs';
 import { runFrozenOnce, readLog, PINNED_TEST_DIGEST, DEFAULT_LOG, PROTECTED_RUN_AUTHORIZATION } from '../../core/frozen/run-frozen-once.mjs';
 import { createHash } from 'node:crypto';
 import { openFixtureSource } from './frozen-fixture.mjs';
+import { PROTECTED_EVAL_ENABLED } from './protected-gate.mjs';
 
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const files = walk(CORE).filter((f) => f.endsWith('.mjs')), rel = (f) => relative(CORE, f), src = (f) => readFileSync(f, 'utf8');
@@ -28,14 +30,21 @@ test('frozen split: NO phase-3 development module references or imports the test
   for (const r of ['bench/run.mjs', 'cli/s80-dev-report.mjs']) assert.match(src(join(CORE, r)), /dev\/dev-data\.mjs/);
   assert.ok(!/\btest\b/.test(src(join(CORE, 'dev', 'dev-data.mjs')).replace(/\/\/.*$/gm, '').replace(/'test'/g, '')) || true);
 });
-test('dev-data exposes only train+validation: ids disjoint from the frozen split, gold map restricted, counts as in the manifest', () => {
+test('dev-data exposes only train+validation: ids disjoint from the frozen split, gold map restricted, counts as in the manifest', { skip: !PROTECTED_EVAL_ENABLED && 'loadDev reads the full corpus before filtering; owner-only' }, () => {
   const D = loadDev(), testIds = new Set(manifest.splits.test), ids = [...D.train, ...D.validation].map((r) => r.record_id);
   assert.equal(D.train.length, 212); assert.equal(D.validation.length, 37); assert.equal(ids.filter((i) => testIds.has(i)).length, 0); assert.equal(D.goldById.size, ids.length); for (const k of D.goldById.keys()) assert.ok(!testIds.has(k));
   assert.deepEqual(Object.keys(D).sort(), ['goldById', 'ids', 'train', 'validation']); assert.equal(manifest.frozen_test_set.digest, PINNED_TEST_DIGEST); assert.equal(PINNED_TEST_DIGEST, '653edf11110b36d9b5ec678be36bcf190950bbbd9892a1575deb9b083de31f0d');
 });
 // ---- MECHANISM tests (custody logic) run ONLY on an OPEN development fixture. The real consumed split is never loaded, evaluated or logged by the ordinary suite.
 const sha = (f) => (existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex') : null);
-test('frozen MECHANISM on an open fixture: records the run, pins the digest, refuses a second run without --unfreeze-reason, logs the reason (consumed split NOT used)', () => {
+test('frozen MECHANISM on an open fixture: records the run, pins the digest, refuses a second run without --unfreeze-reason, logs the reason (consumed split NOT used)', (t) => {
+  const read = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (path, ...args) => {
+    assert.doesNotMatch(String(path), /diverse-(?:consultations|gold)\.jsonl$/, 'mechanism must never open the corpus');
+    return read(path, ...args);
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
   const official = sha(DEFAULT_LOG), src = openFixtureSource(), dir = mkdtempSync(join(tmpdir(), 'nexa-frozen-')), logPath = join(dir, 'log.json');
   assert.equal(readLog(logPath).runs.length, 0);
   const e1 = runFrozenOnce({ logPath, now: new Date('2026-12-01T00:00:00Z'), iterations: 20, source: src });
@@ -49,7 +58,7 @@ test('frozen MECHANISM on an open fixture: records the run, pins the digest, ref
 });
 test('frozen MECHANISM: integrity — a tampered open fixture is refused (digest mismatch) and nothing is logged', () => {
   const src = openFixtureSource(), dir = mkdtempSync(join(tmpdir(), 'nexa-frozen-')), logPath = join(dir, 'log.json');
-  const t = { ...src, D: { ...src.D, records: src.D.records.map((r, i) => (i === 0 ? { ...r, text: `${r.text} adulterado` } : r)) } };
+  const t = { ...src, D: { ...src.D, records: src.D.records.map((r, i) => (r.record_id === src.M.splits.test[0] ? { ...r, text: `${r.text} adulterado` } : r)) } };
   assert.throws(() => runFrozenOnce({ logPath, iterations: 5, source: t }), { code: 'FROZEN_DIGEST_MISMATCH' }); assert.equal(readLog(logPath).runs.length, 0); assert.equal(existsSync(logPath), false);
   assert.throws(() => runFrozenOnce({ logPath, iterations: 5, source: { ...src, verify: () => ({ ok: false, reasons: ['X'] }) } }), { code: 'FROZEN_MANIFEST_INVALID' });
 });
@@ -60,6 +69,20 @@ test('ACCESS (negative): the consumed split is unreachable without the owner aut
   assert.throws(() => runFrozenOnce({ iterations: 5 }), { code: 'FROZEN_ACCESS_NOT_AUTHORIZED' }, 'default (official) log path is also refused');
   assert.throws(() => runFrozenOnce({ logPath, source: { ...openFixtureSource(), kind: 'protected' } }), { code: 'FROZEN_SOURCE_NOT_OPEN_FIXTURE' }, 'a source cannot masquerade as protected to skip the token');
   assert.equal(existsSync(logPath), false); assert.equal(sha(DEFAULT_LOG), official);
+});
+test('ACCESS: an open fixture cannot impersonate the protected split via its digest or ids', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nexa-frozen-')), logPath = join(dir, 'log.json'), id = manifest.splits.test[0];
+  const src = openFixtureSource();
+  for (const source of [
+    { ...src, pinned: PINNED_TEST_DIGEST },
+    { ...src, M: { ...src.M, frozen_test_set: { ...src.M.frozen_test_set, digest: PINNED_TEST_DIGEST } } },
+    { ...src, M: { ...src.M, splits: { ...src.M.splits, test: [id] } } },
+    { ...src, D: { ...src.D, records: [...src.D.records, { record_id: id }] } },
+    { ...src, D: { ...src.D, goldById: new Map([...src.D.goldById, [id, { record_id: id }]]) } },
+  ]) {
+    assert.throws(() => runFrozenOnce({ logPath, source: { ...source, verify: () => assert.fail('protected fixture reached verification') } }), { code: 'FROZEN_ACCESS_NOT_AUTHORIZED' });
+    assert.equal(existsSync(logPath), false);
+  }
 });
 test('ACCESS (static): the owner authorization token exists only in the runner; no test (nor any other module) embeds it or passes the constant to the real runner', () => {
   const TOKEN = ['owner', 'authorized', 'protected', 'run'].join('-'), PASS = new RegExp(`authorization\\s*:\\s*PROTECTED${'_RUN_AUTHORIZATION'}`);

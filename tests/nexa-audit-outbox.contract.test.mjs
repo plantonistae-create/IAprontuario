@@ -60,9 +60,11 @@ const refreshed=await api.buildSnapshot('stable_encounter');await api.enqueue(re
 fetchMode='updated';result=await api.sendItem(memory.get(s1.idempotency_key));assert.equal(result.sent,true);assert.equal(memory.get(s1.idempotency_key).server_result,'updated');
 await api.enqueue(await api.buildSnapshot('stable_encounter'));fetchMode='reviewed';result=await api.sendItem(memory.get(s1.idempotency_key));assert.equal(result.locked,true);assert.equal(memory.get(s1.idempotency_key).state,'locked');
 const lockedPayload=memory.get(s1.idempotency_key).payload.fields.hda;fieldValues.hda='Mudança posterior que não pode reabrir auditoria concluída.';await api.enqueue(await api.buildSnapshot('stable_encounter'));assert.equal(memory.get(s1.idempotency_key).state,'locked');assert.equal(memory.get(s1.idempotency_key).payload.fields.hda,lockedPayload);
+api.rotateEncounter('doctor-A');
+const authItem=await api.buildSnapshot('auth_test');await api.enqueue(authItem);
 const sentCount=fetchCount;
-local.set('sb-auth-token',JSON.stringify({access_token:'token-B',user:{id:'doctor-B'}}));result=await api.sendItem({...s1,state:'queued'});assert.equal(result.sent,true,'real Supabase session must override stale localStorage auth');assert.equal(fetchCount,sentCount+1);
-sessionUserId='doctor-B';result=await api.sendItem({...s1,state:'queued'});assert.equal(result.skipped,true,'real session for another user must not submit doctor A outbox');assert.equal(fetchCount,sentCount+1);
+local.set('sb-auth-token',JSON.stringify({access_token:'token-B',user:{id:'doctor-B'}}));result=await api.sendItem(authItem);assert.equal(result.sent,true,'real Supabase session must override stale localStorage auth');assert.equal(fetchCount,sentCount+1);
+sessionUserId='doctor-B';result=await api.sendItem(authItem);assert.equal(result.skipped,true,'real session for another user must not submit doctor A outbox');assert.equal(fetchCount,sentCount+1);
 sessionUserId='doctor-A';local.set('sb-auth-token',JSON.stringify({access_token:'token-A',user:{id:'doctor-A'}}));
 
 const remoteResult=await api.reconcileRemoteReady(5);assert.equal(remoteResult.processed,1,'remote reconciliation must inspect ready encounters');assert.equal(remoteResult.sent,1,'remote reconciliation must submit ready encounter idempotently');
@@ -166,4 +168,34 @@ await reloaded.reconcileRemoteReady();
 assert.equal(fetchCount,beforeReload+1);
 assert.equal((await reloaded.get(gated.idempotency_key)).state,'queued');
 assert.equal((await reloaded.get(gated.idempotency_key)).next_attempt_at,null);
+// An in-flight response must never acknowledge or replace a newer queued snapshot.
+const originalFetch=context.fetch;
+for(const mode of ['success','423','500','reviewed']){
+ reloaded.rotateEncounter('doctor-A');
+ const older=await reloaded.buildSnapshot('race');await reloaded.enqueue(older);
+ let release,started;
+ const sending=new Promise(resolve=>{started=resolve});
+ const response=new Promise(resolve=>{release=resolve});
+ fetchMode=mode;
+ context.fetch=async(...args)=>{started();await response;return originalFetch(...args)};
+ const pending=reloaded.sendItem(older);
+ await sending;
+ fieldValues.hda=`Edição mais recente durante o envio ${mode}.`;
+ const newer=await reloaded.buildSnapshot('race');
+ // Equal timestamps must still detect a different payload.
+ newer.captured_at=older.captured_at;
+ const queued=await reloaded.enqueue(newer);
+ release();
+ assert.equal((await pending).stale,true,mode);
+ assert.deepEqual(await reloaded.get(older.idempotency_key),queued,mode);
+ assert.equal(queued.state,'queued',mode);
+ context.fetch=originalFetch;
+ if(mode==='423'){
+  const before=fetchCount;
+  assert.equal((await reloaded.sendItem(queued,false)).skipped,true);
+  assert.equal(fetchCount,before);
+ }
+ fetchMode='success';
+ assert.equal((await reloaded.sendItem(queued)).sent,true,mode);
+}
 console.log('NEXA Audit outbox functional + contract: PASS');
