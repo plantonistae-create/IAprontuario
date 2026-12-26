@@ -5,7 +5,7 @@ const kind=process.argv[2]||'chromium',fotos=process.argv[3]
 ;(async()=>{
 const {server,port}=await h.serve(),b=await h[kind].launch({headless:true});let ok=true
 const t=async(n,f)=>{try{await f();console.log('PASS',kind,n)}catch(e){ok=false;console.log('FAIL',kind,n,String(e.stack).split('\n').slice(0,5).join(' | '))}}
-const conta={row:null,fora:false,saves:0},rpc=(n,a)=>{if(conta.fora)return{data:null,error:{message:'offline'}};if(n==='nexa_prefs_load')return{data:conta.row,error:null};conta.saves++;if((conta.row?.rev||0)!==a.p_rev)return{data:{ok:false,rev:null},error:null};conta.row={rev:a.p_rev+1,prefs:a.p_prefs};return{data:{ok:true,rev:conta.row.rev},error:null}}
+const donos=new Set(),conta={row:null,fora:false,saves:0},rpc=(n,a)=>{donos.add(a.p_owner);if(conta.fora)return{data:null,error:{message:'offline'}};if(n==='nexa_prefs_load')return{data:conta.row,error:null};conta.saves++;if((conta.row?.rev||0)!==a.p_rev)return{data:{ok:false,rev:null},error:null};conta.row={rev:a.p_rev+1,prefs:a.p_prefs};return{data:{ok:true,rev:conta.row.rev},error:null}}
 const pcs=[]
 /* vigia cada quadro: algo do visual antigo ficou visível sem a cobertura? */
 const vigia=()=>{const v=window.__vigia={antigo:0,login:0,coberto:0};const f=()=>{const H=document.documentElement,b=document.body;if(b){if(H.classList.contains('nx-boot'))v.coberto++;else{const on=id=>{const e=document.getElementById(id);return e&&getComputedStyle(e).display!=='none'};if(on('loginGate'))v.login++;else if(on('mainApp')&&!b.classList.contains('commercial41')&&b.classList.contains('nexa-doctor-view'))v.antigo++}}requestAnimationFrame(f)};requestAnimationFrame(f)}
@@ -49,5 +49,6 @@ await t('celular: abertura sem visual antigo e com os locais da conta',async()=>
 await t('se algo falhar, a cobertura sai sozinha em 15 s',async()=>{
  const c=await computador();await c.route('**/nexa-commercial-41.js*',r=>r.abort());const p=await abrir(c),i=Date.now();await p.waitForFunction(()=>!document.documentElement.classList.contains('nx-boot'),null,{timeout:20000});assert.ok(Date.now()-i>12000)})
 await t('depois da abertura, o atendimento inicia normalmente',async()=>{await ir(p1,'mic');await p1.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');assert.ok(await p1.locator('#recBtn').isVisible())})
+await t('toda chamada diz de quem são as preferências',async()=>assert.deepEqual([...donos],['aaaaaaaa-0000-4000-8000-0000000000a1']))
 await t('sem erro de página',async()=>assert.deepEqual([...p1.erros,...p2.erros],[]))
 await b.close();server.close();process.exit(ok?0:1)})()

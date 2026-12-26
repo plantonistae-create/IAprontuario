@@ -669,7 +669,7 @@ async function sincronizar(){
    denovo=false;const force=forcar;forcar=false
    let mudou=false
    const r=await junta().sync({
-    call:(nome,args)=>cliente().rpc(nome,args),valid:safePrefs,base:conta?.base,force,
+    call:(nome,args)=>vale()?cliente().rpc(nome,{...args,p_owner:id}):{error:{message:'conta trocada'}},valid:safePrefs,base:conta?.base,force,
     push:!unavailable&&(!!baseline||force),
     get:()=>vale()?prefs:null,
     set:x=>{if(unavailable&&!conta){const velha=localStorage.getItem(prefKey(id));if(velha)try{localStorage.setItem(prefKey(id)+'.ilegivel',velha)}catch{};baseline=velha}
