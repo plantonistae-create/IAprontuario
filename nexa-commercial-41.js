@@ -684,7 +684,7 @@ async function sincronizar(){
    if(mudou){applyDefaults();if(!$('dialog')?.open&&page!=='prefs')render();shell()}
   }while(denovo)
  }catch(e){ok=false;console.warn('Preferências da conta indisponíveis:',e?.message)}
- finally{sincronizando=false}
+ finally{sincronizando=false;if(denovo){denovo=false;setTimeout(()=>void sincronizar(),0)}}   /* pedido que chegou durante uma sincronização interrompida (ex.: outro médico entrou) */
  return ok
 }
 function save(){
