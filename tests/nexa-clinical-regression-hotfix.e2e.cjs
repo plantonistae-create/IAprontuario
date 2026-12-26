@@ -60,7 +60,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
     await page.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));
 
     if(n===1){
-      await sleep(1250);
+      await page.waitForFunction(()=>{const m=document.getElementById('timer')?.innerText.match(/^(\d+):(\d{2})$/);return m&&(+m[1]*60+ +m[2])>=1},null,{timeout:10000});
       const before=parseTimer(await page.locator('#timer').innerText());assert.ok(before>=1,'timer must advance while recording');
       await page.locator('#nfTopPause:visible,#nfPause:visible,#recBtn:visible').first().click();
       try{
@@ -87,7 +87,8 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       await page.locator('#nfTopPause:visible,#nfPause:visible,#recBtn:visible').first().click();
       await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='recording'&&/gravando consulta/i.test(document.getElementById('status')?.textContent||''));
       assert.match(await page.locator('#recBtn').getAttribute('aria-label'),/Pausar gravação/i);
-      await sleep(1150);assert.ok(parseTimer(await page.locator('#timer').innerText())>paused,'timer must resume from the previous value');
+      await page.waitForFunction(paused=>{const m=document.getElementById('timer')?.innerText.match(/^(\d+):(\d{2})$/);return m&&(+m[1]*60+ +m[2])>paused},paused,{timeout:10000});
+      assert.ok(parseTimer(await page.locator('#timer').innerText())>paused,'timer must resume from the previous value');
     }
 
     await sleep(1600);   // > 1000 ms dos timers de rolagem ao topo do início da gravação (nexa-radar3 setPhase); V5.22: a recording with no audio frames yields no chunk (zero-chunk message); real visits always capture audio
@@ -104,8 +105,19 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       }))));
       throw error;
     });
-    const ctaState=await page.evaluate(()=>{const el=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length),r=el.getBoundingClientRect();return {id:el.id,top:r.top,bottom:r.bottom,h:innerHeight,y:scrollY,ok:r.top>=0&&r.bottom<=innerHeight}});if(!ctaState.ok)console.error('PROCESS_CTA_LATE',JSON.stringify(ctaState));
-    assert.equal(await page.evaluate(()=>{const r=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),true,'structure CTA must be fully visible after Finalizar');
+    // Uma rolagem atrasada pode tirar o botão da tela por um instante e o app o traz de volta (vigia de 2,5 s). O que vale para o médico
+    // é o estado depois que o vigia termina: botão inteiro na tela e parado. Registra cada saída para diagnóstico.
+    const late=await page.evaluate(()=>new Promise(done=>{
+      const cta=()=>['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length);
+      const start=performance.now(),moves=[];let last=null,since=start;
+      const timer=setInterval(()=>{
+        const el=cta(),r=el?.getBoundingClientRect(),t=performance.now(),ok=!!r&&r.top>=0&&r.bottom<=innerHeight;
+        if(!last||last.top!==r?.top||last.ok!==ok){last={top:r?.top,ok};since=t;moves.push({t:Math.round(t-start),id:el?.id,top:r&&Math.round(r.top),ok,y:Math.round(scrollY),stage:document.getElementById('nexaStageHost')?.scrollTop,h:document.documentElement.scrollHeight})}
+        if((t-start>=3000&&ok&&t-since>=600)||t-start>8000){clearInterval(timer);done({ok:ok&&t-since>=600,moves})}
+      },30);
+    }));
+    if(late.moves.length>1||!late.ok)console.error('PROCESS_CTA_LATE',JSON.stringify(late));
+    assert.equal(late.ok,true,'structure CTA must be fully visible after Finalizar');
     assert.ok(await page.evaluate(()=>window.__nexaScrollIntoViewCalls.some(x=>['nfProcess','nfTopProcess','processBtn'].includes(x.id))),'Finalizar must scroll the visible structure CTA into view');
 
     await page.evaluate(()=>{window.__qa.processDelayMs=450;});

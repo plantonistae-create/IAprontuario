@@ -73,20 +73,32 @@ async function chromiumFlow(browser,port,viewport){
   await processCta.waitFor({state:'visible'});
   await page.waitForFunction(()=>{
     const el=[...document.querySelectorAll('#nfTopProcess,#nfProcess,#processBtn')].find(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden');
-    if(!el)return false;const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;
-  });
+    if(!el)return false;const r=el.getBoundingClientRect(),c=window.__visualCta||(window.__visualCta={});
+    const ok=r.top>=0&&r.bottom<=innerHeight&&!el.disabled;
+    if(!ok||c.top!==r.top||c.bottom!==r.bottom){c.top=r.top;c.bottom=r.bottom;c.at=performance.now();return false}
+    return performance.now()-c.at>=600;
+  },null,{timeout:10000});
   assert.equal(await processCta.isVisible(),true,'Canonical Transcrever e estruturar action must be visible after finalization');
   assert.equal(await processCta.isEnabled(),true,'processing action enabled after finalization');
 
+  await page.evaluate(()=>{
+    window.__visualProcessing=false;
+    new MutationObserver(records=>{
+      if(document.body.dataset.nexaClinicalPhase==='processing'||records.some(r=>r.oldValue==='processing'))window.__visualProcessing=true;
+    }).observe(document.body,{attributes:true,attributeFilter:['data-nexa-clinical-phase'],attributeOldValue:true});
+  });
   await processCta.click();
-  await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='processing');
+  await page.waitForFunction(()=>window.__visualProcessing,null,{timeout:10000});
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
+  await page.locator('#nexaFlowHistory').waitFor({state:'visible'});
   assert.equal(await page.locator('#nexaFlowHistory').isVisible(),true,'Existing structured review must remain the destination');
   // Review visibility follows an animated scroll; do not sample its first frame.
   await page.waitForFunction(()=>{
     const el=document.getElementById('nexaReviewHeader')||document.getElementById('nexaFlowHistory');
     if(!el)return false;const r=el.getBoundingClientRect();
-    return r.bottom>0&&r.top<innerHeight;
+    const c=window.__visualReview||(window.__visualReview={});
+    if(!(r.bottom>0&&r.top<innerHeight)||c.top!==r.top||c.bottom!==r.bottom){c.top=r.top;c.bottom=r.bottom;c.at=performance.now();return false}
+    return performance.now()-c.at>=600;
   },null,{timeout:10000});
   const reviewVisible=await page.evaluate(()=>{
     const el=document.getElementById('nexaReviewHeader')||document.getElementById('nexaFlowHistory'),r=el.getBoundingClientRect();

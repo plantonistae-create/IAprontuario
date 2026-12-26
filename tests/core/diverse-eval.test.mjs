@@ -8,8 +8,9 @@ import { shadowReport } from '../../core/eval/shadow-report.mjs';
 import { createDefaultRegistry, createRouter } from '../../core/components/index.mjs';
 import { createFakeAdapters } from '../../core/components/adapters/fake.mjs';
 import { loadFixtures } from './helpers.mjs';
+import { devDiverse, protectedOpts } from './protected-gate.mjs';
 
-const D = loadDiverse(), T = loadFixtures();
+const D = devDiverse(), T = loadFixtures();   // ordinary suite: train+validation only (the consumed split is evaluated only by the owner-gated test below)
 const clean = evaluateSections(D.records, D.goldById), noisy = evaluateSections(D.records, D.goldById, { mode: 'noisy_high' }), tmpl = evaluateSections(T);
 const byText = new Map(D.records.map((r) => [r.turns.map((t) => t.text).join(' '), r]));
 // oracle system: echoes the gold (labels) with real supports; used to prove the harness scores a perfect system as perfect
@@ -104,7 +105,8 @@ test('runBaseline output shape matches the adapter outputs', () => {
   const o = runBaseline(D.records[0].turns); assert.deepEqual(Object.keys(o).sort(), ['alergias', 'antecedentes', 'exame_fisico', 'exames_solicitados', 'hda', 'medicacoes', 'nao_usa', 'prescricao']);
   assert.throws(() => evaluateSections(D.records.slice(0, 2), null, { mode: 'noisy_high' }), /noisy turns/);
 });
-test('eval-diverse CLI report: reproducible, banner, numbers consistent with the module results', async () => {
+test('eval-diverse CLI report: reproducible, banner, numbers consistent with the module results [OWNER-GATED: evaluates the consumed frozen split]', protectedOpts, async () => {
+  const DA = loadDiverse(), clean = evaluateSections(DA.records, DA.goldById), tmpl = evaluateSections(T);
   const { runEval } = await import('../../core/cli/eval-diverse.mjs'), a = runEval(), b = runEval();
   assert.deepEqual(a, b); assert.match(a.banner, /SYNTHETIC/); assert.equal(a.status, 'NOT_CLINICALLY_VALIDATED'); assert.equal(a.data.template_records, 48); assert.equal(a.data.diverse_records, 320); assert.equal(a.data.test_records, 71);
   assert.equal(a.baseline.diverse_clean.micro_f1, clean.micro_all_sections.f1); assert.equal(a.baseline.template_clean.micro_f1, tmpl.micro_all_sections.f1); assert.ok(a.baseline.template_clean.micro_f1 - a.baseline.diverse_clean.micro_f1 > 0.4);

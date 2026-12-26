@@ -1,6 +1,7 @@
 // Production entry point and native UI. Traffic restricted to loopback by radar3-harness.
 const h=require('./helpers/radar3-harness.cjs'), assert=require('node:assert/strict')
 const fs=require('node:fs')
+const {novoAtendimento}=require('./helpers/start-visit.cjs')
 async function test(browser,port,engine,width){
  const mobile=width<700
  const p=await h.open(browser,port,{width,height:mobile?844:975},{isMobile:mobile,hasTouch:mobile,permissions:engine==='webkit'?[]:['microphone']})
@@ -32,7 +33,7 @@ async function test(browser,port,engine,width){
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage).includes('Plantão ')),false)
  await p.reload({waitUntil:'domcontentloaded'})
  await wait(()=>document.body.classList.contains('commercial41'))
- if(await one('#nexaNewCaseBtn').isVisible())await click('#nexaNewCaseBtn')
+ await novoAtendimento(p)
  await wait(()=>window.nexaContinuousSoap1811.mode==='soap')
  assert.match(await one(mobile?'#ce41MobileSite':'#ce41Top '+btn('switch')).innerText(),/Plantão/)
  await nav('prefs');await c('orderGlobal')

@@ -171,4 +171,62 @@ test('declining local-only custody retains the clinical form and queued audit sn
  assert.match(f.fields.hda,/Dor torácica/);
  assert.equal(f.rows.get(UUID+':final-v1').state,'queued');
 });
+test('edits during final synchronization receive a new verified clinical and audit checkpoint',async()=>{
+ const f=fixture({syncState:'pending'});
+ const sync=f.autosave.syncOne;
+ let calls=0;
+ f.autosave.syncOne=async()=>{
+  const result=await sync();
+  if(++calls===1){f.fields.hda='HDA revisada durante a sincronização.';f.fields.comorbidades='';}
+  return result;
+ };
+ await f.api.beforeReset({id:'resetBtn'});
+ assert.equal(calls,2);
+ assert.equal(f.cleared,1);
+ const saved=await f.autosave.get(UUID);
+ assert.equal(saved.fields.hda,'HDA revisada durante a sincronização.');
+ assert.equal(saved.fields.comorbidades,'');
+ assert.deepEqual(f.rows.get(UUID+':final-v1').payload.fields,saved.fields);
+});
+test('unconfirmed second checkpoint retains the edited form',async()=>{
+ for(const fail of ['write','read']){
+  const f=fixture({syncState:'pending'});
+  const sync=f.autosave.syncOne,preserve=f.autosave.preserve,get=f.autosave.get;
+  f.autosave.syncOne=async()=>{const result=await sync();f.fields.hda='HDA editada durante a sincronização.';return result};
+  let calls=0;
+  f.autosave.preserve=async(...args)=>{if(++calls===2&&fail==='write')throw Error('SIMULATED_SECOND_CHECKPOINT_FAILURE');return preserve(...args)};
+  f.autosave.get=async(...args)=>calls===2&&fail==='read'?null:get(...args);
+  await f.api.beforeReset({id:'resetBtn'});
+  assert.equal(calls,2);
+  assert.equal(f.cleared,0);
+  assert.equal(f.fields.hda,'HDA editada durante a sincronização.');
+ }
+});
+test('exames editados durante a sincronização final também ganham nova cópia',async()=>{
+ const f=fixture({syncState:'pending'}),extra={exames_sugeridos:'HEMOGRAMA'},preserve=f.autosave.preserve,sync=f.autosave.syncOne;
+ f.autosave.collectFields=()=>({...f.fields,...extra});
+ let rec;f.autosave.preserve=async(...a)=>{await preserve(...a);rec=await f.autosave.get(UUID);rec.fields={...rec.fields,...extra};f.setRecord(rec);return structuredClone(rec)};
+ let n=0;f.autosave.syncOne=async()=>{const r=await sync();if(++n===1)extra.exames_sugeridos='HEMOGRAMA E PCR';return r};
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1);assert.equal((await f.autosave.get(UUID)).fields.exames_sugeridos,'HEMOGRAMA E PCR');
+});
+test('conduta apagada com modelo aberto no editor não prende o médico',async()=>{
+ const f=fixture({syncState:'pending'}),preserve=f.autosave.preserve;f.fields.conduta='';
+ f.autosave.collectFields=()=>({...f.fields,conduta:'TEXTO DO MODELO'});
+ f.autosave.preserve=async(...a)=>{await preserve(...a);const rec=await f.autosave.get(UUID);rec.fields.conduta='TEXTO DO MODELO';f.setRecord(rec);return structuredClone(rec)};
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1);
+});
+test('campo mudado por outro aparelho na sincronização avisa, mas não prende',async()=>{
+ const f=fixture({syncState:'pending'}),sync=f.autosave.syncOne;
+ f.autosave.syncOne=async()=>{const r=await sync(),rec=await f.autosave.get(UUID);rec.fields.alergias='DIPIRONA (OUTRO APARELHO)';f.setRecord(rec);return r};
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1);assert.match(f.prompts.at(-1),/DIFERENTE do que está na tela/);
+ const g=fixture({syncState:'pending',confirmSequence:[true,false]}),s2=g.autosave.syncOne;
+ g.autosave.syncOne=async()=>{const r=await s2(),rec=await g.autosave.get(UUID);rec.fields.hda='OUTRA ABA';g.setRecord(rec);return r};
+ await g.api.beforeReset({id:'resetBtn'});assert.equal(g.cleared,0);assert.match(g.fields.hda,/Dor torácica/);
+ g.autosave.syncOne=s2;await g.api.beforeReset({id:'resetBtn'});assert.equal(g.cleared,1,'na segunda tentativa conclui');assert.match((await g.autosave.get(UUID)).fields.hda,/Dor torácica/);
+});
+test('campo que muda sozinho a cada leitura não gira para sempre',async()=>{
+ const f=fixture({syncState:'pending'});let n=0;f.autosave.collectFields=()=>({...f.fields,prescricao:'v'+(++n)});
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,0);assert.ok(n<60);
+ delete f.autosave.collectFields;await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1,'o botão não fica travado');
+});
 console.log('NEXA reset with checkpoint conflict: preservation, no overwrite and restart validated');

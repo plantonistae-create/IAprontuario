@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createDefaultRegistry, createRegistry, createFakeAdapters, createApiChatgptAdapter, createManagedRouter, configProblems, apiFallbackId, COMPONENT_IDS } from '../../core/components/index.mjs';
 import { loadSampleTurns } from '../../core/components/samples.mjs';
 import { componentReadiness, buildScorecard, VERDICTS, THRESHOLDS, MIN_ITEMS } from '../../core/eval/readiness.mjs';
+import { protectedOpts } from './protected-gate.mjs';
 import { loadDiverse, DIVERSE_DIR } from '../../core/fixtures/diverse/load.mjs';
 import { evaluateSections, evaluateDiarization } from '../../core/eval/diverse-eval.mjs';
 import { criticalNonInferiority } from '../../core/eval/critical-ni.mjs';
@@ -95,7 +96,7 @@ test('readiness scorecard: hard rules (never ready on synthetic-only evidence; a
   assert.ok(!VERDICTS.includes('READY') && !VERDICTS.includes('ready')); assert.throws(() => componentReadiness('cardiologia', null));
   const m = componentReadiness('medicacoes', { kind: 'synthetic', n_items: 1000, metrics: { ...perfect, polarity_errors: 1 } }); assert.equal(m.verdict, 'NOT_READY'); assert.ok(m.reasons.includes('THRESHOLD_FAILED:polarity_errors')); assert.ok(componentReadiness('medicacoes', { kind: 'synthetic', n_items: 1000, metrics: { ...perfect, hallucinations: 2 } }).reasons.includes('THRESHOLD_FAILED:unsupported_hallucinations'));
 });
-test('readiness scorecard computed from REAL eval results of the baseline on the diverse test split: nothing is ready', () => {
+test('readiness scorecard computed from REAL eval results of the baseline on the diverse test split: nothing is ready [OWNER-GATED: evaluates the consumed frozen split]', protectedOpts, () => {
   const D = loadDiverse(), M = JSON.parse(readFileSync(join(DIVERSE_DIR, 'splits-manifest.json'), 'utf8')), ids = new Set(M.splits.test);
   const test = D.records.filter((r) => ids.has(r.record_id)); assert.equal(test.length, M.frozen_test_set.count); const sections = evaluateSections(test, D.goldById), diar = evaluateDiarization(test);
   const items = test.map((r) => ({ id: r.record_id, reference_text: r.text })), low = new Map(test.map((r) => [r.record_id, D.goldById.get(r.record_id).noisy.low.map((t) => t.text).join(' ')])), ni = criticalNonInferiority(items, (i) => i.reference_text, (i) => low.get(i.id), { minRef: 20 });

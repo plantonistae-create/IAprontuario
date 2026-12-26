@@ -54,9 +54,15 @@ async function run(kind,port){
     });
     await scenario(browser,kind,port,'S2 write already IN FLIGHT on a slow network while the physician moves on',async page=>{
       const A='MARK-A2-1203',B='MARK-B2-7788',id1=await consultation(page,A);
-      await page.evaluate(()=>{window.__qa.historyDelayMs=1600});
-      await type(page,'exame_fisico','Exame '+A+' lento');await sleep(1950);   // debounce fired: request is now in flight (its payload is already fixed)
-      await reset(page);await type(page,'sinais_vitais','PA 100x60 '+B);await sleep(3200);
+      // A escrita lenta precisa estar comprovadamente a caminho antes do reset (o reset espera por ela, como no app).
+      await page.evaluate(([id,edit])=>{
+        const qa=window.__qa;qa.historyDelayMs=1600;
+        qa.beforeHistoryWrite=async s=>{if(s.op==='update'&&String(s.filters.id)===id&&JSON.stringify(s.payload).toLowerCase().includes(edit.toLowerCase()))qa.slowWriteInFlight=true};
+      },[id1,'Exame '+A+' lento']);
+      await type(page,'exame_fisico','Exame '+A+' lento');
+      await page.waitForFunction(()=>window.__qa.slowWriteInFlight,null,{timeout:10000});
+      await reset(page);await type(page,'sinais_vitais','PA 100x60 '+B);
+      await sleep(3200); // observation window for any stale debounced writes
       const body=await rowBody(page,id1);assert.ok(!body.includes(B),'S2: in-flight write must not carry consultation 2 data');
       const w2=await writesTo(page,id1);assert.ok(w2.some(b=>b.includes('audit_capture')&&b.includes(A)),'S2: the in-flight write was actually sent with consultation 1 data ('+w2.length+' writes)');assert.ok(!w2.some(b=>b.includes(B)),'S2: no UPDATE for consultation 1 carries consultation 2 data');
     });

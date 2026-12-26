@@ -46,10 +46,43 @@ export function verifyGuidedRecord(record) {
   if (record?.log_digest !== digestOf(record?.entries ?? null)) reasons.push('LOG_DIGEST');
   return { ok: !reasons.length, reasons };
 }
+// Export accepts only library references and structured values, even when the stored record authorised text.
+const profileValues = {
+  sexo: guiado.SEXOS.map(([id]) => id), faixa: guiado.FAIXAS.map(([id]) => id),
+  idade: Object.values(guiado.IDADES).flat().map(([id]) => id), gestante: ['sim', 'nao'], co2: ['sim', 'nao'],
+};
+const notices = new Set([
+  'Febre em menor de 3 meses: grupo de alto risco',
+  'Febre ou hipotermia com PA baixa, saturação baixa ou sonolência: pensar em sepse',
+  'Febre com FC alta para a idade: maior risco de infecção grave',
+  'Febre com FR alta para a idade: maior risco de infecção grave',
+  'PA muito alta com sintoma de órgão-alvo: pensar em emergência hipertensiva',
+  'Gestante com PA a partir de 140x90: pensar em pré-eclâmpsia',
+  'Pele ou mucosa com falta de ar, desmaio ou PA baixa: critério de anafilaxia',
+  'Sangue, muco ou pus nas fezes com febre: rever critério de antibiótico e exame',
+  'Febre após quimioterapia: pensar em neutropenia febril',
+  'Febre com rigidez: pensar em síndrome neuroléptica maligna ou meningite',
+]);
+function exportableEntry(e) {
+  if (e.detail !== null && (e.kind !== 'answer' || !measured(e.detail))) return false;
+  const valueIs = (values) => e.value === null || values.includes(e.value);
+  const question = Object.hasOwn(guiado.BANCO, e.ref) || guiado.ESSENCIAIS.some((q) => q.id === e.ref);
+  switch (e.kind) {
+    case 'profile': return Object.hasOwn(profileValues, e.ref) && valueIs(profileValues[e.ref]);
+    case 'vital': return guiado.VITAIS.some(([id]) => id === e.ref) && (e.value === null || guiado.lerVital(e.ref, e.value)?.texto === e.value);
+    case 'hypothesis': return Object.hasOwn(guiado.PROTOCOLOS, e.ref) && valueIs(['ativa']);
+    case 'answer': return question && (e.value === null || structured({ tipo: 'resposta', ref: e.ref, valor: e.value }));
+    case 'question_presented': return question && valueIs(['apresentada']);
+    case 'skipped': return question && valueIs(['pulada']);
+    case 'notice': return valueIs(['exibido']) && (notices.has(e.ref) || /^Glicemia \d{1,3}(\.\d+)?(?:: hipoglicemia| com sintoma: pensar em cetoacidose ou estado hiperosmolar)$/.test(e.ref));
+    default: return false;
+  }
+}
 /** Class A (care) and B (audit trail) apart, pseudonymised; C and D are never presumed. Real records are refused while real export is off. */
 export function splitGuidedClasses(record, { salt }) {
   if (record.synthetic !== true && !REAL_EXPORT_ENABLED) throw new Error('REAL_EXPORT_DISABLED');
   const v = verifyGuidedRecord(record); if (!v.ok) throw new Error('RECORD_UNVERIFIED: ' + v.reasons.join(','));
+  if (!record.entries.every(exportableEntry)) throw new Error('GUIDED_EXPORT_UNSTRUCTURED');
   const pseudonym = pseudonymFor(record, salt), last = new Map(); for (const e of record.entries) last.set(e.kind + '|' + e.ref, e);
   return {
     A: { pseudonym, library_version: record.library_version, current: [...last.values()].filter((e) => !e.retracted) },
