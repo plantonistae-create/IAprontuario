@@ -11,7 +11,10 @@ async function test(browser,port,engine,width){
   ;(async()=>{while(!p.isClosed()){await p.evaluate(()=>Promise.all((window.__ctxs||[]).map(c=>c.resume().catch(()=>{})))).catch(()=>{});await new Promise(r=>setTimeout(r,250))}})()
  }
  const errors=[];p.on('pageerror',e=>errors.push(e.message))
- const click=s=>p.locator(s).first().click(),wait=(f,a)=>p.waitForFunction(f,a)
+ // Na falha, mostra onde parou: sem isso um tempo esgotado não diz nada.
+ const estado=()=>p.evaluate(()=>({fase:document.body.dataset.nexaClinicalPhase,r3:document.body.dataset.r3Phase,etapa:document.body.dataset.nexaStage,inicio:document.body.classList.contains('doctor-home-open'),salvo:document.getElementById('saveState')?.textContent,status:document.getElementById('status')?.textContent,gravando:window.nexaRadarTransport?.recording?.(),gravador:document.getElementById('recBtn')?.dataset.recordingState,recDes:document.getElementById('recBtn')?.disabled,processar:!document.getElementById('processBtn')?.disabled,consent:document.getElementById('consent')?.checked,id:window.nexaEncounterAutosave18101?.currentEncounterId?.(),hda:document.querySelector('[data-key=hda] textarea')?.value.length,avisos:window.__avisos,ctx:(window.__ctxs||[]).map(c=>c.state).slice(-2)})).catch(e=>String(e))
+ await p.evaluate(()=>{window.__avisos=[];new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{const t=(n.textContent||'').trim();if(n.parentElement===document.body&&t&&t.length<260)window.__avisos.push(t)}))).observe(document.body,{childList:true})})
+ const click=s=>p.locator(s).first().click(),wait=(f,a)=>p.waitForFunction(f,a).catch(async e=>{console.error('PAROU EM',String(f).slice(0,140),JSON.stringify(await estado()));throw e})
  const id=()=>p.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId())
  const saved=i=>p.evaluate(async i=>(await window.nexaEncounterAutosave18101.get(i)),i)
  const field=k=>p.locator(`[data-key=${k}] textarea`).first()
@@ -22,6 +25,8 @@ async function test(browser,port,engine,width){
   await click('#nfTopEnd:visible,#nfFinish:visible');await wait(()=>!document.getElementById('processBtn').disabled)
   await click('#nfProcess:visible,#nfTopProcess:visible,#processBtn:visible')
   await wait(()=>document.body.dataset.nexaClinicalPhase==='review');await p.locator('[data-ce41-bar=conclude]').waitFor()
+  // A revisão acabou de abrir e a tela ainda se ajeita: espera o botão ficar parado por 300 ms, como faria uma pessoa.
+  await wait(()=>{const t=document.querySelector('[data-ce41-bar=conclude]')?.getBoundingClientRect().top,c=window.__barra||(window.__barra={});if(c.top!==t){c.top=t;c.t=performance.now();return false}return performance.now()-c.t>=300})
   return id()
  }
  const done=old=>wait(old=>document.body.classList.contains('doctor-home-open')&&window.nexaEncounterAutosave18101.currentEncounterId()!==old&&!document.querySelector('[data-key=hda] textarea').value,old)
