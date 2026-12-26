@@ -4081,18 +4081,21 @@ function nexaVisibleProcessCta(){
   return candidates.find(el=>!el.disabled&&el.getClientRects?.().length&&getComputedStyle(el).visibility!=='hidden')||candidates.find(el=>!el.disabled)||null;
 }
 // Em aparelho lento, uma rolagem suave iniciada antes termina depois e esconde o botão: confere por 2,5 s e para se a pessoa mexer na tela.
-let nexaCtaWatch=0;
+let nexaCtaStop=null;
 function nexaKeepProcessCtaVisible(){
-  clearInterval(nexaCtaWatch);
+  nexaCtaStop?.();
   const until=performance.now()+2500,gestures=['wheel','touchstart','pointerdown','keydown'];
-  const stop=()=>{clearInterval(nexaCtaWatch);gestures.forEach(g=>removeEventListener(g,stop,true))};
+  let timer=0;const watch={active:true};
+  const stop=()=>{watch.active=false;clearInterval(timer);gestures.forEach(g=>removeEventListener(g,stop,true))};
+  nexaCtaStop=stop;
   gestures.forEach(g=>addEventListener(g,stop,{capture:true,passive:true}));
-  nexaCtaWatch=setInterval(()=>{
+  timer=setInterval(()=>{
     const cta=nexaVisibleProcessCta();
     if(performance.now()>until||!cta?.getClientRects().length){stop();return}
     const r=cta.getBoundingClientRect();
     if(r.top<0||r.bottom>innerHeight)cta.scrollIntoView({behavior:'instant',block:'center',inline:'nearest'});
   },120);
+  return watch;
 }
 function nexaScrollToProcessCta(){
   requestAnimationFrame(()=>{
@@ -4101,8 +4104,10 @@ function nexaScrollToProcessCta(){
     const previousBehavior=scroller?.style?.scrollBehavior||'';
     if(scroller?.style)scroller.style.scrollBehavior='auto';
     try{target.scrollIntoView({behavior:'auto',block:'center',inline:'nearest'})}catch{target.scrollIntoView?.()}
+    const watch=nexaKeepProcessCtaVisible();   // antes do primeiro ajuste: um toque logo no início também vale
     let attempts=0;
     const settle=()=>{
+      if(!watch.active){if(scroller?.style)scroller.style.scrollBehavior=previousBehavior;target.setAttribute('data-nexa-autofocus','process');return}
       const topGuard=innerWidth<=820?148:84,bottomGuard=innerWidth<=820?28:16;
       const rect=target.getBoundingClientRect();
       const visibleTop=topGuard,visibleBottom=innerHeight-bottomGuard;
@@ -4116,7 +4121,6 @@ function nexaScrollToProcessCta(){
       if(scroller?.style)scroller.style.scrollBehavior=previousBehavior;
       try{target.focus({preventScroll:true})}catch{}
       target.setAttribute('data-nexa-autofocus','process');
-      nexaKeepProcessCtaVisible();
     };
     setTimeout(settle,32);
   });

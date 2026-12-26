@@ -27,7 +27,10 @@ function merge(base,local,remote){
   for(const id of new Set([...R.keys(),...L.keys()])){
    const b=B.get(id),l=L.get(id),r=R.get(id)
    if(l&&r){
-    if(!b){res.push(r);continue}
+    if(!b){   /* mesmo id sem base: foi este computador que enviou e a resposta se perdeu; vale a edição daqui, e o texto que está na conta fica guardado */
+     res.push(l);if(k==='templates'&&!same([l.text,l.type],[r.text,r.type]))copias.push({...r,id:crypto.randomUUID()})
+     continue
+    }
     const x=campos(b,l,r)
     if(k==='templates'){   /* texto e tipo andam juntos; se os dois lados reescreveram, guarda as duas versões (uma vez só) */
      const t=m=>[m.text,m.type],daqui=!same(t(l),t(b)),de=daqui?l:r;x.text=de.text;x.type=de.type
