@@ -35,6 +35,7 @@ async function test(browser,port,engine,width){
  await field('hda').evaluate(el=>{el.value+='\nEDIÇÃO TARDIA';el.dispatchEvent(new Event('input',{bubbles:true}))})
  await p.evaluate(()=>window.__qa.solta());await done(a)
  assert.match((await saved(a)).fields.hda,/EDIÇÃO TARDIA/,'a edição feita durante a conclusão ficou guardada')
+ assert.match((await p.evaluate(a=>window.nexaAuditOutbox18919.get(a+':final-v1'),a)).payload.fields.hda,/EDIÇÃO TARDIA/,'a cópia da auditoria é a versão final do médico')
 
  // 2. Campo apagado pelo médico: conclui, e a versão guardada respeita o apagamento.
  const b=await review();step('apagado')
@@ -44,6 +45,11 @@ async function test(browser,port,engine,width){
  await click('[data-ce41-bar=conclude]');await done(b)
  const sb=await saved(b);assert.equal(sb.fields.alergias||'','');assert.ok(sb.fields.hda)
 
+ // 2b. Conduta apagada na ficha com um modelo ainda aberto no editor: conclui.
+ const m=await review();step('modelo')
+ await p.evaluate(()=>{const set=(el,v)=>{if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};set(document.getElementById('conductRecordText'),'');set(document.querySelector('.field[data-key=conduta] textarea'),'TEXTO DO MODELO ABERTO')})
+ await click('[data-ce41-bar=conclude]');await done(m)
+
  // 3. Auditoria bloqueada (423): conclui normalmente, o item fica guardado e não é reenviado em laço.
  await p.evaluate(()=>{const f=window.fetch;window.__n423=0;window.fetch=async(u,o)=>String(u?.url||u).includes('submit-audit-case')?(window.__n423++,Response.json({error:'AUDIT_GATE_C_NO_GO'},{status:423})):f(u,o)})
  const c=await review();step('423')
@@ -51,7 +57,7 @@ async function test(browser,port,engine,width){
  const n=await p.evaluate(()=>window.__n423)
  await p.evaluate(async()=>{for(const r of ['focus','online','visible','scheduled_retry'])await window.nexaAuditOutbox18919.flush(r)})
  assert.equal(await p.evaluate(()=>window.__n423),n,'sem reenvio automático depois do 423')
- const item=await p.evaluate(c=>window.nexaAuditOutbox18919.get(c+':final-v1'),c);assert.equal(item.state,'queued');assert.ok(item.payload.fields.hda);assert.equal(item.sent_at,undefined)
+ const item=await p.evaluate(c=>window.nexaAuditOutbox18919.get(c+':final-v1'),c);assert.equal(item.state,'queued');assert.equal(item.next_attempt_at,null,'sem novo envio automático marcado');assert.ok(item.payload.fields.hda);assert.equal(item.sent_at,undefined)
 
  // 4. Ficha inteira apagada: o médico não fica preso.
  const d=await review();step('vazia')

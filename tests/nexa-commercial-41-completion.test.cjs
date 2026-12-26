@@ -80,11 +80,10 @@ test('salvamento que requer revisão aguarda o término e delega a decisão ao r
  }
 })
 
-test('limite de salvamento impede qualquer reset',async()=>{
+test('salvamento que não termina não prende o médico: a decisão vai ao reset nativo, que confere a cópia local',async()=>{
  const h=harness({saveResult:null})
- const task=h.conclude();await h.advance(60000);await task
- assert.deepEqual(h.calls,['save']);assert.match(h.messages[0],/Salvamento não confirmado/)
- assert.equal(h.scope.reviewing,true)
+ const task=h.conclude();await h.advance(19000);assert.deepEqual(h.calls,['save'])
+ await h.advance(8000);await task;assert.deepEqual(h.calls,['save','reset','home'])
 })
 
 test('reset cancelado mantém a revisão aberta e permite nova tentativa',async()=>{

@@ -202,4 +202,22 @@ test('unconfirmed second checkpoint retains the edited form',async()=>{
   assert.equal(f.fields.hda,'HDA editada durante a sincronização.');
  }
 });
+test('exames editados durante a sincronização final também ganham nova cópia',async()=>{
+ const f=fixture({syncState:'pending'}),extra={exames_sugeridos:'HEMOGRAMA'},preserve=f.autosave.preserve,sync=f.autosave.syncOne;
+ f.autosave.collectFields=()=>({...f.fields,...extra});
+ let rec;f.autosave.preserve=async(...a)=>{await preserve(...a);rec=await f.autosave.get(UUID);rec.fields={...rec.fields,...extra};f.setRecord(rec);return structuredClone(rec)};
+ let n=0;f.autosave.syncOne=async()=>{const r=await sync();if(++n===1)extra.exames_sugeridos='HEMOGRAMA E PCR';return r};
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1);assert.equal((await f.autosave.get(UUID)).fields.exames_sugeridos,'HEMOGRAMA E PCR');
+});
+test('conduta apagada com modelo aberto no editor não prende o médico',async()=>{
+ const f=fixture({syncState:'pending'}),preserve=f.autosave.preserve;f.fields.conduta='';
+ f.autosave.collectFields=()=>({...f.fields,conduta:'TEXTO DO MODELO'});
+ f.autosave.preserve=async(...a)=>{await preserve(...a);const rec=await f.autosave.get(UUID);rec.fields.conduta='TEXTO DO MODELO';f.setRecord(rec);return structuredClone(rec)};
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1);
+});
+test('campo mudado por outro aparelho na sincronização avisa, mas não prende',async()=>{
+ const f=fixture({syncState:'pending'}),sync=f.autosave.syncOne;
+ f.autosave.syncOne=async()=>{const r=await sync(),rec=await f.autosave.get(UUID);rec.fields.alergias='DIPIRONA (OUTRO APARELHO)';f.setRecord(rec);return r};
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1);assert.match(f.prompts.at(-1),/NÃO confirmou/);
+});
 console.log('NEXA reset with checkpoint conflict: preservation, no overwrite and restart validated');

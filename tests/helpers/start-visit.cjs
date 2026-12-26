@@ -16,5 +16,8 @@ module.exports.novoAtendimento=async page=>{
       if(!leftHome)throw e;
     }
   }
+  // No celular o app pode já ter saído do Início sem atendimento criado: aí o mesmo comando é acionado direto.
+  if(!await page.evaluate(()=>document.body.classList.contains('doctor-home-open')||!!window.nexaEncounterAutosave18101?.currentEncounterId?.()))
+    await page.evaluate(()=>document.getElementById('nexaNewCaseBtn')?.click());
   await page.waitForFunction(active,null,{timeout:15000});
 };

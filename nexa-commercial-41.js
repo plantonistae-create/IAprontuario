@@ -941,14 +941,11 @@ async function conclude(){
  const onReset=()=>{if(account()===who)cleared=true}
  try{
   const save=byId('updateHistoryBtn'),state=byId('saveState')
-  if(!save||save.disabled||!state||state.textContent==='salvando…'||!reset||!outbox?.beforeReset)
+  if(!save||save.disabled||!state||!reset||!outbox?.beforeReset)
    return toast('Salvamento ou conclusão indisponível. Confira o atendimento e tente novamente.')
-  save.click()
-  // O reset nativo verifica a preservação local, inclusive em caso de conflito.
-  if(state.textContent==='salvando…'&&!await waitForState(()=>state.textContent!=='salvando…',sameVisit,60000)){
-   if(sameVisit())toast('Salvamento não confirmado. Mantenha o atendimento aberto e confira o Histórico antes de tentar novamente.')
-   return
-  }
+  if(state.textContent!=='salvando…')save.click()
+  // Rede lenta não prende o médico: o reset nativo grava e confere a cópia local antes de limpar, e avisa se o servidor não confirmou.
+  if(state.textContent==='salvando…')await waitForState(()=>state.textContent!=='salvando…',sameVisit)
   if(!sameVisit())return
   window.addEventListener('nexa:consultation-reset',onReset)
   // A mesma proteção do clique nativo permite aguardar também cancelamento e falhas.

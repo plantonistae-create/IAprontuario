@@ -149,7 +149,7 @@ async function sendItem(item,manual=true){
   }finally{clearTimeout(timer)}
  }finally{submitting.delete(key)}
 }
-async function recoverStale(items){const t=Date.now();for(const item of items){if(item.state==='sending'&&t-new Date(item.last_attempt_at||0).getTime()>STALE_SENDING_MS)await store.put({...item,state:'queued',last_error:'RECOVERED_STALE_SENDING',next_attempt_at:null})}}
+async function recoverStale(items){const t=Date.now();for(const item of items){const stale=x=>x?.state==='sending'&&t-new Date(x.last_attempt_at||0).getTime()>STALE_SENDING_MS;if(stale(item))await serializeOutboxWrite(async()=>{const latest=await store.get(item.idempotency_key);if(stale(latest))await store.put({...latest,state:'queued',last_error:'RECOVERED_STALE_SENDING',next_attempt_at:null})})}}
 function scheduleRetry(items){clearTimeout(retryTimer);retryTimer=null;const auth=currentAuth();if(!auth.userId)return;const times=items.filter(x=>x.owner_user_id===auth.userId&&!['sent','locked','held_conflict'].includes(x.state)&&!blocked(x)&&x.next_attempt_at).map(x=>new Date(x.next_attempt_at).getTime()).filter(Number.isFinite);if(!times.length)return;const delay=Math.max(500,Math.min(...times)-Date.now());retryTimer=setTimeout(()=>flush('scheduled_retry'),Math.min(delay,300000))}
 async function flush(reason='manual'){if(flushPromise)return flushPromise;flushPromise=(async()=>{const auth=await sessionAuth();if(!auth.userId||!auth.access)return{sent:0,pending:0,reason:'no_session'};let items=await store.all();await recoverStale(items);items=await store.all();let sent=0;const manual=reason==='manual'||reason==='manual_priority';for(const item of items.filter(x=>x.owner_user_id===auth.userId&&!['sent','locked','held_conflict'].includes(x.state)&&due(x)&&(manual||!blocked(x)))){const result=await sendItem(item,manual);if(result.sent)sent++}items=await store.all();scheduleRetry(items);return{sent,pending:items.filter(x=>x.owner_user_id===auth.userId&&!['sent','locked','held_conflict'].includes(x.state)).length,reason}})().finally(()=>{flushPromise=null});return flushPromise}
 function toast(msg,bad=false){let x=document.getElementById('nexaAuditOutboxToast');if(!x){x=document.createElement('div');x.id='nexaAuditOutboxToast';x.style.cssText='position:fixed;z-index:40000;right:16px;bottom:92px;max-width:440px;padding:10px 12px;border-radius:10px;font:800 11px/1.35 system-ui;box-shadow:0 10px 28px rgba(0,0,0,.2)';document.body.appendChild(x)}x.textContent=msg;x.style.background=bad?'#fff0f1':'#eaf8f4';x.style.color=bad?'#8e2931':'#086f61';clearTimeout(x.__t);x.__t=setTimeout(()=>x.remove(),4200)}
@@ -201,11 +201,14 @@ async function beforeReset(el){
   if(hasClinical&&typeof window.confirm==='function'&&!window.confirm(
    'Iniciar novo atendimento? A consulta atual será preservada localmente antes de limpar.'))return;
   const autosave=window.nexaEncounterAutosave18101;
+  // A mesma coleta que o autosave grava (inclui exames e prescrição): comparar outra coisa perdia edição ou recusava ficha correta.
+  const screen=()=>autosave?.collectFields?.()||collect();
+  const same=(record,shown)=>Object.entries(shown).every(([key,value])=>String(record?.fields?.[key]||'').trim()===String(value).trim());
   let saved=null,snap=null,conflict=false,serverConfirmed=false;
   for(;;){
-   const fields=collect(),hasValid=valid(fields),previousSaved=saved,previousSnap=snap;
+   const shown=screen(),fields=collect(),changed=()=>JSON.stringify(screen())!==JSON.stringify(shown)||JSON.stringify(collect())!==JSON.stringify(fields),hasValid=valid(fields),previousSaved=saved,previousSnap=snap;
    snap=null;conflict=false;serverConfirmed=false;
-   if(previousSaved||Object.values(fields).some(Boolean)){
+   if(previousSaved||[...Object.values(shown),...Object.values(fields)].some(v=>String(v||'').trim())){
     if(!who||!autosave?.preserve)throw new Error('SALVAMENTO_LOCAL_INDISPONIVEL');
     // Do not assume a successful method call means that the currently visible
     // edits are in the saved revision.
@@ -213,10 +216,8 @@ async function beforeReset(el){
     if(!saved?.encounter_id||saved.owner_user_id!==who||
        (previousSaved&&saved.encounter_id!==previousSaved.encounter_id))
       throw new Error('CHECKPOINT_NOT_SAVED');
-    for(const [key,value] of Object.entries(fields)){
-      if(String(saved.fields?.[key]||'').trim()!==String(value).trim())
-        throw new Error('CHECKPOINT_FIELD_NOT_PERSISTED:'+key);
-    }
+    if(changed())continue;
+    if(!same(saved,shown))throw new Error('CHECKPOINT_FIELD_NOT_PERSISTED');
     const confirmed=await autosave.get?.(saved.encounter_id);
     if(!confirmed||confirmed.encounter_id!==saved.encounter_id||confirmed.owner_user_id!==who||
        Number(confirmed.local_revision||0)<Number(saved.local_revision||0))
@@ -224,10 +225,8 @@ async function beforeReset(el){
     // Debounced autosaves can create a later local revision while the awaited
     // reset checkpoint is pending. Accept it ONLY if every current field still
     // matches the durable newer record, never by revision equality alone.
-    for(const [key,value] of Object.entries(fields)){
-      if(String(confirmed.fields?.[key]||'').trim()!==String(value).trim())
-        throw new Error('CHECKPOINT_FIELD_NEWER_VERSION_MISMATCH:'+key);
-    }
+    if(changed())continue;
+    if(!same(confirmed,shown))throw new Error('CHECKPOINT_FIELD_NEWER_VERSION_MISMATCH');
     conflict=confirmed.sync_state==='conflict'||saved.sync_state==='conflict';
     saved=confirmed;
     if(conflict){
@@ -259,14 +258,11 @@ async function beforeReset(el){
      conflict=true;
      if(snap)await holdConflictSnapshot(snap);
     }
-    if(JSON.stringify(collect())!==JSON.stringify(fields))continue;
-    if(!latest||latest.encounter_id!==saved.encounter_id||latest.owner_user_id!==who||
-       Number(latest.local_revision||0)<Number(saved.local_revision||0)||
-       !Object.entries(fields).every(([key,value])=>String(latest.fields?.[key]||'').trim()===value))
-     throw new Error('FINAL_CHECKPOINT_NOT_VERIFIED');
-    serverConfirmed=latest.sync_state==='synced';
+    // A cópia local já foi conferida acima. Diferença aqui (ex.: outro aparelho mudou um campo) avisa, sem prender o médico.
+    serverConfirmed=latest?.encounter_id===saved.encounter_id&&latest.owner_user_id===who&&latest.sync_state==='synced'&&
+      Number(latest.local_revision||0)>=Number(saved.local_revision||0)&&same(latest,shown);
    }
-   if(JSON.stringify(collect())!==JSON.stringify(fields))continue;
+   if(changed())continue;
    if(saved&&!conflict&&autosave?.syncOne&&!serverConfirmed&&typeof window.confirm==='function'&&
       !window.confirm('ATENÇÃO: o servidor ainda NÃO confirmou esta consulta. A cópia está preservada somente neste computador, e a auditoria permanece pendente. Não limpe os dados do navegador. Iniciar outro atendimento mantendo esta cópia para recuperação?'))return;
    if(conflict){
@@ -275,7 +271,7 @@ async function beforeReset(el){
    }
    // An edit made during the final sync must receive its own durable checkpoint.
    if(owner()!==who)throw new Error('OWNER_CHANGED_DURING_CHECKPOINT');
-   if(JSON.stringify(collect())===JSON.stringify(fields))break;
+   if(!changed())break;
   }
   performReset(el);
   rotateEncounter(who);
@@ -299,7 +295,7 @@ async function beforeReset(el){
 }
 async function manual(button){try{await window.nexaEncounterAutosave18101?.prioritize?.();const snap=await preserve('manual_priority');if(!snap)return toast('Não há conteúdo clínico suficiente para priorizar.',true);toast('Caso priorizado para Auditoria.');void flush('manual_priority');if(button){const text=button.textContent;button.textContent='Priorizado ✓';setTimeout(()=>{button.textContent=text},1500)}}catch(error){toast(error?.message||'Falha ao priorizar caso.',true)}}
 async function automaticHandoff(reason='automatic'){try{const autosave=window.nexaEncounterAutosave18101;const fields=collect();if(valid(fields)&&autosave?.preserve){const saved=await autosave.preserve('audit_'+reason,{sync:false});if(saved?.sync_state==='conflict')return{pending:true,reason:'conflict'};}const snap=await preserve(reason);if(!snap)return null;void autosave?.flush?.('audit_'+reason);return await flush(reason)}catch(error){console.warn('NEXA audit automatic handoff pending',reason,error);return null}}
-async function submitRemoteEncounter(row,auth,manual=true){const source=String(row?.encounter_id||'');if(!source)return{skipped:true};const key=gateKey(auth.userId,source);if(submitting.has(key)||(!manual&&gateBlocked.has(key)))return{skipped:true};submitting.add(key);gateBlocked.delete(key);const controller=new AbortController(),timer=setTimeout(()=>controller.abort('audit-reconcile-timeout'),SEND_TIMEOUT_MS);try{const response=await fetch(auditSubmitUrl(),{method:'POST',headers:authHeaders(auth),signal:controller.signal,body:JSON.stringify({source_consultation_id:source,snapshot_version:SNAPSHOT_VERSION,audit_priority:Number(row?.audit_priority||0),core_context:{audit_submission_snapshot:{capture_reason:'remote_reconcile',frontend_version:'18.10.2'}}})}),data=await response.json().catch(()=>({}));if(response.status===423){gateBlocked.add(key);const error=data?.error||'HTTP_423';const pending=await store.get(`${source}:${SNAPSHOT_VERSION}`);if(pending?.owner_user_id===auth.userId&&pending.state==='queued')await store.put({...pending,last_error:error,next_attempt_at:null});return{sent:false,error}}if(response.ok||data?.error==='ALREADY_SUBMITTED'||data?.error==='ALREADY_REVIEWED')return{sent:true,idempotent:data?.error==='ALREADY_SUBMITTED',locked:data?.error==='ALREADY_REVIEWED'};return{sent:false,error:data?.error||`HTTP_${response.status}`}}catch(error){return{sent:false,error:error?.name==='AbortError'?'TIMEOUT':String(error?.message||error||'NETWORK_ERROR')}}finally{clearTimeout(timer);submitting.delete(key)}}
+async function submitRemoteEncounter(row,auth,manual=true){const source=String(row?.encounter_id||'');if(!source)return{skipped:true};const key=gateKey(auth.userId,source);if(submitting.has(key)||(!manual&&gateBlocked.has(key)))return{skipped:true};submitting.add(key);gateBlocked.delete(key);const controller=new AbortController(),timer=setTimeout(()=>controller.abort('audit-reconcile-timeout'),SEND_TIMEOUT_MS);try{const response=await fetch(auditSubmitUrl(),{method:'POST',headers:authHeaders(auth),signal:controller.signal,body:JSON.stringify({source_consultation_id:source,snapshot_version:SNAPSHOT_VERSION,audit_priority:Number(row?.audit_priority||0),core_context:{audit_submission_snapshot:{capture_reason:'remote_reconcile',frontend_version:'18.10.2'}}})}),data=await response.json().catch(()=>({}));if(response.status===423){gateBlocked.add(key);const error=data?.error||'HTTP_423';await serializeOutboxWrite(async()=>{const pending=await store.get(`${source}:${SNAPSHOT_VERSION}`);if(pending?.owner_user_id===auth.userId&&pending.state==='queued')await store.put({...pending,last_error:error,next_attempt_at:null})});return{sent:false,error}}if(response.ok||data?.error==='ALREADY_SUBMITTED'||data?.error==='ALREADY_REVIEWED')return{sent:true,idempotent:data?.error==='ALREADY_SUBMITTED',locked:data?.error==='ALREADY_REVIEWED'};return{sent:false,error:data?.error||`HTTP_${response.status}`}}catch(error){return{sent:false,error:error?.name==='AbortError'?'TIMEOUT':String(error?.message||error||'NETWORK_ERROR')}}finally{clearTimeout(timer);submitting.delete(key)}}
 async function reconcileRemoteReady(limit=10){
  const auth=await sessionAuth(),c=client();
  if(!auth.userId||!auth.access||!c?.from)return{processed:0,sent:0,reason:'no_session'};
