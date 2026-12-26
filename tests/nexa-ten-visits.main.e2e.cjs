@@ -3,6 +3,7 @@
 // Proves per-visit separation (no carry-over in form, Radar, recorder, processed meta), unique encounter identities, a server-side history with exactly one row per
 // visit containing ONLY its own marker, local records synced without conflicts, and that Gate C containment holds (no audit submission leaves the browser).
 // Usage: NODE_PATH=... node tests/nexa-ten-visits.e2e.cjs [chromium|webkit|both] [visits]
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');
 const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const which=process.argv[2]||'both',VISITS=Number(process.argv[3]||10),MODE=process.argv[4]||'default',NOHDR=process.argv[5]==='nohdr';   // nohdr: tree WITHOUT the incremental patches (plain main)
@@ -30,7 +31,7 @@ async function run(kind,viewport,port){
     }
     await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&window.nexaAuditOutbox18919&&document.getElementById('nfStart'));
-    if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
+    await novoAtendimento(page);
     await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
     await page.evaluate(mode=>{window.__hdr=[];const f=window.fetch;window.fetch=function(i,init){try{if(String(i).includes('/functions/v1/'))window.__hdr.push({u:String(i),h:Object.assign({},init&&init.headers)})}catch{}return f.call(this,i,init)};
       if(mode==='enforce'&&window.nexaAssistAuthorityV514)window.nexaAssistAuthorityV514.configure(window.__qaAuthority)},MODE);   // enforce: the served page has assistAuthority:true + synthetic server issuer; default: production configuration (flag OFF, nothing configured)

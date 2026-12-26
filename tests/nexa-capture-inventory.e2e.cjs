@@ -3,6 +3,7 @@
 // Proves per-visit separation (no carry-over in form, Radar, recorder, processed meta), unique encounter identities, a server-side history with exactly one row per
 // visit containing ONLY its own marker, local records synced without conflicts, and that Gate C containment holds (no audit submission leaves the browser).
 // V5.23 capture inventory: two consecutive visits on the real page; every preserved record kind, original-vs-corrected separation and per-visit chain isolation. Usage: node tests/nexa-capture-inventory.e2e.cjs [chromium|webkit|both]
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');
 const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const which=process.argv[2]||'both';   // nohdr: tree WITHOUT the incremental patches (plain main)
@@ -28,7 +29,7 @@ async function run(kind,viewport,port){
     (async()=>{while(!page.isClosed()){await page.evaluate(()=>Promise.all((window.__ctxs||[]).map(c=>c.resume().catch(()=>{})))).catch(()=>{});await sleep(250)}})();
     await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&window.nexaCaptureV516&&document.getElementById('nfStart'));
-    if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
+    await novoAtendimento(page);
     await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
     await page.evaluate(INMEM+';window.nexaCaptureV516.configure({transport:window.__capTransport,owner:()=>window.currentProf.id})');
     await page.evaluate(()=>{

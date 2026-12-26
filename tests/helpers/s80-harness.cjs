@@ -1,6 +1,7 @@
 'use strict';
 /* S80 request-accounting harness. REAL page, synthetic fixtures (tests/browser-fixture.js) stand in for Supabase/OpenAI. LAB/TEST ONLY.
  * Virtual time: Playwright page.clock after boot; the page's own timers (8 s chunk loop, 10 s connect timeout, 1.5 s radar throttle) fire on the fake clock. */
+const {novoAtendimento}=require('./start-visit.cjs');
 const { chromium, webkit } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const root = path.resolve(__dirname, '..', '..');
@@ -38,7 +39,7 @@ async function openPage(kind, port, { viewport = { width: 1440, height: 1000 }, 
   const pump = (async () => { while (!page.isClosed()) { await page.evaluate(() => Promise.all((window.__ctxs || []).map(c => c.resume().catch(() => {})))).catch(() => {}); await sleep(250); } })();
   await page.goto('http://127.0.0.1:' + port, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.currentProf?.clinical_access && window.nexaEncounterAutosave18101 && document.getElementById('nfStart'));
-  if (await page.locator('#nexaNewCaseBtn').isVisible()) await page.locator('#nexaNewCaseBtn').click();
+  await novoAtendimento(page);
   await page.waitForFunction(() => document.body.dataset.nexaClinicalPhase === 'consult' && !!window.nexaEncounterAutosave18101.currentEncounterId());
   return { browser, ctx, page, errors, kind, close: async () => { await ctx.close().catch(() => {}); await browser.close().catch(() => {}); } };
 }

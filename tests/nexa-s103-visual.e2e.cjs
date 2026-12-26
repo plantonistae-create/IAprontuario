@@ -1,5 +1,6 @@
 /* S10.3 visual gallery on the REAL page (fixtures stand in for Supabase/AI only). Desktop 1440 + mobile 390; states: consult+items, essentials, quick-answer open, contradiction, API unavailable, clarified, closing summary.
  * Usage: node tests/nexa-s103-visual.e2e.cjs [outDir]   (asserts structure too: grouped headers, NSA/Não sabe buttons, fever choices, status chip, closing summary) */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const out=process.argv[2]||path.join(require('os').tmpdir(),'nexa-s103-gallery');fs.mkdirSync(out,{recursive:true});
@@ -15,9 +16,9 @@ async function main(){
       const origin='http://127.0.0.1:'+port;await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await ctx.routeWebSocket('**/*',ws=>ws.close());
       await page.goto(origin,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&document.getElementById('nfStart'));
-      try{await page.locator('#nexaNewCaseBtn').click({timeout:4000})}catch{/* button gone: the app already moved on */}
+      await novoAtendimento(page);
       await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');
-      await page.locator('#consent').check();
+      await page.locator('#consent').check({timeout:15000}).catch(async e=>{console.error('S103_START_DIAGNOSTIC',label,JSON.stringify(await page.evaluate(()=>({body:document.body.className,phase:document.body.dataset.nexaClinicalPhase,encounter:!!window.nexaEncounterAutosave18101?.currentEncounterId?.(),stage:document.querySelector('.nexa-stage-view.active')?.dataset.stage}))));throw e});
       await page.locator('#nfStart').click();
       await page.waitForFunction(()=>window.nexaRadarTransport.recording());
       const card=page.locator('#nexaR3');

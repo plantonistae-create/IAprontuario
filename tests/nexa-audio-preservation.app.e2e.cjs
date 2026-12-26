@@ -2,6 +2,7 @@
  * Scenario: record → the first durable chunk lands → the tab dies abruptly (no stop, no unload handler) → a new page of the same browser profile offers the protected audio,
  * the physician restores it, the encounter text comes back, and a DIFFERENT signed-in physician is never offered that audio.
  * EMULATED Chromium/WebKit with a synthetic microphone. This is not evidence for iOS Safari / Android Chrome devices. Usage: node tests/nexa-audio-preservation.app.e2e.cjs [chromium|webkit|both] */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
@@ -17,7 +18,7 @@ async function run(kind,port){
     await p.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&window.nexaAudioCheckpointP0&&document.getElementById('nfStart'));return p};
   try{
     const p1=await mk();
-    if(await p1.locator('#nexaNewCaseBtn').isVisible())await p1.locator('#nexaNewCaseBtn').click();
+    await novoAtendimento(p1);
     await p1.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
     await p1.locator('#consent').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
     await p1.locator('#nfStart').click();await p1.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));

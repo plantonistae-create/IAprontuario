@@ -3,6 +3,7 @@
  * hash comparison against hashes read straight from the page's IndexedDB stores. Also: export during an unfinished recording (partial prefix, flagged incomplete), a second consecutive consultation,
  * two owners (A cannot export B), reload before export, pilot OFF = no button and the same network traffic as the previous page, export itself makes no network request.
  * EMULATED browsers + synthetic microphone: not evidence for Safari-app / iOS / Android. Usage: node tests/nexa-local-export.e2e.cjs [chromium|webkit|both] */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');const fs=require('fs'),os=require('os'),http=require('http'),path=require('path'),assert=require('node:assert/strict'),{execFileSync}=require('child_process'),{pathToFileURL}=require('url'),crypto=require('crypto');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
@@ -31,7 +32,7 @@ async function launch(kind){
     await p.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&document.getElementById('nfStart'));return p};
   return{browser,ctx,mk};
 }
-const newCase=async p=>{if(await p.locator('#nexaNewCaseBtn').isVisible())await p.locator('#nexaNewCaseBtn').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId())};
+const newCase=async p=>{await novoAtendimento(p);await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId())};
 const consent=p=>p.locator('#consent').evaluate(el=>{if(!el.checked){el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
 const typeField=(p,key,v)=>p.locator('.field[data-key="'+key+'"] textarea').evaluate((el,m)=>{el.value=m;el.dispatchEvent(new Event('input',{bubbles:true}))},v);
 const start=async p=>{await consent(p);await p.locator('#nfStart').click();await p.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'))};

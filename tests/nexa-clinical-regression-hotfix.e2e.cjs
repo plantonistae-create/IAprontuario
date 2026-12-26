@@ -1,3 +1,4 @@
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium}=require('playwright');
 const fs=require('fs');
 const http=require('http');
@@ -45,7 +46,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
     throw error;
    }
    assert.equal(await page.evaluate(()=>window.nexaClinicalRuntime18121?.getProfile?.()?.id),await page.evaluate(()=>window.currentProf.id),'runtime profile contract must expose the active physician to external modules');
-   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
+   await novoAtendimento(page);
    await page.waitForFunction(()=>document.querySelector('.nexa-stage-view[data-stage="radar"]')?.classList.contains('active')&&!document.querySelector('.nexa-stage-view[data-stage="radar"]')?.hidden&&!!window.nexaEncounterAutosave18101?.currentEncounterId?.());
 
    const ids=[];
@@ -96,13 +97,14 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
     assert.equal(await page.locator('#recBtn').getAttribute('data-recording-state'),'stopped','Finalizar must leave the recorder stopped');
     assert.equal(await page.locator('#recBtn').isDisabled(),true,'finalized circular control must not start a new recording');
     assert.match(await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().innerText(),/Transcrever e estruturar/i);
-    await page.waitForFunction(()=>{const r=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length)?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<=innerHeight},{},{timeout:5000}).catch(async error=>{
+    await page.waitForFunction(()=>{const r=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length)?.getBoundingClientRect();const ok=!!r&&r.top>=0&&r.bottom<=innerHeight,c=window.__cta||(window.__cta={});if(!ok||c.top!==r.top){c.top=r?.top;c.t=performance.now();return false}return performance.now()-c.t>=600},{},{timeout:8000}).catch(async error=>{   // visível E parado por 600 ms: medir durante a rolagem dava falha intermitente
       console.error('PROCESS_CTA_DIAGNOSTIC',JSON.stringify(await page.evaluate(()=>({
         viewport:{w:innerWidth,h:innerHeight},scroll:scrollY,phase:document.body.dataset.r3Phase,
         buttons:['nfProcess','nfTopProcess','processBtn'].map(id=>{const el=document.getElementById(id);const r=el?.getBoundingClientRect();return {id,visible:!!el?.getClientRects().length,top:r?.top,bottom:r?.bottom,display:el&&getComputedStyle(el).display,autofocus:el?.dataset.nexaAutofocus};})
       }))));
       throw error;
     });
+    const ctaState=await page.evaluate(()=>{const el=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length),r=el.getBoundingClientRect();return {id:el.id,top:r.top,bottom:r.bottom,h:innerHeight,y:scrollY,ok:r.top>=0&&r.bottom<=innerHeight}});if(!ctaState.ok)console.error('PROCESS_CTA_LATE',JSON.stringify(ctaState));
     assert.equal(await page.evaluate(()=>{const r=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),true,'structure CTA must be fully visible after Finalizar');
     assert.ok(await page.evaluate(()=>window.__nexaScrollIntoViewCalls.some(x=>['nfProcess','nfTopProcess','processBtn'].includes(x.id))),'Finalizar must scroll the visible structure CTA into view');
 

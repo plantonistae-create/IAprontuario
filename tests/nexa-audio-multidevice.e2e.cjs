@@ -1,6 +1,7 @@
 /* V5.25 — multi-device recovery on the real page (EMULATED browsers; the Edge function is covered by handler tests, here the adapter is stubbed).
  * Device 1 records a visit (text synced to the server fixture). Device 2 = a NEW browser context (no local vault, no local records) signs in as the same physician, sees the remote-backup offer,
  * restores the consultation text AND the audio from the server, and the recovered bytes are what "Transcrever" sends. Another physician is never offered it. Usage: node tests/nexa-audio-multidevice.e2e.cjs [chromium|webkit|both] */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');const syntheticMic=eval('('+tenSrc.match(/const syntheticMic=(\(\)=>\{[\s\S]*?\n)/)[1].replace(/;\s*$/,'')+')');
@@ -14,7 +15,7 @@ async function run(kind,port){
     await p.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&document.getElementById('nfStart'));return p};
   try{
     // ---- device 1: a real visit, text synced to the "server"
-    const c1=await newCtx(),p1=await page(c1);if(await p1.locator('#nexaNewCaseBtn').isVisible())await p1.locator('#nexaNewCaseBtn').click();
+    const c1=await newCtx(),p1=await page(c1);await novoAtendimento(p1);
     await p1.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
     const enc=await p1.evaluate(()=>window.nexaEncounterAutosave18101.currentEncounterId());
     await p1.locator('.field[data-key="hda"] textarea').evaluate((el,m)=>{el.value='HDA '+m;el.dispatchEvent(new Event('input',{bubbles:true}))},MARK);

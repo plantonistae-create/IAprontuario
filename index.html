@@ -18,6 +18,17 @@
 <script>
 try{const theme=localStorage.getItem('nexa-theme-v340')||localStorage.getItem('nexa-theme')||'light';document.documentElement.dataset.theme=theme==='dark'?'dark':'light';document.documentElement.dataset.nexaTheme=document.documentElement.dataset.theme}catch(e){document.documentElement.dataset.theme='light';document.documentElement.dataset.nexaTheme='light'}
 </script>
+<style>
+#nxBoot{display:none}
+html.nx-boot{overflow:hidden}
+html.nx-boot #nxBoot{display:grid;place-content:center;justify-items:center;gap:18px;position:fixed;inset:0;z-index:2147483000;background:#f4f7f7;color:#016c62;font:600 25px/1 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.06em}
+html.nx-boot[data-theme=dark] #nxBoot{background:#0c1e24;color:#75dfca}
+#nxBoot div{display:flex;align-items:center;gap:11px}#nxBoot svg{width:38px;height:38px}
+#nxBoot i{width:132px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,currentColor,transparent) 0 0/60% 100% no-repeat;animation:nxBoot 1.1s linear infinite}
+@keyframes nxBoot{from{background-position:-150% 0}to{background-position:250% 0}}
+@media(prefers-reduced-motion:reduce){#nxBoot i{animation:none;background-position:50% 0}}
+</style>
+<script src="./nexa-abertura.js?v=1"></script>
 <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <style>
 :root,html[data-theme="light"]{
@@ -2261,9 +2272,10 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 </style>
 
 <link rel="stylesheet" href="./nexa-auth-session-v1.css?v=20261019">
-<link rel="stylesheet" href="./nexa-commercial-41.css?v=41b">
+<link rel="stylesheet" href="./nexa-commercial-41.css?v=41c">
 </head>
 <body class="nexa-v340 nexa-doctor-view doctor-home-open">
+<div id="nxBoot" role="status" aria-label="Abrindo o NEXA"><div><svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M5 28V9q0-6 4-2l18 22q4 4 4-2V7"/><path d="M20 7v6M17 10h6M15 24v6M12 27h6" stroke-width="3"/></svg>NEXA</div><i></i></div>
 <div id="loginGate"><div class="login-box"><div class="brand"><div class="brand-mark"></div><div><strong>NEXA CLINICAL</strong><span>Ambiente clínico</span></div></div><h2>Acesso ao NEXA</h2><p class="hint">Acesso protegido.</p><div class="auth-tabs" style="display:none"><button class="auth-tab active" id="signInTab">Entrar</button><button class="auth-tab" id="signUpTab" style="display:none">Criar conta</button></div><label for="authName" id="authNameLabel" style="display:none">Nome profissional</label><input id="authName" placeholder="Dr(a). Nome Sobrenome" style="display:none"/><label for="authEmail">E-mail</label><input autocomplete="email" id="authEmail" inputmode="email" placeholder="voce@clinica.com.br"/><label for="authPassword">Senha</label><input autocomplete="current-password" id="authPassword" minlength="8" type="password"/><label class="nexa-remember-option" for="authRememberMe"><input type="checkbox" id="authRememberMe" autocomplete="off"/><span>Permanecer conectado neste dispositivo</span></label><button class="btn" id="authSubmitBtn" style="margin-top:12px">Entrar</button><button class="btn ghost" id="forgotPasswordBtn" style="margin-top:7px">Esqueci minha senha</button><div id="loginBanner" style="margin-top:10px"></div><p class="hint" style="margin:14px 0 0">Acesso por convite · NEXA Core.</p></div></div>
 <div class="app" id="mainApp" style="display:none">
 <header><div class="header-user"><button aria-expanded="false" aria-label="Abrir menu da conta" class="mobile-header-menu-btn" id="mobileHeaderMenuBtn" type="button">•••</button><span id="loggedProfName"></span><button id="changeNameBtn">Trocar nome</button><button id="changePasswordBtn">Trocar senha</button><button id="openAiUsageBtn">Uso OpenAI</button><button id="clinicalIntelligenceBtn">Assistente clínico</button><button id="coreAdminBtn" style="display:none">NEXA Core</button><button class="theme-btn" id="nexaThemeToggle">◐ Modo escuro</button><button id="logoutBtn">Sair</button></div><div class="eyebrow">NEXA CLINICAL</div><h1>Consulta em registro clínico</h1><p class="sub v3319-subtle">Documentação clínica assistida</p></header>
@@ -2593,16 +2605,16 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 
 
 </div>
-<link rel="stylesheet" href="./nexa-radar.css?v=20261225-guiado-ui">
+<link rel="stylesheet" href="./nexa-radar.css?v=20261226-conta-ui">
 <link rel="stylesheet" href="./nexa-radar-dynamic-focus-v18.16.css?v=20261107-radar-silent-focus-p0">
 <script src="./nexa-radar-pathways.js?v=20261204-r33-engine"></script>
 <script src="./nexa-radar-engine.js?v=20261211-plantao"></script>
 <script src="./nexa-radar-cadence-s103.js?v=20261202-s103"></script>
 <script src="./nexa-radar-quick-answers-s103.js?v=20261202-s103c"></script>
 <script src="./nexa-radar3-gate.js?v=20261203-r3"></script>
-<script src="./nexa-radar-roteiros.js?v=20261225-guiado-ui"></script>
-<script src="./nexa-radar-guiado-core.js?v=20261225-guiado-ui"></script>
-<script src="./nexa-radar-controller.js?v=20261225-guiado-ui"></script>
+<script src="./nexa-radar-roteiros.js?v=20261226-conta-ui"></script>
+<script src="./nexa-radar-guiado-core.js?v=20261226-conta-ui"></script>
+<script src="./nexa-radar-controller.js?v=20261226-conta-ui"></script>
 <script src="./nexa-assist-authority-v514.js?v=20261127-v517"></script>
 <script src="./nexa-core-audit-learning-v2.js?v=20261017"></script>
 <script src="./nexa-capture-v516.js?v=20261202-s103"></script>
@@ -2615,9 +2627,9 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-remote-recovery-s914.js?v=20261202-s914"></script>
 <script src="./nexa-audio-storage-v524.js?v=20261126-v524"></script>
 <script src="./nexa-transcript-v524.js?v=20261126-v524"></script>
-<script src="./nexa-radar-capture-v524.js?v=20261225-guiado-ui"></script>
+<script src="./nexa-radar-capture-v524.js?v=20261226-conta-ui"></script>
 <script src="./nexa-radar3.js?v=20261212-rec-scroll"></script>
-<script src="./nexa-radar-guiado.js?v=20261225-guiado-ui"></script>
+<script src="./nexa-radar-guiado.js?v=20261226-conta-ui"></script>
 <script src="./nexa-radar-studio-core.js?v=20261212-studio"></script>
 <script src="./nexa-radar-studio-runtime.js?v=20261212-studio"></script>
 <script>
@@ -2684,7 +2696,7 @@ function updateWorkflow(){const h=!!ta('hda')?.value.trim(),e=!!ta('exame_fisico
 if($('authRememberMe'))$('authRememberMe').checked=window.nexaAuthSession?.remembered===true;
 function setAuthMode(m){authMode=m;const up=m==='signup';$('signInTab').classList.toggle('active',!up);$('signUpTab').classList.toggle('active',up);$('authName').style.display=up?'block':'none';$('authNameLabel').style.display=up?'block':'none';$('forgotPasswordBtn').style.display=up?'none':'block';$('authSubmitBtn').textContent=up?'Criar conta':'Entrar';setBanner($('loginBanner'),'')}$('signInTab').onclick=()=>setAuthMode('signin');$('signUpTab').onclick=()=>setAuthMode('signup');
 async function getProfile(u){const fallback=(u.user_metadata?.display_name||u.email?.split('@')[0]||'Profissional').trim();try{const {data,error}=await sb.rpc('get_my_capabilities');if(error)throw error;const p=Array.isArray(data)?data[0]:data;if(p)return{id:u.id,name:p.display_name||fallback,email:u.email||'',access_status:p.access_status||'pending',is_admin:!!p.is_admin,is_reviewer:!!p.is_reviewer,clinical_access:!!p.clinical_access};return{id:u.id,name:fallback,email:u.email||'',access_status:'pending',is_admin:false,is_reviewer:false,clinical_access:false}}catch(e){console.warn('Capacidades NEXA Core indisponíveis:',e);return{id:u.id,name:fallback,email:u.email||'',access_status:'pending',is_admin:false,is_reviewer:false,clinical_access:false}}}
-async function enter(session){if(!session?.user)return;if(await window.nexaPasswordSetup?.requiresSetup(session,sb)){window.nexaPasswordSetup.show(session,sb,()=>enter(session));return;}if(currentProf?.id&&currentProf.id!==session.user.id)clearClinicalSession({preserveDraft:true});const authEpoch=clinicalEpoch;const incomingProf=await getProfile(session.user);if(authEpoch!==clinicalEpoch)return;nexaPilotBegin();currentProf=incomingProf;window.dispatchEvent(new Event("nexa:commercial-account"));window.nexaRadar?.setOwner(currentProf.id);nexaCheckRecoverableSession();await nexaPilotRefresh();void nexaOfferAudioCheckpointRestore();void window.nexaRemoteRecoveryS914?.configure({sb,active:nexaRemoteScope,owner:()=>currentProf?.id||null,autosave:()=>window.nexaEncounterAutosave18101});void window.nexaPreservationAdaptersV523?.start({sb,supabaseUrl:SUPABASE_URL,anonKey:SUPABASE_ANON_KEY,flags:{remotePreservation:nexaRemoteScope(),assistAuthority:nexaAuthorityScope(),remoteAudioBackup:false},owner:()=>currentProf?.id||null});void nexaOfferRemoteAudioRestore();void nexaStorageRiskNotice();try{if(APP_CONFIG.remotePreservation===true)window.nexaAdminPreservationV525?.start({sb,isAdmin:()=>currentProf?.is_admin===true})}catch{}   /* V5.25: admin-only button; the server enforces ADMIN_REQUIRED */   /* V5.23: inert unless APP_CONFIG.remotePreservation AND assistAuthority are both true */void nexaAudioRetentionTick();if(currentProf.access_status==='disabled'){await sb.auth.signOut();setBanner($('loginBanner'),'Seu acesso ao NEXA está desativado. Contate o administrador.',true);return}if(currentProf.access_status==='pending'){await sb.auth.signOut();setBanner($('loginBanner'),'Cadastro aguardando ativação pelo administrador do NEXA.',true);return}$('loginGate').style.display='none';$('mainApp').style.display='flex';$('loggedProfName').textContent=currentProf.name;const canReview=!!(currentProf.is_admin||currentProf.is_reviewer);$('coreAdminBtn').style.display='none';$('nexaBottomNav').style.display=canReview?'grid':'none';$('navAuditBtn').style.display=canReview?'flex':'none';$('navProtocolsBtn').style.display=canReview?'flex':'none';$('navAdminBtn').style.display=currentProf.is_admin?'flex':'none';const clinical=!!currentProf.clinical_access;document.querySelector('main').style.display=clinical?'grid':'none';if(typeof window.nexaV341SyncRole==='function')window.nexaV341SyncRole();if(clinical){setNexaNavActive('navClinicalBtn');await Promise.all([loadExamples(),loadHistory()]);await migrateLegacyConducts();await loadConducts({silent:true});if(conductSyncInterval)clearInterval(conductSyncInterval);conductSyncInterval=setInterval(()=>{if(currentProf)loadConducts({silent:true})},15000)}else if(canReview){await openCorePane(currentProf.is_admin?'coreUsersPane':'coreAuditPane');}}
+async function enter(session){if(!session?.user)return;if(await window.nexaPasswordSetup?.requiresSetup(session,sb)){window.nexaPasswordSetup.show(session,sb,()=>enter(session));return;}if(currentProf?.id&&currentProf.id!==session.user.id)clearClinicalSession({preserveDraft:true});const authEpoch=clinicalEpoch;const incomingProf=await getProfile(session.user);if(authEpoch!==clinicalEpoch)return;nexaPilotBegin();currentProf=incomingProf;window.nexaAbertura?.entrou();window.dispatchEvent(new Event("nexa:commercial-account"));window.nexaRadar?.setOwner(currentProf.id);nexaCheckRecoverableSession();await nexaPilotRefresh();void nexaOfferAudioCheckpointRestore();void window.nexaRemoteRecoveryS914?.configure({sb,active:nexaRemoteScope,owner:()=>currentProf?.id||null,autosave:()=>window.nexaEncounterAutosave18101});void window.nexaPreservationAdaptersV523?.start({sb,supabaseUrl:SUPABASE_URL,anonKey:SUPABASE_ANON_KEY,flags:{remotePreservation:nexaRemoteScope(),assistAuthority:nexaAuthorityScope(),remoteAudioBackup:false},owner:()=>currentProf?.id||null});void nexaOfferRemoteAudioRestore();void nexaStorageRiskNotice();try{if(APP_CONFIG.remotePreservation===true)window.nexaAdminPreservationV525?.start({sb,isAdmin:()=>currentProf?.is_admin===true})}catch{}   /* V5.25: admin-only button; the server enforces ADMIN_REQUIRED */   /* V5.23: inert unless APP_CONFIG.remotePreservation AND assistAuthority are both true */void nexaAudioRetentionTick();if(currentProf.access_status==='disabled'){await sb.auth.signOut();setBanner($('loginBanner'),'Seu acesso ao NEXA está desativado. Contate o administrador.',true);return}if(currentProf.access_status==='pending'){await sb.auth.signOut();setBanner($('loginBanner'),'Cadastro aguardando ativação pelo administrador do NEXA.',true);return}$('loginGate').style.display='none';$('mainApp').style.display='flex';$('loggedProfName').textContent=currentProf.name;const canReview=!!(currentProf.is_admin||currentProf.is_reviewer);$('coreAdminBtn').style.display='none';$('nexaBottomNav').style.display=canReview?'grid':'none';$('navAuditBtn').style.display=canReview?'flex':'none';$('navProtocolsBtn').style.display=canReview?'flex':'none';$('navAdminBtn').style.display=currentProf.is_admin?'flex':'none';const clinical=!!currentProf.clinical_access;document.querySelector('main').style.display=clinical?'grid':'none';if(typeof window.nexaV341SyncRole==='function')window.nexaV341SyncRole();if(clinical){setNexaNavActive('navClinicalBtn');await Promise.all([loadExamples(),loadHistory()]);await migrateLegacyConducts();await loadConducts({silent:true});if(conductSyncInterval)clearInterval(conductSyncInterval);conductSyncInterval=setInterval(()=>{if(currentProf)loadConducts({silent:true})},15000)}else if(canReview){await openCorePane(currentProf.is_admin?'coreUsersPane':'coreAuditPane');}}
 async function submitAuth(){const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value;if(!email.includes('@'))return setBanner($('loginBanner'),'Informe um e-mail válido.',true);if(password.length<8)return setBanner($('loginBanner'),'Use senha com pelo menos 8 caracteres.',true);$('authSubmitBtn').disabled=true;window.nexaAuthSession?.setRemembered($('authRememberMe')?.checked===true);try{if(authMode==='signup'){const name=$('authName').value.trim();if(name.length<2)throw new Error('Informe o nome profissional.');const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:location.href.split('#')[0]}});if(error)throw error;if(data.session)await enter(data.session);else setBanner($('loginBanner'),'Conta criada. Confirme o e-mail para entrar.')}else{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await enter(data.session)}}catch(e){setBanner($('loginBanner'),/invalid login/i.test(e.message)?'E-mail ou senha incorretos.':e.message,true)}finally{$('authSubmitBtn').disabled=false;$('authSubmitBtn').textContent=authMode==='signup'?'Criar conta':'Entrar'}}$('authSubmitBtn').onclick=submitAuth;$('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth()});$('forgotPasswordBtn').onclick=async()=>{const email=$('authEmail').value.trim();if(!email.includes('@'))return setBanner($('loginBanner'),'Digite seu e-mail primeiro.',true);const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});setBanner($('loginBanner'),error?error.message:'E-mail de redefinição enviado.',!!error)};async function logoutNexa(){
   if(recording||audioBlob){alert('Finalize a gravação e processe o áudio antes de sair, para não perder dados da consulta.');return;}
   if(!confirm('Deseja sair do NEXA neste dispositivo? O acesso exigirá novo login.'))return;
@@ -2721,12 +2733,12 @@ async function submitAuth(){const email=$('authEmail').value.trim().toLowerCase(
   }finally{
     window.nexaAuthSession?.clear();
     try{window.nexaEncounterAutosave18101?.releaseMemory?.()}catch{}   /* S9.3: no decrypted draft survives the logout */
-    currentProf=null;window.dispatchEvent(new Event('nexa:commercial-account'));conductDefaultsEnsuredForUser=null;
+    currentProf=null;window.nexaAbertura?.semSessao();window.dispatchEvent(new Event('nexa:commercial-account'));conductDefaultsEnsuredForUser=null;
     location.replace(location.pathname+location.search);
   }
 }
 $('logoutBtn').onclick=logoutNexa;
-['nexaLogoutSidebarBtn','nexaLogoutHeaderBtn','nexaLogoutMoreBtn'].forEach(id=>$(id)?.addEventListener('click',()=>{$('logoutBtn')?.click()}));$('changeNameBtn').onclick=async()=>{if(!currentProf)return;const name=prompt('Novo nome profissional:',currentProf.name||'');if(!name||name.trim().length<2)return;const value=name.trim();const {error}=await sb.from('profiles').update({display_name:value}).eq('id',currentProf.id);if(error)return show('Não foi possível alterar o nome.',true);await sb.auth.updateUser({data:{display_name:value}});currentProf.name=value;$('loggedProfName').textContent=value;show('Nome atualizado.')};$('changePasswordBtn').onclick=async()=>{const pwd=prompt('Digite a nova senha (mínimo 8 caracteres):');if(!pwd)return;if(pwd.length<8)return show('A nova senha deve ter pelo menos 8 caracteres.',true);const {error}=await sb.auth.updateUser({password:pwd});show(error?error.message:'Senha atualizada.',!!error)};sb.auth.getSession().then(({data})=>data.session?enter(data.session):null);sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==currentProf?.id)){fallbackAuthRevision++;nexaHideRestoreBanner()}if((event==='SIGNED_IN'||event==='PASSWORD_RECOVERY')&&session)setTimeout(()=>enter(session),0);if(event==='SIGNED_OUT'){clearClinicalSession({preserveDraft:true});currentProf=null;$('loginGate').style.display='flex';$('mainApp').style.display='none';$('nexaBottomNav').style.display='none';$('authPassword').value=''}});
+['nexaLogoutSidebarBtn','nexaLogoutHeaderBtn','nexaLogoutMoreBtn'].forEach(id=>$(id)?.addEventListener('click',()=>{$('logoutBtn')?.click()}));$('changeNameBtn').onclick=async()=>{if(!currentProf)return;const name=prompt('Novo nome profissional:',currentProf.name||'');if(!name||name.trim().length<2)return;const value=name.trim();const {error}=await sb.from('profiles').update({display_name:value}).eq('id',currentProf.id);if(error)return show('Não foi possível alterar o nome.',true);await sb.auth.updateUser({data:{display_name:value}});currentProf.name=value;$('loggedProfName').textContent=value;show('Nome atualizado.')};$('changePasswordBtn').onclick=async()=>{const pwd=prompt('Digite a nova senha (mínimo 8 caracteres):');if(!pwd)return;if(pwd.length<8)return show('A nova senha deve ter pelo menos 8 caracteres.',true);const {error}=await sb.auth.updateUser({password:pwd});show(error?error.message:'Senha atualizada.',!!error)};sb.auth.getSession().then(({data})=>data.session?enter(data.session):window.nexaAbertura?.semSessao());sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==currentProf?.id)){fallbackAuthRevision++;nexaHideRestoreBanner()}if((event==='SIGNED_IN'||event==='PASSWORD_RECOVERY')&&session)setTimeout(()=>enter(session),0);if(event==='SIGNED_OUT'){clearClinicalSession({preserveDraft:true});currentProf=null;$('loginGate').style.display='flex';$('mainApp').style.display='none';$('nexaBottomNav').style.display='none';$('authPassword').value=''}});
 function item(container,title,preview,onopen,ondelete){const r=document.createElement('div');r.className='item';const b=document.createElement('div');b.style.cursor='pointer';const t=document.createElement('div');t.className='item-title';t.textContent=title;const p=document.createElement('div');p.className='item-preview';p.textContent=preview||'';b.append(t,p);if(onopen)b.onclick=onopen;r.appendChild(b);if(ondelete){const x=document.createElement('button');x.textContent='remover';x.onclick=e=>{e.stopPropagation();ondelete()};r.appendChild(x)}container.appendChild(r)}
 async function loadExamples(){
   if(!currentProf)return;
@@ -4068,6 +4080,23 @@ function nexaVisibleProcessCta(){
   const candidates=[$('nfProcess'),$('nfTopProcess'),$('processBtn')].filter(Boolean);
   return candidates.find(el=>!el.disabled&&el.getClientRects?.().length&&getComputedStyle(el).visibility!=='hidden')||candidates.find(el=>!el.disabled)||null;
 }
+// Em aparelho lento, uma rolagem suave iniciada antes termina depois e esconde o botão: confere por 2,5 s e para se a pessoa mexer na tela.
+let nexaCtaStop=null;
+function nexaKeepProcessCtaVisible(){
+  nexaCtaStop?.();
+  const until=performance.now()+2500,gestures=['wheel','touchstart','pointerdown','keydown'];
+  let timer=0;const watch={active:true};
+  const stop=()=>{watch.active=false;clearInterval(timer);gestures.forEach(g=>removeEventListener(g,stop,true))};
+  nexaCtaStop=stop;
+  gestures.forEach(g=>addEventListener(g,stop,{capture:true,passive:true}));
+  timer=setInterval(()=>{
+    const cta=nexaVisibleProcessCta();
+    if(performance.now()>until||!cta?.getClientRects().length){stop();return}
+    const r=cta.getBoundingClientRect();
+    if(r.top<0||r.bottom>innerHeight)cta.scrollIntoView({behavior:'instant',block:'center',inline:'nearest'});
+  },120);
+  return watch;
+}
 function nexaScrollToProcessCta(){
   requestAnimationFrame(()=>{
     const target=nexaVisibleProcessCta();if(!target)return;
@@ -4075,8 +4104,10 @@ function nexaScrollToProcessCta(){
     const previousBehavior=scroller?.style?.scrollBehavior||'';
     if(scroller?.style)scroller.style.scrollBehavior='auto';
     try{target.scrollIntoView({behavior:'auto',block:'center',inline:'nearest'})}catch{target.scrollIntoView?.()}
+    const watch=nexaKeepProcessCtaVisible();   // antes do primeiro ajuste: um toque logo no início também vale
     let attempts=0;
     const settle=()=>{
+      if(!watch.active){if(scroller?.style)scroller.style.scrollBehavior=previousBehavior;target.setAttribute('data-nexa-autofocus','process');return}
       const topGuard=innerWidth<=820?148:84,bottomGuard=innerWidth<=820?28:16;
       const rect=target.getBoundingClientRect();
       const visibleTop=topGuard,visibleBottom=innerHeight-bottomGuard;
@@ -5889,6 +5920,7 @@ flat();updateWorkflow();
 
 
 
-<script src="./nexa-hotfix.js?v=20261225-guiado"></script>
-<script src="./nexa-commercial-41.js?v=41c"></script>
+<script src="./nexa-hotfix.js?v=20261226-conta"></script>
+<script src="./nexa-account-prefs.js?v=1"></script>
+<script src="./nexa-commercial-41.js?v=41d"></script>
 </body></html>

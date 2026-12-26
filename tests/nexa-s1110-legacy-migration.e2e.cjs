@@ -6,6 +6,7 @@
  *   P3 reload   : page killed (new JS context) -> migration resumes; all 12 sealed, idempotent, B untouched (still legacy only, other owner is never migrated).
  *   P4 purge    : explicit purge removes only A's verified legacy rows; B's legacy rows remain; every A field still equals the original after purge.
  * Usage: node tests/nexa-s1110-legacy-migration.e2e.cjs [chromium|webkit|both] */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
@@ -25,7 +26,7 @@ function serve(port,flag){
   });
 }
 const freePort=()=>new Promise(r=>{const s=http.createServer().listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p))})});
-const newCase=async p=>{if(await p.locator('#nexaNewCaseBtn').isVisible())await p.locator('#nexaNewCaseBtn').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId())};
+const newCase=async p=>{await novoAtendimento(p);await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId())};
 const typeField=(p,key,v)=>p.locator('.field[data-key="'+key+'"] textarea').evaluate((el,m)=>{el.value=m;el.dispatchEvent(new Event('input',{bubbles:true}))},v);
 const silentClear=(p,key)=>p.locator('.field[data-key="'+key+'"] textarea').evaluate(el=>{el.value=''});
 const waitLocal=async(p,enc,mark)=>{for(let i=0;i<150;i++){const ok=await p.evaluate(async([e,m])=>{try{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)}catch{return false}},[enc,mark]);if(ok)return;await sleep(100)}throw new Error('local save not observed '+enc)};
