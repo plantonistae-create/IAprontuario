@@ -47,7 +47,10 @@ async function test(browser,port,engine,width){
  await field('alergias').evaluate(el=>{el.value='Alergia de teste';el.dispatchEvent(new Event('input',{bubbles:true}))})
  await wait(async b=>/teste/i.test((await window.nexaEncounterAutosave18101.get(b))?.fields?.alergias||''),b)
  await field('alergias').evaluate(el=>{el.value='';el.dispatchEvent(new Event('input',{bubbles:true}))})
+ // A tela cresce no instante do toque: o clique continua valendo para o botão tocado, uma vez só.
+ await p.evaluate(()=>{window.__saves=0;document.getElementById('updateHistoryBtn').addEventListener('click',()=>window.__saves++);window.addEventListener('pointerdown',()=>{const x=document.createElement('div');x.style.height='500px';x.id='salto';document.getElementById('ce41Bar').before(x);document.documentElement.style.overflowAnchor='none'},{once:true})})
  await click('[data-ce41-bar=conclude]');await done(b)
+ assert.equal(await p.evaluate(()=>{document.getElementById('salto').remove();return window.__saves}),1,'um toque, uma conclusão')
  const sb=await saved(b);assert.equal(sb.fields.alergias||'','');assert.ok(sb.fields.hda)
 
  // 2b. Conduta apagada na ficha com um modelo ainda aberto no editor: conclui.
