@@ -1,3 +1,4 @@
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');
 const fs=require('fs');
 const http=require('http');
@@ -26,7 +27,7 @@ function serve(){
 }
 async function openNewCase(page){
   await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&window.nexaRadarAutoReview1812&&window.nexaRadarPsMode18131&&document.getElementById('nfStart'));
-  if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click({timeout:4000}).catch(async e=>{if(await page.evaluate(()=>document.body.classList.contains('doctor-home-open')))throw e;await page.evaluate(()=>document.getElementById('nexaNewCaseBtn').click())});   /* no celular o app sai sozinho do Início */
+  await novoAtendimento(page);
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&document.getElementById('nexaR3'));
 }
 async function chromiumFlow(browser,port,viewport){

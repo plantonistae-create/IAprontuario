@@ -2,6 +2,7 @@
 // The legacy audit-capture writer (nexa-ui-v3.js persistVersions) used to read the VISIBLE form with the audit state of a PREVIOUS consultation and write it into that
 // consultation's history row. Scenarios: S1 debounced persist armed then reset; S2 request in flight on a slow network; S3 user switch; S4 reset hand-off keeps the FROZEN final.
 // Usage: node tests/nexa-cross-consultation-guard.e2e.cjs [chromium|webkit|both]
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');
 const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const which=process.argv[2]||'both',root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
@@ -15,7 +16,7 @@ async function newPage(browser,kind,port){
   (async()=>{while(!page.isClosed()){await page.evaluate(()=>Promise.all((window.__ctxs||[]).map(c=>c.resume().catch(()=>{})))).catch(()=>{});await sleep(250)}})();
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&document.getElementById('nfStart'));
-  if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
+  await novoAtendimento(page);
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
   return{page,errors};
 }

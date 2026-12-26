@@ -2,6 +2,7 @@
  * Cases: (1) typed complement survives re-renders of the SAME consultation; (2) new consultation with the SAME question -> empty; (3) logout/login; (4) physician switch;
  * (5) temperature prefix ("aferida") does not leak; (6) focus flag does not leak.  OLD=1 serves the pre-fix module (negative control: the test must FAIL on it).
  * Usage: NODE_PATH=... PLAYWRIGHT_BROWSERS_PATH=... node tests/nexa-s103c-drafts.e2e.cjs */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const pw=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict'),{execSync}=require('child_process');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const OLD=process.env.OLD==='1',oldModule=OLD?execSync('git show origin/main:nexa-radar-quick-answers-s103.js 2>/dev/null || git show 6ef43875:nexa-radar-quick-answers-s103.js',{cwd:root,maxBuffer:1e7}):null;
@@ -17,7 +18,7 @@ async function main(){
       try{
         await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&document.getElementById('nfStart'));
-        const begin=async()=>{try{await page.locator('#nexaNewCaseBtn').click({timeout:4000})}catch{/* button gone: the app already moved on */}
+        const begin=async()=>{await novoAtendimento(page);
           await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');
           await page.evaluate(()=>{const set=(k,v)=>{const el=document.querySelector(`.field[data-key="${k}"] textarea`);if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};set('queixa_principal','Tosse e falta de ar há 3 dias.');set('hda','Paciente refere tosse produtiva, falta de ar aos esforços e febre não aferida.')});
           

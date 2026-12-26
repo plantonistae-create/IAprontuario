@@ -5,6 +5,7 @@
  *  4 retention enabled WITHOUT a confirmed remote backup never purges anything, even for sessions verified long ago in the local queue
  *  5 retention with the real vault + real queue records: purges exactly the verified+aged+finalized+reconfirmed session and keeps every other one
  * Usage: node tests/nexa-audio-retention.e2e.cjs [chromium|webkit|both] */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');const syntheticMic=eval('('+tenSrc.match(/const syntheticMic=(\(\)=>\{[\s\S]*?\n)/)[1].replace(/;\s*$/,'')+')');
@@ -16,7 +17,7 @@ async function open(browser,kind,port,init){
   if(kind==='webkit')await p.addInitScript(syntheticMic);if(init)await p.addInitScript(init);
   (async()=>{while(!p.isClosed()){await p.evaluate(()=>Promise.all((window.__ctxs||[]).map(c=>c.resume().catch(()=>{})))).catch(()=>{});await sleep(250)}})();
   await p.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&window.nexaAudioStorageV524&&document.getElementById('nfStart'));
-  if(await p.locator('#nexaNewCaseBtn').isVisible())await p.locator('#nexaNewCaseBtn').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
+  await novoAtendimento(p);await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
   await p.locator('#consent').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});return{ctx,p}}
 const seen=()=>{const o=new MutationObserver(ms=>{for(const m of ms)for(const n of [...m.addedNodes])(window.__msgs=window.__msgs||[]).push(String(n.textContent||'').slice(0,300))});document.addEventListener('DOMContentLoaded',()=>o.observe(document.body,{childList:true,subtree:true}))};
 const quota=(q,u)=>`Object.defineProperty(navigator,'storage',{value:{estimate:async()=>({quota:${q},usage:${u}}),persisted:async()=>false,persist:async()=>false},configurable:true});window.__gum=0;const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=function(){window.__gum++;return g.apply(this,arguments)};(${seen.toString()})()`;

@@ -1,4 +1,5 @@
 /* Synthetic live-utterance end-to-end regression. Never contacts production systems. */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium}=require('playwright');
 const fs=require('node:fs');
 const http=require('node:http');
@@ -35,7 +36,7 @@ function server(){
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
    await page.goto('http://127.0.0.1:'+app.address().port,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&window.nexaRadarDynamicFocus18160&&document.getElementById('nfStart'));
-   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click({timeout:4000}).catch(async e=>{if(await page.evaluate(()=>document.body.classList.contains('doctor-home-open')))throw e;await page.evaluate(()=>document.getElementById('nexaNewCaseBtn').click())});   /* no celular o app sai sozinho do Início */
+   await novoAtendimento(page);
    await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&document.getElementById('nexaRadarDynamic18160'));
    const currentHistory=()=>page.evaluate(()=>['comorbidades','alergias','medicacoes'].map(k=>document.querySelector('.field[data-key="'+k+'"] textarea')?.value||''));
    const before=await currentHistory();

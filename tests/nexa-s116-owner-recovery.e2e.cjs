@@ -4,6 +4,7 @@
  *           an EXPLICIT edit (reason `input`) must still be able to clear fields.
  * Chromium + WebKit, desktop + mobile viewport (emulated, NOT physical-device evidence), at-rest encryption flag ON and OFF, fixtures for Supabase/AI only, synthetic data only, no hosted call.
  * Usage: node tests/nexa-s116-owner-recovery.e2e.cjs [chromium|webkit|both] */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
@@ -21,7 +22,7 @@ function serve(flag){
     srv.listen(0,'127.0.0.1',()=>res({srv,port:srv.address().port}));
   });
 }
-const newCase=async p=>{if(await p.locator('#nexaNewCaseBtn').isVisible())await p.locator('#nexaNewCaseBtn').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId())};
+const newCase=async p=>{await novoAtendimento(p);await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId())};
 const typeField=(p,key,v)=>p.locator('.field[data-key="'+key+'"] textarea').evaluate((el,m)=>{el.value=m;el.dispatchEvent(new Event('input',{bubbles:true}))},v);
 const silentClear=(p,key)=>p.locator('.field[data-key="'+key+'"] textarea').evaluate(el=>{el.value=''});   // no input event: what a reset / logout path leaves behind
 const waitLocal=async(p,enc,mark)=>{for(let i=0;i<150;i++){const ok=await p.evaluate(async([e,m])=>{try{const r=(await window.nexaEncounterAutosave18101.all()).find(x=>x.encounter_id===e);return !!r&&JSON.stringify(r.fields).includes(m)}catch{return false}},[enc,mark]);if(ok)return;await sleep(100)}throw new Error('local save not observed '+enc)};

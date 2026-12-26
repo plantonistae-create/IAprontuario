@@ -1,5 +1,6 @@
 /* S10.3d — fluxo REAL de autenticação da interface (botão Sair, formulário de login, outro médico) em laboratório: nenhum rascunho, resposta ou pergunta da consulta/médico anterior pode reaparecer.
  * O fixture só simula Supabase/IA; o aplicativo, o controlador e o módulo de respostas rápidas são os reais. Chromium + WebKit, desktop + mobile (ou um motor por argumento). */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const pw = require('playwright'), fs = require('fs'), http = require('http'), path = require('path'), assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..'), fixture = fs.readFileSync(path.join(__dirname, 'browser-fixture.js'), 'utf8');
 (async () => {
@@ -14,7 +15,7 @@ const root = path.resolve(__dirname, '..'), fixture = fs.readFileSync(path.join(
       try {
         await page.goto('http://127.0.0.1:' + port, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => window.currentProf?.clinical_access && window.nexaRadar && document.getElementById('nfStart'));
-        const begin = async () => { try { await page.locator('#nexaNewCaseBtn').click({ timeout: 4000 }); } catch { /* button gone: the app already moved on */ }
+        const begin = async () => { await novoAtendimento(page);
           await page.waitForFunction(() => document.body.dataset.nexaClinicalPhase === 'consult');
           await page.evaluate(() => { const set = (k, v) => { const el = document.querySelector(`.field[data-key="${k}"] textarea`); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } }; set('queixa_principal', 'Tosse e falta de ar há 3 dias.'); set('hda', 'Paciente refere tosse produtiva, falta de ar aos esforços e febre não aferida.'); });
           

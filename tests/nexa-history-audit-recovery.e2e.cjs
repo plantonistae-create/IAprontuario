@@ -1,3 +1,4 @@
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');
 const useWebKit=process.env.NEXA_BROWSER==='webkit';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
@@ -31,7 +32,7 @@ const timeout=setTimeout(()=>{console.error('History/audit recovery E2E exceeded
    // created by the physician's first edit below, exactly as in production, and the saved-record assertions that follow still require it.
    await page.waitForFunction(()=>!!document.body.dataset.nexaClinicalPhase);
    const offered=await page.locator('#nexaNewCaseBtn').isVisible();
-   if(offered)await page.locator('#nexaNewCaseBtn').click();
+   if(offered)await novoAtendimento(page);
    await page.waitForFunction(started=>document.getElementById('nexaUnifiedFlow')&&(!started||window.nexaEncounterAutosave18101.currentEncounterId()),offered);
    await page.evaluate(()=>window.nexaRadarAutoReview1812?.setPhase('review','history-recovery-test'));
    await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review');
