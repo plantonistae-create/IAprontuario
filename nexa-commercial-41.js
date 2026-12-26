@@ -944,9 +944,8 @@ async function conclude(){
   if(!save||save.disabled||!state||state.textContent==='salvando…'||!reset||!outbox?.beforeReset)
    return toast('Salvamento ou conclusão indisponível. Confira o atendimento e tente novamente.')
   save.click()
-  // O salvamento nativo confirma a revisão após verificar a cópia local.
-  const saved=state.textContent==='salvando…'&&await waitForState(()=>state.textContent!=='salvando…',sameVisit,60000)
-  if(!saved||!['salvo no servidor','salvo localmente · envio pendente','salvo'].includes(state.textContent)){
+  // O reset nativo verifica a preservação local, inclusive em caso de conflito.
+  if(state.textContent==='salvando…'&&!await waitForState(()=>state.textContent!=='salvando…',sameVisit,60000)){
    if(sameVisit())toast('Salvamento não confirmado. Mantenha o atendimento aberto e confira o Histórico antes de tentar novamente.')
    return
   }

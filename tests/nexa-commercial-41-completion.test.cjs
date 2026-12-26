@@ -8,7 +8,7 @@ const source=readFileSync(path.join(__dirname,'../nexa-commercial-41.js'),'utf8'
 const code=source.slice(source.indexOf('async function waitForState('),source.indexOf('const radarOn='))+
   source.slice(source.indexOf('let ending=false'),source.indexOf('function liveDecor('))
 
-function harness({saveResult='salvo no servidor',saveDelay=1200,resetDelay=1800,phaseDelay=800,cancelReset=false,audioDelay=1300,recording=false}={}){
+function harness({saveResult='salvo no servidor',empty=false,saveDelay=1200,resetDelay=1800,phaseDelay=800,cancelReset=false,audioDelay=1300,recording=false}={}){
  let now=0,nextTimer=0
  const timers=new Map(),calls=[],messages=[]
  const scope={owner:'doctor',visit:'encounter',reviewing:!recording,phase:recording?'rec':'post',recording}
@@ -18,7 +18,7 @@ function harness({saveResult='salvo no servidor',saveDelay=1200,resetDelay=1800,
  const sleep=ms=>new Promise(resolve=>later(resolve,ms))
  const buttons={
   saveState:state,
-  updateHistoryBtn:{click(){calls.push('save');state.textContent='salvando…';if(saveResult)later(()=>{state.textContent=saveResult},saveDelay)}},
+  updateHistoryBtn:{click(){calls.push('save');if(empty)return;state.textContent='salvando…';if(saveResult)later(()=>{state.textContent=saveResult},saveDelay)}},
   resetBtn:{},
   nfTopEnd:{click(){calls.push('end');scope.recording=false;if(audioDelay!==null)later(()=>{process.disabled=false},audioDelay)}},
   processBtn:process
@@ -62,13 +62,29 @@ test('concluir aguarda salvamento, reset nativo e retorno à fase inicial, uma �
  assert.deepEqual(h.calls,['save','reset','home']);assert.deepEqual(h.messages,[])
 })
 
-test('falha ou limite de salvamento impede qualquer reset',async()=>{
- for(const saveResult of ['salvamento requer revisão',null]){
-  const h=harness({saveResult})
-  const task=h.conclude();await h.advance(60000);await task
-  assert.deepEqual(h.calls,['save']);assert.match(h.messages[0],/Salvamento não confirmado/)
-  assert.equal(h.scope.reviewing,true)
+test('ficha sem conteúdo segue imediatamente para o reset nativo',async()=>{
+ const h=harness({empty:true})
+ const task=h.conclude();assert.deepEqual(h.calls,['save','reset'])
+ await h.advance(5000);await task
+ assert.deepEqual(h.calls,['save','reset','home']);assert.deepEqual(h.messages,[])
+})
+
+test('salvamento que requer revisão aguarda o término e delega a decisão ao reset nativo',async()=>{
+ for(const cancelReset of [false,true]){
+  const h=harness({saveResult:'salvamento requer revisão',cancelReset})
+  const task=h.conclude();await h.advance(600);assert.deepEqual(h.calls,['save'])
+  await h.advance(750);assert.deepEqual(h.calls,['save','reset'])
+  await h.advance(5000);await task
+  assert.deepEqual(h.calls,cancelReset?['save','reset']:['save','reset','home'])
+  assert.equal(h.scope.reviewing,cancelReset)
  }
+})
+
+test('limite de salvamento impede qualquer reset',async()=>{
+ const h=harness({saveResult:null})
+ const task=h.conclude();await h.advance(60000);await task
+ assert.deepEqual(h.calls,['save']);assert.match(h.messages[0],/Salvamento não confirmado/)
+ assert.equal(h.scope.reviewing,true)
 })
 
 test('reset cancelado mantém a revisão aberta e permite nova tentativa',async()=>{
