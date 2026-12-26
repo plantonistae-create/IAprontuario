@@ -3,6 +3,7 @@
  * RPCs of the page's own adapters are bridged to the lab database under the signed-in user's identity (auth.uid() shim); audio-backup is answered 503 AUDIO_BACKUP_DISABLED (no audio egress).
  * Per physician: consult -> original transcript -> two corrections -> explicit "Salvar revisão" -> encrypted local queue -> M2 append (ACK) -> server readback + verify_chain -> recovery on a fresh device.
  * Isolation: TWO physicians with ACTIVE clinical access (A,B) + one without (Z): cross reads empty, cross append refused, per-owner chains, revoked grant blocks appends. Usage: node tests/nexa-s913-m2-lab.e2e.cjs */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium}=require('playwright');
 const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict'),crypto=require('crypto');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
@@ -29,7 +30,7 @@ async function main(){
     await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&window.nexaCaptureV516&&window.nexaTranscriptV524&&window.nexaRemoteRecoveryS914&&document.getElementById('nfStart'));
     if(as&&as!==A){await page.evaluate(b=>window.__qa.switchUser(b),as);await page.waitForFunction(b=>window.currentProf?.id===b,as);await sleep(1500)}return page};
   const consult=async(p,tag,{expectBlocked=false,plain=false}={})=>{
-    if(await p.locator('#nexaNewCaseBtn').isVisible())await p.locator('#nexaNewCaseBtn').click();
+    await novoAtendimento(p);
     await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
     await p.locator('#consent').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
     await p.locator('#nfStart').click();

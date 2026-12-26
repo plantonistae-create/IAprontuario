@@ -2,6 +2,7 @@
  * and a new page of the same profile must recover a CONTIGUOUS, decryptable, correctly-owned prefix. Reports chunks durable at the kill and the
  * audio still unconfirmed (elapsed - chunks*cadence). EMULATED Chromium/WebKit + synthetic microphone: NOT Safari-app/Windows evidence.
  * Usage: node tests/nexa-vault-timeslice.e2e.cjs [chromium|webkit] [10000,5000,2000,1000] [recordSeconds=17] */
+const {novoAtendimento}=require('./helpers/start-visit.cjs');
 const {chromium,webkit}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
 const tenSrc=fs.readFileSync(path.join(__dirname,'nexa-ten-visits.main.e2e.cjs'),'utf8');
@@ -16,7 +17,7 @@ async function one(T,port){
     await p.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
     await p.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&window.nexaAudioCheckpointP0&&document.getElementById('nfStart'));return p};
   try{
-    const p1=await mk();if(await p1.locator('#nexaNewCaseBtn').isVisible())await p1.locator('#nexaNewCaseBtn').click();
+    const p1=await mk();await novoAtendimento(p1);
     await p1.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&!!window.nexaEncounterAutosave18101.currentEncounterId());
     await p1.locator('#consent').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
     await p1.locator('#nfStart').click();await p1.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));const t0=Date.now();
