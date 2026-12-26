@@ -58,3 +58,8 @@ test('sorteio de 2000 histórias com três computadores e quedas: todos terminam
   for(let v=0;v<3;v++)for(const c of cs)await c.sync();const s=({site,...r})=>A.clone(r);for(const c of cs)assert.ok(A.same(s(c.prefs),s(b.row.prefs)),i+'');const ids=new Set(b.row.prefs.templates.map(t=>t.id));for(const l of b.row.prefs.sites)if(l.template)assert.ok(ids.has(l.template),i+' modelo perdido')
   assert.ok(b.row.prefs.templates.length<=n&&b.row.prefs.sites.length<=n,'cópias demais')}})
 test('texto que só existia num modelo removido no outro computador não some',()=>{const r=A.merge(P({templates:[T('1','Principal','original'),T('2','Rascunho','revisado')]}),P({templates:[T('1','Principal','local'),T('2','Rascunho','revisado')]}),P({templates:[T('1','Principal','revisado')]}));assert.deepEqual(r.templates.map(x=>x.text),['local','revisado'])})
+test('primeiro envio gravado, resposta perdida e modelo editado depois: a edição não volta atrás',async()=>{
+ const b=banco(),c=pc(b,P({templates:[T('1','M','A')],sites:[S('a','UPA',{mode:'x'})]})),call=b.call;
+ b.call=async(n,a)=>{const r=await call(n,a);return n==='nexa_prefs_save'?{data:null,error:{message:'rede'}}:r};await assert.rejects(c.sync());b.call=call;
+ c.prefs.templates[0].text='B';c.prefs.sites[0].mode='y';await c.sync();
+ assert.deepEqual(b.row.prefs.templates.map(x=>x.name+':'+x.text),['M:B','M (2):A']);assert.equal(b.row.prefs.sites[0].mode,'y');await c.sync();assert.equal(c.prefs.templates.length,2)})
