@@ -543,7 +543,7 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'undoAct':return undo(9)
  case 'fav':{let n=Number(k);prefs.fav=prefs.fav.includes(n)?prefs.fav.filter(v=>v!==n):[...prefs.fav,n];break}
  case 'lib':libPage=k;break
- case 'template':return modal('Modelo pessoal',`<label>Nome<input id=tplName value="${esc(t?.name)}" maxlength=65></label><label>Tipo<select id=tplType>${options(['Conduta','Exame'],t?.type)}</select></label><label>Texto ou conjunto<textarea id=tplText rows=5>${esc(t?.text)}</textarea></label><small>Salvo no navegador. Não inclua dados pessoais.</small>${b('saveTpl:'+k,'Salvar modelo','primary')}`)
+ case 'template':return modal('Modelo pessoal',`<label>Nome<input id=tplName value="${esc(t?.name)}" maxlength=65></label><label>Tipo<select id=tplType>${options(['Conduta','Exame'],t?.type)}</select></label><label>Texto ou conjunto<textarea id=tplText rows=5>${esc(t?.text)}</textarea></label><small>Salvo na sua conta. Não inclua dados de pacientes.</small>${b('saveTpl:'+k,'Salvar modelo','primary')}`)
  case 'saveTpl':{let v={id:k||uid(),name:$('tplName').value.trim(),type:$('tplType').value,text:$('tplText').value.trim()};if(!v.name||!v.text)return fail('Preencha nome e texto.');if(t)Object.assign(t,v);else prefs.templates.push(v);closeBox();libPage='Meus modelos';break}
  case 'removeTpl':if(confirm('Excluir o modelo?'))prefs.templates=prefs.templates.filter(x=>x!==t);break
  case 'close':return closeBox()
@@ -605,38 +605,98 @@ function safePrefs(x){
  [...x.sites,...x.templates].every(t=>/^[0-9a-f-]{36}$/.test(t.id)&&typeof t.name==='string')&&
  x.sites.every(s=>modes.includes(s.mode)&&copies.includes(s.copy)&&(s.caps===undefined||capsList.includes(s.caps)))&&x.templates.every(t=>typeof t.text==='string')
 }
+/* Cópia deste navegador (lacrada) + cópia da conta. "conta" = última versão igual nos dois lados; null = ainda não sincronizou. */
+let conta=null,gravado=null,sincronizando=false,denovo=false,forcar=false,ultima=0
+const junta=()=>window.NexaAccountPrefs
+const cliente=()=>window.nexaClinicalSupabase18101||window.sb
+const aberto=async(id,texto)=>{
+ const {conta:c,...item}=await window.nexaLocalSealS93.openJson(aad(id),JSON.parse(texto))
+ if(!safePrefs(item))throw Error('PROFILE')
+ return {item,conta:c&&Number.isInteger(c.rev)&&safePrefs(c.base)?c:null}
+}
 async function load(id){
- reset();owner=id;ready=false;baseline=null;unavailable=false;prefs=blank()
+ reset();owner=id;ready=false;baseline=null;unavailable=false;prefs=blank();conta=null;gravado=null;ultima=0
  const gen=revision
  document.body.classList.remove('commercial41')
  if(!id)return
  try{
   baseline=localStorage.getItem(prefKey(id))
   if(baseline){
-   const item=await window.nexaLocalSealS93.openJson(aad(id),JSON.parse(baseline))
+   const r=await aberto(id,baseline)
    if(gen!==revision||account()!==id){if(id===owner){owner='';schedule()}return}
-   if(!safePrefs(item))throw Error('PROFILE')
-   prefs=item
+   prefs=r.item;conta=r.conta;gravado=structuredClone(prefs)
   }
  }catch{if(gen!==revision){if(id===owner){owner='';schedule()}return}unavailable=true}
  if(gen!==revision||account()!==id||!doctor()){owner='';return}
  ready=true
- if(unavailable)toast('Preferências inacessíveis. A cópia anterior foi preservada.')
  if(baseline&&!unavailable)applyDefaults()
  schedule()
+ const perdida=unavailable
+ void sincronizar().then(()=>{if(perdida&&unavailable&&id===owner)toast('Preferências inacessíveis. A cópia anterior foi preservada.')})
+}
+/* Grava neste navegador. Se outra aba gravou antes, junta as duas em vez de sobrescrever. */
+function gravar(){
+ const id=owner,key=prefKey(id)
+ const vez=task.then(async()=>{
+   if(id!==account()||owner!==id||unavailable)return false
+   for(let n=0;n<3;n++){
+    const outra=localStorage.getItem(key)
+    if(outra!==baseline&&outra){
+     const r=await aberto(id,outra)
+     if(id!==account()||owner!==id)return false
+     prefs=junta().merge(gravado,prefs,r.item);gravado=r.item;baseline=outra
+     if(r.conta&&(!conta||r.conta.rev>conta.rev))conta=r.conta
+    }
+    const valor=structuredClone(prefs)
+    const sealed=JSON.stringify(await window.nexaLocalSealS93.sealJson({...aad(id),value:conta?{...valor,conta}:valor}))
+    if(id!==account()||owner!==id)return false
+    if((localStorage.getItem(key)||null)!==(outra||null))continue
+    localStorage.setItem(key,sealed)
+    if(localStorage.getItem(key)!==sealed)throw Error('WRITE')
+    baseline=sealed;gravado=valor;return true
+   }
+   throw Error('CONFLICT')
+ }).catch(()=>false)
+ task=vez.then(()=>{});return vez
+}
+/* Traz e leva as preferências da conta. Sem conexão (ou sem a tabela), nada muda: vale a cópia do navegador e tenta de novo depois. */
+async function sincronizar(){
+ if(!validScope()||!junta()||!cliente()?.rpc)return false
+ if(sincronizando){denovo=true;return false}
+ sincronizando=true;const id=owner,vale=()=>validScope()&&owner===id;let ok=false
+ try{
+  do{
+   denovo=false;const force=forcar;forcar=false
+   let mudou=false
+   const r=await junta().sync({
+    call:(nome,args)=>cliente().rpc(nome,args),valid:safePrefs,base:conta?.base,force,
+    push:!unavailable&&(!!baseline||force),
+    get:()=>vale()?prefs:null,
+    set:x=>{if(unavailable&&!conta){const velha=localStorage.getItem(prefKey(id));if(velha)try{localStorage.setItem(prefKey(id)+'.ilegivel',velha)}catch{};baseline=velha}
+     prefs=x;mudou=true}
+   })
+   if(!vale())return false
+   if(!r)break
+   if(unavailable){if(!mudou)prefs=junta().clone(r.base);mudou=true;unavailable=false;gravado=null}
+   conta={rev:r.rev,base:r.base};ultima=Date.now();ok=true
+   await gravar()
+   if(!vale())return false
+   if(mudou){applyDefaults();if(!$('dialog')?.open&&page!=='prefs')render();shell()}
+  }while(denovo)
+ }catch(e){ok=false;console.warn('Preferências da conta indisponíveis:',e?.message)}
+ finally{sincronizando=false}
+ return ok
 }
 function save(){
  if(!validScope()||unavailable)throw Error('PROFILE')
- const id=owner,key=prefKey(id),snapshot=structuredClone(prefs)
- task=task.then(async()=>{
-   if(id!==account()||owner!==id)return
-   const sealed=JSON.stringify(await window.nexaLocalSealS93.sealJson({...aad(id),value:snapshot}))
-   if(id!==account()||owner!==id)return
-   if(unavailable||localStorage.getItem(key)!==baseline)throw Error('CONFLICT')
-   localStorage.setItem(key,sealed)
-   if(localStorage.getItem(key)!==sealed)throw Error('WRITE')
-   baseline=sealed;toast('Preferências salvas neste navegador')
- }).catch(()=>{if(id===owner){unavailable=true;toast('Preferências não salvas. Recarregue antes de continuar.')}})
+ const id=owner;forcar=true
+ void gravar().then(async local=>{
+  let naConta=await sincronizar()
+  for(let n=0;!naConta&&sincronizando&&n<40;n++)await new Promise(r=>setTimeout(r,150))
+  naConta=naConta||(!!conta&&!junta().pending(prefs,conta.base))
+  if(id!==owner||id!==account())return
+  toast(naConta?'Preferências salvas na sua conta':local?'Preferências salvas neste navegador. Vão para a conta quando a conexão voltar.':'Preferências não salvas. Verifique a conexão e salve de novo.')
+ })
 }
 function applyDefaults(){
  if(!validScope()||reviewing()||document.body.dataset.r3Phase!=='pre'||window.nexaRadarTransport?.recording?.())return
@@ -658,7 +718,7 @@ function prefsPage(){
  <div class=row>${b('savePrefs','Salvar preferências','primary')}${b('go:site','Locais de trabalho')}${b('templates','Meus modelos')}</div>
  <h3>Ordem do exame físico</h3><div class=between>Global ${b('orderGlobal','Organizar','sm')}</div>
  ${prefs.sites.filter(s=>!s.archived).map(s=>`<div class=between><div>${esc(s.name)}<small>${validOrder(s.examOrder)?'Ordem própria':'Herda a ordem global'}</small></div>${b('orderSite:'+s.id,'Organizar','sm')}</div>`).join('')}
- <small>Preferências desta conta neste navegador. Os locais podem ter padrões próprios. Não inclua dados de pacientes.</small></section>
+ <small>Preferências da sua conta, em qualquer computador. O local ativo é lembrado em cada computador. Os locais podem ter padrões próprios. Não inclua dados de pacientes.</small></section>
  <section class="box stack"><h2>Conta</h2><p>Dados de acesso, senha e configurações do aplicativo.</p><div class=row>${b('tool:settings','Configurações da conta','','prefs')}</div></section>`
 }
 function browse(){showPage('library')}
@@ -740,7 +800,7 @@ function dispatch(e){
   syncFields()
   if(a==='category'&&$('dialog').open){category=k;filter='';return browse()}
   action(a,k,j,target)
- }catch(err){if(err.message==='PROFILE')return fail('Préférences não salvas. Recarregue para verificar.');stale()}
+ }catch(err){if(err.message==='PROFILE')return fail('Preferências não salvas. Recarregue para verificar.');stale()}
 }
 let dialogVisit='',frame
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;sync()})}
@@ -800,6 +860,9 @@ function boot(){
  window.addEventListener('nexa:commercial-account',()=>{owner='';page='';ready=false;reset();document.body.classList.remove('commercial41');schedule()})
  window.addEventListener('pagehide',()=>{owner='';ready=false;reset();prefs=null})
  window.addEventListener('pageshow',schedule)
+ const atualizar=()=>{if(validScope()&&!reviewing()&&!$('dialog')?.open&&!window.nexaRadarTransport?.recording?.())void sincronizar()}
+ window.addEventListener('online',atualizar)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ultima>60000)atualizar()})
  const w=new MutationObserver(schedule)
  w.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-nexa-theme','data-nexa-encounter-id']})
  w.observe(document.body,{attributes:true,attributeFilter:['class','data-r3-phase','data-nexa-clinical-phase']})
