@@ -120,6 +120,11 @@ test('guided Radar: profile, vitals and answers with corrections become a verifi
   assert.deepEqual(r.entries.filter((x) => x.ref === 'medic').map((x) => [x.value, x.retracted, x.text_withheld]), [['Sim', false, true], [null, true, false]]);
   assert.ok(!JSON.stringify(r).includes('losartana') && !JSON.stringify(r).includes('Estou com'), 'no free text, no transcript');
   assert.equal(r.consult_id, buildRadarRecord({ snapshot: { ...session().api.snapshot(), encounter: 'enc-guided' }, state: {}, meta: { synthetic: true, now: at(4) } }).consult_id, 'joins with the main Radar record');
+  const legacy = buildRadarRecord({ snapshot: { ...session().api.snapshot(), encounter: 'enc-guided' }, state: {}, meta: { synthetic: true, now: at(4) } });
+  const mixed = buildRadarExportManifest([legacy, r], { salt: SALT });
+  assert.equal(mixed.items[0].pseudonym, mixed.items[1].pseudonym);
+  assert.equal(mixed.items[1].record_version, r.schema_version);
+  assert.equal(verifyRadarExportManifest(mixed, [legacy, r], { salt: SALT }).ok, true);
   const { A, B, C: c, D } = splitGuidedClasses(r, { salt: SALT }); assert.ok(!JSON.stringify([A, B, c, D]).includes(OWNER)); assert.deepEqual([c.eligible, D.eligible], [false, false]);
   assert.throws(() => splitGuidedClasses({ ...r, synthetic: false }, { salt: SALT }), /REAL_EXPORT_DISABLED/);
   const bad = structuredClone(r); bad.entries[0].value = 'M'; assert.equal(verifyGuidedRecord(bad).ok, false);
