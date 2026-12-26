@@ -922,12 +922,45 @@ function openTool(k){const id=tools[k];if(!id)return;page='';shell();byId(id)?.c
 function setFlowMode(k){if(flow()&&['continuous','soap'].includes(k)){flow().setMode(k);shell()}}
 const sections=[['nexaFlowHistory','História e antecedentes'],['nexaFlowExam','Exame físico'],['nexaFlowAssessment','Avaliação'],['nexaFlowPlan','Condutas e documentos']]
 function jump(k){const el=byId(sections[+k]?.[0]);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+async function waitForState(confirmed,stillCurrent,timeout=20000){
+ const until=Date.now()+timeout
+ while(stillCurrent()&&Date.now()<until){
+  if(confirmed())return true
+  await new Promise(r=>setTimeout(r,150))
+ }
+ return false
+}
+let concluding=false
 async function conclude(){
- const save=byId('updateHistoryBtn')
- if(save&&!save.disabled){try{save.click()}catch{}await new Promise(r=>setTimeout(r,400))}
- byId('resetBtn')?.click()
- await new Promise(r=>setTimeout(r,250))
- if(!reviewing()&&phase()==='pre')navigate('home')
+ if(concluding||!validScope()||!reviewing())return
+ concluding=true
+ const who=account(),id=visit(),gen=revision
+ const sameVisit=()=>validScope()&&account()===who&&visit()===id&&revision===gen
+ const reset=byId('resetBtn'),outbox=window.nexaAuditOutbox18919
+ let cleared=false
+ const onReset=()=>{if(account()===who)cleared=true}
+ try{
+  const save=byId('updateHistoryBtn'),state=byId('saveState')
+  if(!save||save.disabled||!state||state.textContent==='salvando…'||!reset||!outbox?.beforeReset)
+   return toast('Salvamento ou conclusão indisponível. Confira o atendimento e tente novamente.')
+  save.click()
+  // O salvamento nativo confirma a revisão após verificar a cópia local.
+  const saved=state.textContent==='salvando…'&&await waitForState(()=>state.textContent!=='salvando…',sameVisit,60000)
+  if(!saved||!['salvo no servidor','salvo localmente · envio pendente','salvo'].includes(state.textContent)){
+   if(sameVisit())toast('Salvamento não confirmado. Mantenha o atendimento aberto e confira o Histórico antes de tentar novamente.')
+   return
+  }
+  if(!sameVisit())return
+  window.addEventListener('nexa:consultation-reset',onReset)
+  // A mesma proteção do clique nativo permite aguardar também cancelamento e falhas.
+  const warning=setTimeout(()=>{if(!cleared&&sameVisit())toast('Encerramento ainda em andamento. Aguarde a confirmação e mantenha a página aberta.')},60000)
+  try{await outbox.beforeReset(reset)}finally{clearTimeout(warning)}
+  if(!cleared){if(sameVisit())toast('Conclusão não confirmada. Confira o atendimento atual.');return}
+  const sameAccount=()=>validScope()&&account()===who&&revision===gen+1
+  if(await waitForState(()=>!reviewing()&&phase()==='pre',sameAccount)&&sameAccount())navigate('home')
+  else if(sameAccount())toast('Atendimento concluído. Abra Início pelo menu.')
+ }catch{if(sameVisit())toast('Conclusão não confirmada. Mantenha o atendimento aberto.')}
+ finally{window.removeEventListener('nexa:consultation-reset',onReset);concluding=false}
 }
 const radarOn=()=>{try{return gate()?.capability('radar')?!!(defaults().radar??gate().isOn()):false}catch{return false}}
 function sidebar(){
@@ -980,12 +1013,16 @@ function homeDecor(){
 // Um único gesto: encerra a gravação e chama o mesmo botão nativo de transcrição (uma chamada, como antes).
 let ending=false
 async function endAndProcess(){
- if(ending)return;ending=true
+ if(ending||!validScope()||!window.nexaRadarTransport?.recording?.())return;ending=true
+ const who=account(),id=visit(),gen=revision
+ const sameVisit=()=>validScope()&&account()===who&&visit()===id&&revision===gen
  try{
   byId('nfTopEnd')?.click()
-  const until=Date.now()+20000
-  while(Date.now()<until){const pb=byId('processBtn');if(pb&&!pb.disabled)break;await new Promise(r=>setTimeout(r,150))}
-  const pb=byId('processBtn');if(pb&&!pb.disabled)pb.click()
+  // O botão nativo só habilita após o áudio ficar disponível, inclusive no fallback em memória.
+  const ready=()=>{const pb=byId('processBtn');return !!pb&&!pb.disabled&&!window.nexaRadarTransport?.recording?.()}
+  if(await waitForState(ready,sameVisit)&&sameVisit()&&ready())byId('processBtn').click()
+  else if(sameVisit()&&document.body.dataset.nexaProcessing!=='1')toast('Áudio ainda não disponível para transcrição. Mantenha a página aberta e confira o estado da gravação.')
+ }catch{if(sameVisit())toast('Não foi possível iniciar a transcrição. Mantenha a página aberta e confira a gravação.')
  }finally{ending=false}
 }
 function liveDecor(){
