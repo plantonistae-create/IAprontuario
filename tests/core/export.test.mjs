@@ -140,3 +140,46 @@ test('authorization: the envelope never grants rights by itself and nothing is w
   assert.equal(r.authorized, false); assert.deepEqual(r.reasons, ['RIGHTS_NO_GRANT']);
   const { readFileSync } = await import('node:fs'); for (const f of ['envelope', 'chain', 'authorize']) assert.ok(!/writeFileSync|fetch\(|node:http|process\.env|exportKey|privateKey\.export/.test(readFileSync(new URL(`../../core/export/${f}.mjs`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')), f);
 });
+
+test('guided signed batch releases only structured pseudonymous A/B with current radar evaluation rights', async () => {
+  const { buildGuidedRecord } = await import('../../core/radar/guided.mjs');
+  const { buildRadarExportManifest, verifyRadarExportManifest, exportGuidedRadarBatch } = await import('../../core/radar/export.mjs');
+  const { digestOf } = await import('../../core/lib/util.mjs');
+  const { default: P } = await import('../../nexa-radar-guiado-core.js');
+  const e = P.novoEstado(), log = [], at = new Date(NOW).toISOString(), salt = 'synthetic-radar-salt';
+  P.gravar(e, 'sangue', { v: 'Não', origem: 'clique' }); P.registrar(e, log, at, 'physician_manual');
+  P.gravar(e, 'sangue', { v: 'Sim', origem: 'clique' }); P.registrar(e, log, at, 'physician_manual');
+  const r = buildGuidedRecord({ snapshot: { owner: OWNER, encounter: ENC, guided: P.guardar(e, log) }, meta: { synthetic: true, now: at } });
+  const m = buildRadarExportManifest([r], { salt });
+  assert.throws(() => buildRadarExportManifest([r], { salt, generatedAt: OWNER }), /MANIFEST_DATE_INVALID/);
+  assert.equal(verifyRadarExportManifest(m, [r], { salt }).ok, true);
+  const changed = structuredClone(m); changed.items[0].a_digest = '0'.repeat(64);
+  assert.equal(verifyRadarExportManifest(changed, [r], { salt }).ok, false);
+  const w = world(), rights = rightsGrant({ task: 'radar', purpose: 'evaluation', modality: 'text' });
+  const run = (record, grants = [rights], tamper = false) => {
+    const snapshot = mkChain(OWNER, ENC, [].concat(record).map((r) => ['radar', r]));
+    const envelope = w.issue(snapshot);
+    if (tamper) snapshot.chain[0].record_digest = '0'.repeat(64);
+    return exportGuidedRadarBatch({ snapshot, envelope, trust: w.trust, nonces: createNonceStore(), expected: w.expected, grants, salt, now: NOW + 1000 });
+  };
+  const { batch, manifest } = run(r);
+  assert.deepEqual(batch[0].B.entries, r.entries);
+  assert.equal(batch[0].A.current.find((x) => x.ref === 'sangue').value, 'Sim');
+  assert.equal(batch[0].C.eligible, false); assert.equal(batch[0].D.eligible, false);
+  for (const id of [OWNER, ENC, r.consult_id, r.record_id]) assert.ok(!JSON.stringify({ batch, manifest }).includes(id));
+  assert.throws(() => run(r, []), /RIGHTS_NO_GRANT/);
+  let reads = 0;
+  assert.throws(() => run(r, () => ++reads === 1 ? [rights] : []), /RIGHTS_NO_GRANT/);
+  assert.equal(reads, 2);
+  assert.throws(() => run({ ...r, synthetic: false }), /REAL_EXPORT_DISABLED/);
+  assert.throws(() => run(r, [rights], true), /ENV_CHAIN_INVALID/);
+  assert.throws(() => run({ ...r, log_digest: '0'.repeat(64) }), /LOG_DIGEST/);
+  const earlier = { ...r, entries: r.entries.slice(0, -1) }; earlier.log_digest = digestOf(earlier.entries);
+  assert.equal(run([earlier, r]).manifest.record_count, 2);
+  assert.throws(() => run([r, earlier]), /RADAR_HISTORY_NOT_APPEND_ONLY/);
+  assert.throws(() => run({ ...r, professional_id: OWNER2 }), /RADAR_SCOPE_MISMATCH/);
+  for (const patch of [{ value: 'texto livre sintético' }, { detail: 'transcrição sintética' }, { ref: OWNER }]) {
+    const bad = structuredClone(r); Object.assign(bad.entries[0], patch); bad.log_digest = digestOf(bad.entries);
+    assert.throws(() => run(bad), /GUIDED_EXPORT_UNSTRUCTURED|RECORD_UNVERIFIED/);
+  }
+});
