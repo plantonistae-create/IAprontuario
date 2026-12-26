@@ -71,6 +71,8 @@ body.commercial41.nexa-doctor-view #nfThemeToggle{background:transparent!importa
 body.commercial41.nexa-doctor-view #nfThemeToggle:hover{background:var(--ce-tint)!important;color:var(--ce-teal)!important}
 
 /* Início */
+/* O recuo do menu antigo (212px em .app) somava com o do menu atual e empurrava o Início para a direita. */
+html body.commercial41.nexa-doctor-view.doctor-home-open.device-desktop #mainApp.app{padding-left:0!important}
 body.commercial41.nexa-doctor-view #mainApp>#nexaDoctorHome{box-sizing:border-box;flex:1 1 auto;width:auto;max-width:none!important;margin:68px 0 0 226px!important;padding:30px max(calc((100vw - 226px)*.045),calc((100vw - 226px - 1230px)/2 + 30px)) 64px!important}
 body.commercial41.nexa-doctor-view #ce41Greet{margin-bottom:22px}
 body.commercial41.nexa-doctor-view #ce41Greet h1{margin:0;font-size:clamp(25px,2.6vw,34px);line-height:1.22;font-weight:630;letter-spacing:-.035em;color:var(--ce-ink)}

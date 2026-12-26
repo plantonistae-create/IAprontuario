@@ -48,6 +48,8 @@ await t('celular: abertura sem visual antigo e com os locais da conta',async()=>
  const c=await computador({mobile:true}),p=await abrir(c);await pronto(p);await sleep(500);assert.equal((await p.evaluate(()=>__vigia)).antigo,0);await p.locator('#nmMenu').click();await ir(p,'site');assert.ok((await p.locator('#ce41Page .item b').allTextContents()).includes('UPA Teste'));await foto(p,'celular')})
 await t('se algo falhar, a cobertura sai sozinha em 15 s',async()=>{
  const c=await computador();await c.route('**/nexa-commercial-41.js*',r=>r.abort());const p=await abrir(c),i=Date.now();await p.waitForFunction(()=>!document.documentElement.classList.contains('nx-boot'),null,{timeout:20000});assert.ok(Date.now()-i>12000)})
+await t('Início centralizado na área ao lado do menu, em vários tamanhos',async()=>{await ir(p1,'home');for(const w of [1024,1280,1440,1920]){await p1.setViewportSize({width:w,height:950});await sleep(250)
+ const r=await p1.evaluate(()=>{const q=document.querySelector('#nexaDoctorHome .nexa-home-hero').getBoundingClientRect();return{esq:q.left-226/* largura do menu */,dir:document.documentElement.clientWidth-q.right,larg:q.width}});assert.ok(Math.abs(r.esq-r.dir)<=2&&r.esq>=20&&r.larg>500,w+' '+JSON.stringify(r));await foto(p1,'inicio-'+w)}await p1.setViewportSize({width:1440,height:950})})
 await t('depois da abertura, o atendimento inicia normalmente',async()=>{await ir(p1,'mic');await p1.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');assert.ok(await p1.locator('#recBtn').isVisible())})
 await t('toda chamada diz de quem são as preferências',async()=>assert.deepEqual([...donos],['aaaaaaaa-0000-4000-8000-0000000000a1']))
 await t('sem erro de página',async()=>assert.deepEqual([...p1.erros,...p2.erros],[]))
