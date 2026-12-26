@@ -204,10 +204,11 @@ async function beforeReset(el){
   // A mesma coleta que o autosave grava (inclui exames e prescrição): comparar outra coisa perdia edição ou recusava ficha correta.
   const screen=()=>autosave?.collectFields?.()||collect();
   const same=(record,shown)=>Object.entries(shown).every(([key,value])=>String(record?.fields?.[key]||'').trim()===String(value).trim());
-  let saved=null,snap=null,conflict=false,serverConfirmed=false;
-  for(;;){
+  let saved=null,snap=null,conflict=false,serverConfirmed=false,replaced=false;
+  for(let round=1;;round++){
+   if(round>8)throw new Error('A_FICHA_CONTINUA_MUDANDO');   // nunca gira para sempre: devolve o controle com a ficha na tela
    const shown=screen(),fields=collect(),changed=()=>JSON.stringify(screen())!==JSON.stringify(shown)||JSON.stringify(collect())!==JSON.stringify(fields),hasValid=valid(fields),previousSaved=saved,previousSnap=snap;
-   snap=null;conflict=false;serverConfirmed=false;
+   snap=null;conflict=false;serverConfirmed=false;replaced=false;
    if(previousSaved||[...Object.values(shown),...Object.values(fields)].some(v=>String(v||'').trim())){
     if(!who||!autosave?.preserve)throw new Error('SALVAMENTO_LOCAL_INDISPONIVEL');
     // Do not assume a successful method call means that the currently visible
@@ -242,6 +243,7 @@ async function beforeReset(el){
        (saved&&snap.source_consultation_id!==saved.encounter_id))
       throw new Error('AUDIT_SNAPSHOT_NOT_SAVED');
     const persisted=await store.get(snap.idempotency_key);
+    if(changed())continue;
     if(!persisted||persisted.state==='locked'||persisted.owner_user_id!==who||
        !Object.entries(sanitize(fields)).every(([key,value])=>persisted.payload?.fields?.[key]===value))
       throw new Error('AUDIT_SNAPSHOT_LOCKED_OR_NOT_SAVED');
@@ -261,9 +263,12 @@ async function beforeReset(el){
     // A cópia local já foi conferida acima. Diferença aqui (ex.: outro aparelho mudou um campo) avisa, sem prender o médico.
     serverConfirmed=latest?.encounter_id===saved.encounter_id&&latest.owner_user_id===who&&latest.sync_state==='synced'&&
       Number(latest.local_revision||0)>=Number(saved.local_revision||0)&&same(latest,shown);
+    replaced=!!latest&&!conflict&&!same(latest,shown);
    }
    if(changed())continue;
-   if(saved&&!conflict&&autosave?.syncOne&&!serverConfirmed&&typeof window.confirm==='function'&&
+   if(replaced){
+    if(typeof window.confirm==='function'&&!window.confirm('ATENÇÃO: a cópia guardada ficou DIFERENTE do que está na tela (outra aba ou outro aparelho mudou esta consulta). Cancele para conferir e salvar de novo. Iniciar outro atendimento mesmo assim?'))return;
+   }else if(saved&&!conflict&&autosave?.syncOne&&!serverConfirmed&&typeof window.confirm==='function'&&
       !window.confirm('ATENÇÃO: o servidor ainda NÃO confirmou esta consulta. A cópia está preservada somente neste computador, e a auditoria permanece pendente. Não limpe os dados do navegador. Iniciar outro atendimento mantendo esta cópia para recuperação?'))return;
    if(conflict){
     if(typeof window.confirm==='function'&&!window.confirm(

@@ -218,6 +218,15 @@ test('conduta apagada com modelo aberto no editor não prende o médico',async()
 test('campo mudado por outro aparelho na sincronização avisa, mas não prende',async()=>{
  const f=fixture({syncState:'pending'}),sync=f.autosave.syncOne;
  f.autosave.syncOne=async()=>{const r=await sync(),rec=await f.autosave.get(UUID);rec.fields.alergias='DIPIRONA (OUTRO APARELHO)';f.setRecord(rec);return r};
- await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1);assert.match(f.prompts.at(-1),/NÃO confirmou/);
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1);assert.match(f.prompts.at(-1),/DIFERENTE do que está na tela/);
+ const g=fixture({syncState:'pending',confirmSequence:[true,false]}),s2=g.autosave.syncOne;
+ g.autosave.syncOne=async()=>{const r=await s2(),rec=await g.autosave.get(UUID);rec.fields.hda='OUTRA ABA';g.setRecord(rec);return r};
+ await g.api.beforeReset({id:'resetBtn'});assert.equal(g.cleared,0);assert.match(g.fields.hda,/Dor torácica/);
+ g.autosave.syncOne=s2;await g.api.beforeReset({id:'resetBtn'});assert.equal(g.cleared,1,'na segunda tentativa conclui');assert.match((await g.autosave.get(UUID)).fields.hda,/Dor torácica/);
+});
+test('campo que muda sozinho a cada leitura não gira para sempre',async()=>{
+ const f=fixture({syncState:'pending'});let n=0;f.autosave.collectFields=()=>({...f.fields,prescricao:'v'+(++n)});
+ await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,0);assert.ok(n<60);
+ delete f.autosave.collectFields;await f.api.beforeReset({id:'resetBtn'});assert.equal(f.cleared,1,'o botão não fica travado');
 });
 console.log('NEXA reset with checkpoint conflict: preservation, no overwrite and restart validated');
