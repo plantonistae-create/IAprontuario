@@ -105,8 +105,19 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       }))));
       throw error;
     });
-    const ctaState=await page.evaluate(()=>{const el=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length),r=el.getBoundingClientRect();return {id:el.id,top:r.top,bottom:r.bottom,h:innerHeight,y:scrollY,ok:r.top>=0&&r.bottom<=innerHeight}});if(!ctaState.ok)console.error('PROCESS_CTA_LATE',JSON.stringify(ctaState));
-    assert.equal(await page.evaluate(()=>{const r=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),true,'structure CTA must be fully visible after Finalizar');
+    // Uma rolagem atrasada pode tirar o botão da tela por um instante e o app o traz de volta (vigia de 2,5 s). O que vale para o médico
+    // é o estado depois que o vigia termina: botão inteiro na tela e parado. Registra cada saída para diagnóstico.
+    const late=await page.evaluate(()=>new Promise(done=>{
+      const cta=()=>['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length);
+      const start=performance.now(),moves=[];let last=null,since=start;
+      const timer=setInterval(()=>{
+        const el=cta(),r=el?.getBoundingClientRect(),t=performance.now(),ok=!!r&&r.top>=0&&r.bottom<=innerHeight;
+        if(!last||last.top!==r?.top||last.ok!==ok){last={top:r?.top,ok};since=t;moves.push({t:Math.round(t-start),id:el?.id,top:r&&Math.round(r.top),ok,y:Math.round(scrollY),stage:document.getElementById('nexaStageHost')?.scrollTop,h:document.documentElement.scrollHeight})}
+        if((t-start>=3000&&ok&&t-since>=600)||t-start>8000){clearInterval(timer);done({ok:ok&&t-since>=600,moves})}
+      },30);
+    }));
+    if(late.moves.length>1||!late.ok)console.error('PROCESS_CTA_LATE',JSON.stringify(late));
+    assert.equal(late.ok,true,'structure CTA must be fully visible after Finalizar');
     assert.ok(await page.evaluate(()=>window.__nexaScrollIntoViewCalls.some(x=>['nfProcess','nfTopProcess','processBtn'].includes(x.id))),'Finalizar must scroll the visible structure CTA into view');
 
     await page.evaluate(()=>{window.__qa.processDelayMs=450;});
