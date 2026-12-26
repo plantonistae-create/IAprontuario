@@ -76,7 +76,7 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   // Drive the real fields and the rendered Radar; external services alone are synthetic.
   await page.locator('.field[data-key="hda"] textarea').evaluate(el=>{el.value='Dor torácica, nega dispneia, síncope e sudorese.';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.waitForFunction(()=>window.radarState?.facts?.dyspnea?.state==='known_absent');
-  await page.waitForTimeout(450);
+  await page.waitForFunction(async id=>/Dor torácica/i.test((await window.nexaEncounterAutosave18101.get(id))?.fields?.hda||''),encounterId,{timeout:15000});
   const localEncounter=await page.evaluate(id=>window.nexaEncounterAutosave18101.get(id),encounterId);
   assert.equal(localEncounter.encounter_id,encounterId,'Autosave keeps the same encounter identity');
   assert.match(localEncounter.fields.hda,/Dor torácica/);
@@ -209,7 +209,7 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   assert.equal(protocolUsage.length,1);
   assert.equal(protocolUsage[0].protocol_id,'11111111-1111-4111-8111-111111111111');
   assert.equal(protocolUsage[0].protocol_version_id,'22222222-2222-4222-8222-222222222222');
-  await page.waitForTimeout(450);
+  await page.waitForFunction(async()=>{const a=window.nexaEncounterAutosave18101;return (await a.get(a.currentEncounterId()))?.protocol_usage?.[0]?.protocol_version_id==='22222222-2222-4222-8222-222222222222'},null,{timeout:15000});
   const protocolEncounter=await page.evaluate(async()=>{const id=window.nexaEncounterAutosave18101.currentEncounterId();return window.nexaEncounterAutosave18101.get(id)});
   assert.equal(protocolEncounter.protocol_usage[0].protocol_version_id,'22222222-2222-4222-8222-222222222222');
   assert.match(await copied('copyPrescriptionBtn'),/ITEM QA/);

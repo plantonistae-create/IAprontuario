@@ -60,7 +60,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
     await page.waitForFunction(()=>document.getElementById('recBtn')?.classList.contains('recording'));
 
     if(n===1){
-      await sleep(1250);
+      await page.waitForFunction(()=>{const m=document.getElementById('timer')?.innerText.match(/^(\d+):(\d{2})$/);return m&&(+m[1]*60+ +m[2])>=1},null,{timeout:10000});
       const before=parseTimer(await page.locator('#timer').innerText());assert.ok(before>=1,'timer must advance while recording');
       await page.locator('#nfTopPause:visible,#nfPause:visible,#recBtn:visible').first().click();
       try{
@@ -87,7 +87,8 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       await page.locator('#nfTopPause:visible,#nfPause:visible,#recBtn:visible').first().click();
       await page.waitForFunction(()=>document.getElementById('recBtn')?.dataset.recordingState==='recording'&&/gravando consulta/i.test(document.getElementById('status')?.textContent||''));
       assert.match(await page.locator('#recBtn').getAttribute('aria-label'),/Pausar gravação/i);
-      await sleep(1150);assert.ok(parseTimer(await page.locator('#timer').innerText())>paused,'timer must resume from the previous value');
+      await page.waitForFunction(paused=>{const m=document.getElementById('timer')?.innerText.match(/^(\d+):(\d{2})$/);return m&&(+m[1]*60+ +m[2])>paused},paused,{timeout:10000});
+      assert.ok(parseTimer(await page.locator('#timer').innerText())>paused,'timer must resume from the previous value');
     }
 
     await sleep(1600);   // > 1000 ms dos timers de rolagem ao topo do início da gravação (nexa-radar3 setPhase); V5.22: a recording with no audio frames yields no chunk (zero-chunk message); real visits always capture audio

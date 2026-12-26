@@ -2,14 +2,25 @@
  * Cases: persisted=false + local audio => notice; persisted=true + roomy => silent; roomy but persisted=false and NO audio => silent; near-full quota => space line; iOS non-standalone => Home-Screen advice;
  * remote backup flag ON => silent; dismiss; the vault is untouched (same sessions after every case); no request leaves the page for it. Usage: node tests/nexa-storage-risk.e2e.cjs [chromium|webkit|both] */
 const {chromium,webkit}=require('playwright');const fs=require('fs'),http=require('http'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');const which=process.argv[2]||'both',sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const root=path.resolve(__dirname,'..'),fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');const which=process.argv[2]||'both';
 let REMOTE=false;const U=(n)=>'aaaaaaaa-0000-4000-8000-00000000000'+n;
 async function page(browser,port,store,ua){
   const ctx=await browser.newContext({viewport:{width:1280,height:900},...(ua?{userAgent:ua}:{})});const p=await ctx.newPage();p.setDefaultTimeout(30000);
   await p.addInitScript(s=>{const st=navigator.storage;Object.defineProperty(navigator,'storage',{configurable:true,value:{persist:async()=>s.persisted,persisted:async()=>s.persisted,estimate:async()=>({quota:s.quota,usage:s.usage}),getDirectory:st&&st.getDirectory?st.getDirectory.bind(st):undefined}})},store);
   await p.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaAudioCheckpointP0&&window.nexaStorageRiskV528);return p}
 const seed=(p,n)=>p.evaluate(async n=>{const v=window.nexaAudioCheckpointP0,o=window.currentProf.id;for(let i=0;i<n;i++){const c={ownerId:o,encounterId:'bbbbbbbb-0000-4000-8000-00000000000'+(i+1),sessionId:'cccccccc-0000-4000-8000-00000000000'+(i+1)};await v.begin({...c,mime:'audio/webm'});await v.append({...c,sequence:0,blob:new Blob([new Uint8Array(2048)],{type:'audio/webm'})});await v.finalize({...c,expectedChunkCount:1})}return(await v.listOwned(o)).length},n);
-const notice=async p=>{await p.evaluate(()=>window.dispatchEvent(new CustomEvent('nexa:recording-finalized',{detail:{}})));await sleep(2600);   // the page re-evaluates 1.5 s after a recording is finalized
+const notice=async p=>{
+  await p.evaluate(()=>{
+    window.__riskNoticeDone=false;window.__riskNoticeBox=undefined;
+    const original=nexaStorageRiskNotice,mod=window.nexaStorageRiskV528;
+    nexaStorageRiskNotice=async function(){
+      window.nexaStorageRiskV528={...mod,render(res){return window.__riskNoticeBox=mod.render(res)}};
+      try{await original()}finally{window.nexaStorageRiskV528=mod;nexaStorageRiskNotice=original;window.__riskNoticeDone=true}
+    };
+    window.dispatchEvent(new CustomEvent('nexa:recording-finalized',{detail:{}}));
+  });
+  await p.waitForFunction(()=>window.__riskNoticeDone&&window.__riskNoticeBox!==undefined&&
+    (!window.__riskNoticeBox||window.__riskNoticeBox.isConnected),null,{timeout:25000});
   return p.evaluate(()=>document.getElementById('nexaStorageRiskNotice')?.innerText||'')};
 async function run(kind,port){
   const browser=await (kind==='webkit'?webkit:chromium).launch({headless:true});

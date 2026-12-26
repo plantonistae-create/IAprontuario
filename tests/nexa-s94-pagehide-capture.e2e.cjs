@@ -41,17 +41,32 @@ async function run(kind,viewport,port){
     await page.waitForFunction(()=>!document.getElementById('processBtn').disabled&&/pront[oa] para transcrever/i.test(document.getElementById('status')?.textContent||''));
     await page.locator('#nfTopProcess:visible,#nfProcess:visible').first().click();
     await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review'&&/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea')?.value||''));
-    await sleep(1200);   // let the structuring autosave settle so the edit below is the ONLY pending change
+    await page.waitForFunction(async id=>{
+      const a=window.nexaEncounterAutosave18101,cap=window.nexaCaptureV516,rec=await a.get(id),digest=await cap.digestFields(collect());
+      return rec?.sync_state==='synced'&&await cap.digestFields(rec.fields)===await cap.digestFields(a.collectFields())&&
+        nexaCaptureLast.get(id)===digest&&!(await window.nexaCaptureV516.pending()).some(e=>e.encounterId===id);
+    },enc,{timeout:15000});   // structuring autosave and capture have settled
     // Edit and, in the SAME task, hide the page (tab switch / mobile app switch). The server-confirmed path needs >=350 ms debounce + a network round-trip.
     const out=await page.evaluate(async m=>{
-      window.__syncedAt=null;addEventListener('nexa:encounter-synced',()=>{window.__syncedAt=window.__syncedAt||performance.now()},{once:true});
+      window.__syncedAt=null;window.__editAckCaptured=false;
+      const original=nexaCaptureFields;
+      nexaCaptureFields=async function(kind,fields,trigger){
+        const result=await original(kind,fields,trigger);
+        if(kind==='physician_edit'&&!trigger&&JSON.stringify(fields).includes(m))window.__editAckCaptured=true;
+        return result;
+      };
+      addEventListener('nexa:encounter-synced',()=>{window.__syncedAt=window.__syncedAt||performance.now()},{once:true});
       const el=document.querySelector('.field[data-key="exame_fisico"] textarea');el.value='Exame '+m;el.dispatchEvent(new Event('input',{bubbles:true}));
       const t0=performance.now();Object.defineProperty(document,'hidden',{value:true,configurable:true});Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'));
       return{t0}},mark);
     await page.waitForFunction(([id,m])=>(window.__chain[id]||[]).some(r=>r.kind==='physician_edit'&&JSON.stringify(r.payload).includes(m)),[enc,mark],{timeout:5000});
     const st=await page.evaluate(([id,m])=>{const r=(window.__chain[id]||[]).find(x=>x.kind==='physician_edit'&&JSON.stringify(x.payload).includes(m));return{trigger:r.payload.trigger,confirmed:r.payload.server_confirmed,syncedYet:window.__syncedAt!==null,digestOk:/^[0-9a-f]{64}$/.test(r.payload.after_digest),n:(window.__chain[id]||[]).filter(x=>x.kind==='physician_edit'&&JSON.stringify(x.payload).includes(m)).length}},[enc,mark]);
     assert.equal(st.trigger,'hidden');assert.equal(st.confirmed,false);assert.ok(st.digestOk);
-    await sleep(2500);   // the later server-confirmed autosave must NOT duplicate the same content (digest dedupe)
+    await page.waitForFunction(async ([id,m])=>{
+      const rec=await window.nexaEncounterAutosave18101.get(id);
+      return window.__editAckCaptured&&rec?.sync_state==='synced'&&rec.fields?.exame_fisico?.includes(m)&&
+        !(await window.nexaCaptureV516.pending()).some(e=>e.encounterId===id);
+    },[enc,mark],{timeout:15000});   // later server-confirmed capture and queue drain
     const n2=await page.evaluate(([id,m])=>(window.__chain[id]||[]).filter(x=>x.kind==='physician_edit'&&JSON.stringify(x.payload).includes(m)).length,[enc,mark]);
     assert.equal(n2,1,label+': exactly one physician_edit for that content (hidden capture not duplicated by the later server ack)');
     console.log('PAGEHIDE_CAPTURE '+label+': PASS (captured on hidden before any server ack: '+(!st.syncedYet)+', events '+n2+')');
