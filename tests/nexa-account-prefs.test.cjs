@@ -3,7 +3,7 @@ const P=(x={})=>({caps:'upper',mode:'Contínuo',copy:'Com títulos',fav:[0],site
 const nomes=p=>p.sites.map(s=>s.name)
 /* banco de mentira com a mesma regra de revisão da migração */
 const banco=(inicio=null)=>{const b={row:inicio,saves:0,call:async(n,a)=>{if(b.fora)return{data:null,error:{message:'x'}};if(n==='nexa_prefs_load')return{data:b.row&&A.clone(b.row),error:null};b.saves++;await b.antes?.();if((b.row?.rev||0)!==a.p_rev)return{data:{ok:false,rev:null},error:null};b.row={rev:a.p_rev+1,prefs:A.clone(a.p_prefs)};return{data:{ok:true,rev:b.row.rev},error:null}}};return b}
-const pc=(b,prefs)=>{const c={prefs,base:undefined,sync:async o=>{const r=await A.sync({call:b.call,valid:p=>Array.isArray(p?.sites),get:()=>c.prefs,set:p=>{c.prefs=p},base:c.base,...o});if(r)c.base=r.base;return r}};return c}
+const pc=(b,prefs)=>{const c={prefs,base:undefined,sync:async o=>{const r=await A.sync({call:b.call,valid:p=>Array.isArray(p?.sites),get:()=>c.prefs,set:(p,d)=>{c.prefs=p;if(!c.velho)c.base=d.base},base:c.base,...o});if(r)c.base=r.base;return r}};return c}
 test('computador novo recebe tudo da conta, inclusive padrões e local ativo',()=>{
  const r=A.merge(null,P(),P({caps:'normal',site:'a',sites:[S('a','UPA')],templates:[T('m','X')]}));assert.deepEqual(r,P({caps:'normal',site:'a',sites:[S('a','UPA')],templates:[T('m','X')]}))})
 test('dois navegadores com cadastros diferentes se juntam sem duplicar o mesmo nome; o modelo do local é religado',()=>{
@@ -44,3 +44,17 @@ test('sorteio de 3000 histórias: nada criado ou editado some, e nomes de locais
  let x=7;const R=n=>(x=(x*1103515245+12345)&0x7fffffff)%n,mexe=(p,q)=>{p=A.clone(p);for(let i=0;i<1+R(3);i++){const o=R(4);if(o===0||!p.sites.length)p.sites.push(S(q+R(1e6),'N'+R(4),{mode:'m'+R(3)}));else if(o===1)p.sites.splice(R(p.sites.length),1);else if(o===2)p.sites[R(p.sites.length)].mode='e'+q+R(99);else p.sites[R(p.sites.length)].name='N'+R(4)+q}return p}
  for(let i=0;i<3000;i++){const b=mexe(mexe(P(),'b'),'b'),l=mexe(b,'l'),r=mexe(b,'r'),m=A.merge(b,l,r),ids=new Set(m.sites.map(s=>s.id)),modos=(p)=>p.sites.filter(s=>!b.sites.some(z=>z.id===s.id))
   assert.equal(new Set(nomes(m).map(n=>n.trim().toLowerCase())).size,m.sites.length,JSON.stringify(m.sites));for(const s of modos(r))assert.ok(ids.has(s.id));for(const s of modos(l))assert.ok(ids.has(s.id)||m.sites.some(z=>z.mode===s.mode),JSON.stringify({b,l,r,m}))}})
+test('modelo igual criado nos dois computadores: o local já existente é religado ao que ficou',()=>{
+ const b=P({sites:[S('a','UPA')]}),r=A.merge(b,P({sites:[S('a','UPA',{template:'L'})],templates:[T('L','M')]}),P({sites:[S('a','UPA')],templates:[T('R','M')]}));assert.equal(r.templates.length,1);assert.equal(r.sites[0].template,'R')})
+test('texto e tipo do modelo não se misturam',()=>{const t=(text,type)=>P({templates:[{id:'1',name:'M',text,type}]}),r=A.merge(t('0','Conduta'),t('aqui','Conduta'),t('exame','Exame'));assert.deepEqual(r.templates.map(x=>x.text+x.type).sort(),['aquiConduta','exameExame'])})
+for(const velho of [false,true])test('gravação que falha várias vezes não cria cópias em série'+(velho?' (nem com a base antiga)':''),async()=>{
+ const t=x=>P({templates:[T('1','M',x)]}),b=banco({rev:1,prefs:t('0')}),c=pc(b,P());c.velho=velho;await c.sync();c.prefs.templates[0].text='aqui';b.row={rev:2,prefs:t('la')};const call=b.call
+ b.call=async(n,a)=>n==='nexa_prefs_save'?{data:null,error:{message:'x'}}:call(n,a);for(let i=0;i<5;i++)await assert.rejects(c.sync());assert.equal(c.prefs.templates.length,2)
+ b.call=call;await c.sync();assert.deepEqual(b.row.prefs.templates.map(x=>x.text),['aqui','la'])})
+test('sorteio de 2000 histórias com três computadores e quedas: todos terminam iguais e todo modelo ligado existe',async()=>{
+ let x=11;const R=n=>(x=(x*1103515245+12345)&0x7fffffff)%n
+ for(let i=0;i<2000;i++){const b=banco(),cs=[0,1,2].map(()=>pc(b,P()));let n=0
+  for(let k=0;k<10;k++){const c=cs[R(3)],p=c.prefs,o=R(6);if(o===0)p.templates.push({...T('t'+i+'_'+n,'M'+R(3),'x'+n++),type:'Conduta'});else if(o===1&&p.templates.length)Object.assign(p.templates[R(p.templates.length)],{text:'x'+n++,type:['Conduta','Exame'][R(2)]});else if(o===2)p.sites.push(S('s'+i+'_'+n,'N'+n++,p.templates.length?{template:p.templates[0].id}:{}));else if(o===3)p.fav=[...new Set([...p.fav,R(9)])];else if(o===4&&p.sites.length)p.sites[0].mode='m'+n++;b.fora=R(3)===0;await c.sync().catch(()=>{});b.fora=false}
+  for(let v=0;v<3;v++)for(const c of cs)await c.sync();const s=({site,...r})=>A.clone(r);for(const c of cs)assert.ok(A.same(s(c.prefs),s(b.row.prefs)),i+'');const ids=new Set(b.row.prefs.templates.map(t=>t.id));for(const l of b.row.prefs.sites)if(l.template)assert.ok(ids.has(l.template),i+' modelo perdido')
+  assert.ok(b.row.prefs.templates.length<=n&&b.row.prefs.sites.length<=n,'cópias demais')}})
+test('texto que só existia num modelo removido no outro computador não some',()=>{const r=A.merge(P({templates:[T('1','Principal','original'),T('2','Rascunho','revisado')]}),P({templates:[T('1','Principal','local'),T('2','Rascunho','revisado')]}),P({templates:[T('1','Principal','revisado')]}));assert.deepEqual(r.templates.map(x=>x.text),['local','revisado'])})
