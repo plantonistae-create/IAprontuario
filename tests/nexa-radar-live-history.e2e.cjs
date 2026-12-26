@@ -35,7 +35,7 @@ function server(){
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
    await page.goto('http://127.0.0.1:'+app.address().port,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&window.nexaRadarDynamicFocus18160&&document.getElementById('nfStart'));
-   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
+   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click({timeout:4000}).catch(async e=>{if(await page.evaluate(()=>document.body.classList.contains('doctor-home-open')))throw e});   /* no celular o app sai sozinho do Início */
    await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&document.getElementById('nexaRadarDynamic18160'));
    const currentHistory=()=>page.evaluate(()=>['comorbidades','alergias','medicacoes'].map(k=>document.querySelector('.field[data-key="'+k+'"] textarea')?.value||''));
    const before=await currentHistory();

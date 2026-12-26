@@ -28,7 +28,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&window.nexaContinuousSoap1811&&window.nexaRadarAutoReview1812&&window.nexaRadarPsMode18131&&document.getElementById('nfStart'));
-   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
+   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click({timeout:4000}).catch(async e=>{if(await page.evaluate(()=>document.body.classList.contains('doctor-home-open')))throw e});   /* no celular o app sai sozinho do Início */
    await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&document.getElementById('nexaAutoRadarWorkspace'));
    // Radar 3.3 has a single visible layout; the Radar 2 mode switch is retained but hidden and is not driven.
    if(await page.locator('#nexaRadarModeComplete18131').isVisible())await page.locator('#nexaRadarModeComplete18131').click();

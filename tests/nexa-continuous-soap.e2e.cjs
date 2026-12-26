@@ -28,7 +28,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaContinuousSoap1811&&window.nexaEncounterAutosave18101&&window.nexaRadarAutoReview1812);
-   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click();
+   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click({timeout:4000}).catch(async e=>{if(await page.evaluate(()=>document.body.classList.contains('doctor-home-open')))throw e});   /* no celular o app sai sozinho do Início */
    await page.waitForFunction(()=>document.getElementById('nexaUnifiedFlow')&&document.body.dataset.nexaFlow==='continuous');
    const consent=page.locator('#consent');
    assert.equal(await consent.isVisible(),true,'Native recording consent must be visible in the unified flow at '+viewport.width+'px');

@@ -12,7 +12,8 @@ exports.open=async(browser,port,vp,opts={})=>{const ctx=await browser.newContext
     if(await page.evaluate(()=>document.body.dataset.nexaClinicalPhase!=='consult'))
       await page.evaluate(()=>document.getElementById('nexaNewCaseBtn').click());
   }else if(await page.evaluate(()=>document.body.dataset.nexaClinicalPhase!=='consult')){
-    await page.locator('#nexaNewCaseBtn').click({timeout:4000});
+    // no celular o app vai sozinho do Início ao Atendimento durante a montagem; a espera abaixo continua exigindo a chegada
+    try{await page.locator('#nexaNewCaseBtn').click({timeout:4000})}catch(e){if(await page.evaluate(()=>document.body.dataset.nexaClinicalPhase!=='consult'))throw e}
   }
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');return page};
 exports.chromium=chromium;exports.webkit=webkit;
