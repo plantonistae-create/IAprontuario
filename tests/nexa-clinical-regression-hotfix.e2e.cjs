@@ -45,7 +45,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
     throw error;
    }
    assert.equal(await page.evaluate(()=>window.nexaClinicalRuntime18121?.getProfile?.()?.id),await page.evaluate(()=>window.currentProf.id),'runtime profile contract must expose the active physician to external modules');
-   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click({timeout:4000}).catch(async e=>{if(await page.evaluate(()=>document.body.classList.contains('doctor-home-open')))throw e});   /* no celular o app sai sozinho do Início */
+   if(await page.locator('#nexaNewCaseBtn').isVisible())await page.locator('#nexaNewCaseBtn').click({timeout:4000}).catch(async e=>{if(await page.evaluate(()=>document.body.classList.contains('doctor-home-open')))throw e;await page.evaluate(()=>document.getElementById('nexaNewCaseBtn').click())});   /* no celular o app sai sozinho do Início */
    await page.waitForFunction(()=>document.querySelector('.nexa-stage-view[data-stage="radar"]')?.classList.contains('active')&&!document.querySelector('.nexa-stage-view[data-stage="radar"]')?.hidden&&!!window.nexaEncounterAutosave18101?.currentEncounterId?.());
 
    const ids=[];
@@ -103,6 +103,7 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       }))));
       throw error;
     });
+    const ctaState=await page.evaluate(()=>{const el=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length),r=el.getBoundingClientRect();return {id:el.id,top:r.top,bottom:r.bottom,h:innerHeight,y:scrollY,ok:r.top>=0&&r.bottom<=innerHeight}});if(!ctaState.ok)console.error('PROCESS_CTA_LATE',JSON.stringify(ctaState));
     assert.equal(await page.evaluate(()=>{const r=['nfProcess','nfTopProcess','processBtn'].map(id=>document.getElementById(id)).find(el=>el?.getClientRects().length).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),true,'structure CTA must be fully visible after Finalizar');
     assert.ok(await page.evaluate(()=>window.__nexaScrollIntoViewCalls.some(x=>['nfProcess','nfTopProcess','processBtn'].includes(x.id))),'Finalizar must scroll the visible structure CTA into view');
 

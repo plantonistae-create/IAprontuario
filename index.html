@@ -4080,6 +4080,20 @@ function nexaVisibleProcessCta(){
   const candidates=[$('nfProcess'),$('nfTopProcess'),$('processBtn')].filter(Boolean);
   return candidates.find(el=>!el.disabled&&el.getClientRects?.().length&&getComputedStyle(el).visibility!=='hidden')||candidates.find(el=>!el.disabled)||null;
 }
+// Em aparelho lento, uma rolagem suave iniciada antes termina depois e esconde o botão: confere por 2,5 s e para se a pessoa mexer na tela.
+let nexaCtaWatch=0;
+function nexaKeepProcessCtaVisible(){
+  clearInterval(nexaCtaWatch);
+  const until=performance.now()+2500,gestures=['wheel','touchstart','pointerdown','keydown'];
+  const stop=()=>{clearInterval(nexaCtaWatch);gestures.forEach(g=>removeEventListener(g,stop,true))};
+  gestures.forEach(g=>addEventListener(g,stop,{capture:true,passive:true}));
+  nexaCtaWatch=setInterval(()=>{
+    const cta=nexaVisibleProcessCta();
+    if(performance.now()>until||!cta?.getClientRects().length){stop();return}
+    const r=cta.getBoundingClientRect();
+    if(r.top<0||r.bottom>innerHeight)cta.scrollIntoView({behavior:'instant',block:'center',inline:'nearest'});
+  },120);
+}
 function nexaScrollToProcessCta(){
   requestAnimationFrame(()=>{
     const target=nexaVisibleProcessCta();if(!target)return;
@@ -4102,6 +4116,7 @@ function nexaScrollToProcessCta(){
       if(scroller?.style)scroller.style.scrollBehavior=previousBehavior;
       try{target.focus({preventScroll:true})}catch{}
       target.setAttribute('data-nexa-autofocus','process');
+      nexaKeepProcessCtaVisible();
     };
     setTimeout(settle,32);
   });

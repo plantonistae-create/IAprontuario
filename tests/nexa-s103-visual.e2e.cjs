@@ -15,9 +15,9 @@ async function main(){
       const origin='http://127.0.0.1:'+port;await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await ctx.routeWebSocket('**/*',ws=>ws.close());
       await page.goto(origin,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&document.getElementById('nfStart'));
-      try{await page.locator('#nexaNewCaseBtn').click({timeout:4000})}catch{/* button gone: the app already moved on */}
+      try{await page.locator('#nexaNewCaseBtn').click({timeout:4000})}catch{/* button gone: the app already moved on */await page.evaluate(()=>document.getElementById('nexaNewCaseBtn')?.click())}
       await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult');
-      await page.locator('#consent').check();
+      await page.locator('#consent').check({timeout:15000}).catch(async e=>{console.error('S103_START_DIAGNOSTIC',label,JSON.stringify(await page.evaluate(()=>({body:document.body.className,phase:document.body.dataset.nexaClinicalPhase,encounter:!!window.nexaEncounterAutosave18101?.currentEncounterId?.(),stage:document.querySelector('.nexa-stage-view.active')?.dataset.stage}))));throw e});
       await page.locator('#nfStart').click();
       await page.waitForFunction(()=>window.nexaRadarTransport.recording());
       const card=page.locator('#nexaR3');
