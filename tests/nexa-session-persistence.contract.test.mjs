@@ -16,12 +16,15 @@ function browser(initial={}){
     setItem:(k,v)=>items.set(k,String(v)),
     removeItem:k=>items.delete(k),
   };
+  /* aba nova = sessionStorage vazio; recarregar = o mesmo */
+  let aba=new Map(),agora=1_800_000_000_000;
+  const sessionStorage={getItem:k=>aba.has(k)?aba.get(k):null,setItem:(k,v)=>aba.set(k,String(v)),removeItem:k=>aba.delete(k)};
   function load(){
     const window={};
-    vm.runInNewContext(src,{window,localStorage}, {timeout:1500});
+    vm.runInNewContext(src,{window,localStorage,sessionStorage,Date:{now:()=>agora}}, {timeout:1500});
     return window.nexaAuthSession;
   }
-  return {load,localStorage,items};
+  return {load,localStorage,sessionStorage,items,novaAba(){aba=new Map();return load()},passar(h){agora+=h*3600000}};
 }
 
 test('legacy localStorage session is not silently remembered after upgrade',()=>{
@@ -31,12 +34,39 @@ test('legacy localStorage session is not silently remembered after upgrade',()=>
   assert.equal(auth.storage.getItem(authKey),null);
   assert.equal(b.localStorage.getItem(authKey),null);
 });
-test('default unchecked: sign-in token survives in-page but not page reload',()=>{
+test('default unchecked: recarregar mantém, fechar a aba encerra, nada fica no aparelho',()=>{
   const b=browser(),app=b.load();
-  app.storage.setItem(authKey,'session-1');
-  assert.equal(app.storage.getItem(authKey),'session-1');
+  app.setRemembered(false);app.storage.setItem(authKey,'session-1');
   assert.equal(b.localStorage.getItem(authKey),null);
+  assert.equal(b.load().storage.getItem(authKey),'session-1');
+  assert.equal(b.novaAba().storage.getItem(authKey),null);
+});
+test('manter conectado: vale em outra aba até 12 h sem uso; depois pede senha e desmarca a opção',()=>{
+  const b=browser(),app=b.load();
+  app.setRemembered(true);app.storage.setItem(authKey,'s');
+  b.passar(11.9);assert.equal(b.novaAba().storage.getItem(authKey),'s');
+  b.passar(0.2);const depois=b.novaAba();
+  assert.equal(depois.encerrada,true);assert.equal(depois.remembered,false);
+  assert.equal(depois.storage.getItem(authKey),null);assert.equal(b.localStorage.getItem(authKey),null);
+});
+test('sem marcar: a mesma aba aberta também vence em 12 h sem uso',()=>{
+  const b=browser(),app=b.load();app.setRemembered(false);app.storage.setItem(authKey,'s');
+  b.passar(12);assert.equal(app.estado(),'ocioso');app.tocar();assert.equal(app.estado(),'ocioso','tocar não ressuscita');
   assert.equal(b.load().storage.getItem(authKey),null);
+});
+test('usando sem parar, vence em 24 h desde a entrada; renovar o token não estende',()=>{
+  const b=browser(),app=b.load();app.setRemembered(true);app.storage.setItem(authKey,'s');
+  for(let h=0;h<23;h++){b.passar(1);app.tocar();app.storage.setItem(authKey,'s'+h)}
+  assert.equal(app.estado(),'');b.passar(1);assert.equal(app.estado(),'total');
+});
+test('acesso guardado pela versão antiga, sem prazo, é encerrado na primeira abertura',()=>{
+  const b=browser({[keepKey]:'1',[authKey]:'antigo'}),app=b.load();
+  assert.equal(app.encerrada,true);assert.equal(app.storage.getItem(authKey),null);assert.equal(b.localStorage.getItem(keepKey),null);
+});
+test('entrar de novo recomeça o prazo; relógio adiantado não estende',()=>{
+  const b=browser(),app=b.load();app.setRemembered(true);app.storage.setItem(authKey,'s');
+  b.passar(13);app.setRemembered(true);assert.equal(app.estado(),'');
+  b.passar(-5);assert.notEqual(app.estado(),'');
 });
 test('checked option persists token across reload and user remains logged in',()=>{
   const b=browser(),app=b.load();
@@ -51,14 +81,14 @@ test('turning on remember after invitation moves in-memory session into durable 
   app.setRemembered(true);
   assert.equal(b.load().storage.getItem(authKey),'invitation-session');
 });
-test('turning off remember moves token to memory and clears persistent credentials',()=>{
+test('turning off remember moves token to this tab and clears persistent credentials',()=>{
   const b=browser(),app=b.load();
   app.setRemembered(true);
   app.storage.setItem(authKey,'session-3');
   app.setRemembered(false);
   assert.equal(app.storage.getItem(authKey),'session-3');
   assert.equal(b.localStorage.getItem(authKey),null);
-  assert.equal(b.load().storage.getItem(authKey),null);
+  assert.equal(b.novaAba().storage.getItem(authKey),null);
 });
 test('explicit logout clears local remember flag, memory and any persistent tokens',()=>{
   const b=browser(),app=b.load();
@@ -71,7 +101,7 @@ test('explicit logout clears local remember flag, memory and any persistent toke
 });
 test('login and logout user controls are wired in all major UI modes',()=>{
   for(const id of ['authRememberMe','nexaLogoutHeaderBtn','nexaLogoutSidebarBtn','nexaLogoutMoreBtn'])assert.match(index,new RegExp('id="'+id+'"'));
-  assert.match(index,/nexa-auth-session-v1\.js\?v=20261019/);
+  assert.match(index,/nexa-auth-session-v1\.js\?v=20261227/);
   assert.match(index,/auth:\{persistSession:!!window\.nexaAuthSession/);
   assert.match(index,/storage:window\.nexaAuthSession\.storage/);
   assert.match(index,/setRemembered\(\$\('authRememberMe'\)\?\.checked===true\)/);
