@@ -930,6 +930,19 @@ async function waitForState(confirmed,stillCurrent,timeout=20000){
  }
  return false
 }
+// A tela pode crescer ou rolar no instante do toque e o botão sai de baixo do dedo: o navegador entrega o clique a outro elemento.
+// Toque que começou no botão e não arrastou vale para esse botão. Um clique só: o desviado é cancelado.
+const firmes='[data-ce41-bar],#nfTopProcess,#nfProcess,#nfTopEnd,#nfFinish'
+let tocado=null
+window.addEventListener('pointerdown',e=>{const el=e.isPrimary&&e.button===0&&e.target.closest?.(firmes);tocado=el?{el,x:e.clientX,y:e.clientY,t:e.timeStamp}:null},true)
+window.addEventListener('pointercancel',()=>{tocado=null},true)
+window.addEventListener('click',e=>{
+ const t=tocado;if(!t||!e.isTrusted)return
+ tocado=null
+ if(e.detail===0||t.el.contains(e.target)||e.timeStamp-t.t>1000||Math.hypot(e.clientX-t.x,e.clientY-t.y)>10)return
+ e.preventDefault();e.stopImmediatePropagation()
+ if(t.el.isConnected&&!t.el.disabled&&t.el.getClientRects().length)t.el.click()
+},true)
 let concluding=false
 async function conclude(){
  if(concluding||!validScope()||!reviewing())return
