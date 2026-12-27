@@ -19,9 +19,9 @@ function browser(initial={}){
   /* aba nova = sessionStorage vazio; recarregar = o mesmo */
   let aba=new Map(),agora=1_800_000_000_000;
   const sessionStorage={getItem:k=>aba.has(k)?aba.get(k):null,setItem:(k,v)=>aba.set(k,String(v)),removeItem:k=>aba.delete(k)};
-  function load(){
-    const window={};
-    vm.runInNewContext(src,{window,localStorage,sessionStorage,Date:{now:()=>agora}}, {timeout:1500});
+  function load(tipo='reload'){
+    const window={},performance={getEntriesByType:()=>[{type:tipo}]};
+    vm.runInNewContext(src,{window,localStorage,sessionStorage,performance,Date:{now:()=>agora}}, {timeout:1500});
     return window.nexaAuthSession;
   }
   return {load,localStorage,sessionStorage,items,novaAba(){aba=new Map();return load()},passar(h){agora+=h*3600000}};
@@ -40,6 +40,10 @@ test('default unchecked: recarregar mantém, fechar a aba encerra, nada fica no 
   assert.equal(b.localStorage.getItem(authKey),null);
   assert.equal(b.load().storage.getItem(authKey),'session-1');
   assert.equal(b.novaAba().storage.getItem(authKey),null);
+});
+test('sem marcar: aba restaurada, reaberta ou duplicada pede senha',()=>{
+  for(const tipo of ['navigate','back_forward']){const b=browser(),app=b.load();app.setRemembered(false);app.storage.setItem(authKey,'s');
+    assert.equal(b.load(tipo).storage.getItem(authKey),null);assert.equal(b.sessionStorage.getItem(authKey),null);}
 });
 test('manter conectado: vale em outra aba até 12 h sem uso; depois pede senha e desmarca a opção',()=>{
   const b=browser(),app=b.load();

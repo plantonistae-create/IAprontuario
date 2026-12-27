@@ -26,6 +26,9 @@
   remember=ler('local',REMEMBER_KEY)==='1';
   // Upgrade from the previous always-persistent client to explicit opt-in.
   if(!remember)apagar('local',AUTH_KEY);
+  /* Aba reaberta, restaurada ou duplicada traz o sessionStorage de volta: sem "manter conectado", só recarregar continua. */
+  const recarregou=()=>{try{return performance.getEntriesByType('navigation')[0]?.type==='reload'}catch{return false}};
+  if(!remember&&!recarregou())for(const key of [AUTH_KEY,PRAZO_KEY])apagar('aba',key);
   prazo=lerPrazo();
   if(ler(onde(),AUTH_KEY)!==null&&(!prazo||vencido(prazo,Date.now()))){
     encerrada=true;
