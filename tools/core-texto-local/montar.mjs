@@ -1,7 +1,7 @@
 // Monta os pedidos com as MESMAS instruções do servidor (documentationPrompt), para o Core seguir a regra em vigor. Uso: node montar.mjs saida.jsonl [curta] [casos.json]
 // "curta" usa instrucao-curta.txt, escrita para modelo pequeno.
 import fs from 'node:fs';import {stripTypeScriptTypes} from 'node:module';
-const raiz=new URL('../../../',import.meta.url),ts=fs.readFileSync(new URL('supabase/functions/process-consultation/index.ts',raiz),'utf8');
+const raiz=new URL('../../',import.meta.url),ts=fs.readFileSync(new URL('supabase/functions/process-consultation/index.ts',raiz),'utf8');
 const {casos}=JSON.parse(fs.readFileSync(new URL(process.argv[4]||'casos.json',import.meta.url)));
 const corte=(a,b)=>{const i=ts.indexOf(a),j=ts.indexOf(b,i);if(i<0||j<0)throw Error('instruções do servidor mudaram de lugar: '+a);return ts.slice(i,j)};
 const fonte=corte('function caseInstruction(','/* ============================================================\n   ASSISTÊNCIA CLÍNICA');
