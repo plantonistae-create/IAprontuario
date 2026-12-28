@@ -8,7 +8,7 @@ import {
 
 const processing=readFileSync(new URL("../supabase/functions/process-consultation/index.ts",import.meta.url),"utf8");
 const start=processing.indexOf("function documentationPrompt(");
-const end=processing.indexOf("function assistancePrompt(",start);
+const end=processing.indexOf("   AUTENTICAÇÃO",start);
 assert.ok(start>=0 && end>start,"clinical documentation prompt must exist");
 const docPrompt=processing.slice(start,end);
 
@@ -68,4 +68,9 @@ test("documentation policy is shared by OpenAI and Gemini routes",()=>{
  assert.equal(calls.length,4,"one prompt function and one call per provider (OpenAI, Gemini, NEXA Core)");
  assert.match(processing,/buildAutomaticSpeakerTranscript\(body\?\.segments\)/);
  assert.match(docPrompt,/Na consulta usual entre médico e paciente/);
+});
+
+test("the server never asks the AI for hypothesis, CID, conduct or questions",()=>{
+ assert.doesNotMatch(processing,/assistancePrompt|assistanceSchema|clinical_assistance|OPENAI_CLINICAL_MODEL/);
+ for(const campo of ["hipotese_diagnostica","orientacoes_alta","sugestoes_perguntas","meta_cid"])assert.ok(processing.includes(campo+': ""'),campo);
 });

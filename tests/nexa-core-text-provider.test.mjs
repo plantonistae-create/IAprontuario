@@ -113,17 +113,17 @@ test("actual default route keeps legacy body, stages, style and OpenAI calls eve
   let structureCalls = 0;
   const { response, calls } = await runHandler(t, { ...flag, NEXA_TEXT_PROVIDER: undefined }, audioRequest(), async url => {
     if (url === transcriptionUrl) return transcribed();
-    if (url === responseUrl) return structured(++structureCalls === 1 ? docs : assist);
+    if (url === responseUrl) return (assert.equal(++structureCalls, 1), structured(docs));
     assert.fail("Unexpected upstream");
   });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-nexa-provider"), "openai");
-  assert.deepEqual(calls.map(c => c.url), [transcriptionUrl, responseUrl, responseUrl]);
+  assert.deepEqual(calls.map(c => c.url), [transcriptionUrl, responseUrl]);
   assert.ok(calls[1].options.body.includes(style));
   assert.equal(await response.text(), JSON.stringify({ fields: { ...docs, ...assist },
     medication_review: reviewMedicationVolume(transcript, docs.medicacoes), assessment_source: "model_extracted_unverified",
-    provider: "openai", model: "gpt-4o-transcribe + gpt-5.6-terra + gpt-5.6-terra",
-    stages: ["transcription", "documentation", "clinical_assistance"], pipeline_version: "2026-09-02-v3.3.3-ps-antecedentes-dor-febre",
+    provider: "openai", model: "gpt-4o-transcribe + gpt-5.6-terra",
+    stages: ["transcription", "documentation"], pipeline_version: "2026-12-28-v3.4.0-somente-documentacao",
     style_source: "physician_saved", style_example_count: 1 }));
 });
 

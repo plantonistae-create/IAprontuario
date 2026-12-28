@@ -130,39 +130,14 @@ function json(
    SCHEMAS
 ============================================================ */
 
-const assistanceSchema = {
-
-  type: "object",
-
-  additionalProperties: false,
-
-  properties: {
-
-    hipotese_diagnostica: {
-      type: "string"
-    },
-
-    orientacoes_alta: {
-      type: "string"
-    },
-
-    sugestoes_perguntas: {
-      type: "string"
-    },
-
-    meta_cid: {
-      type: "string"
-    }
-
-  },
-
-  required: [
-    "hipotese_diagnostica",
-    "orientacoes_alta",
-    "sugestoes_perguntas",
-    "meta_cid"
-  ]
-};
+/* O NEXA não sugere hipótese, CID, conduta nem perguntas: o servidor não pede isso à IA.
+   Os campos seguem na resposta, vazios, para manter o contrato com o aplicativo. */
+const semAssistencia = () => ({
+  hipotese_diagnostica: "",
+  orientacoes_alta: "",
+  sugestoes_perguntas: "",
+  meta_cid: "",
+});
 
 
 /* ============================================================
@@ -790,56 +765,6 @@ ${transcript}
 
 
 /* ============================================================
-   ASSISTÊNCIA CLÍNICA
-============================================================ */
-
-function assistancePrompt(
-  caseMode: string,
-  transcript: string,
-  docs: any
-) {
-
-  return `
-ETAPA 2 — HIPÓTESE DITA PELO MÉDICO.
-
-Esta etapa é SEPARADA da documentação factual e é apenas TRANSCRIÇÃO. Você não é um apoio diagnóstico.
-
-${caseInstruction(caseMode)}
-
-hipotese_diagnostica:
-
-Copie somente o diagnóstico ou a hipótese que o MÉDICO disse em voz alta nesta consulta, um por linha, na ordem em que foram ditos.
-
-Se o médico falou com dúvida, termine a linha com "?".
-
-Se o médico não disse nenhuma hipótese, devolva "" (vazio). Vazio é a resposta correta e esperada.
-
-NUNCA deduza, sugira, complete ou corrija hipótese a partir dos sintomas, do exame ou da documentação.
-
-Não use o que o paciente ou o acompanhante acha que tem, diagnósticos antigos, antecedentes, doenças de familiares nem perguntas.
-
-meta_cid, orientacoes_alta e sugestoes_perguntas:
-
-Devolva sempre "" (vazio). Não gere CID, conduta, orientação, prescrição nem pergunta.
-
-
-============================================================
-DOCUMENTAÇÃO
-============================================================
-
-${JSON.stringify(docs)}
-
-
-============================================================
-TRANSCRIÇÃO ORIGINAL
-============================================================
-
-${transcript}
-`;
-}
-
-
-/* ============================================================
    AUTENTICAÇÃO
 ============================================================ */
 
@@ -1048,8 +973,6 @@ async function openAIResponse(
   // Aggregate provider counters only; never log prompts or response text.
   if (name === "clinical_documentation") {
     emitUsage("clinical.documentation", model, response.usage);
-  } else if (name === "clinical_assistance") {
-    emitUsage("clinical.assistance", model, response.usage);
   }
 
   const text =
@@ -1102,7 +1025,7 @@ async function processCoreDocumentation(
     provider: "nexa-core",
     model: transcribeModel ? `${transcribeModel} + ${coreText.model}` : coreText.model,
     stages: ["transcription", "documentation"],
-    pipeline_version: "2026-09-02-v3.3.3-ps-antecedentes-dor-febre"
+    pipeline_version: "2026-12-28-v3.4.0-somente-documentacao"
   };
 }
 
@@ -1145,13 +1068,6 @@ async function processOpenAI(
       "OPENAI_STRUCTURING_MODEL"
     ) ||
     "gpt-5.6-terra";
-
-
-  const clinicalModel =
-    Deno.env.get(
-      "OPENAI_CLINICAL_MODEL"
-    ) ||
-    structModel;
 
 
   // The clinician-confirmed diarization path must not bill a second audio transcription.
@@ -1262,33 +1178,11 @@ async function processOpenAI(
 
   const docs = normalizeHdaSource(rawDocs,transcript);
 
-  /* ASSISTÊNCIA */
-
-  const assist =
-    await openAIResponse(
-
-      key,
-
-      clinicalModel,
-
-      assistancePrompt(
-        caseMode,
-        transcript,
-        docs
-      ),
-
-      assistanceSchema,
-
-      "clinical_assistance"
-
-    );
-
-
   return {
 
     fields: {
       ...docs,
-      ...assist
+      ...semAssistencia()
     },
     medication_review: reviewMedicationVolume(transcript, docs.medicacoes),
     assessment_source: "model_extracted_unverified",   // saída do modelo: não prova quem falou; o aplicativo não a usa como avaliação
@@ -1298,16 +1192,15 @@ async function processOpenAI(
       "openai",
 
     model:
-      `${transcribeModel} + ${structModel} + ${clinicalModel}`,
+      `${transcribeModel} + ${structModel}`,
 
     stages: [
       "transcription",
-      "documentation",
-      "clinical_assistance"
+      "documentation"
     ],
 
     pipeline_version:
-      "2026-09-02-v3.3.3-ps-antecedentes-dor-febre"
+      "2026-12-28-v3.4.0-somente-documentacao"
 
   };
 }
@@ -1625,31 +1518,11 @@ async function processGemini(
 
   const docs = normalizeHdaSource(rawDocs,transcript);
 
-  /* ASSISTÊNCIA */
-
-  const assist =
-    await geminiJson(
-
-      key,
-
-      model,
-
-      assistancePrompt(
-        caseMode,
-        transcript,
-        docs
-      ),
-
-      assistanceSchema
-
-    );
-
-
   return {
 
     fields: {
       ...docs,
-      ...assist
+      ...semAssistencia()
     },
     medication_review: reviewMedicationVolume(transcript, docs.medicacoes),
     assessment_source: "model_extracted_unverified",   // saída do modelo: não prova quem falou; o aplicativo não a usa como avaliação
@@ -1662,12 +1535,11 @@ async function processGemini(
 
     stages: [
       "transcription",
-      "documentation",
-      "clinical_assistance"
+      "documentation"
     ],
 
     pipeline_version:
-      "2026-09-02-v3.3.3-ps-antecedentes-dor-febre"
+      "2026-12-28-v3.4.0-somente-documentacao"
 
   };
 }
@@ -1933,9 +1805,6 @@ Deno.serve(
           : [
               Deno.env.get("OPENAI_TRANSCRIBE_MODEL") || "gpt-4o-transcribe",
               Deno.env.get("OPENAI_STRUCTURING_MODEL") || "gpt-5.6-terra",
-              Deno.env.get("OPENAI_CLINICAL_MODEL") ||
-                Deno.env.get("OPENAI_STRUCTURING_MODEL") ||
-                "gpt-5.6-terra",
             ].join(" + ");
 
       const {
