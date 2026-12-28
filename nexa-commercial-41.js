@@ -365,8 +365,10 @@ function combo(){
 }
 // ── Sinais de alarme: sugeridos pela hipótese, pelo CID ou pelo sistema; só entram depois que o médico confere e toca em Inserir.
 let alarme=null
-const PRAZOS=[['Se persistir','EM CASO DE PERSISTÊNCIA DOS SINTOMAS'],['24 horas','SE NÃO HOUVER MELHORA EM 24 HORAS'],['48 horas','SE NÃO HOUVER MELHORA EM 48 HORAS'],['72 horas','SE NÃO HOUVER MELHORA EM 72 HORAS'],['7 dias','SE NÃO HOUVER MELHORA EM 7 DIAS'],['Queda da febre ou 5º dia','NO DIA EM QUE A FEBRE BAIXAR OU, SE NÃO BAIXAR, NO 5º DIA DA DOENÇA']]
-const PRAZO_N={'48h':2,'72h':3,'7d':4,dengue:5}
+// O prazo vem da patologia, já escrito num campo que o médico pode apagar e reescrever (pedido do proprietário, 27/12/2026).
+const PRAZOS={'48h':'SE NÃO HOUVER MELHORA EM 48 HORAS','72h':'SE NÃO HOUVER MELHORA EM 72 HORAS','7d':'SE NÃO HOUVER MELHORA EM 7 DIAS',dengue:'NO DIA EM QUE A FEBRE BAIXAR OU, SE NÃO BAIXAR, NO 5º DIA DA DOENÇA'},PRAZO0='EM CASO DE PERSISTÊNCIA DOS SINTOMAS'
+// Trecho no meio da frase, na caixa escolhida pelo médico (sem maiúscula inicial na convencional).
+const cx=t=>{const x=cs(t);return capsNow()==='upper'||!/^\p{Lu}\p{Ll}/u.test(x)?x:x[0].toLocaleLowerCase('pt-BR')+x.slice(1)}
 const Al=()=>window.NexaAlarmesAlta
 const perfilRadar=()=>{try{return window.nexaRadarGuiado?.ativo?.()&&window.nexaRadarGuiado.estado().perfil||{}}catch{return {}}}
 const partesAl=t=>String(t||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)
@@ -374,11 +376,11 @@ const chaveAl=l=>l.map(x=>x.cid||x.sistema||x.nome).join('+')
 function usaBase(base,de){
  const k=chaveAl(base),meu=k&&prefs.alarmes?.[k]
  const op=base.length&&base[0].sistema?Al()?.lista(base[0].sistema)||[]:Al()?.sinais(base,perfilRadar())||[]
- Object.assign(alarme,{base,de,opcoes:[...new Set([...op,...partesAl(meu)])],texto:meu||op.join(', '),meu:!!meu,busca:'',achados:[]})
- if(!alarme.prazoMeu)alarme.prazo=PRAZO_N[Al()?.prazo(base)]||0
+ Object.assign(alarme,{base,de,opcoes:[...new Set([...op,...partesAl(meu)].map(cx))],texto:(meu?partesAl(meu):op).map(cx).join(', '),meu:!!meu,busca:'',achados:[]})
+ if(!alarme.prazoMeu)alarme.prazo=cx(PRAZOS[Al()?.prazo(base)]||PRAZO0)
 }
 function abreAlarme(itens){
- alarme={itens,prazo:0,id:d}
+ alarme={itens,prazo:cx(PRAZO0),id:d}
  const meus=dx(),rad=meus.length?[]:doRadar()
  usaBase(meus.length?meus:rad,meus.length?'da sua avaliação':rad.length?'do Radar':'')
  if(!alarme.opcoes.length)usaBase([],'')
@@ -388,20 +390,20 @@ function alarmeHtml(){
  const A=alarme,tem=new Set(partesAl(A.texto).map(clean)),nome=A.base.map(x=>x.nome+(x.cid?' · '+x.cid:'')).join(' + ')
  return `<div class=between><span>${nome?`Para <b>${esc(nome)}</b> <small>(${esc(A.meu?'seu texto salvo':A.de)})</small>`:'<b>Sem hipótese definida.</b> <small>Escolha um CID ou um sistema, ou deixe genérico.</small>'}</span></div>
  ${A.opcoes.length?`<div class=row id=alarmeOps>${A.opcoes.map((x,n)=>b('alTroca:'+n,x,'sm '+(tem.has(clean(x))?'on':'ghost'),'',`aria-pressed="${tem.has(clean(x))}"`)).join('')}</div>`:''}
- <label>Sinais de alarme<textarea id=alarmeTxt rows=3 placeholder="Vazio entra como: sinais de alarme">${esc(A.texto)}</textarea></label>
- <div class=row><small>Reavaliar:</small>${PRAZOS.map(([t],n)=>n===5&&A.prazo!==5&&Al()?.prazo(A.base)!=='dengue'?'':b('alPrazo:'+n,t,'sm '+(n===A.prazo?'on':''))).join('')}</div>
+ <label>Sinais de alarme<textarea id=alarmeTxt rows=3 placeholder="${esc(cx('Vazio entra como: sinais de alarme'))}">${esc(A.texto)}</textarea></label>
+ <label>Reavaliação<input id=alarmePrazo autocomplete=off value="${esc(A.prazo)}"></label>
  <details ${nome?'':'open'}><summary>${nome?'Trocar CID ou sistema':'Escolher CID ou sistema'}</summary><div class=stack><input type=search id=alarmeCid autocomplete=off placeholder="Buscar CID ou diagnóstico" aria-label="Buscar CID ou diagnóstico" value="${esc(A.busca)}"><div class=row id=alarmeAchados></div><div class=row>${(Al()?.SISTEMAS||[]).map(([n],i)=>b('alSistema:'+i,n,'sm')).join('')}</div></div></details>
  <div class=between><div class=row>${b('alGenerico','Deixar genérico','link')}${A.base.length?`<label class=row><input type=checkbox id=alarmeSalva>Guardar este texto para ${esc(A.base.map(x=>x.nome).join(' + '))}</label>`:''}</div><button type=button class=primary id=alarmeOK data-a="alOK">Inserir</button></div>`
 }
-const leAlarme=()=>{if($('alarmeTxt'))alarme.texto=$('alarmeTxt').value}
+const leAlarme=()=>{if($('alarmeTxt'))alarme.texto=$('alarmeTxt').value;const x=$('alarmePrazo')?.value.trim();if(x!==undefined&&x!==alarme.prazo){alarme.prazo=x;alarme.prazoMeu=true}}
 const pintaAlarme=()=>{const s=$('alarmeSalva')?.checked;$('alarmeBox').innerHTML=alarmeHtml();if(s&&$('alarmeSalva'))$('alarmeSalva').checked=true}
 function confirmaAlarme(){
  if(!alarme||alarme.id!==d)return stale()
  leAlarme()
- if(/[\[\]]/.test(alarme.texto))return fail('Tire os colchetes do texto.')
+ if(/[\[\]]/.test(alarme.texto+alarme.prazo))return fail('Tire os colchetes do texto.')
  const lista=partesAl(alarme.texto),k=chaveAl(alarme.base)
  if($('alarmeSalva')?.checked&&k&&lista.length){prefs.alarmes={...(prefs.alarmes||{}),[k]:lista.join(', ').slice(0,600)};save()}
- const v={'SINAIS DE ALARME':lista.join(', ')||'SINAIS DE ALARME',PRAZO:PRAZOS[alarme.prazo][1]}
+ const v={'SINAIS DE ALARME':lista.join(', ')||'SINAIS DE ALARME',PRAZO:alarme.prazo.replace(/[.\s]+$/,'')||PRAZO0}
  const itens=alarme.itens.map(x=>soCampos(x.text)?{...x,text:x.text.replace(/\[([^\[\]\n]+)\]/gu,(_,c)=>v[c]),params:{...v,base:k||'generico'}}:x)
  alarme=null;closeBox();entra(itens)
 }
@@ -729,10 +731,9 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'combo':return combo()
  case 'alOK':return confirmaAlarme()
  case 'alTroca':{leAlarme();const x=alarme.opcoes[i],l=partesAl(alarme.texto),n=l.findIndex(y=>clean(y)===clean(x));if(n>=0)l.splice(n,1);else l.push(x);alarme.texto=l.join(', ');return pintaAlarme()}
- case 'alPrazo':leAlarme();alarme.prazo=i;alarme.prazoMeu=true;return pintaAlarme()
- case 'alGenerico':alarme.texto='';alarme.base=[];alarme.opcoes=[];if(!alarme.prazoMeu)alarme.prazo=0;return pintaAlarme()
- case 'alSistema':{const [n,c]=Al().SISTEMAS[i];usaBase([{nome:n,sistema:c}],'por sistema');return pintaAlarme()}
- case 'alCid':{const x=JSON.parse(decodeURIComponent(k));usaBase([x],'pelo CID');if(!alarme.opcoes.length)toast('Sem sugestão para este CID. Escolha o sistema ou escreva.');return pintaAlarme()}
+ case 'alGenerico':leAlarme();alarme.texto='';alarme.base=[];alarme.opcoes=[];if(!alarme.prazoMeu)alarme.prazo=cx(PRAZO0);return pintaAlarme()
+ case 'alSistema':{leAlarme();const [n,c]=Al().SISTEMAS[i];usaBase([{nome:n,sistema:c}],'por sistema');return pintaAlarme()}
+ case 'alCid':{leAlarme();const x=JSON.parse(decodeURIComponent(k));usaBase([x],'pelo CID');if(!alarme.opcoes.length)toast('Sem sugestão para este CID. Escolha o sistema ou escreva.');return pintaAlarme()}
  case 'procedure':pendingAct=i;return modal('Detalhar procedimento',suture.map((name,n)=>`<label>${name}<input id="detail${n}" value="${esc(d.acts[i].details?.[n])}"></label>`).join('')+b('detailOK','Salvar','primary'))
  case 'detailOK':{
    const details=suture.map((_,n)=>$('detail'+n).value.trim())
@@ -1101,7 +1102,7 @@ function boot(){
   if(e.key!=='Enter'||e.isComposing||!validScope())return
   const id=e.target.id
   if(id?.startsWith('param')&&pendingAct){e.preventDefault();return fillParams()}
-  if(id==='alarmeTxt'){e.preventDefault();return confirmaAlarme()}
+  if(id==='alarmeTxt'||id==='alarmePrazo'){e.preventDefault();return confirmaAlarme()}
   if(!withinVisit())return
   if(id==='examSearch'){e.preventDefault();if(!exBusca.trim())return;syncFields();const i=achaExame()[0],m=achaModelo()[0];if(i!==undefined)chooseNormal(i);else if(m){exBusca='';action('insert',m.id)}}
   if(id==='dxBusca'){e.preventDefault();syncFields();const x=dxAchados[0]||(dxBusca.trim()&&{nome:dxBusca.trim(),cid:''});if(x)poeDx(x)}

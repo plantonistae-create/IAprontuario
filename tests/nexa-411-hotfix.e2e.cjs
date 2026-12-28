@@ -54,6 +54,8 @@ for(const [view,vp,ctx] of [['desktop',{width:1440,height:1000},{}],['mobile',{w
   assert.equal(await fieldVal(q,'hda'),'dor há 2 dias, usa dipirona 500 mg vo','physician text preserved in convencional')
   await q.locator('#ce41Acts [data-a="act:9"]').first().click();await sleep(400)
   const act=await q.evaluate(()=>document.getElementById('conductRecordText').value);assert.ok(/[a-zà-ÿ]/u.test(act)&&/^[A-ZÀ-Ý]/u.test(act),'conduct sentence case: '+act)
+  await q.locator('#ce41Acts [data-a="act:8"]').first().click();await q.locator('#ce41Panel details').evaluate(e=>{e.open=true});await q.locator('#ce41Panel [data-a="alSistema:0"]').click();assert.match(await q.locator('#ce41Panel #alarmeTxt').inputValue(),/^fraqueza .*fala enrolada/);assert.match(await q.locator('#ce41Panel #alarmePrazo').inputValue(),/^em caso de persistência/)
+  await q.locator('#ce41Panel [data-a="alOK"]').click();await sleep(400);assert.match(await q.evaluate(()=>document.getElementById('conductRecordText').value),/Oriento retorno imediato em caso de fraqueza .* ou piora clínica, e reavaliação em caso de persistência dos sintomas\./)
   await q.locator('#nexaFlowCopyAll').click();const clip=await q.evaluate(()=>__qa.clipboard);assert.ok(clip.includes('dor há 2 dias'),clip.slice(0,160))
   await s2.p.context().close();assert.deepEqual(s2.errs,[])})
  await t('Radar: permanent cards hold allergies / comorbidities / medicines; no priority question duplicates them (respiratory)',async()=>{
