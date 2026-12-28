@@ -15,7 +15,7 @@ let toastTimer
 function toast(s){$('notice').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').textContent='',3700)}
 function modal(t,h){dialogVisit=visit();const m=$('dialog');m.innerHTML=`<div class="stack"><div class="between"><h2>${esc(t)}</h2>${ib('close','close','Fechar')}</div>${h}<small role="alert" id="error"></small></div>`;if(!m.open)m.showModal();m.scrollTop=0}
 function fail(s){if($('dialog').open)$('error').textContent=s;else toast(s)}
-const closeBox=()=>$('dialog').close()
+const closeBox=()=>{const lesson=$('licaoDia');if(lesson)lesson.value='';$('dialog').close()}
 
 const library={
   "version": "nexa.library/2.0-draft.1",
@@ -223,7 +223,7 @@ function normalizeNative(){
  for(const i of visibleFields){const n=native(i);if(!n||n.disabled||n.readOnly)continue;const v=cs(n.value);if(v!==n.value){writing=true;try{n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}))}finally{writing=false}}}
  syncFields()
 }
-function update(i,v){v=cs(v);assertWritable(i);if(d.f[i]!==v){d.edits.push({i,old:d.f[i],at:Date.now()});d.f[i]=v;write(i,v)}}
+function update(i,v){v=cs(v);assertWritable(i);if(d.f[i]!==v){const before=d.f[i];d.edits.push({i,old:before,at:Date.now()});d.f[i]=v;write(i,v);try{window.nexaFecharDia?.edited(nativeKeys[i],before,v)}catch{}}}
 function composeExam(exam=d.exam){return cs(composeExamRaw(exam))}
 function composeExamRaw(exam=d.exam){return join(Object.entries(exam).sort(([a],[b])=>orderOf().indexOf(+a)-orderOf().indexOf(+b)).map(([n,r])=>{let s=join(Object.entries(r).map(([where,parts])=>{let row=join(Object.entries(parts).map(([k,v])=>v?(k==='Modelo'||v.toLowerCase().startsWith(k.toLowerCase()+' ')?'':k+': ')+v:''),'. ');return row?(where==='geral'?'':where+' — ')+row:''}),'. ');return s?systems[n].toUpperCase()+': '+s:''}))}
 function composeActs(acts=d.acts){return join(acts.map(x=>cs(x.text)))}
@@ -773,6 +773,8 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'saveTpl':{let v={id:k||uid(),name:$('tplName').value.trim(),type:$('tplType').value,text:$('tplText').value.trim()};if(!v.name||!v.text)return fail('Preencha nome e texto.');if(t)Object.assign(t,v);else prefs.templates.push(v);closeBox();if(page==='condutas'){lerRascunho();save();return shell()}libPage='Meus modelos';break}
  case 'removeTpl':if(confirm('Excluir o modelo?'))prefs.templates=prefs.templates.filter(x=>x!==t);if(page==='condutas'){save();return shell()}break
  case 'close':return closeBox()
+ case 'fecharDia':return fecharDia()
+ case 'copiarDia':return copiarDia()
  case 'prefs':return showPage('prefs')
  case 'go':return showPage(k==='site'?'site':'prefs')
  case 'library':libPage='Condutas';category='Frequentes';filter='';return showPage('library')
@@ -960,6 +962,24 @@ function use(id){
  if(d)toast('Preferência para as próximas consultas. Atendimento atual preservado.')
 }
 function preferences(){showPage('prefs')}
+let resumoDia=null
+async function fecharDia(){
+ resumoDia=null
+ const who=owner,gen=revision
+ modal('Fechar o dia',`<div id=resumoDia>Carregando…</div><label>O que o NEXA errou, em uma frase (opcional)<textarea id=licaoDia rows=3 autocomplete=off spellcheck=false></textarea></label><small>Conte só o erro, sem nome, data, local ou história do paciente.</small>${b('copiarDia','Copiar para o chat','primary','copy','disabled')}`)
+ const box=$('resumoDia'),summary=await window.nexaFecharDia?.summary()
+ if(!validScope()||owner!==who||gen!==revision||!$('dialog').open||$('resumoDia')!==box)return
+ if(!summary){box.textContent='Não foi possível ver as contagens deste dia.';return}
+ resumoDia=summary
+ box.innerHTML=`<p><b>${summary.total} ${summary.total===1?'atendimento':'atendimentos'} hoje</b></p>${summary.list.length?`<ul>${summary.list.map(x=>`<li>${esc(x.label)}: ${x.count} ${x.count===1?'vez':'vezes'}</li>`).join('')}</ul>`:'<p>Nenhum campo precisou de correção hoje.</p>'}`
+ $('dialog').querySelector('[data-a="copiarDia"]').disabled=false
+}
+async function copiarDia(){
+ const resumo=resumoDia,licao=$('licaoDia')?.value.trim()||'',who=owner
+ if(!resumo)return
+ try{await navigator.clipboard.writeText(window.nexaFecharDia.message(resumo,licao));if(validScope()&&owner===who&&resumoDia===resumo){closeBox();toast('Resumo copiado')}}catch{if(validScope()&&owner===who)fail('Não foi possível copiar. Tente novamente.')}
+}
+
 function prefsPage(){
  const rad=gate()?.capability('radar')?check('pRad','Radar ao iniciar',prefs.radar??gate().preferenceFor()):''
  return heading('Preferências','Padrões para atendimentos sem local definido.')+`<section class="box stack"><label>Documentação<select id=pMode>${options(modes,prefs.mode)}</select></label>
@@ -969,6 +989,7 @@ function prefsPage(){
  <h3>Ordem do exame físico</h3><div class=between>Global ${b('orderGlobal','Organizar','sm')}</div>
  ${prefs.sites.filter(s=>!s.archived).map(s=>`<div class=between><div>${esc(s.name)}<small>${validOrder(s.examOrder)?'Ordem própria':'Herda a ordem global'}</small></div>${b('orderSite:'+s.id,'Organizar','sm')}</div>`).join('')}
  <small>Preferências da sua conta, em qualquer computador. O local ativo é lembrado em cada computador. Os locais podem ter padrões próprios. Não inclua dados de pacientes.</small></section>
+ <section class="box stack"><h2>Fechar o dia</h2><p>Veja os campos que mais corrigiu hoje neste aparelho.</p><div class=row>${b('fecharDia','Fechar o dia')}</div></section>
  <section class="box stack"><h2>Conta</h2><p>Dados de acesso, senha e configurações do aplicativo.</p><div class=row>${b('tool:settings','Configurações da conta','','prefs')}</div></section>`
 }
 function browse(){showPage('library')}
@@ -1094,6 +1115,7 @@ function boot(){
  const top=byId('nfTop')
  if(!top)return
  mount('Panel',document.body,'<div id=app><dialog id=dialog></dialog><div id=notice role=status></div></div>')
+ $('dialog').addEventListener('close',()=>{if(!$('dialog').open){const lesson=$('licaoDia');if(lesson)lesson.value='';resumoDia=null}})
  mount('Exam',byId('examPhysicalBlock'),'<div class=stack id=sec1></div>',byId('examPhysicalBlock').querySelector('.field-head')?.nextSibling)
  mount('Acts',byId('conductBlock'),'<div class=stack id=act41></div>',byId('conductBlock').querySelector('.conduct-picker'))
  mount('Dx',document.querySelector('.field[data-key="hipotese_diagnostica"]').parentElement,'<div class=stack id=dx41></div>',document.querySelector('.field[data-key="hipotese_diagnostica"]'))

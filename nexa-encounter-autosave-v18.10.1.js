@@ -557,6 +557,7 @@ async function preserve(reason='autosave',{sync=true}={}){
  const rec=await putBuilt(reason,existingId,fields,capturedOwner);if(!rec)return null;
  assertOwnerStill(capturedOwner);
  editedAfterReconciliation.delete(rec.encounter_id);
+ try{if(meaningful(rec.fields))window.nexaFecharDia?.checkpoint(rec.owner_user_id,rec.encounter_id,rec.created_at)}catch{}
  window.dispatchEvent(new CustomEvent('nexa:encounter-local-saved',{detail:{encounter_id:rec.encounter_id,state:rec.encounter_state,reason}}));
  if(rec.sync_state==='conflict')window.dispatchEvent(new CustomEvent('nexa:encounter-sync-conflict',{detail:{encounter_id:rec.encounter_id}}));
  if(sync&&rec.sync_state!=='conflict'&&navigator.onLine!==false)void syncOne(rec);
