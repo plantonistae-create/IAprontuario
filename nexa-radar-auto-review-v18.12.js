@@ -292,7 +292,7 @@ function bind(){
  window.addEventListener('nexa:clinical-processing',e=>{const state=e.detail?.state;if(state==='processing')setPhase('processing','processing-event');else if(state==='structured'){mergePreProcessVitals();setPhase('review','structured-event');renderFinalPending(lastState)}else if(state==='error')setPhase('error','processing-error-event')});
  observeStatus();mounted=true;syncPhase('mount');render(window.nexaRadar.state);return true;
 }
-let tries=0;const timer=setInterval(()=>{if(bind()||++tries>120)clearInterval(timer)},100);
+let tries=0;const timer=setInterval(()=>{if(bind()||$('nexaUnifiedFlow')&&++tries>120)clearInterval(timer)},100);
 window.addEventListener('nexa:continuous-soap-mounted',()=>setTimeout(bind,0));
 window.nexaRadarAutoReview1812={bind,render,captureVitals,renderFinalPending,setPhase,syncPhase,get phase(){return phase},vitals:()=>({captured:Object.fromEntries(vitalCache),confirm:Object.fromEntries(vitalAmbiguities)})};
 })();

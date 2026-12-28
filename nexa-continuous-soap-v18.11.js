@@ -369,7 +369,7 @@ document.addEventListener('click',e=>{
  }
 },true);
 
-let tries=0;const timer=setInterval(()=>{if(mount()||++tries>80)clearInterval(timer)},125);
+let tries=0;const timer=setInterval(()=>{if(mount()||$('nexaStageHost')&&++tries>80)clearInterval(timer)},125);
 window.addEventListener('nexa:consultation-reset',()=>setTimeout(()=>{
  ['identifySpeakersLegacy','identifySpeakers','identifySpeakersToolbar'].forEach(id=>{if($(id))$(id).checked=false});
  ensureConductLibraryOpen();
