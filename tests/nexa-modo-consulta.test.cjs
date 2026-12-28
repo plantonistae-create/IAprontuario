@@ -9,9 +9,14 @@ test('hipótese dita pelo médico entra; com dúvida entra interrogada',()=>{
 test('paciente, pergunta, negação, familiar e passado não viram avaliação',()=>{
   for(const t of ['Paciente: Acho que é gripe.','Médico: Será que é pneumonia?','Médico: Não é pneumonia.','Médico: Sua mãe tem pneumonia?','Médico: Já teve pneumonia?','Estou com tosse e febre.',''])assert.deepEqual(o(t),[],t)
 })
+test('quem falou: rótulo no meio da linha separa médico de paciente',()=>{
+  assert.deepEqual(o('Médico: O que o senhor sente? Paciente: Isso parece uma pneumonia.'),[]);assert.deepEqual(o('Médico: Certo. Acompanhante: Pode ser dengue. Médico: Isso é uma IVAS.'),['IVAS J06.9'])
+  assert.deepEqual(o('Isso é dengue, né?'),[]);assert.deepEqual(o('Médico: Isso é uma IVAS, né?'),['IVAS J06.9']);assert.deepEqual(o('Isso parece uma gastroenterite, tá?'),['Gastroenterite aguda A09'])
+  assert.deepEqual([M.ouvirHipoteses('Médico: Isso é uma IVAS.')[0].medico,M.ouvirHipoteses('Isso é uma IVAS.')[0].medico],[true,false])
+})
 test('texto da IA: hipótese, CID, conduta e orientação são descartados; o resto fica',()=>{
   const r=M.limpar({hda:'x',hipotese_diagnostica:'cefaleia',meta_cid:'R51',conduta:'dipirona',orientacoes_alta:'y',sugestoes_perguntas:'z'});assert.deepEqual(r,{hda:'x',hipotese_diagnostica:'',meta_cid:'',conduta:'',orientacoes_alta:'',sugestoes_perguntas:''})
-  assert.deepEqual(M.doServidor({fields:{hipotese_diagnostica:'cefaleia'}}),[],'servidor antigo não vale');assert.equal(M.doServidor({assessment_source:'physician_spoken',fields:{hipotese_diagnostica:'gastroenterite'}})[0].cid,'A09')
+assert.equal(M.doServidor,undefined,'hipótese do servidor nunca é aceita')
 })
 test('chamadas que sugerem são barradas; transcrição e estruturação seguem',()=>{
   for(const f of ['clinical-assistant','clinical-plan','realtime-radar'])assert.ok(M.barrada('https://x/functions/v1/'+f),f)
@@ -21,5 +26,5 @@ test('todo roteiro citado pelos diagnósticos existe',()=>{for(const d of M.DIAG
 test('conteúdo reservado fica fora do aplicativo; servidor só transcreve a hipótese',()=>{
   assert.ok(!fs.existsSync(path.join(raiz,'core/radar/condutas-reservadas.json')),'o site público não pode servir conduta reservada')
   for(const f of ['index.html','sw.js',...fs.readdirSync(raiz).filter(x=>/^nexa-.*\.js$/.test(x))])assert.doesNotMatch(fs.readFileSync(path.join(raiz,f),'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm,''),/condutas-reservadas/,f)
-  const s=fs.readFileSync(path.join(raiz,'supabase/functions/process-consultation/index.ts'),'utf8');assert.match(s,/NUNCA deduza, sugira/);assert.equal(s.split('assessment_source: "physician_spoken"').length,3)
+  const s=fs.readFileSync(path.join(raiz,'supabase/functions/process-consultation/index.ts'),'utf8');assert.match(s,/NUNCA deduza, sugira/);assert.doesNotMatch(s,/physician_spoken/)
 })

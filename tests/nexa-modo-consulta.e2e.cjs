@@ -34,7 +34,7 @@ const SUGESTAO=/hip[oó]tese sugerida|considerar tamb[eé]m|pensar (?:tamb[eé]m
   const v=await campo('hipotese_diagnostica');assert.match(v,/^GASTROENTERITE AGUDA\s+AMIGDALITE BACTERIANA\?$/);assert.doesNotMatch(v,/cefaleia/i)
   const d=await p.evaluate(()=>window.nexaClinicalBridge18101.diagnosticos());assert.deepEqual(d.map(x=>x.cid),['A09','J03.9'])
   assert.match(await p.locator('#ce41Dx .dxOuvi').first().innerText(),/isso parece uma gastroenterite/);assert.ok(await p.locator('#ce41Dx #dxFontes a').count())
-  assert.equal(await p.evaluate(()=>window.nexaClinicalBridge18101.assessment().ai),'');const s=await p.evaluate(()=>JSON.stringify(window.nexaClinicalBridge18101.meta()));assert.match(s,/physician_spoken_assessment/);assert.doesNotMatch(s,/isso parece/i)
+  assert.equal(await p.evaluate(()=>window.nexaClinicalBridge18101.assessment().ai),'');const s=await p.evaluate(()=>JSON.stringify(window.nexaClinicalBridge18101.meta()));assert.match(s,/spoken_assessment_recognized.*"confirmed":false/);assert.doesNotMatch(s,/isso parece/i)
   assert.equal(await campo('conduta'),'','plano começa vazio');assert.doesNotMatch(await visivel(),SUGESTAO);await foto('revisao')})
  await t('plano: frase de uso de IA entra na cópia e o combo usa a avaliação do médico, com fonte',async()=>{
   await a('Acts','combo').click();assert.match(await p.locator('#ce41Panel #alarmeFonte').innerText(),/Fonte|sem fonte/);await foto('alarme');await a('Panel','alOK').click()
@@ -53,6 +53,9 @@ const SUGESTAO=/hip[oó]tese sugerida|considerar tamb[eé]m|pensar (?:tamb[eé]m
   await nova();if(await p.evaluate(()=>document.body.dataset.nexaClinicalPhase!=='consult'))await nav('mic');const n=await p.evaluate(()=>(window.__qa.processCalls||[]).length)
   await p.locator('#ce41SemIA').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review');await a('Exam','normal:0').waitFor();await a('Exam','normal:0').click();await sleep(500)
   assert.match(await campo('exame_fisico'),/ESTADO GERAL/);assert.equal(await p.evaluate(()=>(window.__qa.processCalls||[]).length),n);assert.equal(await p.evaluate(()=>window.nexaRadarTransport.recording()),false)
+  // recusa trava de verdade: nem marcando o consentimento de novo a gravação abre nesta consulta
+  assert.deepEqual(await p.evaluate(()=>['consent','recBtn','processBtn'].map(i=>i==='consent'?document.getElementById(i).checked:document.getElementById(i).disabled)),[false,true,true])
+  await p.evaluate(()=>{const c=document.getElementById('consent');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('recBtn').click()});await sleep(900);assert.equal(await p.evaluate(()=>window.nexaRadarTransport.recording()),false);assert.equal(await p.evaluate(()=>window.lastProcessedMeta.sem_ia),true)
   assert.match(await p.evaluate(()=>window.nexaContinuousSoap1811.composeSoap()),/sem uso de intelig[eê]ncia artificial/i);await foto('sem-ia')})
  await t('calculadora abre nos escores, sem dose e sem pergunta à IA',async()=>{
   await nav('library');await a('Page','tool:calc').click();await p.locator('#calcPane').waitFor();for(const s of ['#pedsPane','#chatPane','#clinicalModal .tab[data-pane=pedsPane]','#clinicalModal .tab[data-pane=chatPane]'])assert.equal(await p.locator(s).isVisible(),false,s)

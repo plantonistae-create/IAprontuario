@@ -47,11 +47,16 @@ const RELATO=/\b(doutora?|disse(?:ram)? que|falou que|falaram que|me falaram|eu 
 const NEGA=/\b(?:nao (?:e|esta|parece|tem (?:cara|jeito) de|acho que (?:e|seja)|se trata de|deve ser)|sem sinais? de|descarto|descartad[oa]|afastad[oa]|excluid[oa])\b/
 // "…, tá bom?" no fim não faz da frase uma pergunta.
 const FECHO=/,?\s*(?:t[áa](?: bom| certo)?|certo|ok|viu|entendeu|n[ée]|beleza)\s*\?\s*$/i
+// Sem saber quem falou, "né?" e "certo?" podem ser o paciente perguntando: continuam sendo pergunta.
+const FECHO_SEM_DONO=/,?\s*(?:t[áa](?: bom)?|viu)\s*\?\s*$/i
 function partes(t){
  const out=[]
  for(const linha of String(t||'').split(/\n+/)){
-  const m=linha.match(/^\s*([A-Za-zÀ-ú]{2,14})\s*:\s*/),quem=m&&QUEM.test(norm(m[1])+':')?norm(m[1]):''
-  for(const f of (quem?linha.slice(m[0].length):linha).match(/(?:[^.?!]|\.(?=\d))+[.?!]*/g)||[]){const x=f.trim().replace(FECHO,'');if(x)out.push({f:x,quem})}
+  // O rótulo de quem falou pode vir no meio da linha: cada um abre um trecho novo.
+  const cortes=[...linha.matchAll(/([A-Za-zÀ-ú]{2,14})\s*:\s*/g)].filter(m=>QUEM.test(norm(m[1])+':')),trechos=[]
+  if(!cortes.length||cortes[0].index>0)trechos.push([linha.slice(0,cortes[0]?.index??linha.length),''])
+  cortes.forEach((m,i)=>trechos.push([linha.slice(m.index+m[0].length,cortes[i+1]?.index??linha.length),norm(m[1])]))
+  for(const [trecho,quem] of trechos)for(const f of trecho.match(/(?:[^.?!]|\.(?=\d))+[.?!]*/g)||[]){const x=f.trim().replace(quem?FECHO:FECHO_SEM_DONO,'');if(x)out.push({f:x,quem})}
  }
  return out
 }
@@ -76,7 +81,7 @@ function ouvirHipoteses(texto){
    for(const {d} of achados){
     const n=l.findIndex(x=>x.d===d)
     if(n>=0)l.splice(n,1)
-    if(!sai)l.push({d,nome:d.nome+(duvida?'?':''),cid:d.cid,id:d.id,frase:f.slice(0,160)})
+    if(!sai)l.push({d,nome:d.nome+(duvida?'?':''),cid:d.cid,id:d.id,frase:f.slice(0,160),medico:!!quem})
    }
    if(sai)ligado=false
   }
@@ -88,8 +93,6 @@ function ouvirHipoteses(texto){
 const SO_MEDICO=['hipotese_diagnostica','meta_cid','orientacoes_alta','sugestoes_perguntas','conduta']
 /** Campos da estruturação sem hipótese, CID, conduta, orientação ou perguntas da IA. */
 const limpar=campos=>{const o={...(campos||{})};if(ativo())for(const k of SO_MEDICO)if(k in o)o[k]='';return o}
-/** Hipótese que o servidor TRANSCREVEU da fala do médico; só vale quando ele declara essa origem. O CID vem da nossa lista, nunca do servidor. */
-const doServidor=p=>p?.assessment_source!=='physician_spoken'?[]:String(p.fields?.hipotese_diagnostica||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,6).map(x=>{const n=norm(x),d=DIAG.find(d=>{d.re.lastIndex=0;return d.re.test(n)});return{nome:x.slice(0,160),cid:d?.cid||'',id:d?.id||null,frase:''}})
 
 const FRASE='Texto transcrito e organizado com apoio de inteligência artificial (NEXA), com ciência do paciente e revisão do médico.'
 const FRASE_SEM='Paciente optou por atendimento sem uso de inteligência artificial.'
@@ -99,7 +102,7 @@ const fraseIA=meta=>!ativo()||!meta?'':meta.sem_ia===true?FRASE_SEM:(meta.provid
 // ───── chamadas barradas ─────
 const BARRADAS=/\/functions\/v1\/(clinical-assistant|clinical-plan|realtime-radar)(?:[/?#]|$)/
 const barrada=url=>ativo()&&BARRADAS.test(String(url||''))
-const api={VERSAO,ativo,ouvirHipoteses,limpar,doServidor,fraseIA,barrada,DIAG:DIAG.map(({nome,cid,id})=>({nome,cid,id})),FRASE,FRASE_SEM}
+const api={VERSAO,ativo,ouvirHipoteses,limpar,fraseIA,barrada,DIAG:DIAG.map(({nome,cid,id})=>({nome,cid,id})),FRASE,FRASE_SEM}
 if(typeof module==='object'&&module.exports){module.exports=api;return}
 root.NexaModoConsulta=Object.freeze(api)
 const original=root.fetch

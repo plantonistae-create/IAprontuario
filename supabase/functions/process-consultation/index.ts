@@ -1285,7 +1285,7 @@ async function processOpenAI(
       ...assist
     },
     medication_review: reviewMedicationVolume(transcript, docs.medicacoes),
-    assessment_source: "physician_spoken",   // modo consulta: a hipótese é transcrição da fala do médico, nunca sugestão
+    assessment_source: "model_extracted_unverified",   // saída do modelo: não prova quem falou; o aplicativo não a usa como avaliação
     final_transcript: transcript,   // internal: removed by shapeResult() unless the caller opted in
 
     provider:
@@ -1643,7 +1643,7 @@ async function processGemini(
       ...assist
     },
     medication_review: reviewMedicationVolume(transcript, docs.medicacoes),
-    assessment_source: "physician_spoken",   // modo consulta: a hipótese é transcrição da fala do médico, nunca sugestão
+    assessment_source: "model_extracted_unverified",   // saída do modelo: não prova quem falou; o aplicativo não a usa como avaliação
     final_transcript: transcript,
 
     provider:
