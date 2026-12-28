@@ -22,6 +22,6 @@ As contagens já incluem as regras fixas (`ajustar`), que levaram o 8B de 3 para
 2. O 8B precisa de treino antes de escrever prontuário. O material de treino não pode vir da OpenAI, do Codex nem do Claude.
 3. A tomada para ligar o Core existe e está desligada (`nexa-core-text-v1`).
 
-Repetir: `montar.mjs` → `gerar.py` → `conferir.mjs`, em `core/bench/texto-local`. Os 10 casos de conferência já foram vistos e contam como desenvolvimento daqui em diante.
+Repetir: `montar.mjs` → `gerar.py` → `conferir.mjs`, em `tools/core-texto-local`. Os 10 casos de conferência já foram vistos e contam como desenvolvimento daqui em diante.
 
 NEXA Core: Data e Audit não aplicáveis (nenhum dado real); preservação, recuperação e exportação não mudam; evolução coberta pelos casos e testes.

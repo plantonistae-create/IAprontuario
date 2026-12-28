@@ -65,7 +65,7 @@ test("clinical negatives and doctor questions are never inferred",()=>{
 
 test("documentation policy is shared by OpenAI and Gemini routes",()=>{
  const calls=processing.match(/documentationPrompt\(/g)||[];
- assert.equal(calls.length,3,"one prompt function and one call per provider");
+ assert.equal(calls.length,4,"one prompt function and one call per provider (OpenAI, Gemini, NEXA Core)");
  assert.match(processing,/buildAutomaticSpeakerTranscript\(body\?\.segments\)/);
  assert.match(docPrompt,/Na consulta usual entre médico e paciente/);
 });
