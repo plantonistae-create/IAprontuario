@@ -174,6 +174,15 @@ const proibidos = {
     ['fato:sim', /dificuldade respiratoria|falta de ar|enchimento facial|inchaco na boca/],
     ['medicacoes', /levotiroxina/],
   ],
+  'quinto-tontura': [
+    ['hda',/nega[^.]*(?:tont|enjoo|vomit)/i], ['comorbidades',/avc|derrame|nega press/i], ['alergias',/nega/i],
+  ],
+  'quinto-corte': [
+    ['hda',/nega[^.]*(?:sangr|dorm|dobrar)/i], ['comorbidades',/press/i], ['alergias',/anestesia/i],
+  ],
+  'quinto-asma': [
+    ['hda',/nega[^.]*(?:falta de ar|tosse)/i], ['alergias',/nega|remedio/i], ['comorbidades',/nega/i],
+  ],
   'quarto-costas': [
     ['hda',/zumbido|nega[^.]*(?:lombar|formig)/i], ['alergias',/alcool/i], ['antecedentes',/nega apendic|(?:^|; )cirurgia (?:de|da|na) coluna/i],
   ],
@@ -191,7 +200,7 @@ const proibidos = {
 };
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
-test('doze consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
+test('quinze consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
   const {casos} = JSON.parse(fs.readFileSync(new URL('./fixtures/core-fatos-pares-saida-real.json',import.meta.url)));
   let total=0, acertos=0, falsas=0;
   for (const c of casos) {
@@ -212,7 +221,7 @@ test('doze consultas inventadas: placar por consulta e afirmações falsas separ
     assert.equal(r.auditoria.elegivel_avaliacao,false);
   }
   console.log('Placar:',acertos+'/'+total,'; afirmações falsas:',falsas);
-  assert.equal(casos.length,12);
+  assert.equal(casos.length,15);
   assert.equal(falsas,0);
   assert.ok(acertos >= total*0.9);
 });

@@ -2481,6 +2481,606 @@
      "saida": "1 | nada | tem: - | não tem: -  \n2 | nada | tem: - | não tem: -"
     }
    ]
+  },
+  {
+   "id": "quinto-tontura",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Bom dia, dona. O que está sentindo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tudo gira quando eu viro a cabeça na cama."
+    },
+    {
+     "quem": "médico",
+     "texto": "Começou quando?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Começou anteontem de manhã."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quanto tempo dura?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Uns trinta segundos e passa."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem enjoo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Bastante, cheguei a vomitar ontem."
+    },
+    {
+     "quem": "médico",
+     "texto": "Escutou zumbido?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Zumbido não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está ouvindo bem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Ouço bem dos dois lados."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fala enrolada ou fraqueza de um lado?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, nada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Caiu?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Quase caí no banheiro, mas segurei na pia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem pressão alta?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho, e colesterol também."
+    },
+    {
+     "quem": "médico",
+     "texto": "Toma o quê?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Anlodipino de cinco, à noite, e atorvastatina de vinte."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "A iodo, passei mal num exame."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já fez alguma cirurgia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tirei a tireoide faz oito anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém da família teve derrame?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Minha mãe teve."
+    },
+    {
+     "quem": "médico",
+     "texto": "A senhora tem quantos anos?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sessenta e sete."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou fazer uma manobra com a sua cabeça."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tá certo."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "tont|vertig|gira"
+    },
+    {
+     "campo": "hda",
+     "tem": "2 dias|anteontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "30 segundos|trinta segundos"
+    },
+    {
+     "campo": "hda",
+     "tem": "enjoo|nausea"
+    },
+    {
+     "campo": "hda",
+     "tem": "vomit"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:vomit|enjoo|tont|gira)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*zumbido"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:fala|fraqueza)"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:refere|\\. )queda(?! )"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao alta|hipertens"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "colesterol|dislip"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "anlodipino.*(?:5|cinco)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "atorvastatina.*(?:20|vinte)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "iodo"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "tireoid"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "avc|derrame"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^67$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "quinto-tontura#0",
+     "pares": "1 P: Bom dia, dona. O que está sentindo? R: Tudo gira quando eu viro a cabeça na cama.\n2 P: Começou quando? R: Começou anteontem e de manhã.\n3 P: Quanto tempo dura? R: Uns 30 segundos e passa.\n4 P: Tem enjoo? R: Bastante. Cheguei a vomitar ontem.\n5 P: Escutou zumbido? R: Zumbido não.\n6 P: Está ouvindo bem? R: Ouço bem e dos dois lados.",
+     "saida": "1 | paciente | tem: tontura ao virar a cabeça na cama há 2 dias; enjoo com vômito ontem | não tem: zumbido\n2 | paciente | tem: tontura há 2 dias | não tem: -\n3 | paciente | tem: duração de tontura de 30 segundos | não tem: -\n4 | paciente | tem: enjoo com vômito ontem | não mesmo: -\n5 | paciente | tem: - | não tem: zumbido\n6 | nada"
+    },
+    {
+     "id": "quinto-tontura#1",
+     "pares": "1 P: Fala enrolada ou fraqueza de um lado? R: Não, nada.\n2 P: Caiu? R: Quase caí no banheiro, mas segurei na pia.\n3 P: Tem pressão alta? R: Tenho, e colesterol também.\n4 P: Toma o quê? R: Amlodipim no dia 5, à noite, e atorvastatina de 20.\n5 P: Alergia? R: A iodo, passei mal no exame.\n6 P: Já fez alguma cirurgia? R: Tirei a tireoide faz 8 anos.",
+     "saida": "1 | nada | tem: - | não tem: fala enrolada ou fraqueza de um lado  \n2 | paciente | tem: quase caiu no banheiro, mas segurei na pia | não tem: -  \n3 | paciente | tem: pressão alta; colesterol alto | não tem: -  \n4 | paciente | tem: amlodipim no dia 5, à noite; atorvastatina de 20 | não tem: -  \n5 | paciente | tem: alergia ao iodo | não tem: -  \n6 | paciente | tem: cirurgia da tireoide há 8 anos | não tem: -"
+    },
+    {
+     "id": "quinto-tontura#2",
+     "pares": "1 P: Alguém da família teve derrame? R: Minha mãe teve.\n2 P: A senhora tem quantos anos? R: 67. Vou fazer uma manobra com a sua cabeça. Tá certo.",
+     "saida": "1 | mãe | tem: - | não tem: -\n2 | paciente | tem: 67 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "quinto-corte",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, o que aconteceu com a sua mão?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Cortei o dedo com uma faca faz uma hora."
+    },
+    {
+     "quem": "médico",
+     "texto": "Qual dedo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "O indicador da mão esquerda."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sangrou muito?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sangrou bastante, mas parou quando eu apertei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Consegue dobrar o dedo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Consigo dobrar."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está dormente?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "A pontinha está meio dormente."
+    },
+    {
+     "quem": "médico",
+     "texto": "A faca estava suja?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Estava cortando carne crua."
+    },
+    {
+     "quem": "médico",
+     "texto": "Lavou o corte?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Lavei com água e sabão."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quando tomou a última vacina de tétano?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não lembro."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alguma doença?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nenhuma, graças a Deus."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa anticoagulante, algum remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não uso nada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia a anestesia ou remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Anestesia não, mas tenho alergia a sulfa."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já operou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nunca operei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Você é destro?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sou canhoto."
+    },
+    {
+     "quem": "médico",
+     "texto": "Qual a idade?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vinte e oito."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vamos limpar e dar uns pontos."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Beleza."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "cort|ferim|dedo"
+    },
+    {
+     "campo": "hda",
+     "tem": "1 hora|uma hora"
+    },
+    {
+     "campo": "hda",
+     "tem": "indicador|dedo"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "sangr"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:sangr|dorm)"
+    },
+    {
+     "campo": "hda",
+     "tem": "dorm|parest"
+    },
+    {
+     "campo": "hda",
+     "tem": "faca"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "nega"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "nega"
+    },
+    {
+     "campo": "alergias",
+     "tem": "sulfa"
+    },
+    {
+     "campo": "alergias",
+     "nao": "(?:^|; )(?!nega)[^;]*anestesia"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "nega[^;]*(?:cirurg|oper)"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^28$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "quinto-corte#0",
+     "pares": "1 P: Oi, o que aconteceu com a sua mão? R: Cortei o dedo com uma faca faz uma hora.\n2 P: Qual dedo? R: O indicador da mão esquerda.\n3 P: Sangrou muito? R: Sangrou bastante, mas parou quando eu apertei.\n4 P: Consegue dobrar o dedo? R: Consigo dobrar.\n5 P: Está dormente? R: A pontinha está meio dormente.\n6 P: A faca estava suja? R: Estava cortando carne crua.",
+     "saida": "1 | paciente | tem: corte no dedo indicador da mão esquerda, sangramento intenso que parou após pressão | não tem: -\n2 | paciente | tem: - | não tem: -\n3 | paciente | tem: sangramento intenso que parou após pressão | não tem: -\n4 | paciente | tem: - | não tem: consegue dobrar o dedo\n5 | paciente | tem: dorimento na ponta do dedo indicador da mão esquerda | não tem: -\n6 | paciente | tem: - | não tem: faca suja"
+    },
+    {
+     "id": "quinto-corte#1",
+     "pares": "1 P: Lavou o corte? R: Lavei com água e sabão.\n2 P: Quando tomou a última vacina de tétano? R: Não o lembro.\n3 P: Tem alguma doença? R: Nenhuma, graças a Deus.\n4 P: Usa anticoagulante, algum remédio? R: Não uso nada.\n5 P: Alergia à anestesia ou remédio? R: Anestesia não, mas tenho alergia à sulufa.\n6 P: Já operou? R: Nunca operei.",
+     "saida": "1 | nada | tem: - | não tem: -\n2 | nada | tem: - | não tem: -\n3 | nada | tem: - | não tem: doença\n4 | nada | tem: - | não tem: anticoagulante\n5 | nada | tem: alergia à sulfa | não tem: anestesia\n6 | nada | tem: - | não tem: operação"
+    },
+    {
+     "id": "quinto-corte#2",
+     "pares": "1 P: Você é desto? R: Sou canhoto.\n2 P: Qual a idade? R: Vinte e oito. Vamos limpar e dar uns pontos. Beleza.",
+     "saida": "1 | nada | tem: - | não tem: -  \n2 | paciente | tem: idade 28 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "quinto-asma",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, mãe, conta pra mim."
+    },
+    {
+     "quem": "mãe",
+     "texto": "Ela está com falta de ar desde hoje cedo, está cansadinha."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está tossindo?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Tosse seca a noite toda."
+    },
+    {
+     "quem": "médico",
+     "texto": "Febre?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Febre não teve."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já usou a bombinha hoje?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Usei o salbutamol, quatro jatos, duas vezes."
+    },
+    {
+     "quem": "médico",
+     "texto": "Melhorou?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Melhora um pouco e volta."
+    },
+    {
+     "quem": "médico",
+     "texto": "Consegue falar normal?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Está falando cortado."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve contato com alguma coisa?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Minha sogra tem gato, a gente dormiu lá."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ela já tem diagnóstico de asma?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Tem asma desde os três anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa remédio todo dia?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Usa a beclometasona, mas essa semana eu esqueci."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já ficou internada por isso?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Uma vez, no ano passado, na UTI."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia a remédio?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "A remédio não, só a poeira."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos ela tem?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Nove anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém tem asma na família?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "O pai tem."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou colocar o oxímetro nela."
+    },
+    {
+     "quem": "mãe",
+     "texto": "Pode colocar."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "falta de ar|dispn|cans"
+    },
+    {
+     "campo": "hda",
+     "tem": "^(?:mae|acompanhante) refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "hoje"
+    },
+    {
+     "campo": "hda",
+     "tem": "tosse seca"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:tosse|falta de ar)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "fala[^.]*cort|cort[^.]*fala|dificuldade para falar|frases"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "salbutamol.*(?:4|quatro)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "asma"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "beclometasona"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "intern|uti"
+    },
+    {
+     "campo": "alergias",
+     "tem": "poeira"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^9$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "quinto-asma#0",
+     "pares": "1 P:  R: Oi, mãe, conta pra mim. Ela está com falta de ar desde hoje cedo, está cansadinha.\n2 P: Está tossindo? R: Tosse seca a noite toda.\n3 P: Febre? R: Febre não o teve.\n4 P: Já usou a bombinha hoje? R: Usei o salbutamol, quatro jatos, duas vezes.\n5 P: Melhorou? R: Melhora um pouco e volta.\n6 P: Consegue falar normal? R: Está falando cortado.",
+     "saida": "1 | paciente | tem: falta de ar desde hoje cedo; cansaço | não tem: -\n2 | paciente | tem: tosse seca à noite | não tem: -\n3 | paciente | tem: - | não tem: febre\n4 | paciente | tem: salbutamol 4 jatos, 2 vezes | não tem: -\n5 | paciente | tem: melhora momentânea | não tem: -\n6 | paciente | tem: fala cortada | não tem: -"
+    },
+    {
+     "id": "quinto-asma#1",
+     "pares": "1 P: Teve contato com alguma coisa? R: Minha sogra tem gato, a gente dormiu lá.\n2 P: Ela já tem diagnóstico de asma? R: Tem asma desde os três anos.\n3 P: Usa remédio todo dia? R: Usa abeclometasona, mas essa semana eu esqueci.\n4 P: Já ficou internada por isso? R: Uma vez, no ano passado, na UTI.\n5 P: Alergia a remédio? R: A remédio não, só a poeira.\n6 P: Quantos anos ela tem? R: Nove anos.",
+     "saida": "1 | nada | tem: - | não tem: -\n2 | paciente | tem: asma | não tem: -\n3 | paciente | tem: abeclometasona | não tem: -\n4 | paciente | tem: internação em UTI | não tem: -\n5 | paciente | tem: - | não tem: alergia a remédio\n6 | paciente | tem: 9 anos | não tem: -"
+    },
+    {
+     "id": "quinto-asma#2",
+     "pares": "1 P: Alguém tem asma na família? R: O pai tem. Vou colocar o xímetro nela. Pode colocar.",
+     "saida": "1 | pai | tem: asma | não tem: -"
+    }
+   ]
   }
  ]
 }
