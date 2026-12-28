@@ -894,6 +894,14 @@ async function requireUser(
   }
 
 
+  // Login válido não basta: conta desativada ou sem acesso clínico não processa áudio nem gera custo.
+  const { data: capRows, error: capError } = await client.rpc("get_my_capabilities");
+  if (capError) throw new Error("CAPABILITY_CHECK_FAILED");
+  const cap = Array.isArray(capRows) ? capRows[0] : capRows;
+  if (!cap || cap.access_status !== "active" || cap.clinical_access !== true) {
+    throw new Error("CLINICAL_ACCESS_REQUIRED");
+  }
+
   return data.user;
 }
 
@@ -1984,6 +1992,13 @@ Deno.serve(
 
 
       /* SESSÃO */
+
+      if (e instanceof Error && e.message === "CLINICAL_ACCESS_REQUIRED") {
+        return json(req, {error: "Seu acesso clínico não está ativo.", code: "CLINICAL_ACCESS_REQUIRED"}, 403);
+      }
+      if (e instanceof Error && e.message === "CAPABILITY_CHECK_FAILED") {
+        return json(req, {error: "Não foi possível conferir o seu acesso. Tente de novo.", code: "CAPABILITY_CHECK_FAILED", retryable: true}, 503);
+      }
 
       if (e instanceof CoreTextError) {
         return json(req, {error: e.code, retryable: e.status >= 500}, e.status);

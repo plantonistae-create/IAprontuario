@@ -71,7 +71,7 @@ let importId = 0;
 async function runHandler(t, env, request, upstream) {
   const hooks = registerHooks({ resolve(specifier, context, nextResolve) {
     if (specifier === "npm:@supabase/supabase-js@2.111.0") {
-      return { url: "data:text/javascript,export const createClient=()=>({auth:{getUser:async()=>({data:{user:{id:'synthetic-user'}}})}})", shortCircuit: true };
+      return { url: "data:text/javascript,export const createClient=()=>({auth:{getUser:async()=>({data:{user:{id:'synthetic-user'}}})},rpc:async()=>globalThis.__capTeste||{data:[{access_status:'active',clinical_access:true}],error:null}})", shortCircuit: true };
     }
     return nextResolve(specifier, context);
   } });
@@ -224,4 +224,15 @@ test("Gate C hard stop still wins over Core configuration", async t => {
   assert.equal(response.status, 423);
   assert.deepEqual(await response.json(), { error: "P0_PRE_EGRESS_GATE_C_NO_GO", external_ai_authorized: false });
   assert.deepEqual(calls, []);
+});
+
+for (const [nome, cap, status, code] of [
+  ["conta suspensa", { data: [{ access_status: "suspended", clinical_access: true }], error: null }, 403, "CLINICAL_ACCESS_REQUIRED"],
+  ["sem acesso clínico", { data: [{ access_status: "active", clinical_access: false }], error: null }, 403, "CLINICAL_ACCESS_REQUIRED"],
+  ["sem perfil", { data: [], error: null }, 403, "CLINICAL_ACCESS_REQUIRED"],
+  ["conferência fora do ar", { data: null, error: { message: "x" } }, 503, "CAPABILITY_CHECK_FAILED"],
+]) test(`login válido com ${nome} não gera chamada paga`, async t => {
+  globalThis.__capTeste = cap; t.after(() => { delete globalThis.__capTeste; });
+  const { response, calls } = await runHandler(t, {}, audioRequest(), transcribed);
+  assert.equal(response.status, status); assert.equal((await response.json()).code, code); assert.equal(calls.length, 0);
 });
