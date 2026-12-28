@@ -3,7 +3,7 @@ export const CAMPOS=['queixa_principal','hda','comorbidades','antecedentes','med
 const TEMPO=[[/\b(?:desde a |na )?semana passada\b/gi,'há cerca de 7 dias'],[/\b(?:desde a |na )?semana retrasada\b/gi,'há cerca de 14 dias'],[/\b(?:desde o |no )?m[eê]s passado\b/gi,'há cerca de 30 dias'],[/\b(?:desde o |no )?ano passado\b/gi,'há cerca de 1 ano'],[/\b(?:desde o |no )?ano retrasado\b/gi,'há cerca de 2 anos']];
 export function ajustar(o){const r={...o};
  for(const k of ['queixa_principal','hda','comorbidades','antecedentes','medicacoes'])for(const [re,v] of TEMPO)r[k]=r[k].replace(re,v);
- r.hda=r.hda.trim().replace(/\s*(?:nega|sem) (?:demais|outras) queixas\.?$/i,'').trim();
+ r.hda=r.hda.trim().replace(/[,;\s]*(?:nega|sem) (?:demais|outras) queixas\.?$/i,'').trim();
  if(r.hda)r.hda=r.hda.replace(/[.\s]*$/,'.')+' Sem demais queixas.';
  return r}
 // Travas: comparam o texto com a conversa e avisam. Nada é completado por adivinhação; o que não foi dito é retirado e avisado.

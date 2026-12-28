@@ -26,12 +26,15 @@ def main():
         sampler = make_sampler(temp=0.7, top_p=0.9)
         casos = []
         for i in range(pedido["quantidade"]):
-            mensagem = (
-                pedido["instrucao"]
-                + "\nLição (texto do médico): "
-                + json.dumps(pedido["licao"], ensure_ascii=False)
-                + f"\nVariação {i + 1} de {pedido['quantidade']}."
-            )
+            if "fatos" in pedido:
+                mensagem = pedido["instrucao"] + "\nFatos da consulta fictícia: " + json.dumps(pedido["fatos"][i], ensure_ascii=False)
+            else:
+                mensagem = (
+                    pedido["instrucao"]
+                    + "\nLição (texto do médico): "
+                    + json.dumps(pedido["licao"], ensure_ascii=False)
+                    + f"\nVariação {i + 1} de {pedido['quantidade']}."
+                )
             chat = tok.apply_chat_template(
                 [{"role": "user", "content": mensagem}],
                 tokenize=True,

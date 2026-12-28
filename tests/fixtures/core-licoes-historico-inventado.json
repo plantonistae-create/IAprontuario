@@ -1,0 +1,54 @@
+[
+  {
+    "id": "consulta-inventada-a",
+    "created_at": "2000-01-01T00:00:00Z",
+    "fields": {
+      "queixa_principal": "Dor no punho direito",
+      "hda": "Dor no punho direito há 3 dias. Piora ao dobrar. Nega febre. Paciente de 42 anos.",
+      "comorbidades": "Hipertensão",
+      "antecedentes": "Torção no tornozelo direito há 2 anos",
+      "medicacoes": "Enalapril 2,5 mg",
+      "alergias": "Dipirona (coceira)",
+      "meta_sexo": "FEMININO",
+      "meta_idade_anos": "42"
+    },
+    "processing_meta": {
+      "originalNexaFields": {
+        "queixa_principal": "Dor no punho direito",
+        "hda": "Dor no punho direito há 3 dias. Melhora ao dobrar. Nega febre. Paciente de 42 anos.",
+        "comorbidades": "Hipertensão",
+        "antecedentes": "Torção no tornozelo direito há 2 anos",
+        "medicacoes": "Enalapril 2,5 mg",
+        "alergias": "Dipirona (coceira)",
+        "meta_sexo": "FEMININO",
+        "meta_idade_anos": "42"
+      }
+    }
+  },
+  {
+    "id": "consulta-inventada-b",
+    "created_at": "2000-01-02T00:00:00Z",
+    "fields": {
+      "queixa_principal": "Dor no punho direito",
+      "hda": "Dor no punho direito há 5 dias. Piora ao estender. Nega febre. Paciente de 42 anos.",
+      "comorbidades": "Hipertensão",
+      "antecedentes": "Fratura no antebraço direito há 4 anos",
+      "medicacoes": "Enalapril 2,5 mg",
+      "alergias": "Dipirona (coceira)",
+      "meta_sexo": "FEMININO",
+      "meta_idade_anos": "42"
+    },
+    "processing_meta": {
+      "originalNexaFields": {
+        "queixa_principal": "Dor no punho direito",
+        "hda": "Dor no punho direito há 5 dias. Melhora ao estender. Nega febre. Paciente de 42 anos.",
+        "comorbidades": "Hipertensão",
+        "antecedentes": "Fratura no antebraço direito há 4 anos",
+        "medicacoes": "Enalapril 2,5 mg",
+        "alergias": "Dipirona (coceira)",
+        "meta_sexo": "FEMININO",
+        "meta_idade_anos": "42"
+      }
+    }
+  }
+]

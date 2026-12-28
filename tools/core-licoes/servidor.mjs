@@ -4,9 +4,10 @@ import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EntradaInvalida, conferirCaso, prepararCasos, validarCaso, validarPedido } from './casos.mjs';
+import { EntradaInvalida, conferirCaso, prepararCasos, validarCaso, validarPedido, validarQuantidade } from './casos.mjs';
 import { criarGuarda, ESQUEMA, PASTA_PADRAO } from './guarda.mjs';
 import { criarGeradorLocal, INSTRUCAO, TEMPO_LIMITE_MS } from './modelo.mjs';
+import { fonteDaConta, fonteInventada, gerarDoHistorico, HISTORICO_REAL_LIGADO, PROCEDENCIA } from './historico.mjs';
 
 const arquivos = new Map([
   ['', ['pagina.html', 'text/html; charset=utf-8']],
@@ -51,6 +52,7 @@ export async function iniciarServidor({
   pasta = PASTA_PADRAO,
   porta = 0,
   gerar = criarGeradorLocal(),
+  fonte = fonteInventada,
   tempoLimiteMs = TEMPO_LIMITE_MS,
 } = {}) {
   const guarda = criarGuarda(pasta);
@@ -71,15 +73,16 @@ export async function iniciarServidor({
     const atual = estado === 'pronto' ? casos[indice] : null;
     return {
       estado, mensagem, pasta: guarda.pasta,
+      historico_real_ligado: HISTORICO_REAL_LIGADO,
       total: casos.length,
       revisados: indice,
       atual,
     };
   }
 
-  function iniciarGeracao(novoPedido) {
+  function iniciarGeracao(novoPedido, historico = false) {
     if (tarefa || estado === 'pronto') throw new EntradaInvalida('Conclua ou descarte os casos atuais antes de gerar outros.');
-    pedido = validarPedido(novoPedido);
+    pedido = historico ? { quantidade: validarQuantidade(novoPedido.quantidade) } : validarPedido(novoPedido);
     casos = [];
     indice = 0;
     procedencia = undefined;
@@ -90,6 +93,17 @@ export async function iniciarServidor({
     const timer = setTimeout(() => cancelar('Tempo limite atingido. Tente novamente com menos variações.'), tempoLimiteMs);
     tarefa = Promise.resolve().then(async () => {
       try {
+        if (historico) {
+          const { prontos, recusados } = await gerarDoHistorico({ fonte, gerar, quantidade: pedido.quantidade, signal: controlador.signal });
+          if (controlador.signal.aborted) return;
+          casos = prontos.map(caso => ({ id: randomUUID(), ...caso }));
+          procedencia = { tipo: PROCEDENCIA };
+          estado = casos.length ? 'pronto' : 'erro';
+          mensagem = casos.length
+            ? `${casos.length} ${casos.length === 1 ? 'caso criado' : 'casos criados'}. Recusados pelas regras de segurança ou conferência — ${recusados}. Confira os casos.`
+            : `Nenhum caso passou pelas regras de segurança e conferência. Consultas recusadas — ${recusados}.`;
+          return;
+        }
         const resultado = await gerar({ ...pedido, signal: controlador.signal });
         if (controlador.signal.aborted) return;
         const { prontos, recusados } = prepararCasos(resultado.casos, pedido.quantidade);
@@ -108,7 +122,7 @@ export async function iniciarServidor({
         if (!controlador.signal.aborted) {
           casos = [];
           estado = 'erro';
-          mensagem = erro instanceof EntradaInvalida
+          mensagem = historico ? 'Não foi possível preparar os casos. Confira as consultas inventadas, o modelo e o Python locais.' : erro instanceof EntradaInvalida
             ? 'Resposta do modelo recusada. ' + erro.message
             : erro.message || 'Falha ao gerar casos.';
         }
@@ -140,34 +154,7 @@ export async function iniciarServidor({
 
   function decidir({ id, acao, caso }) {
     const atual = casoAtual(id);
-    if (!['aprovar', 'corrigir', 'descartar'].includes(acao)) throw new EntradaInvalida('Escolha uma decisão válida.');
-    let versaoMedico;
-    let alertasMedico;
-    if (acao !== 'descartar') {
-      versaoMedico = validarCaso(caso);
-      const igual = JSON.stringify(versaoMedico) === JSON.stringify(atual.sugerido);
-      if (acao === 'aprovar' && !igual) throw new EntradaInvalida('Há alterações. Use Corrigir e aprovar.');
-      alertasMedico = conferirCaso(versaoMedico);
-    }
-
-    const situacao = { aprovar: 'aprovado', corrigir: 'corrigido_e_aprovado', descartar: 'descartado' }[acao];
-    const registro = {
-      esquema: ESQUEMA,
-      id: atual.id,
-      origem: procedencia,
-      classe: 'desenvolvimento',
-      elegivel_treino: false,
-      elegivel_prova: false,
-      elegivel_avaliacao: false,
-      revisado_por: 'medico',
-      data: new Date().toISOString(),
-      situacao,
-      versoes: [
-        { versao: 1, origem: 'modelo', caso: atual.original, alertas: atual.alertas_original },
-        { versao: 2, origem: 'regras_fixas', caso: atual.sugerido, campos_ajustados: atual.campos_ajustados, alertas: atual.alertas_sugerido },
-        ...(versaoMedico ? [{ versao: 3, origem: 'medico', caso: versaoMedico, alertas: alertasMedico }] : []),
-      ],
-    };
+    const registro = registroDaDecisao(atual, procedencia, { acao, caso });
     try {
       guarda.acrescentar(registro);
     } catch {
@@ -201,7 +188,11 @@ export async function iniciarServidor({
       if (req.headers.origin !== origem) return responder(res, 403, { erro: 'Origem obrigatória.' });
       const dados = await lerJson(req);
       if (rota === 'api/gerar') iniciarGeracao(dados);
-      else if (rota === 'api/cancelar') cancelar();
+      else if (rota === 'api/historico-inventado') iniciarGeracao(dados, true);
+      else if (rota === 'api/historico-real') {
+        if (!HISTORICO_REAL_LIGADO) throw new EntradaInvalida('Leitura do histórico real desligada');
+        await fonteDaConta();
+      } else if (rota === 'api/cancelar') cancelar();
       else if (rota === 'api/revisar') decidir(dados);
       else if (rota === 'api/conferir') {
         casoAtual(dados.id);
@@ -227,6 +218,37 @@ export async function iniciarServidor({
       await new Promise(resolve => servidor.close(resolve));
       await pendente;
     },
+  };
+}
+
+export function registroDaDecisao(atual, procedencia, { acao, caso }) {
+  if (!['aprovar', 'corrigir', 'descartar'].includes(acao)) throw new EntradaInvalida('Escolha uma decisão válida.');
+  let versaoMedico;
+  let alertasMedico;
+  if (acao !== 'descartar') {
+    versaoMedico = validarCaso(caso);
+    const igual = JSON.stringify(versaoMedico) === JSON.stringify(atual.sugerido);
+    if (acao === 'aprovar' && !igual) throw new EntradaInvalida('Há alterações. Use Corrigir e aprovar.');
+    alertasMedico = conferirCaso(versaoMedico);
+  }
+
+  const situacao = { aprovar: 'aprovado', corrigir: 'corrigido_e_aprovado', descartar: 'descartado' }[acao];
+  return {
+    esquema: ESQUEMA,
+    id: atual.id,
+    origem: atual.contagem_por_tipo ? { tipo: PROCEDENCIA, contagem_por_tipo: atual.contagem_por_tipo } : procedencia,
+    classe: 'desenvolvimento',
+    elegivel_treino: false,
+    elegivel_prova: false,
+    elegivel_avaliacao: false,
+    revisado_por: 'medico',
+    data: new Date().toISOString(),
+    situacao,
+    versoes: [
+      { versao: 1, origem: atual.contagem_por_tipo ? 'historico_transformado' : 'modelo', caso: atual.original, alertas: atual.alertas_original },
+      { versao: 2, origem: 'regras_fixas', caso: atual.sugerido, campos_ajustados: atual.campos_ajustados, alertas: atual.alertas_sugerido },
+      ...(versaoMedico ? [{ versao: 3, origem: 'medico', caso: versaoMedico, alertas: alertasMedico }] : []),
+    ],
   };
 }
 

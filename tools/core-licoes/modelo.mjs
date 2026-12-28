@@ -9,6 +9,7 @@ export const INSTRUCAO = Object.freeze({
   versao: 'licoes-qwen/1',
   texto: await readFile(new URL('./instrucao.txt', import.meta.url), 'utf8'),
 });
+const INSTRUCAO_HISTORICO = `Crie somente uma conversa clínica fictícia em português brasileiro com os fatos fornecidos, já transformados por código. Não escreva prontuário. Cada fala começa com MÉDICO: ou PACIENTE: e ocupa uma linha. Inclua ambos. Preserve cada fato em uma afirmação completa, de preferência uma frase por fato, inclusive melhora, piora e negativas. Repita os termos clínicos, números em algarismos, unidades, medicamentos com suas doses e lados exatamente como fornecidos. Diga explicitamente quais medicamentos usa e a quais substâncias tem alergia, com a reação. Diga idade e sexo quando informados. Ignore campos vazios, INDETERMINADO e NÃO RELATADO NA CONSULTA. Não invente nomes, identificadores, informações, diagnóstico ou conduta. Responda apenas com JSON no formato {"conversa":"MÉDICO: ...\\nPACIENTE: ..."}, sem outras chaves.`;
 export const MODELO_ABERTO = 'Qwen3-8B-4bit (Qwen)';
 export const TEMPO_LIMITE_MS = 300_000;
 const lab = join(homedir(), 'nexa-core-lab');
@@ -17,7 +18,7 @@ export function criarGeradorLocal({
   python = join(lab, '.venv/bin/python'),
   modelo = join(lab, 'models/qwen3-8b-4bit'),
 } = {}) {
-  return async ({ licao, quantidade, signal }) => {
+  return async ({ licao, fatos, quantidade, signal }) => {
     try {
       await access(python, constants.X_OK);
       if (!(await stat(modelo)).isDirectory()) throw new Error();
@@ -87,7 +88,9 @@ export function criarGeradorLocal({
           reject(new Error('Resposta inválida do processo local. Tente novamente.'));
         }
       });
-      filho.stdin.end(JSON.stringify({ licao, quantidade, instrucao: INSTRUCAO.texto }));
+      filho.stdin.end(JSON.stringify(fatos
+        ? { fatos, quantidade, instrucao: INSTRUCAO_HISTORICO }
+        : { licao, quantidade, instrucao: INSTRUCAO.texto }));
     });
   };
 }

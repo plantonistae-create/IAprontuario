@@ -95,6 +95,8 @@ function atualizarBotoes() {
   $('corrigir').disabled = ocupado || conferindo || !alterado();
   $('descartar').disabled = ocupado;
   $('gerar').disabled = ocupado;
+  $('historico-real').disabled = ocupado;
+  $('historico-inventado').disabled = ocupado;
   $('cancelar').disabled = ocupado || estado === 'cancelando';
 }
 
@@ -117,6 +119,7 @@ function preencher(caso) {
     $('original').append(p);
   }
   $('detalhes').open = false;
+  $('titulo-original').textContent = caso.contagem_por_tipo ? 'Ver prontuário transformado' : 'Ver prontuário original do modelo';
 }
 
 function aplicar(visao) {
@@ -126,6 +129,7 @@ function aplicar(visao) {
   $('revisao').hidden = estado !== 'pronto';
   $('concluido').hidden = estado !== 'fim';
   $('pasta').textContent = 'Pasta de guarda · ' + visao.pasta;
+  $('estado-historico').textContent = visao.historico_real_ligado ? 'Leitura do histórico disponível.' : 'Leitura do histórico real desligada.';
   $('titulo-espera').textContent = estado === 'cancelando' ? 'Encerrando o processo local…' : 'Criando consultas fictícias…';
   if (estado === 'pronto') {
     $('contador').textContent = 'Caso ' + (visao.revisados + 1) + ' de ' + visao.total + ' · ' + visao.revisados + ' conferidos';
@@ -177,6 +181,8 @@ $('formulario').addEventListener('submit', evento => {
   evento.preventDefault();
   acao('gerar', { licao: $('licao').value, quantidade: Number($('quantidade').value) });
 });
+$('historico-real').addEventListener('click', () => acao('historico-real', {}));
+$('historico-inventado').addEventListener('click', () => acao('historico-inventado', { quantidade: Number($('quantidade').value) }));
 $('cancelar').addEventListener('click', () => acao('cancelar', {}));
 $('nova').addEventListener('click', () => {
   $('concluido').hidden = true;

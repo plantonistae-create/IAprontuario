@@ -33,6 +33,11 @@
           <button type="submit" class="principal" id="gerar">Gerar casos</button>
         </div>
       </form>
+      <div class="acoes">
+        <button type="button" class="secundario" id="historico-real">Usar meu histórico</button>
+        <button type="button" class="principal" id="historico-inventado">Testar com consultas inventadas</button>
+      </div>
+      <p id="estado-historico" class="atalhos">Leitura do histórico real desligada.</p>
     </section>
     <section id="espera" class="painel" hidden>
       <h1 id="titulo-espera">Criando consultas fictícias…</h1>
@@ -67,7 +72,7 @@
         <div id="alertas-originais"></div>
         <div id="alertas-atuais" aria-live="polite"></div>
         <details id="detalhes">
-          <summary>Ver prontuário original do modelo</summary>
+          <summary id="titulo-original">Ver prontuário original do modelo</summary>
           <div id="original"></div>
         </details>
       </section>

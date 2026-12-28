@@ -37,13 +37,18 @@ export function validarPedido(pedido) {
   if (typeof pedido?.licao !== 'string' || !pedido.licao.trim() || pedido.licao.length > MAX_LICAO) {
     throw new EntradaInvalida('Escreva uma lição curta, de até 1.000 caracteres.');
   }
-  const quantidade = pedido.quantidade ?? 5;
-  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > MAX_VARIACOES) {
-    throw new EntradaInvalida('Escolha de 1 a 10 variações.');
-  }
+  const quantidade = validarQuantidade(pedido.quantidade);
   const licao = pedido.licao.trim();
   exigirSemIdentificacao(licao);
   return { licao, quantidade };
+}
+
+export function validarQuantidade(valor) {
+  const quantidade = valor ?? 5;
+  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > MAX_VARIACOES) {
+    throw new EntradaInvalida('Escolha de 1 a 10 variações.');
+  }
+  return quantidade;
 }
 
 function chavesExatas(objeto, chaves) {

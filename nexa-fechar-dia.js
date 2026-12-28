@@ -9,6 +9,7 @@ const today=()=>day(new Date());
 const cutoff=()=>{const d=new Date();d.setDate(d.getDate()-30);return day(d)};
 // Entre números a pontuação muda o sentido (2,5 mg e 25 mg; 12/8 e 128): ali ela conta.
 const norm=s=>String(s??'').normalize('NFC').toLocaleLowerCase('pt-BR').replace(/(\d)[\s]*([\p{P}\s])[\s]*(?=\d)/gu,(_,n,p)=>n+(p===','||p==='.'?'¤':p.trim()?'¦':'¬')).replace(/[\s\p{P}]+/gu,'');
+if(typeof module==='object'&&module.exports){module.exports={norm};return}
 const local=()=>window.nexaLocalSealS93;
 const open=()=>local().openAux(DB,STORE,'id',[]);
 const tx=fn=>local().auxTx(open,STORE,'readwrite',fn);
