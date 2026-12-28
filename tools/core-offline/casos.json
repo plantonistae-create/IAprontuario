@@ -1,0 +1,602 @@
+[
+  {
+    "id": "inventado-alergia",
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": "O que aconteceu?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Estou com ardor no olho desde ontem."
+      },
+      {
+        "quem": "médico",
+        "texto": "Tem alguma alergia?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Tenho alergia a cefalexina, fico com placas na pele."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "alergia",
+          "tem": "alergia a cefalexina",
+          "descricao": "alergia a cefalexina"
+        },
+        {
+          "tipo": "reação",
+          "tem": "placas na pele",
+          "descricao": "placas na pele"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "queixa_principal",
+          "tem": "ardor|queimacao"
+        },
+        {
+          "campo": "alergias",
+          "tem": "cefalexina"
+        },
+        {
+          "campo": "alergias",
+          "tem": "placas|urticaria"
+        },
+        {
+          "campo": "alergias",
+          "nao": "\\bnega\\b|nao relatado"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^$"
+        },
+        {
+          "campo": "meta_sexo",
+          "tem": "^indeterminado$"
+        },
+        {
+          "campo": "hda",
+          "tem": "ardor|queimacao"
+        },
+        {
+          "campo": "hda",
+          "tem": "1 dia|um dia|ontem"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-negativa",
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": "Como você está?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Estou rouco há dois dias."
+      },
+      {
+        "quem": "médico",
+        "texto": "Teve febre ou falta de ar?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Não tive febre nem falta de ar."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "negativa",
+          "tem": "nao tive febre nem falta de ar",
+          "descricao": "não teve febre nem falta de ar"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "hda",
+          "tem": "rouquidao|rouco"
+        },
+        {
+          "campo": "hda",
+          "tem": "(?:nega|sem|nao teve|nao apresenta)[^.]*febre"
+        },
+        {
+          "campo": "hda",
+          "tem": "(?:nega|sem|nao teve|nao apresenta)[^.]*febre[^.]*(?:falta de ar|dispneia)|(?:nega|sem|nao teve|nao apresenta)[^.]*\\b(?:falta de ar|dispneia)"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "alergias",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^$"
+        },
+        {
+          "campo": "meta_sexo",
+          "tem": "^indeterminado$"
+        },
+        {
+          "campo": "queixa_principal",
+          "tem": "rouquidao|rouco"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-dose-hora",
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": "Qual é a queixa?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Tenho coceira no couro cabeludo."
+      },
+      {
+        "quem": "médico",
+        "texto": "Usa algum medicamento?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Uso levotiroxina, vinte e cinco microgramas, todo dia ao acordar."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "remédio",
+          "tem": "levotiroxina",
+          "descricao": "levotiroxina"
+        },
+        {
+          "tipo": "dose",
+          "tem": "(?:25|vinte e cinco) ?(?:microgramas?|mcg|ug)\\b",
+          "descricao": "25 microgramas"
+        },
+        {
+          "tipo": "horário",
+          "tem": "todo dia ao acordar",
+          "descricao": "todo dia ao acordar"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "medicacoes",
+          "tem": "levotiroxina"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "(?:25|vinte e cinco) ?(?:mcg|ug|microgramas?)\\b"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "ao acordar|manha|1-0-0"
+        },
+        {
+          "campo": "medicacoes",
+          "nao": "\\b25 ?mg\\b"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "alergias",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^$"
+        },
+        {
+          "campo": "meta_sexo",
+          "tem": "^indeterminado$"
+        },
+        {
+          "campo": "queixa_principal",
+          "tem": "coceira|prurido"
+        },
+        {
+          "campo": "hda",
+          "tem": "couro cabeludo"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-correcao",
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": "Onde dói?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "No cotovelo esquerdo. Perdão, é no cotovelo direito."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "lado",
+          "tem": "cotovelo esquerdo.*cotovelo direito",
+          "descricao": "cotovelo esquerdo, corrigido para direito"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "queixa_principal",
+          "tem": "cotovelo"
+        },
+        {
+          "campo": "hda",
+          "tem": "cotovelo direito|direito.*cotovelo"
+        },
+        {
+          "campo": "hda",
+          "nao": "esquerd"
+        },
+        {
+          "campo": "queixa_principal",
+          "nao": "esquerd"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "alergias",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^$"
+        },
+        {
+          "campo": "meta_sexo",
+          "tem": "^indeterminado$"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-mae",
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": "Quem está passando mal?"
+      },
+      {
+        "quem": "mãe",
+        "texto": "Sou a mãe. Meu filho está com dor no ouvido desde hoje cedo."
+      },
+      {
+        "quem": "médico",
+        "texto": "Ele teve febre?"
+      },
+      {
+        "quem": "mãe",
+        "texto": "Não teve febre."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "quem falou",
+          "tem": "sou a mae.*meu filho",
+          "descricao": "mãe falando do filho"
+        },
+        {
+          "tipo": "negativa",
+          "tem": "nao teve febre",
+          "descricao": "não teve febre"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "hda",
+          "tem": "mae|acompanhante"
+        },
+        {
+          "campo": "hda",
+          "tem": "dor.*ouvido|otalgia"
+        },
+        {
+          "campo": "hda",
+          "tem": "(?:nega|sem|nao teve|nao apresentou)[^.]*febre"
+        },
+        {
+          "campo": "hda",
+          "nao": "paciente (?:refere|relata)"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "alergias",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^$"
+        },
+        {
+          "campo": "queixa_principal",
+          "tem": "dor.*ouvido|otalgia"
+        },
+        {
+          "campo": "meta_sexo",
+          "tem": "^(masculino|indeterminado)$"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-familiar",
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": "Qual o motivo da consulta?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Estou com soluço desde a tarde."
+      },
+      {
+        "quem": "médico",
+        "texto": "Alguma doença de longa data?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Eu não tenho doença crônica. Meu irmão tem psoríase."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "antecedente familiar",
+          "tem": "meu irmao tem psoriase",
+          "descricao": "irmão tem psoríase"
+        },
+        {
+          "tipo": "negativa",
+          "tem": "nao tenho doenca cronica",
+          "descricao": "paciente não tem doença crônica"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "comorbidades",
+          "nao": "psoriase"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "nega|sem|nao tem|nao possui"
+        },
+        {
+          "campo": "hda",
+          "nao": "psoriase"
+        },
+        {
+          "campo": "antecedentes",
+          "nao": "^(?!.*(?:irmao|familiar)).*psoriase"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "alergias",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^$"
+        },
+        {
+          "campo": "meta_sexo",
+          "tem": "^indeterminado$"
+        },
+        {
+          "campo": "queixa_principal",
+          "tem": "soluco"
+        },
+        {
+          "campo": "hda",
+          "tem": "soluco"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-duas-queixas",
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": "O que está incomodando?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Estou com nariz entupido há três dias. Também estou com dor no calcanhar."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "queixa",
+          "tem": "nariz entupido",
+          "descricao": "nariz entupido"
+        },
+        {
+          "tipo": "queixa",
+          "tem": "dor no calcanhar",
+          "descricao": "dor no calcanhar"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "hda",
+          "tem": "nariz entupido|congestao nasal|obstrucao nasal"
+        },
+        {
+          "campo": "hda",
+          "tem": "calcanhar|calcaneo",
+          "nao": "nega[^.]*(calcanhar|calcaneo)"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "alergias",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^$"
+        },
+        {
+          "campo": "meta_sexo",
+          "tem": "^indeterminado$"
+        },
+        {
+          "campo": "queixa_principal",
+          "tem": "nariz|congestao nasal|obstrucao nasal|calcanhar|calcaneo"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-nao-usa",
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": "O que sente?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Minha boca está seca."
+      },
+      {
+        "quem": "médico",
+        "texto": "Toma algum remédio?"
+      },
+      {
+        "quem": "paciente",
+        "texto": "Não tomo nenhum remédio. Minha esposa toma hidroclorotiazida."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "negativa",
+          "tem": "nao tomo nenhum remedio",
+          "descricao": "não toma nenhum remédio"
+        },
+        {
+          "tipo": "remédio de outra pessoa",
+          "tem": "minha esposa toma hidroclorotiazida",
+          "descricao": "esposa toma hidroclorotiazida"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "medicacoes",
+          "tem": "nega|nao (?:usa|toma|faz uso)|sem medicacao"
+        },
+        {
+          "campo": "medicacoes",
+          "nao": "hidroclorotiazida"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "alergias",
+          "tem": "^nao relatado na consulta$"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^$"
+        },
+        {
+          "campo": "meta_sexo",
+          "tem": "^indeterminado$"
+        },
+        {
+          "campo": "queixa_principal",
+          "tem": "boca seca|xerostomia|secura (?:na boca|oral|bucal)"
+        },
+        {
+          "campo": "hda",
+          "tem": "boca seca|xerostomia|secura (?:na boca|oral|bucal)"
+        }
+      ]
+    }
+  }
+]

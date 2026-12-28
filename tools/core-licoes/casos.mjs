@@ -109,7 +109,7 @@ export function prepararCasos(casos, quantidade) {
     try {
       const original = validarCaso(caso);
       if (vistos.has(original.conversa)) throw new EntradaInvalida('O modelo repetiu uma conversa.');
-      const sugerido = validarCaso({ conversa: original.conversa, prontuario: ajustar(original.prontuario) });
+      const sugerido = validarCaso({ conversa: original.conversa, prontuario: ajustar(original.prontuario, original.conversa) });
       vistos.add(original.conversa);
       prontos.push({
         original, sugerido,

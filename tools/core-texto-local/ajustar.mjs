@@ -1,10 +1,12 @@
 // Regras fixas do Core sobre o texto já escrito. Só mexe no que tem resposta única; nunca acrescenta fato clínico.
 export const CAMPOS=['queixa_principal','hda','comorbidades','antecedentes','medicacoes','alergias','meta_sexo','meta_idade_anos'];
 const TEMPO=[[/\b(?:desde a |na )?semana passada\b/gi,'há cerca de 7 dias'],[/\b(?:desde a |na )?semana retrasada\b/gi,'há cerca de 14 dias'],[/\b(?:desde o |no )?m[eê]s passado\b/gi,'há cerca de 30 dias'],[/\b(?:desde o |no )?ano passado\b/gi,'há cerca de 1 ano'],[/\b(?:desde o |no )?ano retrasado\b/gi,'há cerca de 2 anos']];
-export function ajustar(o){const r={...o};
+export function ajustar(o,fala){const r={...o};
  for(const k of ['queixa_principal','hda','comorbidades','antecedentes','medicacoes'])for(const [re,v] of TEMPO)r[k]=r[k].replace(re,v);
  r.hda=r.hda.trim().replace(/[,;\s]*(?:nega|sem) (?:demais|outras) queixas\.?$/i,'').trim();
  if(r.hda)r.hda=r.hda.replace(/[.\s]*$/,'.')+' Sem demais queixas.';
+ // Ninguém falou em alergia: a negativa inventada sai. Nunca vira afirmação.
+ if(typeof fala==='string'&&/^\s*(?:nega|sem|nao)\b/.test(sem(r.alergias))&&!/alerg/.test(sem(fala)))r.alergias='NÃO RELATADO NA CONSULTA';
  return r}
 // Travas: comparam o texto com a conversa e avisam. Nada é completado por adivinhação; o que não foi dito é retirado e avisado.
 const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -24,7 +26,7 @@ export function revisar(o,fala){
  for(const l of ['direit','esquerd'])if(new RegExp(l).test(sem(o.hda+o.antecedentes))&&!new RegExp(l).test(f))av.push('lado não dito');
  if(/acompanhante:|\bmae:|\bpai:/.test(f)&&/paciente (?:refere|relata)/.test(sem(o.hda)))av.push('quem falou foi o acompanhante');
  if(/\b(?:parei|parou|suspendi|suspendeu|nao tomo|deixei de tomar)\b/.test(f)&&!/nega|nao relatad/.test(sem(o.medicacoes)))av.push('confira: houve remédio parado ou não usado');
- return [...av,...negativas(o,fala)]}
+ return [...av,...negativas(o,fala),...negativasLivres(o,fala)]}
 // Negativas: cada "nega X" do texto precisa ter X na conversa, e a resposta à pergunta sobre X precisa ser negativa.
 const SINONIMO=[[/febre/,'febre'],[/falta de ar|dispneia/,'falta de ar'],[/vomit/,'vômito'],[/diarr/,'diarreia'],[/tosse/,'tosse'],[/sangue|sangramento/,'sangue'],[/dor no peito|dor toracica/,'dor no peito'],[/alerg/,'alergia'],[/secrec/,'secreção'],[/mancha/,'manchas']];
 const NEG=/^\s*(?:nao|nenhum[a]?|nem|nunca|nego|tambem nao|nada)\b/;
@@ -39,4 +41,19 @@ export function negativas(o,fala){
    if(l.med){const r=linhas.slice(i+1).find(x=>!x.med);if(r)(NEG.test(r.t)||/\bnao (?:tenho|tive|teve|senti|apresent)/.test(r.t)?negado=true:afirmado=true)}
    else for(const p of l.t.split(/[.,;]|\bmas\b/))if(re.test(p))(/\b(?:nao|nem|sem|nega|nunca)\b/.test(p)?negado=true:afirmado=true)});
   if(!citado)av.push(`negativa inventada: ${nome}`);else if(afirmado&&!negado)av.push(`negativa ao contrário do que foi dito: ${nome}`)}
+ return av}
+
+// Qualquer outro "nega X" da HDA, com ou sem nome de quem falou na transcrição.
+const COMUM=/^(?:demais|outras?|outros?|queixas?|sintomas?|sobre|quando|tambem|associad[oa]s?|episodios?|historico|historia)$/;
+const RESPOSTA_NAO=/^\s*(?:nao|nenhum[a]?|nem|nunca|nego|nada|negativo)\b/;
+export function negativasLivres(o,fala){
+ const av=[],frases=(sem(fala).replace(/^[^\n:?.]{1,20}:/gm,'').match(/[^.?!\n]+[.?!]?/g)||[]).flatMap(x=>x.split(/,|\bmas\b/)).filter(x=>x.trim());
+ for(const trecho of sem(o.hda).match(/\bnega\b[^.;]*/g)||[])for(const item of trecho.replace(/^nega\s+/,'').split(/,|\s+e\s+|\s+ou\s+|\s+nem\s+/)){
+  if(SINONIMO.some(([re])=>re.test(item)))continue;
+  const chave=(item.match(/[a-z]{4,}/g)||[]).filter(x=>!COMUM.test(x));if(!chave.length)continue;
+  let negado=false,afirmado=false;
+  frases.forEach((x,i)=>{if(!chave.every(c=>x.includes(c.slice(0,Math.max(4,c.length-2)))))return;
+   const resposta=/\?\s*$/.test(x)?frases[i+1]||'':x;
+   if(RESPOSTA_NAO.test(resposta)||/\b(?:nao|nem|sem|nega|nunca)\b/.test(resposta))negado=true;else afirmado=true});
+  if(afirmado&&!negado)av.push(`negativa ao contrário do que foi dito: ${item.trim()}`)}
  return av}
