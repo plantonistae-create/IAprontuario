@@ -1,0 +1,80 @@
+[
+ {
+  "f": {
+   "queixa_principal": "Diarreia",
+   "hda": "Diarreia há 3 dias, 5 episódios por dia. Nega sangue nas fezes. Nega febre. Refere cólica abdominal. Sem demais queixas.",
+   "comorbidades": "Nega comorbidades",
+   "antecedentes": "NÃO RELATADO NA CONSULTA",
+   "medicacoes": "Nega uso de medicação contínua",
+   "alergias": "Nega alergias",
+   "meta_sexo": "MASCULINO",
+   "meta_idade_anos": "28"
+  },
+  "c": "MÉDICO: Boa tarde, como posso ajudar?\nPACIENTE: Boa tarde, tenho diarreia há 3 dias.\nMÉDICO: Pode me dizer quantos episódios por dia?\nPACIENTE: Tenho em média 5 episódios por dia.\nMÉDICO: Nega sangue nas fezes?\nPACIENTE: Não, não tenho sangue nas fezes.\nMÉDICO: Tem febre?\nPACIENTE: Não, não tenho febre.\nMÉDICO: Refere cólica abdominal?\nPACIENTE: Sim, tenho cólica abdominal.\nMÉDICO: Tem alguma alergia?\nPACIENTE: Não, não tenho alergia.\nMÉDICO: Usa algum medicamento continuamente?\nPACIENTE: Não, não uso.\nMÉDICO: Qual o seu sexo e idade?\nPACIENTE: Sou homem, tenho 28 anos.\nMÉDICO: Pode tomar um anti-diarréico?\nPACIENTE: Sim, posso tomar."
+ },
+ {
+  "f": {
+   "queixa_principal": "Tosse",
+   "hda": "Tosse seca há 5 dias. Febre de 38,5 graus há 2 dias. Nega falta de ar. Sem demais queixas.",
+   "comorbidades": "Asma",
+   "antecedentes": "NÃO RELATADO NA CONSULTA",
+   "medicacoes": "Salbutamol",
+   "alergias": "Nega alergias",
+   "meta_sexo": "FEMININO",
+   "meta_idade_anos": "34"
+  },
+  "c": "MÉDICO: Boa tarde, como posso ajudar?\nPACIENTE: Boa tarde, tenho uma tosse seca que dura cinco dias e também tenho febre de 38,5 graus há dois dias.\nMÉDICO: Compreendo. Você nega falta de ar?\nPACIENTE: Sim, não tenho falta de ar.\nMÉDICO: E você tem algum histórico de asma?\nPACIENTE: Sim, tenho asma.\nMÉDICO: Está usando algum medicamento?\nPACIENTE: Estou usando salbutamol.\nMÉDICO: Negando alergias?\nPACIENTE: Sim, não tenho alergias.\nMÉDICO: Como está a sua evolução geralmente?\nPACIENTE: Normalmente, tenho uma evolução boa.\nMÉDICO: E sua idade e sexo?\nPACIENTE: Tenho 34 anos e sou do sexo feminino.\nMÉDICO: Obrigado, vamos fazer uma avaliação completa."
+ },
+ {
+  "f": {
+   "queixa_principal": "Dor no joelho direito",
+   "hda": "Dor no joelho direito após queda há 2 dias. Piora ao caminhar. Nega trauma na cabeça. Sem demais queixas.",
+   "comorbidades": "Diabetes",
+   "antecedentes": "Cirurgia de menisco no joelho direito há 6 anos",
+   "medicacoes": "Metformina 850 mg",
+   "alergias": "Penicilina",
+   "meta_sexo": "MASCULINO",
+   "meta_idade_anos": "56"
+  },
+  "c": "MÉDICO: Boa tarde, como está se sentindo?\nPACIENTE: Boa tarde, estou me sentindo razoavelmente.\nMÉDICO: Pode me contar o que o trouxe até aqui?\nPACIENTE: Tenho dor no joelho direito.\nMÉDICO: Pode me dizer mais sobre essa dor?\nPACIENTE: A dor começou após uma queda há 2 dias e piora ao caminhar.\nMÉDICO: Nega trauma na cabeça?\nPACIENTE: Sim, nego.\nMÉDICO: Tem outras queixas além da dor no joelho?\nPACIENTE: Não, não tenho.\nMÉDICO: Tem algum problema de saúde conhecido?\nPACIENTE: Tenho diabetes.\nMÉDICO: E já teve alguma cirurgia no joelho direito?\nPACIENTE: Sim, teve cirurgia de menisco há 6 anos.\nMÉDICO: Está tomando algum medicamento?\nPACIENTE: Estou tomando Metformina 850 mg.\nMÉDICO: Tem alergia a algum medicamento?\nPACIENTE: Tenho alergia à Penicilina, com reação de urticária.\nMÉDICO: Obrigado, vamos fazer uma avaliação completa."
+ },
+ {
+  "f": {
+   "queixa_principal": "Cefaleia",
+   "hda": "Cefaleia frontal há 1 dia. Refere náusea. Nega vômitos. Nega rigidez na nuca. Sem demais queixas.",
+   "comorbidades": "Hipertensão",
+   "antecedentes": "NÃO RELATADO NA CONSULTA",
+   "medicacoes": "Losartana 50 mg e hidroclorotiazida 25 mg",
+   "alergias": "Nega alergias",
+   "meta_sexo": "FEMININO",
+   "meta_idade_anos": "61"
+  },
+  "c": "MÉDICO: Boa tarde, como está se sentindo?\nPACIENTE: Boa tarde, estou com uma cefaleia forte, principalmente na região frontal.\nMÉDICO: Pode me dizer há quanto tempo está com essa cefaleia?\nPACIENTE: Há um dia.\nMÉDICO: Refere náusea?\nPACIENTE: Sim, tenho náusea, mas não vomitei.\nMÉDICO: Nega rigidez na nuca?\nPACIENTE: Sim, não tenho rigidez na nuca.\nMÉDICO: Tem outros sintomas além da cefaleia e náusea?\nPACIENTE: Não, não tenho outros sintomas.\nMÉDICO: Tem histórico de hipertensão?\nPACIENTE: Sim, tenho hipertensão.\nMÉDICO: Está fazendo algum tratamento?\nPACIENTE: Estou tomando losartana 50 mg e hidroclorotiazida 25 mg.\nMÉDICO: Tem alergia a algum medicamento ou substância?\nPACIENTE: Não, nego alergias.\nMÉDICO: Qual é sua idade e sexo?\nPACIENTE: Tenho 61 anos e sou do sexo feminino.\nMÉDICO: Está com algum tipo de melhora ou piora dos sintomas?\nPACIENTE: A cefaleia piorou ao longo do dia.\nMÉDICO: Obrigado pela informação, vamos continuar com o acompanhamento."
+ },
+ {
+  "f": {
+   "queixa_principal": "Dor de garganta",
+   "hda": "Dor de garganta há 4 dias. Refere dificuldade para engolir. Refere febre há 3 dias. Nega tosse. Sem demais queixas.",
+   "comorbidades": "Nega comorbidades",
+   "antecedentes": "Amigdalectomia há 10 anos",
+   "medicacoes": "NÃO RELATADO NA CONSULTA",
+   "alergias": "Amoxicilina (manchas na pele)",
+   "meta_sexo": "FEMININO",
+   "meta_idade_anos": "19"
+  },
+  "c": "MÉDICO: Boa tarde, como posso ajudar?\nPACIENTE: Boa tarde, tenho uma dor de garganta forte.\nMÉDICO: Pode me dizer há quanto tempo está com essa dor?\nPACIENTE: Há 4 dias.\nMÉDICO: E a dor está piorando ou melhorando?\nPACIENTE: A dor está piorando.\nMÉDICO: Refere dificuldade para engolir?\nPACIENTE: Sim, tenho dificuldade para engolir.\nMÉDICO: E a febre, está com febre?\nPACIENTE: Tenho febre há 3 dias.\nMÉDICO: Tem tussa?\nPACIENTE: Não, não tenho tosse.\nMÉDICO: Alguém da família tem histórico de amigdalectomia?\nPACIENTE: Meu pai teve amigdalectomia há 10 anos.\nMÉDICO: Tem alergia a algum medicamento?\nPACIENTE: Tenho alergia à amoxicilina, dá manchas na pele.\nMÉDICO: E tem histórico de alergia a outros medicamentos?\nPACIENTE: Não, só a amoxicilina.\nMÉDICO: Qual o seu sexo e idade?\nPACIENTE: Sou do sexo feminino e tenho 19 anos.\nMÉDICO: E está tomando algum medicamento atualmente?\nPACIENTE: Não, não estou tomando nenhum medicamento."
+ },
+ {
+  "f": {
+   "queixa_principal": "Ardência ao urinar",
+   "hda": "Ardência ao urinar há 2 dias. Refere aumento da frequência urinária. Nega febre. Nega dor lombar. Sem demais queixas.",
+   "comorbidades": "Hipotireoidismo",
+   "antecedentes": "NÃO RELATADO NA CONSULTA",
+   "medicacoes": "Levotiroxina 75 mcg",
+   "alergias": "Nega alergias",
+   "meta_sexo": "FEMININO",
+   "meta_idade_anos": "42"
+  },
+  "c": "MÉDICO: Boa tarde, como está se sentindo?\nPACIENTE: Boa tarde, estou bem.\nMÉDICO: Relate-me as queixas principais que tem.\nPACIENTE: Tenho ardência ao urinar, e também aumento da frequência urinária.\nMÉDICO: Há quanto tempo isso está ocorrendo?\nPACIENTE: Há dois dias.\nMÉDICO: Nega febre?\nPACIENTE: Sim, não tenho febre.\nMÉDICO: Nega dor lombar?\nPACIENTE: Sim, não tenho dor lombar.\nMÉDICO: Alguns dias atrás, tinha algum problema renal?\nPACIENTE: Não, tudo está normal.\nMÉDICO: Tem algum histórico de doenças crônicas?\nPACIENTE: Tenho hipotireoidismo.\nMÉDICO: Está fazendo uso de algum medicamento?\nPACIENTE: Sim, uso Levotiroxina 75 mcg.\nMÉDICO: Tem alergia a algum medicamento?\nPACIENTE: Não, nego alergias.\nMÉDICO: Qual é o seu sexo e idade?\nPACIENTE: Sou do sexo feminino e tenho 42 anos.\nMÉDICO: Obrigado, vou fazer um exame físico e, se necessário, solicitar exames complementares."
+ }
+]
