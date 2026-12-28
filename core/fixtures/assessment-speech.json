@@ -1,0 +1,47 @@
+{
+  "recognizer_version": "modo-consulta/1.1",
+  "cases": [
+    {
+      "id": "certainty",
+      "queixa": "Tosse",
+      "fala": "Médico: É pneumonia.",
+      "hipoteses": [{"nome":"Pneumonia","cid":"J18.9","id":null,"frase":"É pneumonia.","medico":true}],
+      "sintomas": [{"nome":"Tosse","cid":"R05","id":"gripal"}]
+    },
+    {
+      "id": "doubt",
+      "queixa": "Febre",
+      "fala": "Médica: Acho que é dengue.",
+      "hipoteses": [{"nome":"Dengue?","cid":"A90","id":"dengue","frase":"Acho que é dengue.","medico":true}],
+      "sintomas": [{"nome":"Febre","cid":"R50.9","id":"febread"}]
+    },
+    {
+      "id": "symptoms-only",
+      "queixa": "Coriza e dor de garganta",
+      "fala": "Paciente: Meu nariz está escorrendo. Médico: Entendi.",
+      "hipoteses": [],
+      "sintomas": [{"nome":"Coriza","cid":"","id":"gripal"},{"nome":"Odinofagia","cid":"R07.0","id":"garganta"}]
+    },
+    {
+      "id": "unlabelled",
+      "queixa": "",
+      "fala": "Isso é gastrite.",
+      "hipoteses": [{"nome":"Gastrite","cid":"K29.7","id":"azia","frase":"Isso é gastrite.","medico":false}],
+      "sintomas": []
+    },
+    {
+      "id": "patient-report",
+      "queixa": "",
+      "fala": "Paciente: Tenho tosse. Acho que é pneumonia.",
+      "hipoteses": [],
+      "sintomas": [{"nome":"Tosse","cid":"R05","id":"gripal"}]
+    },
+    {
+      "id": "question",
+      "queixa": "",
+      "fala": "Médico: Parece uma otite? Paciente: Dor no ouvido.",
+      "hipoteses": [],
+      "sintomas": [{"nome":"Otalgia","cid":"H92.0","id":"ouvido"}]
+    }
+  ]
+}
