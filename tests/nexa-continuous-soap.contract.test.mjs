@@ -15,7 +15,7 @@ for(const token of [
   'nexaFlowCopyAll','nexaFlowPreview','nexaSoapSideNav'
 ]) assert.ok(code.includes(token),`missing ${token}`);
 
-assert.ok(loader.includes('nexa-continuous-soap-v18.11.js?v=20261211-plantao-hmp'),'workflow module must be loaded with the current cache bust');
+assert.ok(loader.includes('nexa-continuous-soap-v18.11.js?v=20261227-agil'),'workflow module must be loaded with the current cache bust');
 assert.ok(code.includes("['HMP — HISTÓRIA MÓRBIDA PREGRESSA',c.antecedentes]"),'SOAP S must expose HMP in uppercase');
 assert.ok(code.includes("['ALERGIAS',c.alergias]"),'SOAP S must expose ALERGIAS in uppercase');
 assert.ok(code.includes("join('\\n\\n')"),'SOAP S blocks must preserve a blank line between sections');
@@ -35,7 +35,7 @@ assert.ok(code.includes("guidance.classList.add('nexa-v1811-hidden')"),'discharg
 assert.ok(!code.includes("['guidance','Orientações','Orientações.']"),'discharge guidance must not become an auto-inserted conduct');
 assert.ok(code.includes("'nexaOrderLibraryBtn'"),'library ordering must have an explicit edit mode');
 assert.ok(code.includes("window.nexaClinicalBridge18101?.reviewAssessment"),'CID confirmation must go through an audited clinical bridge');
-assert.ok(code.includes("if(text(a.confirmed_cid))parts.push"),'SOAP A must include only a confirmed CID');
+assert.ok(code.includes("text(assessment().confirmed_cid)")&&code.includes("if(cids())parts.push")&&!code.includes('suggested_cid)parts'),'SOAP A must include only CIDs confirmed or chosen by the physician');
 assert.ok(code.includes('position:fixed;top:calc(var(--nexa-topbar-h,64px) + 8px)'),'flow selector must stay fixed below the desktop session bar');
 assert.ok(code.includes('html.nexa-mobile-v1867 #nexaFlowModeBar'),'mobile flow selector must be positioned below the dedicated mobile header');
 assert.ok(index.includes('setAssessment:(text,cid=\'\')'),'clinical bridge must expose free assessment setter');

@@ -153,19 +153,12 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
       assert.equal(await page.locator('#nexaFlowExam').isVisible(),true,'Exam must be visible in real review phase');
       assert.equal(await page.locator('#nexaFlowPlan').isVisible(),true,'Plan must be visible in real review phase');
 
-      const legacyExam=page.locator('#nexaFlowExam details.nexa-legacy-exam');if(await legacyExam.count())await legacyExam.evaluate(el=>{el.open=true});
-      assert.equal(await page.locator('.exam-type-btn[data-type="HOMEM"]').isVisible(),true,'legacy profile picker must be visible when expanded');
-      await page.locator('.exam-type-btn[data-type="HOMEM"]').click();
-      const estadoGeral=page.locator('#examSystems .exam-check').filter({hasText:'Estado geral'}).locator('input');
-      const ar=page.locator('#examSystems .exam-check').filter({hasText:'Aparelho respiratório'}).locator('input');
-      await estadoGeral.check();await ar.check();
-      await page.waitForFunction(()=>/Exame adicionado/i.test(document.getElementById('nexaQuickUndoMessage')?.textContent||''));
-      assert.match(await page.locator('.field[data-key="exame_fisico"] textarea').inputValue(),/BEG/i);
-      assert.match(await page.locator('.field[data-key="exame_fisico"] textarea').inputValue(),/AR:/i);
-      await page.locator('#nexaQuickUndoBtn').click();
-      const examAfterUndo=await page.locator('.field[data-key="exame_fisico"] textarea').inputValue();
-      assert.match(examAfterUndo,/BEG/i);assert.doesNotMatch(examAfterUndo,/AR:/i);
-      assert.equal(await estadoGeral.isChecked(),true);assert.equal(await ar.isChecked(),false);
+      assert.equal(await page.locator('#examSystems').isVisible(),false,'the system list replaces the previous profile picker');
+      const linhaExame=a=>page.locator(`#ce41Exam [data-a="${a}"]`).first(),textoExame=()=>page.locator('.field[data-key="exame_fisico"] textarea').first().inputValue();
+      await linhaExame('normal:0').click();await linhaExame('normal:2').click();
+      assert.match(await textoExame(),/BEG/i);assert.match(await textoExame(),/RESPIRATÓRIO:/i);
+      await linhaExame('undoExam').click();
+      assert.match(await textoExame(),/BEG/i);assert.doesNotMatch(await textoExame(),/RESPIRATÓRIO:/i);
 
       // Native conduct library is expanded by default in the clinical plan.
       await page.waitForFunction(()=>document.getElementById('conductPickerBody')?.classList.contains('open'));

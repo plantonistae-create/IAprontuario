@@ -168,7 +168,11 @@ Object.assign({},...Object.values(abdomen)),
 {Dor:'Presente|Ausente',Edema:'Presente|Ausente'}]
 const fields=['Queixa principal','HDA','HMP','Comorbidades','Medicações em uso','Alergias','Sinais vitais','Exame físico','Avaliação / hipótese','Condutas','Prescrição','Exames','Orientações']
 const names=['Analgesia','Medicação sintomática','Prescrição PEC','Solicitar LABS','Programar reavaliação','Observação','Alta','Atestado','Sinais de alarme','Esclarecer dúvidas','Compreensão referida','Sutura','Cuidados locais','Encaminhar','Transferir','Recusa','Planejar','Curativo','Retirar pontos','Imobilizar','Reavaliar agora']
-const textOf=i=>phrases[i]
+// Textos e nomes que o médico editou em Preferências valem no lugar dos originais.
+const textOf=i=>prefs?.condutas?.[i]?.t||phrases[i]
+const nameOf=i=>prefs?.condutas?.[i]?.n||names[i]
+const COMBO=[8,10,9]   // sinais de alarme, compreensão, dúvidas (ordem do proprietário, 27/12/2026)
+const comboItens=()=>(Array.isArray(prefs?.combo)&&prefs.combo.length?prefs.combo:COMBO).filter(k=>sourceFor(k))
 'use strict'
 // Uma única definição para botão, prévia, parâmetros, inserção e auditoria.
 const actionStatus = [
@@ -177,7 +181,7 @@ const actionStatus = [
  'Realizada','Solicitada','Recusada','Planejada','Realizada','Realizada','Realizada','Realizada'
 ]
 function sourceFor(key) {
- if (typeof key==='number') return {source:key,text:textOf(key),label:names[key],status:actionStatus[key]}
+ if (typeof key==='number') return {source:key,text:textOf(key),label:nameOf(key),status:actionStatus[key]}
  const item=prefs.templates.find(x=>x.id===key)
  return item && {source:key,text:item.text,label:item.name,status:'Personalizada'}
 }
@@ -188,9 +192,9 @@ function previewAction(key,label){
  const description=cs(item.text)+(more.length?'\n\nPreencher • '+more.map(x=>x==='N'?'Número de dias':x).join(', '):'')
  return b((typeof key==='number'?'act:':'insert:')+key,label,'sm phrase','',`data-tip="${esc(description)}" aria-description="${esc(description)}"`)
 }
-let area=-1,region='',variant=0,category='Frequentes',recent=-1,libPage='Condutas',filter='',pendingAct=null
+let area=-1,region='',variant=0,category='Frequentes',recent=-1,exBusca='',maisAberto=false,dxBusca='',dxAchados=[],dxVez=0,libPage='Condutas',filter='',pendingAct=null
 const perfilVariante=()=>{try{return window.nexaRadarGuiado?.variante?.()??0}catch{return 0}}   // sexo e idade marcados no Radar escolhem o modelo de exame; o médico pode trocar
-function resetReview(){area=-1;region='';variant=perfilVariante();category='Frequentes';filter='';recent=-1;pendingAct=null}
+function resetReview(){area=-1;region='';variant=perfilVariante();category='Frequentes';filter='';recent=-1;pendingAct=null;exBusca='';maisAberto=false;dxBusca='';dxAchados=[]}
 const clean=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),join=(list,sep='\n')=>list.filter(Boolean).join(sep)
 const copyB=(k,t='Copiar')=>b('copy:'+k,t,'link sm','copy')
 // ───────── Capitalização da documentação (CAIXA ALTA por padrão ou convencional) ─────────
@@ -271,37 +275,57 @@ function undo(i){
  update(i,v.text);render()
  if(v.disputed)toast('Edição posterior mantida. Confira o texto final.')
 }
-function normal(i){if(i===14)return [];const data=Object.values(originals)[variant],v=data[aliases[i]]
- return v?[v]:variant>=2?[]:models[i]||[]}
+const PREFIXO=/^(?:Neuro|AR|ACV|AC|Abd|MMII|Oroscopia|Otoscopia|Exame oftalmológico|Exame do estado mental|Pele): /
+function normalPadrao(i,v=variant){const t=Object.values(originals)[v]?.[aliases[i]]
+ return i===14?'':t?t.replace(PREFIXO,''):v>=2?'':join(models[i]||[],'. ')}
+const normalDe=(i,v=variant)=>prefs?.exames?.[v]?.[i]||normalPadrao(i,v)
+const normal=i=>[normalDe(i)].filter(Boolean)
 function chooseNormal(i){
  const items=normal(i)
  if(!items.length)return openArea(i)
- const previous=d.exam[i]
+ const previous=d.exam[i],texto=join(items,'. ')
+ if(previous?.geral?.Modelo===texto&&Object.keys(previous).length===1){exBusca='';return render()}
  if(previous&&Object.keys(previous).length&&!confirm('Substituir os achados selecionados deste sistema pelo modelo normal?'))return
- area=-1;recent=i
- patch(7,()=>d.exam[i]={geral:{Modelo:join(items,'. ')}},{action:'normal',index:i,component:'Modelo',model:Object.keys(originals)[variant],text:join(items,'. '),modality:'modelo_pessoal'})
+ area=-1;recent=i;exBusca=''
+ patch(7,()=>d.exam[i]={geral:{Modelo:texto}},{action:'normal',index:i,component:'Modelo',model:Object.keys(originals)[variant],text:texto,modality:'modelo_pessoal'})
  render()
  if(previous)toast('Modelo substituído neste sistema. Você pode desfazer.')
- const row=$('recent')
- if(row){const r=row.getBoundingClientRect();if(r.bottom>innerHeight-82||r.top<70)row.scrollIntoView({block:'center'})}
 }
-function feedback(i){
- if(i!==recent||!d.exam[i])return ''
- const txt=composeExam({[i]:d.exam[i]})
- return `<div class=recent id=recent><div class=between><b>${esc(systems[i])}</b><div class=row>${b('undoExam','Desfazer','sm','undo')}${d.edited[7]?copyB(7,'Copiar exame editado'):copyB('system'+i)}${ib('drop:'+i,'close','Remover '+systems[i])}</div></div><p>${esc(txt)}</p></div>`
+// Começo de palavra que lembra cada sistema na busca do exame.
+const LEMBRA=['est ger geral ectoscopia beg reg meg lote corado hidratado','sinais vitais pressao temperatura saturacao','resp pulm pulmao pulmonar torax ausculta ar mv mvua','card cardiaco cardiologico cardiovascular coracao acv cv rcr bulhas sopro','neuro neurologico glasgow pupilas meningeo','abd abdome abdominal barriga rha','ext extremidades perfusao pulsos edema','mmii membros inferiores pernas panturrilhas tvp','oro oroscopia garganta boca orofaringe amigdalas tonsilas','oto otoscopia ouvido timpano','oft oftalmologico olhos ocular conjuntiva','derm dermatologico pele lesao','osteo osteomuscular musculo musculoesqueletico articular articulacao ortopedico coluna','estado mental psiquico psiquiatrico humor','toque retal reto anal prostata','ped pediatrico crianca infantil','lactente bebe fontanela','feridas ulcera curativo','laceracoes corte sutura','trauma queda fratura','neurovascular avaliacao distal','direcionados exames especial']
+const lembra=(texto,busca)=>{const ps=clean(texto).split(/[^a-z0-9]+/);return clean(busca).split(/[^a-z0-9]+/).filter(Boolean).every(t=>ps.some(p=>p.startsWith(t)))}
+const achaExame=()=>orderOf().filter(i=>i!==1&&lembra(systems[i]+' '+LEMBRA[i],exBusca))
+const achaModelo=()=>prefs.templates.filter(t=>t.type==='Exame'&&lembra(t.name,exBusca))
+// O que está escrito no campo é o que vale: a linha mostra o texto do prontuário.
+function linhaDe(i){
+ if(!d.exam[i])return ''
+ const prefixo=systems[i].toUpperCase()+': ',l=String(d.f[7]||'').split('\n').find(x=>x.toUpperCase().startsWith(prefixo))
+ return (l||composeExam({[i]:d.exam[i]})).slice(l||composeExam({[i]:d.exam[i]})?prefixo.length:0)
+}
+function linhaExame(i){
+ const txt=linhaDe(i),tem=!!txt
+ return `<div class="exRow${tem?' tem':''}" data-exrow="${i}"><b>${esc(systems[i])}</b><span class=exTxt title="${esc(txt)}">${esc(txt)}</span><div class=exBt>${normalDe(i)?b('normal:'+i,'Normal','sm '+(tem?'soft':''),'',`title="${esc(cs(normalDe(i)))}"`):''}${b('custom:'+i,'Alterar','sm '+(area===i?'on':'ghost'))}<span class="${tem?'':'vazio'}">${ib('drop:'+i,'close','Remover '+systems[i])}</span></div></div>${area===i?`<div id=editor>${components()}</div>`:''}`
+}
+function listaExame(){
+ if(exBusca.trim()){
+  const l=achaExame(),m=achaModelo()
+  return (l.map(linhaExame).join('')+m.map(t=>`<div class=exRow><b>${esc(t.name)}</b><span class=exTxt>${esc(cs(t.text))}</span><div class=exBt>${b('insert:'+t.id,'Inserir','sm')}</div></div>`).join(''))||'<small>Nenhum exame encontrado.</small>'
+ }
+ const o=orderOf().filter(i=>i!==1),perto=o.slice(0,9),resto=o.slice(9),aberto=maisAberto||resto.some(i=>d.exam[i]||i===area)
+ return perto.map(linhaExame).join('')+`<details id=maisSis ${aberto?'open':''}><summary>Mais sistemas (${resto.length})</summary>${resto.map(linhaExame).join('')}</details>`
 }
 function exam(){
- const registered=orderOf().filter(i=>d.exam[i]&&Object.values(d.exam[i]).some(x=>Object.keys(x).length))
- return `<div class=between><div class=row>${registered.map(i=>b('custom:'+i,systems[i],'sm soft')+ib('drop:'+i,'close','Remover '+systems[i])).join('')||'<small>Nenhum sistema selecionado</small>'}</div><label>Modelo de referência<select id=variant>${options(variants,variants[variant])}</select></label></div><div class=sys>${orderOf().map(i=>i===1?`<div class="vitalSlot"><details><summary>Sinais vitais · adicionar medida</summary><div class=row><input id=vital placeholder="Medida, valor e unidade" style="flex:1">${b("vital","Registrar")}</div></details></div>`:`<div class=row><b>${esc(systems[i])}</b>${normal(i).length?b('normal:'+i,'Normal','sm ghost','',`title="${esc(join(normal(i),'. '))}"`):''}${b('custom:'+i,'Personalizar','sm '+(area===i?'on':''))}</div>${feedback(i)}`).join('')}</div>
- ${registered.length?'<div class=docSummary>'+esc(registered.map(n=>systems[n]).join(' · '))+'</div>':''}<div id=editor>${area<0?'':components()}</div>
- ${templateButtons('Exame')}${d.edited[7]?reconcile(7,composeExam()):''}<div class=between><div class=row>${b('undoExam','Desfazer','sm','undo')}${b('trail:7','Ver edições','link')}</div>${copyB(7,'Copiar exame físico')}</div>`}
+ return `<div class=exTopo><input type=search id=examSearch autocomplete=off placeholder="Buscar exame: est, card, pulm, abd… Enter marca o primeiro como normal" aria-label="Buscar exame físico" value="${esc(exBusca)}"><select id=variant aria-label="Modelo de referência">${options(variants,variants[variant])}</select></div>
+ <label class=exVit><b>Sinais vitais</b><input id=vital autocomplete=off placeholder="Não aferidos" value="${esc(d.f[6]||'')}"></label>
+ <div class=sys id=exLista>${listaExame()}</div>
+ ${templateButtons('Exame')}${d.edited[7]?reconcile(7,composeExam()):''}<div class=between><div class=row>${b('undoExam','Desfazer','sm','undo')}${b('trail:7','Ver edições','link')}</div>${copyB(7,'Copiar vitais e exame')}</div>`}
 function components(){
  let where=region||'geral',current=d.exam[area]?.[where]||{}
  return `<section class="trail stack"><div class=between><h3>${systems[area]}</h3>${b('fold','Recolher','sm')}</div>
  <div class=row>${['geral','Direita','Esquerda','Bilateral'].map(x=>b('region:'+x,x,'sm '+(x===where?'on':''))).join('')}${b('local','Outra região','sm')}${Object.keys(d.exam[area]||{}).filter(x=>!['geral','Direita','Esquerda','Bilateral'].includes(x)).map(x=>b('regionIndex:'+Object.keys(d.exam[area]).indexOf(x),x,x===where?'on':'')).join('')}</div>
- ${d.exam[area]?.geral?.Modelo?'<small>Personalizar substitui o modelo completo após confirmação.</small>':''}
+ ${where==='geral'?`<label>Texto deste sistema<textarea rows=2 data-extexto="${area}" placeholder="Escreva o achado ou use as opções abaixo">${esc(linhaDe(area)||'')}</textarea></label>`:''}${d.exam[area]?.geral?.Modelo?'<small>Edite as palavras acima. As opções abaixo substituem o modelo completo, após confirmação.</small>':''}
  <div class=pair>${Object.entries(libraryFields[area]).map(([k,vs],i)=>['Ruídos adventícios','Esforço','Morfologia'].includes(k)?`<div><b>${k}</b><div class=row>${vs.split('|').map((v,j)=>b('many:'+i+':'+j,v,'sm '+(current[k]?.split(', ').includes(v)?'on':''))).join('')}${b('unset:'+i,'Não avaliado','sm ghost')}</div></div>`:`<label>${k}<select data-comp="${i}">${options(['Não avaliado',...vs.split('|')],current[k])}</select></label>`).join('')}</div><small>${esc(prompts[area])} · ${esc(where)}. O texto é atualizado abaixo.</small></section>`}
-function openArea(i){closeBox();recent=-1;area=Number(i);region='';render();$('editor').scrollIntoView({block:'start'})}
+function openArea(i){closeBox();recent=-1;area=Number(i);region='';render()}
 function modify(i,value,multi=false){
  const r=region||'geral',k=Object.keys(libraryFields[area])[i],current=d.exam[area]?.[r]?.[k]
  if(multi){let list=current?current.split(', '):[];if(list.includes(value))list=list.filter(x=>x!==value);else list=/^Sem /.test(value)?[value]:[...list.filter(x=>!/^Sem /.test(x)),value];value=list.join(', ')}
@@ -312,24 +336,37 @@ function modify(i,value,multi=false){
  x[r]??={};if(value)x[r][k]=value;else delete x[r][k]
  if(!Object.keys(x[r]).length)delete x[r]}, {action:value?'option':'clear',index:area,component:k,region:r,option:value||current})
  render()}
-const categories={Frequentes:[0,1,2,3,5,4,20,6,8,9,7,17,11],Favoritos:[],Tratamento:[0,1,2],Exames:[3],Reavaliação:[4,20,5,16],Procedimentos:[11,12,17,18,19],Destino:[6,13,14,15],Orientações:[8,9,10],Documentos:[7],Todas:names.map((_,i)=>i)}
+const categories={Frequentes:[7,2,6,1,0,3,5,4,20,8,10,9,11,17],Favoritos:[],Tratamento:[0,1,2],Exames:[3],Reavaliação:[4,20,5,16],Procedimentos:[11,12,17,18,19],Destino:[6,13,14,15],Orientações:[8,9,10],Documentos:[7],Todas:names.map((_,i)=>i)}
+const ordemActs=()=>{const o=prefs?.ordemCondutas;return Array.isArray(o)&&new Set(o).size===names.length&&o.every(i=>Number.isInteger(i)&&i>=0&&i<names.length)?o:null}
+const naOrdem=l=>{const o=ordemActs();return o?l.slice().sort((a,b)=>o.indexOf(a)-o.indexOf(b)):l}
 function quick(libraryOnly=false){
- const ids=filter?categories.Todas:category==='Favoritos'?prefs.fav:categories[category]
- return ids.filter(i=>clean(names[i]+' '+textOf(i)).includes(clean(filter))).map(i=>libraryOnly?`<div class=item><div class=between><b>${names[i]}</b>${b('fav:'+i,prefs.fav.includes(i)?'★ Favorito':'☆ Favoritar','sm')}</div><p>${esc(textOf(i))}</p></div>`:previewAction(i,(prefs.fav.includes(i)?'★ ':'')+names[i])).join('')||'<small>Nenhum item encontrado.</small>'
+ const ids=naOrdem(filter?categories.Todas:category==='Favoritos'?prefs.fav:categories[category])
+ return ids.filter(i=>clean(nameOf(i)+' '+textOf(i)).includes(clean(filter))).map(i=>libraryOnly?`<div class=item><div class=between><b>${esc(nameOf(i))}</b>${b('fav:'+i,prefs.fav.includes(i)?'★ Favorito':'☆ Favoritar','sm')}</div><p>${esc(textOf(i))}</p></div>`:previewAction(i,nameOf(i))).join('')||'<small>Nenhum item encontrado.</small>'
 }
 function shelf(lib=false){return `<div class=row>${Object.keys(categories).map(k=>b('category:'+k,k,category===k?'sm on':'sm ghost')).join('')}</div><input type=search id=search placeholder="Buscar conduta" value="${esc(filter)}"><div class="${lib?'':'row'}" id=suggestions>${quick(lib)}</div>`}
+const textoDe=k=>sourceFor(k)?.text||''
 function templateButtons(type){
  const ts=prefs.templates.filter(t=>t.type===type)
  return ts.length?`<div class=row>${ts.map(t=>previewAction(t.id,(d.profile.template===t.id?'★ ':'')+t.name)).join('')}</div>`:''
 }
+// Entra só o que ainda não está no plano: nada sai repetido.
+const jaTem=t=>('\n'+clean(d.f[9]||'')+'\n').includes('\n'+clean(cs(t))+'\n')
+function combo(){
+ const faltam=comboItens().map(sourceFor).filter(x=>!jaTem(x.text))
+ if(!faltam.length)return toast('O combo de alta já está no plano.')
+ const prontos=faltam.filter(x=>!placeholders(x.text).length)
+ if(prontos.length){patch(9,()=>d.acts.push(...prontos.map(({text,source,status})=>({text,source,status,params:{},at:Date.now()}))));render()}
+ const resta=faltam.find(x=>placeholders(x.text).length);if(resta)act(resta.source)
+}
 function conduct(){
- return `<div class=between><b>Condutas rápidas</b><small>Passe o mouse ou mantenha o toque para prévia</small></div>
+ return `<div class=comboBar>${b('combo','Combo de alta','primary','check',`data-tip="${esc(comboItens().map(k=>cs(textoDe(k))).join('\n'))}"`)}<small>${esc(comboItens().map(k=>sourceFor(k).label).join(' + '))}</small></div>
  ${shelf()}${templateButtons('Conduta')}
  <div>${d.acts.map((x,i)=>`<div class="between item"><div class="grow quickLine">${esc(cs(x.text))}</div><div class=row>${x.source===11?b('procedure:'+i,'Detalhar','sm'):''}${b('editAct:'+i,'Editar','sm')}${b('up:'+i,'↑','sm','',i?'aria-label="Subir"':'disabled')}${ib('deleteAct:'+i,'close','Remover')}</div></div>`).join('')}</div>
  ${d.edited[9]?reconcile(9,composeActs()):''}<div class=between>${b('undoAct','Desfazer','sm','undo')}${copyB(9,'Copiar condutas')}</div>`
 }
 function addAct(item,params={}){
  const {text,source,status}=item
+ if(jaTem(text))return toast('Essa conduta já está no plano.')
  patch(9,()=>d.acts.push({text,source,status,params,at:Date.now()}))
  render()
 }
@@ -339,7 +376,7 @@ function act(key){
  const fields=placeholders(item.text)
  if(!fields.length)return addAct(item)
  pendingAct=item
- modal(item.label,`<p class=flow>${esc(cs(item.text))}</p>${fields.map((k,i)=>`<label>${k==='N'?'Número de dias':esc(k)}<input id="param${i}" required ${k==='N'?'type=number min=1 step=1':''}></label>`).join('')}${b('paramOK','Inserir','primary')}`)
+ modal(item.label,`<p class=flow>${esc(cs(item.text))}</p>${fields.length===1&&fields[0]==='N'?`<div class=row>${[1,2,3,5,7,10,14].map(n=>b('dias:'+n,n===1?'1 dia':n+' dias')).join('')}</div>`:''}${fields.map((k,i)=>`<label>${k==='N'?(fields.length===1?'Outro número de dias':'Número de dias'):esc(k)}<input id="param${i}" required ${k==='N'?'type=number min=1 step=1':''}></label>`).join('')}${b('paramOK','Inserir','primary')}`)
 }
 function fillParams(){
  const params=Object.create(null)
@@ -364,7 +401,8 @@ function saveAct(text,extra={}){
  render()
 }
 'use strict'
-const initialOrder=()=>systems.map((_,i)=>i)
+// Ordem do proprietário (27/12/2026): geral, neurológico, cardíaco, pulmonar, abdominal, extremidades.
+const initialOrder=()=>[0,1,4,3,2,...systems.map((_,i)=>i).slice(5)]
 function validOrder(list){
  return Array.isArray(list)&&list.length===systems.length&&new Set(list).size===systems.length&&list.every(i=>Number.isInteger(i)&&i>=0&&i<systems.length)
 }
@@ -485,14 +523,94 @@ function organize(scope,id){
      update(7,text)
      recent=-1
    }
-   const vital=visit?$('vital'):null
-   const pending=vital?.value,open=vital?.closest('details').open
    closeBox();render()
-   if(vital){$('vital').value=pending;$('vital').closest('details').open=open}
    if(visit)$('sec1').scrollIntoView({block:'start'})
    toast(target==='visit'?'Ordem desta consulta atualizada':'Preferência atualizada')
  }
 }
+// ───────── Avaliação: um diagnóstico principal e quantos complementares o médico quiser ─────────
+// Só entra o que o médico toca ou digita. O texto original do NEXA fica guardado em hypothesisReview.ai.
+const DX={avc:'AVC',toracica:'Dor torácica',alergia:'Reação alérgica',convulsao:'Crise convulsiva',dispneia:'Dispneia',tce:'TCE',cefaleia:'Cefaleia',febreinf:'Febre',dengue:'Suspeita de dengue',gripal:'IVAS',geca:'GECA',dorabd:'Dor abdominal',lombar:'Lombalgia',colica:'Cólica renal',itu:'ITU',garganta:'Faringite aguda',ouvido:'Otalgia',tontura:'Tontura',pa:'HAS',membro:'Dor em membro',pele:'Celulite',olho:'Queixa ocular',sangramento:'Sangramento uterino anormal',mental:'Ansiedade',malestar:'Mal-estar e fadiga',palpita:'Palpitações',hemdig:'Hemorragia digestiva',ictericia:'Icterícia',azia:'Dispepsia',vomitos:'Náuseas e vômitos',constip:'Constipação',glicemia:'Hiperglicemia',corrimento:'Corrimento vaginal',ist:'IST',testiculo:'Dor testicular',articular:'Monoartrite',cervical:'Cervicalgia',epistaxe:'Epistaxe',sinusite:'Sinusite aguda',lesaopele:'Lesão de pele',intox:'Intoxicação',peconhento:'Acidente por animal peçonhento',agitacao:'Agitação',exposicao:'Exposição a doença transmissível',febread:'Febre',gestante:'Gestação',queimadura:'Queimadura',dente:'Odontalgia'}
+const ponte=()=>window.nexaClinicalBridge18101
+const dx=()=>{try{return ponte()?.diagnosticos?.()||[]}catch{return []}}
+const guardaDx=l=>{ponte()?.setDiagnosticos?.(l);const c=byId('physicianCid');if(c)c.value=l[0]?.cid||''}
+const textoDx=l=>cs(join(l.map(x=>x.nome)))
+const doRadar=()=>{let e;try{e=window.nexaRadarGuiado?.ativo?.()&&window.nexaRadarGuiado.estado()}catch{}const P=window.NexaRadarGuiadoCore?.PROTOCOLOS||{}
+ return (e?.hipoteses||[]).filter(h=>P[h]).map(h=>({nome:DX[h]||P[h].nome,cid:P[h].cid||''}))}
+function dxHtml(){
+ const l=dx(),tem=x=>l.some(y=>clean(y.nome).replace('?','')===clean(x.nome).replace('?','')),sug=doRadar().filter(x=>!tem(x))
+ const linha=(x,i)=>`<div class=dxRow><small>${i?'Complementar':'Principal'}</small><b>${esc(cs(x.nome))}</b>${x.cid?b('dxCid:'+i,x.cid,'sm soft','copy',`title="Copiar este CID"`):'<small>sem CID</small>'}<div class=exBt>${i?b('dxPrincipal:'+i,'Tornar principal','sm ghost'):''}${b('dxDuvida:'+i,'?','sm '+(/\?$/.test(x.nome)?'on':'ghost'),'','title="Marcar como interrogada" aria-label="Interrogada"')}${ib('dxTira:'+i,'close','Remover '+x.nome)}</div></div>`
+ return `${l.map(linha).join('')}${sug.length?`<div class=row><small>Do Radar:</small>${sug.map(x=>b('dxPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome+(x.cid?' · '+x.cid:''),'sm','add')).join('')}</div>`:''}
+ <input type=search id=dxBusca autocomplete=off placeholder="${l.length?'Incluir diagnóstico complementar':'Buscar diagnóstico ou CID'}" aria-label="Buscar diagnóstico ou CID" value="${esc(dxBusca)}"><div class=row id=dxAchados>${dxLista()}</div>`
+}
+const dxBt=x=>b('dxPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome+(x.cid?' · '+x.cid:' · sem CID'),'sm')
+const dxLista=()=>dxBusca.trim().length<2?'':dxAchados.map(dxBt).join('')+dxBt({nome:dxBusca.trim(),cid:''})
+function mostraDx(){const el=$('dxAchados');if(el)el.innerHTML=dxLista()}
+let dxEspera=0
+function buscaDx(){
+ const q=dxBusca.trim(),vez=++dxVez,P=Object.values(window.NexaRadarGuiadoCore?.PROTOCOLOS||{})
+ dxAchados=q.length<2?[]:P.filter(p=>lembra([DX[p.id],p.titulo,p.nome].join(' '),q)||String(p.cid).toLowerCase().startsWith(q.toLowerCase())).slice(0,5).map(p=>({nome:DX[p.id]||p.nome,cid:p.cid||''}))
+ mostraDx();clearTimeout(dxEspera);if(q.length<3||typeof window.cid10Api!=='function')return
+ dxEspera=setTimeout(async()=>{try{const r=await window.cid10Api({action:'search',q,limit:12});if(vez!==dxVez||!withinVisit())return
+  const ja=new Set(dxAchados.map(x=>x.cid));dxAchados=[...dxAchados,...(r.items||[]).filter(x=>x.code&&!ja.has(x.code)).map(x=>({nome:String(x.description||x.code),cid:x.code}))].slice(0,10);mostraDx()}catch{}},300)
+}
+function trocaDx(l){
+ const antes=textoDx(dx()),depois=textoDx(l),atual=d.f[8]||'',ia=ponte()?.assessment?.().ai||''
+ const v=!atual.trim()||(!antes&&clean(atual)===clean(ia))?{text:depois}:mergeText(atual,antes,depois)
+ guardaDx(l);update(8,v.text);ponte()?.setAssessment?.(d.f[8],l[0]?.cid||'');syncFields();d.dxIA=ia;render()
+ if(v.disputed)toast('Seu texto foi mantido. Confira a hipótese.')
+}
+function poeDx(x){const l=dx();dxBusca='';dxAchados=[];dxVez++;if(l.some(y=>clean(y.nome)===clean(x.nome)))return render();trocaDx([...l,{nome:String(x.nome).slice(0,160),cid:String(x.cid||'').slice(0,12)}])}
+
+// ───────── Exames e condutas do médico (Preferências e primeiro acesso) ─────────
+let exVar=0,rascunho=null
+const linhaEd=(id,nome,corpo)=>`<div class="item edItem" data-ed="${esc(clean(nome))}">${corpo}</div>`
+function examesPage(){
+ return heading('Meus exames físicos','O texto que entra quando você toca em Normal. Escreva do seu jeito.',b('nav:prefs','Voltar','sm'))+`<section class="box stack"><div class=row>${variants.map((v,i)=>b('exVar:'+i,v,'sm '+(i===exVar?'on':''))).join('')}${b('orderGlobal','Mudar a ordem','link')}</div>
+ <input type=search id=persBusca placeholder="Buscar exame" aria-label="Buscar exame">
+ ${orderEd().map(i=>linhaEd(i,systems[i]+' '+LEMBRA[i],`<label>${esc(systems[i])}<textarea rows=2 data-edexame="${i}" placeholder="Sem modelo. Escreva o seu.">${esc(prefs.exames?.[exVar]?.[i]||normalPadrao(i,exVar))}</textarea></label>${prefs.exames?.[exVar]?.[i]?b('exOriginal:'+i,'Voltar ao original','link sm'):''}`)).join('')}
+ <div class="between edSalvar"><label class=row><input type=checkbox id=exPar checked>Usar as mudanças também em ${esc(variants[exVar^1])}, onde ainda não editei</label>${b('salvaExames','Salvar exames','primary')}</div></section>`
+}
+const orderEd=()=>preferredOrder().filter(i=>i!==1)
+function salvaExames(){
+ const r=sheets.get('Page'),novo={}
+ for(const t of r.querySelectorAll('[data-edexame]')){const i=Number(t.dataset.edexame),v=t.value.trim();if(v&&v!==normalPadrao(i,exVar))novo[i]=v}
+ const par=exVar^1,antes=prefs.exames?.[exVar]||{},outro={...(prefs.exames?.[par]||{})}
+ if(r.querySelector('#exPar')?.checked)for(const [i,v] of Object.entries(novo))if(v!==antes[i]&&(!outro[i]||outro[i]===antes[i]))outro[i]=v
+ prefs.exames={...(prefs.exames||{}),[exVar]:novo,[par]:outro};save();shell()
+}
+const exSujo=()=>[...(sheets.get('Page')?.querySelectorAll('[data-edexame]')||[])].some(t=>t.value.trim()!==(normalDe(Number(t.dataset.edexame),exVar)))
+function filtraEdicao(q){for(const el of sheets.get('Page').querySelectorAll('.edItem'))el.hidden=!!q.trim()&&!lembra(el.dataset.ed,q)}
+function lerRascunho(){
+ const r=sheets.get('Page');if(!rascunho||!r)return
+ for(const el of r.querySelectorAll('[data-edcond]')){const i=Number(el.dataset.edcond);rascunho.condutas[i]={n:el.querySelector('input:not([type=checkbox])').value.trim()||names[i],t:el.querySelector('textarea').value.trim()||phrases[i]}}
+ rascunho.combo=rascunho.combo.filter(k=>!r.querySelector(`[data-edcombo="${k}"]`)||r.querySelector(`[data-edcombo="${k}"]`).checked)
+ for(const c of r.querySelectorAll('[data-edcombo]:checked')){const k=/^\d+$/.test(c.dataset.edcombo)?Number(c.dataset.edcombo):c.dataset.edcombo;if(!rascunho.combo.includes(k))rascunho.combo.push(k)}
+}
+function condutasPage(){
+ rascunho??={ordem:(ordemActs()||naFrente()).slice(),condutas:Object.fromEntries(names.map((_,i)=>[i,{n:nameOf(i),t:textOf(i)}])),combo:comboItens().slice()}
+ const R=rascunho,marca=k=>`<label class=row><input type=checkbox data-edcombo="${k}" ${R.combo.includes(k)?'checked':''}>No combo de alta</label>`
+ return heading('Minhas condutas','Nome do botão, texto que entra no prontuário e o que faz parte do combo de alta.',b('nav:prefs','Voltar','sm'))+`<section class="box stack"><div class=row>${b('template','Nova conduta','sm','add')}</div>
+ <input type=search id=persBusca placeholder="Buscar conduta" aria-label="Buscar conduta">
+ ${prefs.templates.filter(t=>t.type==='Conduta').map(t=>linhaEd(t.id,t.name+' '+t.text,`<div class=between><b>${esc(t.name)}</b><div class=row>${b('template:'+t.id,'Editar','sm')}${b('removeTpl:'+t.id,'Excluir','sm danger')}</div></div><p class=flow>${esc(t.text)}</p>${marca(t.id)}`)).join('')}
+ ${R.ordem.map((i,j)=>linhaEd(i,R.condutas[i].n+' '+R.condutas[i].t,`<div data-edcond="${i}"><div class=row><input class=grow maxlength=40 aria-label="Nome do botão" value="${esc(R.condutas[i].n)}">${b('cdMove:'+i+':-1','↑','sm','',(j?'':'disabled ')+'aria-label="Subir"')}${b('cdMove:'+i+':1','↓','sm','',(j<R.ordem.length-1?'':'disabled ')+'aria-label="Descer"')}</div><textarea rows=2 aria-label="Texto da conduta">${esc(R.condutas[i].t)}</textarea>${marca(i)}</div>`)).join('')}
+ <div class="between edSalvar"><small>[N] vira a pergunta do número de dias.</small><div class=row>${b('cdOriginal','Voltar ao original','link')}${b('salvaCondutas','Salvar condutas','primary')}</div></div></section>`
+}
+const naFrente=()=>[...categories.Frequentes,...names.map((_,i)=>i).filter(i=>!categories.Frequentes.includes(i))]
+function salvaCondutas(){
+ lerRascunho();const c={}
+ for(const [i,x] of Object.entries(rascunho.condutas)){const y={};if(x.n!==names[i])y.n=x.n;if(x.t!==phrases[i])y.t=x.t;if(Object.keys(y).length)c[i]=y}
+ prefs.condutas=c;prefs.combo=rascunho.combo;prefs.ordemCondutas=rascunho.ordem;rascunho=null;save();shell()
+}
+function comecarPage(){
+ return heading('Deixe o NEXA com a sua cara','Leva poucos minutos. Você pode mudar tudo depois em Preferências.')+`<section class="box stack">
+ <div class=grid>${[['exames','Exame físico','O texto que entra quando você toca em Normal','pulse'],['condutas','Condutas','Suas frases, a ordem e o combo de alta','library'],['site','Locais de trabalho','SOAP ou contínuo em cada lugar','site']].map(([k,t,x,i])=>`<button class=tile data-a="nav:${k}"><span class=ico>${icon(i)}</span><b>${t}</b><small>${x}</small></button>`).join('')}</div>
+ <div class=row>${b('guiaOk','Concluir','primary')}<small>Se preferir, comece com os textos prontos do NEXA.</small></div></section>`
+}
+// Conta sem nada salvo: convite no Início; quem acabou de criar a senha cai direto na tela.
+let contaNova=false
+const convidar=()=>contaNova&&!prefs?.guia&&!baseline
+
 function sites(){return heading('Locais de trabalho','Cada local guarda suas preferências para os próximos atendimentos.',b('profile','Criar local','primary','add'))+`<section class=box>${siteRow()}${prefs.sites.map(siteRow).join('')}</section>`}
 function siteRow(x){let id=x?.id||'';return `<div class="item between"><div><b>${esc(x?.name||'Sem local de trabalho')}</b> ${x?.archived?pill('Arquivado'):prefs.site===id?pill('Ativo'):''}<small>${x?esc(x.mode)+' · '+(window.nexaRadarGate.capability("radar")?(x.radar?'Radar ligado':'Radar desligado')+' · ':'')+esc(x.copy):'Escolha o modo ao iniciar'}</small></div><div class=row>${!x?.archived?b('use:'+id,'Selecionar','sm'):''}${x?b('profile:'+id,'Editar','sm')+b('duplicate:'+id,'Duplicar','sm')+b('archive:'+id,x.archived?'Restaurar':'Arquivar','sm')+b('remove:'+id,'Remover','sm danger'):''}</div></div>`}
 function profile(x={},dup=false){modal(dup||!x.id?'Criar local':'Editar local',`<label>Nome do local<input id=name maxlength=60 placeholder="Nome escolhido por você" value="${esc((x.name||'')+(dup?' • cópia':''))}"></label><label>Documentação<select id=mode>${options(modes,x.mode||prefs.mode)}</select></label>${window.nexaRadarGate.capability("radar")?check('rad','Radar ao iniciar',x.radar??prefs.radar??gate().preferenceFor()):''}<label>Cópia<select id=copy>${options(copies,x.copy||prefs.copy)}</select></label><label>Texto da documentação<select id=caps>${capsOptions(x.caps||prefs.caps||'upper')}</select></label><label>Modelo pessoal favorito<select id=template><option value="">Nenhum</option>${prefs.templates.map(t=>`<option value="${t.id}" ${x.template===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>${b('saveSite:'+(dup?'':x.id||''),'Salvar e selecionar','primary')}`)}
@@ -516,7 +634,7 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'normal':return chooseNormal(i)
  case 'undoExam':return undo(7)
  case 'custom':return openArea(i)
- case 'drop':if(confirm('Remover as seleções deste sistema?')){patch(7,()=>delete d.exam[i],{action:'clear',index:i});area=-1;render()}return
+ case 'drop':if(!d.exam[i])return;{patch(7,()=>delete d.exam[i],{action:'clear',index:i});area=-1;render()}return
  case 'fold':area=-1;return render()
  case 'region':region=k;return render()
  case 'regionIndex':region=Object.keys(d.exam[area])[i];return render()
@@ -524,12 +642,13 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'localOK':{let s=$('location').value.trim().normalize('NFC').toLocaleLowerCase('pt-BR');s=s.charAt(0).toUpperCase()+s.slice(1);if(!s||s in Object.prototype||s==='Geral')return fail('Informe uma região.');region=s;closeBox();return render()}
  case 'many':return modify(i,Object.values(libraryFields[area])[i].split('|')[j],true)
  case 'unset':return modify(i,'')
- case 'vital':{let v=$('vital').value.trim();if(v){patch(7,()=>{let s=d.exam[1]??={};s.geral={Modelo:join([s.geral?.Modelo,v],', ')}},{action:'free',index:1,component:'Modelo',text:join([d.exam[1]?.geral?.Modelo,v],', '),modality:'texto_livre'});render()}return}
  case 'trail':return modal('Edições do exame',d.edits.filter(x=>x.i===i).reverse().slice(0,40).map(x=>`<div class=item>${new Date(x.at).toLocaleTimeString()} · ${esc(x.orderAfter?'Ordem · '+x.orderAfter.map(i=>systems[i]).join(' → '):x.old??JSON.stringify(x.previous))}</div>`).join('')||'Sem edições.')
  case 'replace':if(confirm('Substituir a edição manual pelo texto estruturado? A edição anterior ficará no histórico.')){delete d.edited[i];if(d.disputed)delete d.disputed[i];update(i,i===7?composeExam():composeActs());render()}return
  case 'category':category=k;filter='';return render()
  case 'act':return act(i)
  case 'paramOK':return fillParams()
+ case 'dias':$('param0').value=k;return fillParams()
+ case 'combo':return combo()
  case 'procedure':pendingAct=i;return modal('Detalhar procedimento',suture.map((name,n)=>`<label>${name}<input id="detail${n}" value="${esc(d.acts[i].details?.[n])}"></label>`).join('')+b('detailOK','Salvar','primary'))
  case 'detailOK':{
    const details=suture.map((_,n)=>$('detail'+n).value.trim())
@@ -544,8 +663,8 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'fav':{let n=Number(k);prefs.fav=prefs.fav.includes(n)?prefs.fav.filter(v=>v!==n):[...prefs.fav,n];break}
  case 'lib':libPage=k;break
  case 'template':return modal('Modelo pessoal',`<label>Nome<input id=tplName value="${esc(t?.name)}" maxlength=65></label><label>Tipo<select id=tplType>${options(['Conduta','Exame'],t?.type)}</select></label><label>Texto ou conjunto<textarea id=tplText rows=5>${esc(t?.text)}</textarea></label><small>Salvo na sua conta. Não inclua dados de pacientes.</small>${b('saveTpl:'+k,'Salvar modelo','primary')}`)
- case 'saveTpl':{let v={id:k||uid(),name:$('tplName').value.trim(),type:$('tplType').value,text:$('tplText').value.trim()};if(!v.name||!v.text)return fail('Preencha nome e texto.');if(t)Object.assign(t,v);else prefs.templates.push(v);closeBox();libPage='Meus modelos';break}
- case 'removeTpl':if(confirm('Excluir o modelo?'))prefs.templates=prefs.templates.filter(x=>x!==t);break
+ case 'saveTpl':{let v={id:k||uid(),name:$('tplName').value.trim(),type:$('tplType').value,text:$('tplText').value.trim()};if(!v.name||!v.text)return fail('Preencha nome e texto.');if(t)Object.assign(t,v);else prefs.templates.push(v);closeBox();if(page==='condutas'){lerRascunho();save();return shell()}libPage='Meus modelos';break}
+ case 'removeTpl':if(confirm('Excluir o modelo?'))prefs.templates=prefs.templates.filter(x=>x!==t);if(page==='condutas'){save();return shell()}break
  case 'close':return closeBox()
  case 'prefs':return showPage('prefs')
  case 'go':return showPage(k==='site'?'site':'prefs')
@@ -560,6 +679,18 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'insert':if(t?.type==='Conduta')return act(k)
    if(t?.type==='Exame'){d.edited[7]=true;update(7,join([d.f[7],t.text]));return render()}
    return
+ case 'dxPoe':return poeDx(JSON.parse(decodeURIComponent(k)))
+ case 'dxTira':return trocaDx(dx().filter((_,n)=>n!==i))
+ case 'dxPrincipal':{const l=dx();l.unshift(...l.splice(i,1));return trocaDx(l)}
+ case 'dxDuvida':return trocaDx(dx().map((x,n)=>n===i?{...x,nome:/\?$/.test(x.nome)?x.nome.slice(0,-1):x.nome+'?'}:x))
+ case 'dxCid':{const c=dx()[i]?.cid;if(c)navigator.clipboard.writeText(c).then(()=>toast(c+' copiado'),()=>toast('Cópia não confirmada.'));return}
+ case 'exVar':if(exSujo()&&!confirm('Há textos não salvos. Trocar mesmo assim?'))return;exVar=i;return shell()
+ case 'salvaExames':return salvaExames()
+ case 'exOriginal':{const x={...(prefs.exames?.[exVar]||{})};delete x[i];prefs.exames={...prefs.exames,[exVar]:x};save();return shell()}
+ case 'salvaCondutas':return salvaCondutas()
+ case 'cdMove':{lerRascunho();const o=rascunho.ordem,n=o.indexOf(i),m=n+Number(j);if(m<0||m>=o.length)return;o.splice(m,0,...o.splice(n,1));return shell()}
+ case 'cdOriginal':if(!confirm('Voltar nomes, textos, ordem e combo ao original?'))return;delete prefs.condutas;delete prefs.combo;delete prefs.ordemCondutas;rascunho=null;save();return shell()
+ case 'guiaOk':prefs.guia=1;save();return navigate('home')
  case 'savePrefs':
    prefs.mode=$('pMode').value;prefs.copy=$('pCopy').value;prefs.caps=$('pCaps').value
    if($('pRad'))prefs.radar=$('pRad').checked
@@ -596,13 +727,14 @@ function blank(){
 function reset(){
  revision++;d=null;resetReview()
  if($('dialog')){closeBox();$('dialog').replaceChildren()}
- for(const id of ['sec1','act41','notice'])if($(id))$(id).replaceChildren()
+ for(const id of ['sec1','act41','dx41','notice'])if($(id))$(id).replaceChildren()
  if($('phrase-tip'))$('phrase-tip').hidden=true
 }
 function stale(){reset();toast('O atendimento mudou. Confira o registro atual antes de continuar.');schedule()}
 function safePrefs(x){
  return x&&Array.isArray(x.sites)&&Array.isArray(x.templates)&&Array.isArray(x.fav)&&modes.includes(x.mode)&&copies.includes(x.copy)&&(x.caps===undefined||capsList.includes(x.caps))&&
  [...x.sites,...x.templates].every(t=>/^[0-9a-f-]{36}$/.test(t.id)&&typeof t.name==='string')&&
+ ['exames','condutas'].every(k=>x[k]===undefined||x[k]&&typeof x[k]==='object'&&!Array.isArray(x[k])&&Object.values(x[k]).every(o=>o&&typeof o==='object'&&Object.values(o).every(t=>typeof t==='string')))&&['combo','ordemCondutas'].every(k=>x[k]===undefined||Array.isArray(x[k]))&&
  x.sites.every(s=>modes.includes(s.mode)&&copies.includes(s.copy)&&(s.caps===undefined||capsList.includes(s.caps)))&&x.templates.every(t=>typeof t.text==='string')
 }
 /* Cópia deste navegador (lacrada) + cópia da conta. "conta" = última versão igual nos dois lados; null = ainda não sincronizou. */
@@ -615,7 +747,7 @@ const aberto=async(id,texto)=>{
  return {item,conta:c&&Number.isInteger(c.rev)&&safePrefs(c.base)?c:null}
 }
 async function load(id){
- reset();owner=id;ready=false;baseline=null;unavailable=false;prefs=blank();conta=null;gravado=null;ultima=0
+ reset();owner=id;ready=false;baseline=null;unavailable=false;prefs=blank();conta=null;gravado=null;ultima=0;contaNova=false;rascunho=null
  const gen=revision
  document.body.classList.remove('commercial41')
  if(!id)return
@@ -632,7 +764,8 @@ async function load(id){
  if(baseline&&!unavailable)applyDefaults()
  schedule()
  const perdida=unavailable
- void sincronizar().then(()=>{if(perdida&&unavailable&&id===owner)toast('Preferências inacessíveis. A cópia anterior foi preservada.')})
+ void sincronizar().then(()=>{if(id===owner&&window.nexaPrimeiroAcesso&&convidar()&&!busy()){window.nexaPrimeiroAcesso=false;showPage('comecar')}
+  if(perdida&&unavailable&&id===owner)toast('Preferências inacessíveis. A cópia anterior foi preservada.')})
 }
 /* Grava neste navegador. Se outra aba gravou antes, junta as duas em vez de sobrescrever. */
 function gravar(){
@@ -669,7 +802,7 @@ async function sincronizar(){
    denovo=false;const force=forcar;forcar=false
    let mudou=false
    const r=await junta().sync({
-    call:(nome,args)=>vale()?cliente().rpc(nome,{...args,p_owner:id}):{error:{message:'conta trocada'}},valid:safePrefs,base:conta?.base,force,
+    call:(nome,args)=>vale()?cliente().rpc(nome,{...args,p_owner:id}).then(r=>{if(nome==='nexa_prefs_load'&&vale())contaNova=!r.error&&!r.data;return r}):{error:{message:'conta trocada'}},valid:safePrefs,base:conta?.base,force,
     push:!unavailable&&(!!baseline||force),
     get:()=>vale()?prefs:null,
     set:(x,daConta)=>{if(unavailable&&!conta){const velha=localStorage.getItem(prefKey(id));if(velha)try{localStorage.setItem(prefKey(id)+'.ilegivel',velha)}catch{};baseline=velha}
@@ -716,17 +849,25 @@ function prefsPage(){
  return heading('Preferências','Padrões para atendimentos sem local definido.')+`<section class="box stack"><label>Documentação<select id=pMode>${options(modes,prefs.mode)}</select></label>
  <label>Estilo de cópia<select id=pCopy>${options(copies,prefs.copy)}</select></label><label>Texto da documentação<select id=pCaps>${capsOptions(prefs.caps||'upper')}</select></label>${rad}
  <div class=row>${b('savePrefs','Salvar preferências','primary')}${b('go:site','Locais de trabalho')}${b('templates','Meus modelos')}</div>
+ <h3>Exames físicos e condutas</h3><p>Edite os textos, a ordem e o combo de alta.</p><div class=row>${b('nav:exames','Editar exames físicos')}${b('nav:condutas','Editar condutas')}</div>
  <h3>Ordem do exame físico</h3><div class=between>Global ${b('orderGlobal','Organizar','sm')}</div>
  ${prefs.sites.filter(s=>!s.archived).map(s=>`<div class=between><div>${esc(s.name)}<small>${validOrder(s.examOrder)?'Ordem própria':'Herda a ordem global'}</small></div>${b('orderSite:'+s.id,'Organizar','sm')}</div>`).join('')}
  <small>Preferências da sua conta, em qualquer computador. O local ativo é lembrado em cada computador. Os locais podem ter padrões próprios. Não inclua dados de pacientes.</small></section>
  <section class="box stack"><h2>Conta</h2><p>Dados de acesso, senha e configurações do aplicativo.</p><div class=row>${b('tool:settings','Configurações da conta','','prefs')}</div></section>`
 }
 function browse(){showPage('library')}
+// O médico apagou uma linha no campo: ela sai também da lista (antes a lista e o texto se contradiziam).
+function acompanha(i,text){
+ const t='\n'+clean(text)+'\n'
+ if(i===9)d.acts=d.acts.filter(x=>t.includes('\n'+clean(cs(x.text))+'\n'))
+ if(i===7)for(const k of Object.keys(d.exam))if(!t.includes('\n'+clean(systems[k])+': '))delete d.exam[k]
+ if(i===8&&dx().length){const l=dx().filter(x=>clean(text).includes(clean(x.nome)));if(l.length!==dx().length)guardaDx(l)}
+}
 function syncFields(){
  if(writing||!d)return
  for(const i of visibleFields){
   const text=native(i)?.value||''
-  if(d.f[i]!==text){d.f[i]=text;d.edited[i]=true}
+  if(d.f[i]!==text){d.f[i]=text;d.edited[i]=true;acompanha(i,text)}
  }
 }
 function assertWritable(i){
@@ -757,7 +898,7 @@ function formatCopy(text){
 }
 async function copy(k,sel=visibleFields){
  syncFields()
- let text=k==='all'?(flow().mode==='soap'?flow().composeSoap():flow().composeContinuous()):k==='custom'?sel.filter(n=>d.f[n]).map(n=>fields[n].toUpperCase()+':\n'+d.f[n]).join('\n\n'):k.startsWith('system')?composeExam({[+k.slice(6)]:d.exam[+k.slice(6)]}):d.f[k]
+ let text=k==='all'?(flow().mode==='soap'?flow().composeSoap():flow().composeContinuous()):k==='custom'?sel.filter(n=>d.f[n]).map(n=>fields[n].toUpperCase()+':\n'+d.f[n]).join('\n\n'):k==='7'?join([d.f[6]&&'SINAIS VITAIS: '+d.f[6],d.f[7]]):k==='cid'?dx().map(x=>x.cid).filter(Boolean).join(', '):k.startsWith('system')?composeExam({[+k.slice(6)]:d.exam[+k.slice(6)]}):d.f[k]
  if(!text)return toast('Nenhum texto preenchido.')
  if(placeholders(text).length)return toast('Confira os parâmetros em aberto antes de copiar.')
  const id=d
@@ -773,10 +914,12 @@ function render(){
  if(!withinVisit())return
  syncFields()
  const search=$('search'),pos=search?.selectionStart,focus=search&&search.getRootNode().activeElement===search
- const pending=$('vital')?.value,opened=$('vital')?.closest('details')?.open
+ const foco=['vital','examSearch','dxBusca'].find(id=>$(id)&&$(id).getRootNode().activeElement===$(id)),marca=foco&&$(foco).selectionStart,vitDig=foco==='vital'?$('vital').value:null
+ if($('maisSis'))maisAberto=$('maisSis').open
  $('sec1').innerHTML=`<div class=between><b>Exame por sistema</b>${b('orderVisit','Organizar','sm link')}</div>`+exam()
  $('act41').innerHTML=conduct()
- if(pending){$('vital').value=pending;$('vital').closest('details').open=opened}
+ if($('dx41'))$('dx41').innerHTML=dxHtml()
+ if(foco&&$(foco)){if(vitDig!==null)$('vital').value=vitDig;$(foco).focus({preventScroll:true});try{$(foco).setSelectionRange(marca,marca)}catch{}}
  if(focus){$('search').focus({preventScroll:true});$('search').setSelectionRange(pos,pos)}
 }
 function listen(type,fn,...opts){for(const root of sheets.values())root.addEventListener(type,fn,...opts)}
@@ -784,7 +927,7 @@ function mount(name,parent,html,before=null){
  const el=document.createElement('div')
  el.id='ce41'+name
  const r=el.attachShadow({mode:'open'})
- r.innerHTML=`<link rel="stylesheet" href="./nexa-commercial-controls.css?v=41b">${html}`
+ r.innerHTML=`<link rel="stylesheet" href="./nexa-commercial-controls.css?v=41c">${html}`
  sheets.set(name,r)
  parent.insertBefore(el,before)
 }
@@ -794,7 +937,7 @@ function dispatch(e){
  const [a,k='',j]=target.dataset.a.split(':')
  if(!validScope())return stale()
  const from=target.getRootNode()
- if(['Exam','Acts','Copy'].some(key=>sheets.get(key)===from)&&!withinVisit())return stale()
+ if(['Exam','Acts','Dx','Copy'].some(key=>sheets.get(key)===from)&&!withinVisit())return stale()
  if(from===sheets.get('Panel')&&$('dialog').open&&dialogVisit!==visit())return stale()
  try{
   syncFields()
@@ -802,7 +945,9 @@ function dispatch(e){
   action(a,k,j,target)
  }catch(err){if(err.message==='PROFILE')return fail('Preferências não salvas. Recarregue para verificar.');stale()}
 }
-let dialogVisit='',frame
+let dialogVisit='',frame,refaz=0
+// Redesenha logo depois: não engole o toque que tirou o foco do campo.
+const depois=()=>{clearTimeout(refaz);refaz=setTimeout(()=>{if(withinVisit())render()},350)}
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;sync()})}
 function sync(){
  const id=doctor()?account():''
@@ -815,7 +960,7 @@ function sync(){
   d={id:visit(),profile:{siteName:siteName(),siteId:active()?.id,copy:defaults().copy,caps:capsPref(),template:defaults().template},examOrder:preferredOrder(active()),exam:{},acts:[],edited:{},edits:[],f:[]}
   syncFields();render()
  }else if(!d)render()
- for(const name of ['Exam','Acts','Copy'])sheets.get(name).host.hidden=!withinVisit()
+ for(const name of ['Exam','Acts','Dx','Copy'])sheets.get(name).host.hidden=!withinVisit()
  shell()
 }
 function boot(){
@@ -835,10 +980,11 @@ function boot(){
  mount('Panel',document.body,'<div id=app><dialog id=dialog></dialog><div id=notice role=status></div></div>')
  mount('Exam',byId('examPhysicalBlock'),'<div class=stack id=sec1></div>',byId('examPhysicalBlock').querySelector('.field-head')?.nextSibling)
  mount('Acts',byId('conductBlock'),'<div class=stack id=act41></div>',byId('conductBlock').querySelector('.conduct-picker'))
+ mount('Dx',document.querySelector('.field[data-key="hipotese_diagnostica"]').parentElement,'<div class=stack id=dx41></div>',document.querySelector('.field[data-key="hipotese_diagnostica"]'))
  mount('Copy',byId('nexaFlowCopyAll').parentElement,b('customCopy','Cópia personalizada','sm','library'))
  mount('Top',byId('nfTop'),b('switch','Local','sm','site'),byId('nfThemeToggle'))
  shellBoot()
- for(const [k,root] of sheets)if(['Exam','Acts','Copy'].includes(k))root.host.hidden=true
+ for(const [k,root] of sheets)if(['Exam','Acts','Dx','Copy'].includes(k))root.host.hidden=true
  tooltips()
  listen('click',dispatch)
  listen('change',e=>{
@@ -847,14 +993,29 @@ function boot(){
   const t=e.target
   if(t.dataset.comp)modify(Number(t.dataset.comp),t.value)
   if(t.id==='variant'){variant=t.selectedIndex;render()}
+  if(t.id==='vital'&&t.value!==d.f[6]){update(6,t.value.trim());depois()}
+  if(t.dataset.extexto){const i=Number(t.dataset.extexto),v=t.value.trim().replace(/\s*\n\s*/g,' ');if(v!==linhaDe(i)){patch(7,()=>{if(v)d.exam[i]={geral:{Modelo:v}};else delete d.exam[i]});depois()}}
  })
  listen('input',e=>{
-  if(!validScope()||e.target.id!=='search')return
+  if(!validScope())return
+  if(e.target.id==='persBusca'){filtraEdicao(e.target.value);return}
+  if(withinVisit()&&e.target.id==='examSearch'){exBusca=e.target.value;$('exLista').innerHTML=listaExame();return}
+  if(withinVisit()&&e.target.id==='dxBusca'){dxBusca=e.target.value;buscaDx();return}
+  if(e.target.id!=='search')return
   filter=e.target.value
   const r=e.target.getRootNode()
   r.getElementById('suggestions').innerHTML=quick(r===sheets.get('Panel'))
  })
- document.addEventListener('input',e=>{if(withinVisit()&&!writing&&[native(7),native(9)].includes(e.target))syncFields()})
+ listen('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||!validScope())return
+  const id=e.target.id
+  if(id?.startsWith('param')&&pendingAct){e.preventDefault();return fillParams()}
+  if(!withinVisit())return
+  if(id==='examSearch'){e.preventDefault();if(!exBusca.trim())return;syncFields();const i=achaExame()[0],m=achaModelo()[0];if(i!==undefined)chooseNormal(i);else if(m){exBusca='';action('insert',m.id)}}
+  if(id==='dxBusca'){e.preventDefault();syncFields();const x=dxAchados[0]||(dxBusca.trim()&&{nome:dxBusca.trim(),cid:''});if(x)poeDx(x)}
+  if(id==='vital')e.target.blur()
+ })
+ document.addEventListener('input',e=>{if(withinVisit()&&!writing&&[native(7),native(8),native(9)].includes(e.target)){syncFields();depois()}})
  window.addEventListener('nexa:radar-perfil',()=>{variant=perfilVariante();schedule()})
  window.addEventListener('nexa:consultation-reset',()=>{reset();schedule();setTimeout(applyDefaults,100)})
  window.addEventListener('nexa:commercial-account',()=>{owner='';page='';ready=false;reset();document.body.classList.remove('commercial41');schedule()})
@@ -875,10 +1036,10 @@ function boot(){
 // ───────── Casca Commercial 4.1 ─────────
 // Apresentação aprovada (menu, topo, início, atendimento, revisão) sobre os controles reais do aplicativo.
 // Nenhum controle clínico é recriado: gravação, Radar, transcrição, histórico e cópia continuam sendo os botões nativos.
-const pageTitles={home:'Início',mic:'Atendimento',history:'Histórico',library:'Biblioteca clínica',site:'Locais de trabalho',prefs:'Preferências',help:'Suporte',review:'Atendimento'}
+const pageTitles={home:'Início',mic:'Atendimento',history:'Histórico',library:'Biblioteca clínica',site:'Locais de trabalho',prefs:'Preferências',help:'Suporte',review:'Atendimento',exames:'Preferências',condutas:'Preferências',comecar:'Primeiros passos'}
 const navOrder=['home','mic','history','library','site','prefs','help']
 const navIcon={home:'home',mic:'mic',history:'history',library:'library',site:'site',prefs:'prefs',help:'help'}
-const ownPages=['library','site','prefs','help']
+const ownPages=['library','site','prefs','help','exames','condutas','comecar']
 let page='',shellReady=false
 const homeOpen=()=>document.body.classList.contains('doctor-home-open')
 const phase=()=>document.body.dataset.r3Phase||''
@@ -899,6 +1060,7 @@ function firstName(){const n=String(window.currentProf?.name||'').trim().replace
 function drawer(on){document.documentElement.classList.toggle('ce41-drawer',!!on);const r=sheets.get('Side');if(r){r.getElementById('nav').classList.toggle('show',!!on);r.getElementById('scrim').classList.toggle('show',!!on)}}
 function showPage(k){
  if(!ownPages.includes(k))return navigate(k)
+ if(k!=='condutas')rascunho=null
  page=k;closeBox();drawer(false);shell();scrollTo(0,0)
  const host=sheets.get('Page')?.host;if(host)host.scrollTop=0
 }
@@ -915,7 +1077,8 @@ function navigate(k){
    if(homeOpen()&&!busy())byId('nexaNewCaseBtn')?.click()
    else window.nexaNavigateClinicalStage18131?.('radar')
  }
- shell();scrollTo(0,0)
+ shell();if(withinVisit())render()   // textos editados em Preferências já valem ao voltar
+ scrollTo(0,0)
 }
 const tools={protocols:'nfProtocols',calc:'nfCalc',models:'nfModels',radio:'nfRadio',ecg:'nfEcg',settings:'nfSettings'}
 function openTool(k){const id=tools[k];if(!id)return;page='';shell();byId(id)?.click()}
@@ -973,7 +1136,7 @@ async function conclude(){
 }
 const radarOn=()=>{try{return gate()?.capability('radar')?!!(defaults().radar??gate().isOn()):false}catch{return false}}
 function sidebar(){
- const on=where()==='review'?'mic':where()
+ const w=where(),on=w==='review'?'mic':['exames','condutas'].includes(w)?'prefs':w
  const items=navOrder.map(k=>b('nav:'+k,pageTitles[k],k===on?'on':'',navIcon[k])).join('')
  const admin=privileged()?b('nav:admin','Auditoria e administração','','eye'):''
  const name=window.currentProf?.name||''
@@ -991,6 +1154,9 @@ function pageHtml(k){
  if(k==='site')return sites()
  if(k==='prefs')return prefsPage()
  if(k==='help')return helpPage()
+ if(k==='exames')return examesPage()
+ if(k==='condutas')return condutasPage()
+ if(k==='comecar')return comecarPage()
  return libraryPage()+toolsBox()
 }
 function homeDecor(){
@@ -1009,6 +1175,9 @@ function homeDecor(){
  if(copy.innerHTML!==h)copy.innerHTML=h
  const btn=byId('nexaNewCaseBtn'),label=going?'Retomar atendimento':'Novo atendimento'
  if(btn&&btn.dataset.ce41!==label){btn.dataset.ce41=label;btn.innerHTML=`${icon(going?'arrow':'add')}<span>${label}</span>`}
+ let conv=byId('ce41Convite')
+ if(convidar()){if(!conv){conv=document.createElement('div');conv.id='ce41Convite';conv.innerHTML='<div><b>Deixe o NEXA com a sua cara</b><p>Ajuste seus exames físicos e condutas antes de começar.</p></div><button type=button>Personalizar</button>';conv.querySelector('button').onclick=()=>showPage('comecar');hero.after(conv)}}
+ else conv?.remove()
  let note=byId('ce41HeroNote')
  if(!note){note=document.createElement('small');note.id='ce41HeroNote';note.textContent='Gravação somente com o consentimento do paciente';btn?.after(note)}
  const recent=byId('nexaRecentCases')?.closest('.nexa-home-card')
@@ -1064,6 +1233,20 @@ function liveDecor(){
  if(byId('ce41Seg').innerHTML!==seg)byId('ce41Seg').innerHTML=seg
  document.body.dataset.ce41Rec=rec?'on':paused?'paused':'off'
 }
+// Copia uma parte do SOAP sem rolar a tela. O ✓ some se aquela parte mudar depois.
+const PARTES={S:()=>flow().composeS(),O:()=>join([d.f[6]&&'SINAIS VITAIS: '+d.f[6],d.f[7]]),A:()=>d.f[8],cid:()=>dx().map(x=>x.cid).filter(Boolean).join(', '),P:()=>{const t=flow().composeP();return /\n\n(EXAMES|PRESCRIÇÃO):/.test(t)?t:d.f[9]}}
+async function copiaParte(k){
+ if(!withinVisit())return stale()
+ syncFields();const id=d,t=formatCopy(PARTES[k]()||'')
+ if(!t.trim())return toast('Nada preenchido nesta parte.')
+ if(placeholders(t).length)return toast('Confira os parâmetros em aberto antes de copiar.')
+ try{await navigator.clipboard.writeText(t);if(d===id){(d.copiado??={})[k]=t;marcaCopias();toast('Copiado')}}catch{if(d===id)toast('Cópia não confirmada. Selecione o texto manualmente.')}
+}
+function marcaCopias(){
+ const bar=byId('ce41Bar');if(!bar||!d)return
+ bar.querySelector('.ce41-soap').hidden=flow()?.mode!=='soap'
+ for(const k of Object.keys(PARTES)){const el=bar.querySelector(`[data-ce41-bar="${k}"]`),ok=!!d.copiado?.[k]&&d.copiado[k]===formatCopy(PARTES[k]()||'');if(el.classList.contains('feito')!==ok)el.classList.toggle('feito',ok)}
+}
 function reviewDecor(){
  const head=byId('nexaReviewHeader');if(!head)return
  let mine=byId('ce41ReviewHead')
@@ -1083,13 +1266,18 @@ function reviewDecor(){
  const final=byId('nexaFlowFinal')
  if(final&&!byId('ce41Bar')){
    const bar=document.createElement('div');bar.id='ce41Bar'
-   bar.innerHTML=`<button type=button data-ce41-bar=copy>${icon('copy')}<span>Copiar tudo</span></button><button type=button data-ce41-bar=custom>Personalizar cópia</button><button type=button class=primary data-ce41-bar=conclude>${icon('check')}<span>Concluir atendimento</span></button>`
+   bar.innerHTML=`<span class=ce41-soap><small>Copiar</small>${[['S','S'],['O','O'],['A','A'],['cid','CID'],['P','P']].map(([k,t])=>`<button type=button data-ce41-bar="${k}" title="${({S:'Subjetivo',O:'Sinais vitais e exame físico',A:'Hipóteses, sem CID',cid:'Todos os CIDs',P:'Condutas'})[k]}">${t}</button>`).join('')}</span><button type=button data-ce41-bar=copy>${icon('copy')}<span>Copiar tudo</span></button><button type=button data-ce41-bar=custom>Personalizar cópia</button><button type=button class=primary data-ce41-bar=conclude>${icon('check')}<span>Concluir atendimento</span></button>`
    bar.addEventListener('click',e=>{const t=e.target.closest('[data-ce41-bar]');if(!t)return;const k=t.dataset.ce41Bar
      if(k==='copy')byId('nexaFlowCopyAll')?.click()
      else if(k==='custom')action('customCopy')
+     else if(PARTES[k])copiaParte(k)
      else conclude()})
    byId('nexaUnifiedFlow')?.after(bar)
  }
+ marcaCopias()
+ // A biblioteca antiga continua disponível, abaixo do texto: não fica mais entre os botões e o plano.
+ const pick=document.querySelector('#conductBlock .conduct-picker'),txt=byId('conductRecordText');if(pick&&txt&&txt.compareDocumentPosition(pick)&Node.DOCUMENT_POSITION_PRECEDING)txt.after(pick)
+ const cidBox=document.querySelector('#nexaFlowAssessment .nexa-assessment-assist'),adv=document.querySelector('#nexaFlowAssessment .nexa-legacy-exam-body');if(cidBox&&adv&&cidBox.parentElement!==adv)adv.prepend(cidBox)
 }
 function shell(){
  if(!shellReady||!validScope())return

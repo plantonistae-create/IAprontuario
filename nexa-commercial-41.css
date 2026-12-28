@@ -167,7 +167,7 @@ body.commercial41.nexa-doctor-view #mainApp #nexaUnifiedFlow textarea:focus{back
 body.commercial41.nexa-doctor-view #ce41Bar{position:sticky;bottom:0;z-index:30;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin:16px auto 0;max-width:1230px;background:var(--ce-panel);border:1px solid var(--ce-line);padding:10px;border-radius:14px;box-shadow:0 -5px 30px #10263609}
 body.commercial41.nexa-doctor-view:not([data-nexa-clinical-phase=review]):not([data-nexa-clinical-phase=error]) #ce41Bar,body.commercial41.nexa-doctor-view:not([data-nexa-clinical-phase=review]):not([data-nexa-clinical-phase=error]) #ce41ReviewHead{display:none!important}
 body.commercial41.nexa-doctor-view #ce41Bar button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--ce-line);background:var(--ce-panel);color:var(--ce-ink);font:inherit;font-size:.91rem;font-weight:550;cursor:pointer}
-body.commercial41.nexa-doctor-view #ce41Bar button:first-child{border-color:transparent;background:transparent;color:var(--ce-teal)}
+body.commercial41.nexa-doctor-view #ce41Bar button[data-ce41-bar=copy]{border-color:transparent;background:transparent;color:var(--ce-teal)}
 body.commercial41.nexa-doctor-view #ce41Bar button.primary{background:#006d60;color:#fff;border-color:transparent}
 html:is([data-theme=dark],[data-nexa-theme=dark]) body.commercial41.nexa-doctor-view #ce41Bar button.primary{background:#80e2ce;color:#092729}
 
@@ -263,3 +263,17 @@ body.commercial41.nexa-doctor-view #ce41Side{position:relative;z-index:10010}
 body.commercial41.nexa-doctor-view #ce41ReviewTools #nfTopClear{position:static!important;display:inline-flex;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ce-red)!important;font:inherit!important;font-size:.85rem!important;font-weight:550!important;padding:5px 10px!important;min-height:33px!important;width:auto!important;height:auto!important}
 /* O cabeçalho antigo da revisão continua como âncora de rolagem (invisível); o cabeçalho aprovado vem logo abaixo. */
 html body.commercial41.nexa-doctor-view #nexaReviewHeader{display:block!important;height:1px!important;min-height:0!important;overflow:hidden!important;opacity:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;pointer-events:none}
+
+/* Fluxo ágil: cópia por parte sempre à mão; montagem antiga do exame sai de cena (a lista acima a substitui). */
+body.commercial41.nexa-doctor-view #ce41Bar .ce41-soap{display:flex;align-items:center;gap:6px;margin-right:auto}
+body.commercial41.nexa-doctor-view #ce41Bar .ce41-soap[hidden]{display:none}
+body.commercial41.nexa-doctor-view #ce41Bar .ce41-soap small{color:var(--ce-sub);font-size:13px}
+body.commercial41.nexa-doctor-view #ce41Bar .ce41-soap button{min-width:44px;justify-content:center;font-weight:650;color:var(--ce-teal)}
+body.commercial41.nexa-doctor-view #ce41Bar .ce41-soap button.feito{background:var(--ce-tint);border-color:var(--ce-teal)}
+body.commercial41.nexa-doctor-view #ce41Bar .ce41-soap button.feito::after{content:"✓";font-size:12px}
+.commercial41 #ce41Dx{display:block;width:100%;min-width:0}
+body.commercial41.nexa-doctor-view #ce41Convite{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:16px;padding:16px 20px;border:1px solid var(--ce-line);border-radius:15px;background:var(--ce-panel);color:var(--ce-ink)}
+body.commercial41.nexa-doctor-view #ce41Convite p{margin:3px 0 0;color:var(--ce-sub);font-size:14px}
+body.commercial41.nexa-doctor-view #ce41Convite button{min-height:40px;padding:8px 16px;border-radius:10px;border:0;background:#006d60;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+@media(max-width:820px){body.commercial41.nexa-doctor-view #ce41Bar .ce41-soap{flex:1 0 100%}body.commercial41.nexa-doctor-view #ce41Bar .ce41-soap button{min-width:0}}
+body.commercial41.nexa-doctor-view #nexaFlowExam :is(.exam-type-tabs,#examSystems,.exam-profile-learning){display:none!important}
