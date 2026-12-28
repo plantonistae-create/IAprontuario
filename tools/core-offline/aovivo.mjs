@@ -7,10 +7,13 @@ import { setTimeout as esperar } from 'node:timers/promises';
 import radar from '../../nexa-radar-guiado-core.js';
 import '../../nexa-radar-controller.js';
 import { buildGuidedRecord } from '../../core/radar/guided.mjs';
+import { SPEAKERS_OFFLINE_LIVE_VERSION, SpeakersOfflineLiveSchema } from '../../core/schemas/radar-record.mjs';
+import { assertValid } from '../../core/schemas/engine.mjs';
 import { configurar, executarLocalAsync } from './ensaio.mjs';
 import { abrirServidor } from './whisper-server.mjs';
 import { funcoes, markdown } from './relatorio.mjs';
 import { lerWav, fazerWav } from './wav.mjs';
+import { criarQuemFalouAoVivo } from './quem-falou.mjs';
 export { lerWav, fazerWav } from './wav.mjs';
 
 const BYTES_MS = 32; // PCM mono, 16 bits, 16 kHz
@@ -79,7 +82,7 @@ export function transcritorCli(cfg, executar = executarLocalAsync) {
     try {
       const raw = ler(prefixo + '.json');
       if (raw.params?.language !== 'pt' || raw.params?.translate !== false || !Array.isArray(raw.transcription) || !raw.transcription.every(s => typeof s.text === 'string')) throw Error('Formato Whisper inválido.');
-      return { medicao, texto: raw.transcription.map(s => s.text.trim()).filter(Boolean).join(' ') };
+      return { medicao, texto: raw.transcription.map(s => s.text.trim()).filter(Boolean).join(' '), raw };
     } catch (e) {
       return { medicao: { ...medicao, sucesso: false, mensagem: e.message } };
     }
@@ -132,7 +135,7 @@ function compararRespostas(a, b) {
   return ids.map(id => ({ id, vivo: valor(a[id]), final: valor(b[id]) }));
 }
 
-export async function ensaiarAoVivo({ wav, final, pasta, transcrever, tempoReal = false, id = 'inventado-aovivo', curta = CURTA }) {
+export async function ensaiarAoVivo({ wav, final, pasta, transcrever, tempoReal = false, id = 'inventado-aovivo', curta = CURTA, quemFalouVivo = null }) {
   const pcm = lerWav(wav), guiado = criarRadar(), completoFinal = criarRadar();
   const inicio = performance.now(), epoch = Date.now();
   const iso = ms => new Date(epoch + ms).toISOString();
@@ -161,6 +164,21 @@ export async function ensaiarAoVivo({ wav, final, pasta, transcrever, tempoReal 
         const texto = t.sobreposicao_ms && anterior ? semRepeticao(anterior, retorno.texto) : retorno.texto.trim();
         anterior = retorno.texto;
         t.evento = completo(item, texto);
+        if (quemFalouVivo) {
+          // Se houve áudio repetido, os tempos do texto deduplicado não são
+          // seguros. Conservamos o texto novo, sem atribuir uma voz a ele.
+          const raw = t.sobreposicao_ms || !retorno.raw ? { transcription: [{ text: texto }] } : retorno.raw;
+          try {
+            const linhas = quemFalouVivo.receber(fazerWav(pcm.subarray((t.inicio_ms + t.sobreposicao_ms) * BYTES_MS, t.fim_ms * BYTES_MS)), raw);
+            const aviso = quemFalouVivo.aviso || (t.sobreposicao_ms || !retorno.raw ? 'Tempos da fala nova indisponíveis. Trecho incerto.' : null);
+            t.quem_falou = assertValid(SpeakersOfflineLiveSchema, {
+              schema_version: SPEAKERS_OFFLINE_LIVE_VERSION, sintetico: true, classe: 'desenvolvimento', elegivel_avaliacao: false, elegivel_treino: false,
+              linhas, confirmacoes: quemFalouVivo.historicoConfirmacoes(), ...(aviso ? { aviso } : {}),
+            });
+          } catch {
+            t.aviso_quem_falou = 'Comparação de voz indisponível neste trecho.';
+          }
+        }
       } catch (e) {
         t.erro = e.message;
         anterior = '';
@@ -218,8 +236,11 @@ async function main() {
       try {
         const wav = diretorio ? join(caminho, c.id, 'consulta.wav') : caminho;
         const txt = diretorio ? join(dirname(wav), 'transcricao.txt') : resolve(final || join(dirname(wav), 'transcricao.txt'));
-        c.aovivo = await ensaiarAoVivo({ wav: fs.readFileSync(wav), final: fs.readFileSync(txt, 'utf8'), pasta: dir,
-          transcrever: servidor?.transcrever || transcritorCli(cfg), tempoReal: opcoes.includes('--tempo-real'), id: c.id });
+        const quemFalouVivo = rel.identificar ? criarQuemFalouAoVivo({ python: cfg.python }) : null;
+        try {
+          c.aovivo = await ensaiarAoVivo({ quemFalouVivo, wav: fs.readFileSync(wav), final: fs.readFileSync(txt, 'utf8'), pasta: dir,
+            transcrever: servidor?.transcrever || transcritorCli(cfg), tempoReal: opcoes.includes('--tempo-real'), id: c.id });
+        } finally { quemFalouVivo?.encerrar(); }
         if (c.aovivo.trechos.some(t => t.erro)) process.exitCode = 1;
       } catch (e) { c.aovivo = { erro: e.message }; process.exitCode = 1; }
       salvar();

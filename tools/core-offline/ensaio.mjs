@@ -5,7 +5,9 @@ import { basename, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { documentationSchema, TEXT_API_CONTRACT, validateCoreTextResponse } from '../../supabase/functions/_shared/nexa-core-text-adapter.mjs';
 import { funcoes, markdown } from './relatorio.mjs';
-import { quemFalou, comPapeis, medirQuemFalou } from './quem-falou.mjs';
+import { SPEAKERS_OFFLINE_VERSION, SpeakersOfflineAuditSchema } from '../../core/schemas/radar-record.mjs';
+import { assertValid } from '../../core/schemas/engine.mjs';
+import { quemFalou, quemFalouPorVoz, segmentosSite, semVoz, comPapeis, medirQuemFalou } from './quem-falou.mjs';
 import { lerWav, somarRuido, niveisRuido } from './wav.mjs';
 import { separar } from './fatos/pedacos.mjs';
 import { prontuarioPorFatos } from './fatos/montar.mjs';
@@ -35,6 +37,7 @@ export function configurar(env = process.env, somenteWhisper = false) {
     modelo: local(env.NEXA_TEXT_MODEL || paths.NEXA_TEXT_MODEL || paths.TEXT_MODEL || join(lab, 'models/qwen3-8b-4bit')),
     medico: env.NEXA_VOZ_MEDICO || 'Reed (Portuguese (Brazil))',
     paciente: env.NEXA_VOZ_PACIENTE || 'Luciana',
+    acompanhante: env.NEXA_VOZ_ACOMPANHANTE || 'Felipe',
     gpu: env.NEXA_WHISPER_GPU === '1',
     upper: env.NEXA_CASE_MODE === 'upper',
     transcript: env.NEXA_CAPTURE_TRANSCRIPT === '1',
@@ -163,7 +166,7 @@ function respostaSite(docs, revisao, transcript, cfg) {
   };
 }
 
-export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identificar = false, ruido = null, fatos = false }) {
+export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identificar = false, ruido = null, fatos = false, identificarVoz = quemFalouPorVoz }) {
   if (ruido !== null && !Object.hasOwn(niveisRuido, ruido)) throw Error('Escolha ruído leve ou forte.');
   validarCasos(casos);
   const rel = { schema: 'nexa-core-offline/1', sintetico: true, elegivel_avaliacao: false, elegivel_treino: false,
@@ -189,15 +192,16 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
     try {
       etapa = 'audio';
       gravar(arq('falas.json'), c.falas);
-      rodar('audio', cfg.python, [join(aqui, 'audio.py'), arq('falas.json'), arq('consulta.wav'), cfg.medico, cfg.paciente]);
-      const wav = fs.readFileSync(arq('consulta.wav'));
+      rodar('audio', cfg.python, [join(aqui, 'audio.py'), arq('falas.json'), arq('consulta.wav'), cfg.medico, cfg.paciente, cfg.acompanhante || 'Felipe']);
+      let wav = fs.readFileSync(arq('consulta.wav'));
       if (!wav.length) throw new Error('Áudio vazio.');
       r.audio_segundos = lerWav(wav).length / 32000;
       if (ruido) {
         etapa = 'ruido';
         const resultado = somarRuido(wav, ruido);
         fs.writeFileSync(arq('consulta-limpa.wav'), wav);
-        fs.writeFileSync(arq('consulta.wav'), resultado.wav);
+        wav = resultado.wav;
+        fs.writeFileSync(arq('consulta.wav'), wav);
         r.ruido = resultado.medicao;
       }
       rodar('transcricao', cfg.whisper, ['-m', cfg.pesos, '-l', 'pt', '-t', '4', '-f', arq('consulta.wav'), '-oj', '-of', arq('whisper'), ...(cfg.gpu ? [] : ['-ng'])]);
@@ -210,10 +214,26 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
       const pedidos = [{ id: c.id, resto: r.transcricao }];
       if (identificar) {
         etapa = 'quem_falou';
-        const linhas = quemFalou(r.transcricao);
+        const somenteTexto = quemFalou(r.transcricao);
+        r.quem_falou_texto = { origem: 'inferencia_textual', confirmado_pelo_medico: false, linhas: somenteTexto, medida: medirQuemFalou(somenteTexto, c.falas) };
+        let linhas, aviso;
+        const inicioVoz = performance.now();
+        try {
+          linhas = identificarVoz(wav, raw, { python: cfg.python });
+        } catch {
+          linhas = semVoz(raw);
+          aviso = 'Comparação de voz indisponível. Todos os papéis ficaram incertos.';
+        }
+        r.etapas.quem_falou = { sucesso: !aviso, segundos: Number(((performance.now() - inicioVoz) / 1000).toFixed(3)), ...(aviso ? { mensagem: aviso } : {}) };
         const texto = comPapeis(linhas);
-        r.quem_falou = { origem: 'inferencia_textual', confirmado_pelo_medico: false, linhas, medida: medirQuemFalou(linhas, c.falas) };
-        gravar(arq('quem-falou.json'), r.quem_falou);
+        r.quem_falou = { schema_version: SPEAKERS_OFFLINE_VERSION, sintetico: true, classe: 'desenvolvimento', elegivel_avaliacao: false, elegivel_treino: false, origem: 'inferencia_voz_texto', confirmado_pelo_medico: false, linhas, medida: medirQuemFalou(linhas, c.falas), ...(aviso ? { aviso } : {}) };
+        gravar(arq('quem-falou-texto.json'), r.quem_falou_texto);
+        try {
+          gravar(arq('consultation-speakers.json'), segmentosSite(raw, linhas));
+        } catch {
+          r.quem_falou.aviso_segmentos = 'Tempos ausentes ou inválidos. Não foi possível montar os segmentos do site.';
+        }
+        gravar(arq('quem-falou.json'), assertValid(SpeakersOfflineAuditSchema, r.quem_falou));
         fs.writeFileSync(arq('transcricao-com-papeis.txt'), texto);
         pedidos.push({ id: c.id + '-com-papeis', resto: texto });
       }

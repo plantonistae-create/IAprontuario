@@ -150,3 +150,25 @@ test('auditoria offline de fatos é estrita, sintética e verifica referências 
     assert.equal(validateFactsOfflineAudit(copia).ok, false);
   }
 });
+
+
+test('ensaio de falantes admite apenas texto, grupo, folga e papel sem confirmação médica', async () => {
+  const { SPEAKERS_OFFLINE_VERSION, SPEAKERS_OFFLINE_LIVE_VERSION, validateSpeakersOfflineAudit, validateSpeakersOfflineLive } = await import('../../core/schemas/radar-record.mjs');
+  const r = { schema_version: SPEAKERS_OFFLINE_VERSION, sintetico: true, classe: 'desenvolvimento', elegivel_avaliacao: false,
+    elegivel_treino: false, origem: 'inferencia_voz_texto', confirmado_pelo_medico: false,
+    linhas: [{ texto: 'Vou examinar.', grupo: 0, folga: .8, papel: 'MÉDICO' }],
+    medida: { acerto: 2, erro: 0, incerto: 0, palavras_referencia: 2, palavras_transcritas: 2, referencia_sem_par: 0, transcricao_sem_par: 0 } };
+  assert.equal(validateSpeakersOfflineAudit(r).ok, true);
+  for (const chave of ['pitch', 'timbre', 'embedding', 'audio']) {
+    const copia = structuredClone(r); copia.linhas[0][chave] = [1, 2];
+    assert.equal(validateSpeakersOfflineAudit(copia).ok, false);
+  }
+  assert.equal(validateSpeakersOfflineAudit({ ...r, elegivel_treino: true }).ok, false);
+  assert.equal(validateSpeakersOfflineAudit({ ...r, confirmado_pelo_medico: true }).ok, false);
+  const linhas = [{ ...r.linhas[0], grupo: null, folga: 0 }];
+  assert.equal(validateSpeakersOfflineAudit({ ...r, linhas }).ok, false);
+  const vivo = { schema_version: SPEAKERS_OFFLINE_LIVE_VERSION, sintetico: true, classe: 'desenvolvimento', elegivel_avaliacao: false, elegivel_treino: false,
+    linhas, confirmacoes: [{ indice: 0, papel: 'MÉDICO', at: '2026-12-28T00:00:00Z' }] };
+  assert.equal(validateSpeakersOfflineLive(vivo).ok, true);
+  assert.equal(validateSpeakersOfflineLive({ ...vivo, confirmacoes: [] }).ok, false);
+});

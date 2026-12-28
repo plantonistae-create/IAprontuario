@@ -113,7 +113,8 @@ test('ensaio comparado com processos falsos: uma só transcrição e carga, arqu
   assert.equal(c.com_quem_falou.erro, undefined);
   assert.deepEqual(etapas, ['audio','transcricao','prontuario','ajustar','revisar','ajustar_com_papeis','revisar_com_papeis']);
   assert.equal(c.quem_falou.confirmado_pelo_medico, false);
-  assert.equal(c.quem_falou.medida.acerto, c.quem_falou.medida.palavras_referencia);
+  assert.equal(c.quem_falou_texto.medida.acerto, c.quem_falou_texto.medida.palavras_referencia);
+  assert.equal(c.quem_falou.medida.incerto, c.quem_falou.medida.palavras_referencia);
   assert.equal(c.ruido.nivel, 'forte');
   assert.equal(c.audio_segundos, 1);
   assert.ok(c.total_segundos >= 0);
@@ -142,7 +143,8 @@ test('falha apenas na versão com papéis preserva o texto sem papéis e registr
   } });
   const c = rel.casos[0];
   assert.equal(c.erro, undefined);
-  assert.equal(c.quem_falou.medida.erro, c.quem_falou.medida.palavras_referencia);
+  assert.equal(c.quem_falou_texto.medida.erro, c.quem_falou_texto.medida.palavras_referencia);
+  assert.equal(c.quem_falou.medida.incerto, c.quem_falou.medida.palavras_referencia);
   assert.ok(c.resposta_site);
   assert.equal(c.com_quem_falou.erro.etapa, 'prontuario_com_papeis');
   assert.equal(c.com_quem_falou.resposta_site, undefined);

@@ -1,8 +1,16 @@
 import fs from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fazerWav } from '../../tools/core-offline/wav.mjs';
+import { spawnSync } from 'node:child_process';
+import { audioVozes, pythonVozes } from './core-offline-vozes.mjs';
 const args = process.argv.slice(2);
 const arquivo = args[0];
+// O único processo Python real permitido neste E2E é o agrupador numpy.
+if (arquivo === '-I' && args[1] === '-B' && basename(args[2]) === 'vozes.py' && args[3] === '--stdin') {
+  const p = spawnSync(pythonVozes, args, { input: fs.readFileSync(0), encoding: 'utf8', maxBuffer: 4_000_000, timeout: 30_000 });
+  fs.writeFileSync(1, p.stdout || '');
+  process.exit(p.status ?? 1);
+}
 const etapa = arquivo === '-m' ? 'transcricao' : basename(arquivo) === 'audio.py' ? 'audio' : 'prontuario';
 const pasta = etapa === 'transcricao' ? dirname(args[args.indexOf('-of') + 1]) : dirname(args[2]);
 const log = join(pasta, 'processos.jsonl');
@@ -15,6 +23,11 @@ if (fs.existsSync(log)) {
 }
 fs.appendFileSync(log, JSON.stringify({ etapa, pid: process.pid }) + '\n');
 if (etapa === 'audio') {
+  const falas = JSON.parse(fs.readFileSync(args[1], 'utf8'));
+  if (falas.every(f => typeof f.hz === 'number')) {
+    fs.writeFileSync(args[2], audioVozes(falas).wav);
+    process.exit(0);
+  }
   const pcm = Buffer.alloc(32000);
   for (let i = 0; i < pcm.length; i += 2) pcm.writeInt16LE(i % 4 ? 2000 : -2000, i);
   fs.writeFileSync(args[2], fazerWav(pcm));
@@ -22,7 +35,12 @@ if (etapa === 'audio') {
   const prefixo = args[args.indexOf('-of') + 1];
   let texto = 'Uso levotiroxina, vinte e cinco microgramas. Não tive febre.';
   if (!basename(prefixo).startsWith('trecho-') && fs.readFileSync(args[1], 'utf8').startsWith('{')) {
-    texto = JSON.parse(fs.readFileSync(args[1], 'utf8')).conversaFatosFalsa;
+    const fixture = JSON.parse(fs.readFileSync(args[1], 'utf8'));
+    if (fixture.conversaVozes) {
+      fs.writeFileSync(prefixo + '.json', JSON.stringify({ params: { language: 'pt', translate: false }, ...audioVozes(fixture.conversaVozes).raw }));
+      process.exit(0);
+    }
+    texto = fixture.conversaFatosFalsa;
   }
   if (basename(prefixo).startsWith('trecho-')) {
     const n = Number(basename(prefixo).split('-').at(-1));
@@ -35,7 +53,7 @@ if (etapa === 'audio') {
   }
   fs.writeFileSync(prefixo + '.json', JSON.stringify({
     params: { language: 'pt', translate: false },
-    transcription: texto.split('\n').map(text => ({ text })),
+    transcription: texto.split('\n').map(text => ({ text, offsets: { from: 0, to: 1000 } })),
   }));
 } else {
   const [prefixo, ...pedidos] = fs.readFileSync(args[2], 'utf8').trim().split('\n').map(JSON.parse);
@@ -55,10 +73,13 @@ if (etapa === 'audio') {
     console.log('memória máxima MB 12');
     process.exit(0);
   }
-  const texto = 'Uso levotiroxina, vinte e cinco microgramas. Não tive febre.';
+  const vozFixture = join(args[1], 'vozes-falsas.json');
+  const conversa = fs.existsSync(vozFixture) ? JSON.parse(fs.readFileSync(vozFixture, 'utf8')) : null;
+  const texto = conversa ? conversa.map(f => f.texto).join('\n') : 'Uso levotiroxina, vinte e cinco microgramas. Não tive febre.';
+  const rotulado = conversa ? conversa.map(f => f.papel + ': ' + f.texto).join('\n') : 'INCERTO: ' + texto;
   if (!prefixo.prefixo || pedidos.length < 1 || pedidos.length > 2 || pedidos[0].resto !== texto ||
       pedidos.some(p => Object.keys(p).join(',') !== 'id,resto') ||
-      (pedidos[1] && pedidos[1].resto !== 'PACIENTE: ' + texto)) throw Error('Referência vazou para o modelo');
+      (pedidos[1] && pedidos[1].resto !== rotulado)) throw Error('Referência vazou para o modelo');
   const docs = { queixa_principal: 'Coceira', hda: 'Nega febre', comorbidades: 'NÃO RELATADO NA CONSULTA',
     antecedentes: 'NÃO RELATADO NA CONSULTA', medicacoes: 'Levotiroxina 25 mcg', alergias: 'NÃO RELATADO NA CONSULTA',
     meta_sexo: 'INDETERMINADO', meta_idade_anos: '' };

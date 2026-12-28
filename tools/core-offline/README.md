@@ -1,6 +1,6 @@
 # NEXA sem OpenAI — ensaio de laboratório
 
-O comando usa oito consultas inventadas em português por padrão, gera o WAV com duas vozes locais, transcreve pelo Whisper, escreve pelo modelo MLX, aplica `ajustar`, executa `revisar` e registra os resultados. Cada etapa termina antes da próxima começar, inclusive quando há falha. Toda a execução de ferramentas externas usa o bloqueio de rede do macOS. Se o bloqueio falhar, a etapa é interrompida.
+O comando usa oito consultas inventadas em português por padrão, gera o WAV com vozes locais, transcreve pelo Whisper, escreve pelo modelo MLX, aplica `ajustar`, executa `revisar` e registra os resultados. Cada etapa termina antes da próxima começar, inclusive quando há falha. Toda a execução de ferramentas externas usa o bloqueio de rede do macOS. Se o bloqueio falhar, a etapa é interrompida.
 
 ## Rodar no Mac
 
@@ -16,15 +16,16 @@ O arquivo `~/nexa-core-lab/speech32/paths.txt` pode ter uma linha com o caminho 
 | --- | --- |
 | `NEXA_WHISPER` | Executável whisper-cli local |
 | `NEXA_WHISPER_MODEL` | Arquivo local dos pesos Whisper |
-| `NEXA_PYTHON` | Python com MLX, padrão `~/nexa-core-lab/.venv/bin/python` |
+| `NEXA_PYTHON` | Python com MLX e, para comparar vozes, numpy. Padrão `~/nexa-core-lab/.venv/bin/python` |
 | `NEXA_TEXT_MODEL` | Pasta local do modelo, padrão `~/nexa-core-lab/models/qwen3-8b-4bit` |
 | `NEXA_PATHS` | Outro arquivo de caminhos locais |
 | `NEXA_VOZ_MEDICO` e `NEXA_VOZ_PACIENTE` | Duas vozes brasileiras instaladas, padrões Reed (Portuguese (Brazil)) e Luciana |
+| `NEXA_VOZ_ACOMPANHANTE` | Terceira voz brasileira instalada, usada quando há criança/paciente e mãe/acompanhante na mesma consulta. Padrão Felipe |
 | `NEXA_WHISPER_GPU=1` | Usar GPU se o executável comportar; padrão CPU, 4 threads |
 | `NEXA_CASE_MODE=upper` | Corpo do site em letras maiúsculas; padrão capitalização normal |
 | `NEXA_CAPTURE_TRANSCRIPT=1` | Incluir a transcrição no corpo do site, conforme o opt-in existente |
 
-Se faltar uma voz, consulte as vozes brasileiras já instaladas com `/usr/bin/say -v '?'` e indique duas diferentes. O ensaio precisa de uma versão do Whisper que gere JSON com os parâmetros e os segmentos, e de um modelo de texto compatível com `tools/core-texto-local/gerar.py`.
+Se faltar uma voz, consulte as vozes brasileiras já instaladas com `/usr/bin/say -v '?'` e indique vozes diferentes para os papéis presentes. O ensaio precisa de uma versão do Whisper que gere JSON com os parâmetros e os segmentos, e de um modelo de texto compatível com `tools/core-texto-local/gerar.py`.
 
 O argumento opcional é o caminho de uma lista JSON de **casos inventados** no formato de [casos.json](casos.json). Os IDs são únicos e usam somente letras, números, hífen ou sublinhado. Os exemplos começam com `inventado-`. Cada caso tem `falas` com `quem` (médico, paciente, mãe ou acompanhante) e `texto`, e `esperado` com critérios de transcrição e de prontuário. Os padrões `tem` e `nao` são expressões regulares em minúsculas e sem acentos. Na transcrição, a pontuação vira espaço. Não use prontuários reais.
 
@@ -43,7 +44,15 @@ A lista [casos-longos.json](casos-longos.json) traz quatro consultas de pronto-s
 
 Os comandos pressupõem os caminhos locais configurados acima. A opção `--ruido` sozinha usa o nível leve. Os dois níveis somam ruído uniforme de semente 12345, com relação sinal/ruído alvo de 20 dB (leve) e 10 dB (forte), calculada sobre o RMS do áudio inteiro. O relatório informa a saturação de amostras. `consulta-limpa.wav` guarda o original. `consulta.wav` é o áudio entregue ao Whisper e ao eventual ensaio ao vivo.
 
-Com `--quem-falou`, cada linha recebe MÉDICO, PACIENTE, ACOMPANHANTE ou INCERTO pelas pistas do texto e da sequência. O arquivo `quem-falou.json` registra o motivo por linha, a condição sem confirmação médica e os acertos, erros e incertos por palavra igual alinhada às falas de referência, além das palavras sem par. A síntese usa duas vozes, inclusive no caso em que criança e mãe falam. A inferência de papel é textual e não confirma identidades por voz. Quando a linha mistura falantes ou há dúvida, seu papel pode ficar INCERTO.
+Com `--quem-falou`, o agrupador local `vozes.py` compara a altura e o timbre das vozes usando os tempos do Whisper no WAV efetivamente transcrito, inclusive com barulho. As pistas de texto já existentes votam no papel de cada grupo. O relatório compara acertos, erros e incertos por palavra igual alinhada às falas inventadas, separando as palavras sem par. `quem-falou-texto.json` guarda a comparação só pelo texto. `quem-falou.json` guarda o resultado de voz e texto, com apenas `texto`, `grupo`, `folga` e `papel` em cada linha. Grupo é um número local à consulta (0 ou 1), ou nulo quando a voz não pode ser separada. A folga varia de 0 a 1 e indica a diferença de distância entre os dois grupos, sem representar uma probabilidade de acerto. `consultation-speakers.json` tem os segmentos no formato do site (`speaker`, `start`, `end`, `text`), com tempos em segundos. Trechos sem grupo recebem um locutor incerto individual. Os papéis estimados exigem confirmação do médico.
+
+As travas de segurança são provisórias e explicadas abaixo.
+
+- Um trecho precisa ter pelo menos 350 ms, incluindo pelo menos 250 ms com altura de voz identificável e pelo menos um quarto dos quadros com energia de fala. Trechos com tempos sobrepostos, alteração grande de altura ou indícios de duas vozes simultâneas ficam incertos. Ruído ou fala sobreposta podem ser indistinguíveis em alguns sinais.
+- Para separar dois grupos, são necessários ao menos dois trechos úteis em cada um. A distância entre os centros dos grupos precisa ser de pelo menos 3 unidades na escala usada pelo agrupador e de pelo menos 1,2 vez a soma dos raios RMS dos grupos acrescida de 1. As medidas de timbre têm escala mínima de 1 e as de altura de 0,12 oitava, com peso 4 para a altura. Isso reduz o risco de dividir pequenas variações de uma mesma voz em dois grupos. Uma divisão em três grupos bem separados, com redução superior a 45% do custo de agrupamento, deixa os papéis incertos. Pistas diretas de três papéis também deixam a identificação incerta.
+- Cada trecho que vota precisa ter folga de pelo menos 0,15. Cada grupo exige pelo menos dois votos a mais que o segundo colocado e pelo menos dois terços dos votos diretos. Atribuição só ocorre se os dois papéis forem distintos e um deles for médico. Respostas curtas inferidas pela sequência não votam. Linha com pistas conflitantes ou folga baixa fica incerta.
+
+A voz é comparada em um processo Python local, com numpy e com bloqueio de rede. O WAV e os tempos entram pela memória do processo. Altura, timbre e vetores são descartados quando ele termina. Se faltar numpy ou falhar o processo, o resultado de voz fica inteiro INCERTO e o relatório dá um aviso. Os casos são inventados. A síntese usa uma terceira voz distinta quando criança e mãe participam. Os limites foram exercitados com tons e ruído gerados por programa e precisam ser conferidos em fala natural.
 
 A transcrição original fica em `transcricao.txt` e a versão com papéis em `transcricao-com-papeis.txt`. As duas entradas usam a mesma instrução, a mesma transcrição do Whisper e uma única carga do modelo MLX. Os papéis são estimativas explicitadas ao modelo. As falas de referência ficam fora do pedido de texto. O ajuste usa a transcrição original para normalizar a origem da HDA. A revisão da versão com papéis usa o texto rotulado. Os arquivos da segunda versão começam com `com-papeis-` e a comparação de erros e avisos fica em ambos os relatórios.
 
@@ -56,11 +65,11 @@ O comando mostra uma pasta temporária exclusiva fora do repositório. Nela fica
 - Os erros de transcrição verificam termos e frases clínicas selecionadas. Os erros de texto verificam campos contra o esperado, antes e depois das regras. Com uma falha anterior na transcrição, a causa do erro de texto pode ser indeterminada.
 - O resultado ajustado é validado por `nexa-core-text-v1` e o corpo do site inclui os campos vazios de assistência, a revisão de medicamentos e a origem ainda não verificada. Os rótulos da síntese ficam fora do modelo. As travas de texto têm limitações quando os papéis são desconhecidos ou estimados. A regra de negativa de comorbidade omitida gera um aviso para conferência e mantém o campo original.
 - O tempo inclui a carga e a conclusão de cada etapa. A memória vem de `/usr/bin/time -l`; para MLX também é registrado o pico informado pelo gerador. A medição de RSS não cobre toda a memória unificada.
-- Uma falha técnica gera código de saída 1 e é registrada, sem executar as etapas seguintes daquele caso. Diferenças clínicas são registradas para conferência, mesmo que todos os processos terminem normalmente.
+- Uma falha técnica gera código de saída 1 e é registrada, sem executar as etapas seguintes daquele caso. Se só a comparação de vozes falhar, o ensaio registra o aviso e segue com papéis incertos. Diferenças clínicas são registradas para conferência, mesmo que todos os processos terminem normalmente.
 
 ## Ao vivo
 
-Depois de gerar o áudio e a transcrição final de uma consulta inventada com `ensaio.mjs`, rode um dos comandos abaixo. A pasta com os resultados anteriores é apenas lida. O novo relatório fica em uma pasta exclusiva indicada pelo comando. Para o ensaio ao vivo, bastam o executável e os pesos locais do Whisper.
+Depois de gerar o áudio e a transcrição final de uma consulta inventada com `ensaio.mjs`, rode um dos comandos abaixo. A pasta com os resultados anteriores é apenas lida. O novo relatório fica em uma pasta exclusiva indicada pelo comando. Para o ensaio ao vivo, bastam o executável e os pesos locais do Whisper. Quando o relatório anterior inclui `--quem-falou`, a comparação de vozes também usa o Python com numpy.
 
 ```sh
 # Todas as consultas inventadas de um ensaio anterior, modo acelerado
@@ -81,6 +90,8 @@ O evento de sucesso é exatamente `{ "type": "conversation.item.input_audio_tran
 
 O `aovivo.json` de cada caso registra o texto bruto e o texto entregue ao Radar, os eventos, os tempos de corte, de fila, de processo, de carga do modelo (quando informada pelo Whisper) e as mudanças nas perguntas em foco. O atraso usa o fim do último bloco com energia de fala no trecho, com resolução de 250 ms. Em cortes por limite, a fala ainda pode estar em andamento. O tempo do núcleo exclui o navegador e a espera da tela. A diferença de palavras usa a distância de edição (inserções, remoções e trocas) em relação à transcrição final, sem acentos, caixa e pontuação. O Radar é também executado com o texto final e estado novo. O relatório apresenta o número de respostas ao vivo, com o final e coincidentes, além dos valores e pedidos de confirmação em JSON. A transcrição final é uma referência de comparação, sem validação médica.
 
+Quando a comparação de vozes está ativa, `criarQuemFalouAoVivo` recebe o WAV e os tempos de cada trecho novo, reavalia os grupos anteriores e devolve as linhas atualizadas. A confirmação explícita via `confirmar(indice, papel)` está ligada ao trecho, mesmo que seu grupo mude ou que apareça uma terceira voz. Cada confirmação ou correção fica no histórico com data e hora. Os resultados sucessivos e confirmações são guardados no `aovivo.json` do ensaio inventado. A fala original e as entradas do Radar continuam preservadas. Trechos deduplicados por sobreposição e retornos sem tempos (como o modo servidor atual) ficam incertos. O processamento incremental repete a comparação da voz acumulada na memória a cada trecho. A latência em fala natural ainda precisa ser medida.
+
 O `whisper-cli` carrega os pesos a cada trecho, sob o bloqueio de rede do macOS. O `--server` inicia um processo próprio restrito a `127.0.0.1:18089`, bloqueia conexões externas, usa a mesma fila e encerra o processo ao terminar. A porta precisa estar livre. O relatório separa o tempo até o servidor ficar pronto (que inclui a carga inicial) e a carga de modelo informada pelo Whisper, quando disponível. Nenhuma peça é baixada, instalada ou compilada. A opção do servidor depende da compatibilidade do binário local e ainda requer ensaio com esse binário.
 
 ## Verificação
@@ -90,18 +101,20 @@ O `whisper-cli` carrega os pesos a cada trecho, sob o bloqueio de rede do macOS.
 /tmp/nbin/node tests/nexa-core-offline.e2e.cjs
 /tmp/nbin/node --test tests/nexa-core-offline-longo.test.mjs
 /tmp/nbin/node tests/nexa-core-offline-longo.e2e.cjs
+/tmp/nbin/node --test tests/nexa-core-offline-vozes.test.mjs
+/tmp/nbin/node tests/nexa-core-offline-vozes.e2e.cjs
 /tmp/nbin/node --test tests/nexa-core-aovivo.test.mjs
 /tmp/nbin/node tests/nexa-core-aovivo.e2e.cjs
 ```
 
-O E2E usa executáveis falsos, a chamada real do comando e as regras fixas reais. Requer o sandbox e a medição do macOS disponíveis. Não usa navegador, modelo ou voz.
+O E2E usa executáveis falsos, a chamada real do comando e as regras fixas reais. Requer o sandbox e a medição do macOS disponíveis. Não usa navegador, modelo ou voz de computador. Os testes de voz usam tons e ruído gerados por programa e pulam a parte que depende de numpy se ele faltar na venv local.
 
 ## Impacto e limites
 
-- **Data e Audit:** casos e versões inventados, sem identificação pessoal, grant ou autorização de treino. A saída crua e ajustada das duas versões, a transcrição original, os motivos da inferência e o áudio limpo (quando há ruído) são guardados para o dono conferir. O relatório é de desenvolvimento, sem registrar dados de atendimento (A) ou auditoria clínica (B) e sem presumir elegibilidade de avaliação (C) ou treino (D).
+- **Data e Audit:** casos e versões inventados, sem identificação pessoal, grant ou autorização de treino. A saída crua e ajustada das duas versões, a transcrição original, as estimativas, as confirmações explícitas e o áudio limpo (quando há ruído) são guardados para o dono conferir. O registro de voz e texto e suas versões ao vivo são validados pelos esquemas estritos em `core/schemas/radar-record.mjs`. As medidas de voz ficam na memória. O relatório é de desenvolvimento, sem registrar dados de atendimento (A) ou auditoria clínica (B) e sem presumir elegibilidade de avaliação (C) ou treino (D).
 - **Preservação:** uma pasta exclusiva por execução, sem sobrescrever ensaios anteriores. **Recuperação:** artefatos e relatórios parciais permitem investigar falhas; retomar automaticamente um ensaio ainda não existe.
 - **Exportação:** JSON e Markdown locais, sem exportação clínica, envio, assinatura ou alteração dos contratos de captura e direitos existentes.
-- **Core:** usa o esquema de documentação e o formato do corpo de resposta vigente. O ensaio ao vivo também usa o formato de evento do site e o núcleo guiado, com os históricos de respostas reconhecidas convertidos pelo `buildGuidedRecord` ao esquema `RadarGuidedRecordSchema`. Os históricos ao vivo e final são distintos, com o mesmo ID fictício de consulta, texto livre minimizado e respostas sem validação médica. Os tempos e o áudio são artefatos do ensaio. Exame, sinais vitais e avaliação pertencem ao médico. A inferência de papéis é experimental e não equivale à confirmação médica. A identificação acústica, medição com modelos reais, integração do transporte local, autenticação, cabeçalhos e captura autorizada são lacunas. O ensaio ao vivo guarda os eventos e resultados parciais por trecho para investigação, com retomada manual a partir do WAV original.
+- **Core:** usa o esquema de documentação e o formato do corpo de resposta vigente. O ensaio ao vivo também usa o formato de evento do site e o núcleo guiado, com os históricos de respostas reconhecidas convertidos pelo `buildGuidedRecord` ao esquema `RadarGuidedRecordSchema`. Os históricos ao vivo e final são distintos, com o mesmo ID fictício de consulta, texto livre minimizado e respostas sem validação médica. Os tempos e o áudio são artefatos do ensaio. Exame, sinais vitais e avaliação pertencem ao médico. A inferência de papéis é experimental e não equivale à confirmação médica. A medição com fala natural e modelos locais, integração do transporte local, autenticação, cabeçalhos e captura autorizada são lacunas. O ensaio ao vivo guarda os eventos e resultados parciais por trecho para investigação, com retomada manual a partir do WAV original.
 - Gate C, flags, site, infraestrutura de dados e versão de publicação seguem sob as regras do proprietário.
 
 ## Prontuário por fatos com prova
