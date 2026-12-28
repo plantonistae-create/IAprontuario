@@ -26,7 +26,7 @@ const sinonimos = [
   [/\b(?:prurido|coceira|coceiras)\b/g, 'prurido'],
   [/\b(?:pirexia|febre)\b/g, 'febre'],
 ];
-const ignorar = new Set('a o as os de da do das dos em no na nos nas ao aos com e que se eu voce sua seu suas seus me meu minha paciente refere relata apresenta informa tenho tem tive teve sinto senti sente sou uso usa tomo toma fazer faco fez tomando usando algum alguma problema problemas saude cronico cronica cronicos cronicas comorbidade comorbidades doenca doencas medicamento medicamentos remedio remedios medicacao medicacoes alergia alergias alergico alergica idade sexo ha faz quanto quantos quantas tempo desde durante qual quais como quando compreendo pode poderia dizer contar me falar aconteceu acontecendo trouxe duracao posso ajudar esta estou estar estava sim correto certa certo isso exato nao nego nega negou negando sem nem nunca nenhum nenhuma nada outra outras outro outros demais queixa queixas sintoma sintomas mais tambem essa esse isto um uma boa obrigado obrigada sentindo pergunta pergunto informou informado informada dose doses tratamento medicamentoso comecou comecei dura duram inicio lado lateralidade atualmente historico antecedente antecedentes algum ja vez vezes teve relato coisa alguma acompanha associada associado'.split(' '));
+const ignorar = new Set('a o as os de da do das dos em no na nos nas ao aos com e que se eu voce sua seu suas seus me meu minha paciente refere relata apresenta informa tenho tem tive teve sinto senti sente sou uso usa tomo toma fazer faco fez tomando usando algum alguma problema problemas saude cronico cronica cronicos cronicas comorbidade comorbidades doenca doencas medicamento medicamentos remedio remedios medicacao medicacoes alergia alergias alergico alergica idade sexo ha faz quanto quantos quantas tempo desde durante qual quais como quando compreendo pode poderia dizer contar me falar aconteceu acontecendo trouxe duracao posso ajudar esta estou estar estava sim correto certa certo isso exato nao nego nega negou negando sem nem nunca nenhum nenhuma nada outra outras outro outros demais queixa queixas sintoma sintomas mais tambem essa esse isto um uma boa obrigado obrigada sentindo pergunta pergunto informou informado informada dose doses tratamento medicamentoso comecou comecei dura duram inicio lado lateralidade atualmente historico antecedente antecedentes algum ja vez vezes teve relato coisa alguma acompanha associada associado principal previo previa existente refiro refere negativo so somente alimento alimentos substancia substancias diariamente hoje agora ainda senhor senhora entao certeza'.split(' '));
 
 function radical(p) {
   if (/^fratur(?:a|as|ei|ou|ado|ada)$/.test(p)) return 'fratura';
@@ -157,14 +157,14 @@ function listaClinica(texto, tipo) {
   return frases(texto).flatMap(virgulas);
 }
 export function montarBlocos(prontuario) {
-  const blocos = [];
+  const blocos = [], contexto = termos(normalizar(prontuario.queixa_principal || ''));
   for (const tipo of ['queixa_principal', 'hda', 'comorbidades', 'antecedentes', 'medicacoes', 'alergias', 'meta_idade_anos', 'meta_sexo']) {
     const texto = prontuario[tipo]?.trim();
     if (!texto || /^(?:nao relatado na consulta|indeterminado)[.]?$/i.test(normalizar(texto))) continue;
     const itens = tipo === 'hda' ? hda(texto) :
       (tipo === 'queixa_principal' || tipo.startsWith('meta_') ? [tipo === 'meta_idade_anos' ? texto + ' anos' : texto] : listaClinica(texto, tipo))
         .map(t => [tipo, t]);
-    for (const [campo, fato] of itens) blocos.push({ n: blocos.length + 1, tipo: campo, texto: fato, elementos: elementos(fato, campo) });
+    for (const [campo, fato] of itens) blocos.push({ n: blocos.length + 1, tipo: campo, texto: fato, contexto, elementos: elementos(fato, campo) });
   }
   return blocos;
 }
@@ -176,6 +176,13 @@ const perguntas = {
   medicacoes: 'Usa algum medicamento?', alergias: 'Tem alguma alergia?',
   meta_idade_anos: 'Qual a sua idade?', meta_sexo: 'Qual o seu sexo?',
 };
+// Paciente não fala em linguagem de prontuário.
+export function falaLeiga(texto) {
+  return texto.replace(/\bneg[ao] (?:o )?uso de\b/gi, 'não faço uso de').replace(/\bneg[ao]\b(?=\s+\p{L})/giu, 'não tenho')
+    .replace(/\bn[ãa]o,? sem demais queixas\b/gi, 'não, só isso').replace(/^sem demais queixas\b/i, 'Não, só isso')
+    .replace(/\brefir[oa]\b|\brefere\b/gi, 'tenho').replace(/^(sim,? )teve\b/i, '$1tive')
+    .replace(/^masculino\b/i, 'Masculino').replace(/^feminino\b/i, 'Feminino').replace(/^\p{Ll}/u, l => l.toUpperCase());
+}
 export function falaSegura(bloco) {
   const { n, tipo, texto } = bloco;
   let fato = texto === texto.toUpperCase() ? texto.toLowerCase() : texto;
@@ -194,6 +201,7 @@ export function falaSegura(bloco) {
   else if (tipo === 'medicacoes' && negativo) fato = 'Não uso ' + fato.replace(/^Não (?:tenho|uso|tomo)\s+(?:uso de\s+)?/i, '');
   else if (!negativo && !/^(?:tenho|tive|uso|tomo|sou)\b/i.test(fato) && prefixos[tipo]) fato = prefixos[tipo] + (['medicacoes', 'alergias'].includes(tipo) ? fato : minuscula(fato));
   else if (tipo === 'hda' && !negativo && !/^(?:tenho|tive|piora|melhora|há|associad[oa]|\d)\b/i.test(fato)) fato = 'Tenho ' + minuscula(fato);
+  if (tipo === 'hda' && negativo && /^Não tenho /.test(fato)) return { n, medico: 'Tem ' + fato.slice(10).replace(/[.!?]+$/, '') + '?', paciente: 'Não.' };
   return { n, medico: perguntas[tipo], paciente: fato.replace(/[.!?]+$/, '') + '.' };
 }
 
@@ -244,8 +252,13 @@ export function conferirBloco(bloco, fala) {
       || (tipo === 'comorbidades' && !esperado.termos.length && !/\b(?:comorbidade[s]?|doenca[s]?|problema[s]?)\b/.test(juntos))) return 'fato_ausente';
   const temReacao = tipo === 'alergias' && substancia(normalizar(bloco.texto)) !== normalizar(bloco.texto);
   const extras = atual.termos.filter(t => !esperado.termos.includes(t) && !(temReacao && t === 'reacao'));
-  if (extras.some(t => acrescimos.test(t))) return 'fato_a_mais';
-  if (extras.length) return tipo === 'medicacoes' ? 'medicamento_a_mais' : tipo === 'alergias' ? 'alergia_a_mais' : 'fato_a_mais';
+  const naResposta = termos(resposta, tipo);
+  // Assunto da queixa pode ser retomado. Na pergunta, palavra comum não é fato novo;
+  // em remédio e alergia, qualquer termo desconhecido continua recusado.
+  const novos = extras.filter(t => !bloco.contexto?.includes(t)
+    && (naResposta.includes(t) || acrescimos.test(t) || ['medicacoes', 'alergias'].includes(tipo)));
+  if (novos.some(t => acrescimos.test(t))) return 'fato_a_mais';
+  if (novos.length) return tipo === 'medicacoes' ? 'medicamento_a_mais' : tipo === 'alergias' ? 'alergia_a_mais' : 'fato_a_mais';
   if (falta(esperado.termos, atual.termos)) return 'fato_ausente';
   // Uma resposta sem confirmação nem fato não valida o que só foi perguntado.
   if (!termos(resposta, tipo).length && !numeros(resposta).length && !/\b(?:sim|nao|nego|nunca|nenhum[as]?|nada|correto|isso|exato|tenho|tive|uso|tomo|sinto|sou)\b/.test(r)) return 'fato_ausente';

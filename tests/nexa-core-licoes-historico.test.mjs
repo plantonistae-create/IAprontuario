@@ -13,7 +13,7 @@ import { exigirHistoricoReal, lerResumoHistorico, registroDaDecisao } from '../t
 import { criarGeradorLocal } from '../tools/core-licoes/modelo.mjs';
 import { gerarConversasFalsas, fetchContaFalsa } from './helpers/core-licoes-historico.mjs';
 
-import { montarBlocos, conferirBloco, falaSegura, VERSAO_ROTEIRO } from '../tools/core-licoes/conferencia.mjs';
+import { montarBlocos, conferirBloco, falaSegura, falaLeiga, VERSAO_ROTEIRO } from '../tools/core-licoes/conferencia.mjs';
 import { identificar } from '../tools/core-licoes/casos.mjs';
 import { motivoTexto, palavrasFrequentes } from '../tools/core-licoes/filtro-historico.mjs';
 
@@ -360,7 +360,7 @@ test('resumo só tem dia, total e tipos por campo, com supressão de 1 e 2; guar
     { fields: { 'nome-ficticio': 'texto novo' }, processing_meta: { originalNexaFields: { 'nome-ficticio': 'texto anterior' } } }];
   const resumo = resumirHistorico(registros, '2026-12-28');
   assert.deepEqual(resumo, { gerado_em: '2026-12-28', consultas_lidas: 8,
-    por_campo: { hda: { faltou: 3, sobrou: 'menos de 3', 'trocou lado': 'menos de 3' } } });
+    por_campo: { hda: { faltou: 3, sobrou: 'menos de 3', 'trocou lado': 'menos de 3' } }, aproveitamento: { virariam_caso: 0, preparacao: 7 } });
   const pasta = await mkdtemp(join(tmpdir(), 'nexa-resumo-teste-'));
   t.after(() => rm(pasta, { recursive: true, force: true }));
   const guarda = criarGuarda(pasta);
@@ -432,7 +432,7 @@ test('proteção: resumo real liberado, geração real bloqueada e leitura retor
   registros[0].fields.hda += ' Nome fictício secreto.';
   const resumo = await lerResumoHistorico(async () => registros, sinal());
   assert.equal(resumo.consultas_lidas, 2);
-  assert.deepEqual(Object.keys(resumo).sort(), ['consultas_lidas', 'gerado_em', 'por_campo']);
+  assert.deepEqual(Object.keys(resumo).sort(), ['aproveitamento', 'consultas_lidas', 'gerado_em', 'por_campo']);
   assert.doesNotMatch(JSON.stringify(resumo), /secreto|consulta-inventada|punho/);
 });
 
@@ -479,17 +479,27 @@ test('proteção: cinco consultas distintas, não cinco ocorrências ou cópias'
   assert.equal(prepararHistorico([...consultas, ...apoio]).candidatos.length, 2);
 });
 
-test('proteção: conversa gerada com nome, local ou palavra rara recusa o caso inteiro', async () => {
+test('proteção: conversa gerada com nome, local ou palavra rara é trocada pela fala do programa', async () => {
   for (const [texto, motivo] of [['Refere dor e maria chegou.', 'nome_proprio'], ['Mora em inventadopolis.', 'local'], ['Xilofântico.', 'palavra_incomum'], ['Tenho 92 anos.', 'idade']]) {
     const resultado = await gerarDoHistorico({ fonte: fonteInventada, quantidade: 2, signal: sinal(), gerar: async pedido => {
       const { casos } = await gerarConversasFalsas(pedido);
       casos[0].blocos[0].paciente = texto;
       return { casos };
     } });
-    assert.equal(resultado.prontos.length, 1);
-    assert.deepEqual(resultado.motivos, { [motivo]: 1 });
+    assert.equal(resultado.prontos.length, 2);
+    assert.equal(resultado.prontos[0].roteiro.trocados, 1);
+    assert.equal(motivoTexto(texto, new Set()), motivo);
     assert.doesNotMatch(JSON.stringify(resultado), new RegExp(texto.replace('.', ''), 'i'));
   }
+});
+
+test('nome com acento e "de nome" são percebidos; frase clínica comum passa', () => {
+  for (const t of ['PACIENTE TEMÍSTOCLES REFERE DOR', 'PACIENTE SEMÍRAMIS', 'PACIENTE DE NOME CLÁUDIA', 'nome: beltrano', 'chamado fulano', 'Meu nome é Cicrana']) assert.ok(identificar(t).length, t);
+  for (const t of ['PACIENTE DE 43 ANOS', 'PACIENTE TEM FEBRE', 'PACIENTE COM TOSSE', 'Paciente nega febre']) assert.equal(identificar(t).length, 0, t);
+});
+
+test('fala leiga troca a linguagem de prontuário sem mudar o sentido', () => {
+  for (const [de, para] of [['nega febre', 'Não tenho febre'], ['Sim, refiro náusea', 'Sim, tenho náusea'], ['Não, nego alergias', 'Não, não tenho alergias'], ['nega uso de medicação contínua', 'Não faço uso de medicação contínua'], ['Sem demais queixas', 'Não, só isso'], ['Sim, nego.', 'Sim, nego.']]) assert.equal(falaLeiga(de), para);
 });
 
 test('proteção: descarte histórico sem conteúdo, correção e aprovação só com versão final; ditada mantém histórico', async t => {

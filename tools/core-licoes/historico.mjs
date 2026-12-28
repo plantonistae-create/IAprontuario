@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { montarBlocos, conferirBloco, falaSegura, EXTENSO, VERSAO_ROTEIRO } from './conferencia.mjs';
+import { montarBlocos, conferirBloco, falaSegura, falaLeiga, EXTENSO, VERSAO_ROTEIRO } from './conferencia.mjs';
 import { fonteDaConta } from './conta.mjs';
 export { fonteDaConta };
 import fecharDia from '../../nexa-fechar-dia.js';
@@ -272,10 +272,13 @@ export function resumirHistorico(registros, dia = new Date().toLocaleDateString(
       contagens[tipo] = (contagens[tipo] || 0) + 1;
     }
   }
-  for (const contagens of Object.values(por_campo)) {
-    for (const tipo of Object.keys(contagens)) if (contagens[tipo] < 3) contagens[tipo] = 'menos de 3';
+  // Ensaio da geração, só em números: quantas consultas virariam caso e por que as outras não.
+  const { candidatos, motivos } = prepararHistorico(registros, registros.length);
+  const aproveitamento = { virariam_caso: candidatos.length, ...motivos };
+  for (const contagens of [...Object.values(por_campo), aproveitamento]) {
+    for (const tipo of Object.keys(contagens)) if (contagens[tipo] > 0 && contagens[tipo] < 3) contagens[tipo] = 'menos de 3';
   }
-  return { gerado_em: dia, consultas_lidas: registros.length, por_campo };
+  return { gerado_em: dia, consultas_lidas: registros.length, por_campo, aproveitamento };
 }
 
 export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer = () => {} }) {
@@ -313,19 +316,12 @@ export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer
       const blocos = roteiros[i];
       const falas = objeto(resposta) && Object.keys(resposta).length === 1
         && Array.isArray(resposta.blocos) && resposta.blocos.length <= blocos.length ? resposta.blocos : [];
-      // Uma fala com possível identificação ou palavra incomum recusa o caso inteiro.
-      for (const [pos, fala] of falas.entries()) {
-        for (const texto of [fala?.medico, fala?.paciente]) {
-          if (typeof texto !== 'string') continue;
-          const recusa = motivoTexto(texto, frequentes, blocos[pos]?.tipo);
-          if (recusa) { motivo = recusa; throw new Error(); }
-        }
-      }
       const trocas = {};
       const substituicoes = [];
       const pares = blocos.map((bloco, pos) => {
-        const fala = falas[pos];
-        const erro = conferirBloco(bloco, fala);
+        const fala = objeto(falas[pos]) && typeof falas[pos].paciente === 'string' ? { ...falas[pos], paciente: falaLeiga(falas[pos].paciente) } : falas[pos];
+        // Fala com possível identificação ou palavra incomum é trocada pela do programa.
+        const erro = conferirBloco(bloco, fala) || motivoTexto(fala.medico, frequentes, bloco.tipo) || motivoTexto(fala.paciente, frequentes, bloco.tipo);
         if (!erro) return fala;
         trocas[erro] = (trocas[erro] || 0) + 1;
         substituicoes.push({ n: bloco.n, motivo: erro });

@@ -148,7 +148,7 @@ function aplicar(visao) {
   $('email-conta').required = $('senha-conta').required = !conectada;
   $('painel-resumo').hidden = !visao.resumo;
   if (visao.resumo) {
-    $('consultas-lidas').textContent = visao.resumo.consultas_lidas + ' consultas lidas em ' + visao.resumo.gerado_em;
+    $('consultas-lidas').textContent = visao.resumo.consultas_lidas + ' consultas lidas em ' + visao.resumo.gerado_em + '. Serviriam para criar casos: ' + visao.resumo.aproveitamento.virariam_caso + '.';
     $('resumo-erros').replaceChildren();
     if (!Object.keys(visao.resumo.por_campo).length) {
       const linha = document.createElement('tr');
