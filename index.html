@@ -5134,7 +5134,7 @@ function pauseSession(){
     Object.entries(snap.fields||{}).forEach(([k,v])=>{const el=ta(k);if(el)el.value=v||''});
     try{
       if(snap.processing_meta){lastProcessedMeta=snap.processing_meta;nexaShowMedicationReview(lastProcessedMeta?.medication_review);}
-      hypothesisReview={...hypothesisReview,...(snap.hypothesisReview||{})};
+      hypothesisReview={status:'pending',ai:'',final:'',cid:'',source:'',diagnosticos:[],...(snap.hypothesisReview||{})};
       nexaAlternativeHypotheses=[...(snap.alternatives||[])];nexaDiscardedHypotheses=[...(snap.discarded||[])];
       updateHypothesisReviewUI();renderAlternativeHypotheses();
     }catch{}

@@ -56,6 +56,8 @@ const kind=process.argv[2]||'chromium',largura=Number(process.argv[3])||1440,fot
  await t('diagnósticos, exame e plano sobrevivem à recarga, com registro de quem mudou',async()=>{
   const id=await p.evaluate(async()=>(await window.nexaEncounterAutosave18101.preserve('teste_fluxo',{sync:false})).encounter_id);await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaEncounterAutosave18101&&document.body.classList.contains('commercial41'));
   const r=await p.evaluate(async id=>window.nexaEncounterAutosave18101.get(id),id),txt=JSON.stringify(r);assert.match(txt,/"diagnosticos":\[\{"nome":"Cefaleia"/);assert.match(txt,/physician_diagnoses_changed/);assert.match(r.fields.hipotese_diagnostica,/IVAS\?/)})
+ await t('reabrir atendimento sem diagnósticos não herda os do paciente anterior',async()=>{
+  const r=await p.evaluate(()=>{const b=window.nexaClinicalBridge18101,ler=()=>[b.diagnosticos().length,b.assessment().confirmed_cid];b.setDiagnosticos([{nome:'Cefaleia',cid:'R51'}]);const antes=ler();b.restore({owner:window.currentProf.id,fields:{hipotese_diagnostica:'GECA'},hypothesisReview:{status:'pending',ai:'GECA'}});return{antes,depois:ler()}});assert.equal(r.antes[0],1);assert.deepEqual(r.depois,[0,''])})
  await t('sem erro de página e sem rolagem lateral',async()=>{assert.deepEqual(p.__errs,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)})
  await b.close();server.close();process.exit(ok?0:1)
 })().catch(e=>{console.error(e);process.exit(1)})
