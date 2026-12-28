@@ -166,17 +166,18 @@ function respostaSite(docs, revisao, transcript, cfg) {
   };
 }
 
-export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identificar = false, ruido = null, fatos = false, identificarVoz = quemFalouPorVoz }) {
+export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identificar = false, ruido = null, fatos = false, soFatos = false, identificarVoz = quemFalouPorVoz }) {
   if (ruido !== null && !Object.hasOwn(niveisRuido, ruido)) throw Error('Escolha ruído leve ou forte.');
+  fatos ||= soFatos;
   validarCasos(casos);
   const rel = { schema: 'nexa-core-offline/1', sintetico: true, elegivel_avaliacao: false, elegivel_treino: false,
-    classe: 'desenvolvimento', identificar, ruido, ...(fatos ? { fatos: true } : {}), funcoes, casos: [] };
+    classe: 'desenvolvimento', identificar, ruido, ...(fatos ? { fatos: true } : {}), ...(soFatos ? { so_fatos: true } : {}), funcoes, casos: [] };
   const salvar = () => {
     gravar(join(pasta, 'relatorio.json'), rel);
     fs.writeFileSync(join(pasta, 'relatorio.md'), markdown(rel));
   };
   for (const c of casos) {
-    const r = { id: c.id, etapas: {}, campos_nao_atendidos: [...campos],
+    const r = { id: c.id, etapas: {}, ...(soFatos ? {} : { campos_nao_atendidos: [...campos] }),
       criterios: { transcricao: c.esperado.transcricao.length, texto: c.esperado.texto.length } };
     rel.casos.push(r);
     const dir = join(pasta, c.id);
@@ -211,7 +212,7 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
       if (!r.transcricao.trim()) throw new Error('Transcrição vazia.');
       fs.writeFileSync(arq('transcricao.txt'), r.transcricao);
       r.transcricao_erros = erros(c.esperado.transcricao, () => plano(r.transcricao));
-      const pedidos = [{ id: c.id, resto: r.transcricao }];
+      const pedidos = soFatos ? [] : [{ id: c.id, resto: r.transcricao }];
       if (identificar) {
         etapa = 'quem_falou';
         const somenteTexto = quemFalou(r.transcricao);
@@ -235,14 +236,14 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
         }
         gravar(arq('quem-falou.json'), assertValid(SpeakersOfflineAuditSchema, r.quem_falou));
         fs.writeFileSync(arq('transcricao-com-papeis.txt'), texto);
-        pedidos.push({ id: c.id + '-com-papeis', resto: texto });
+        if (!soFatos) pedidos.push({ id: c.id + '-com-papeis', resto: texto });
       }
       const pedacos = fatos ? separar(r.quem_falou ? comPapeis(r.quem_falou.linhas) : r.transcricao).map((pares, i) => ({ id: c.id + '#' + i, pares })) : [];
       let gerados = [];
       try {
         etapa = 'prontuario';
         // Mesmo prefixo, mesmo modelo, uma carga para as duas entradas.
-        const prefixo = fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
+        const prefixo = soFatos ? '' : fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
           '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
         const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao-pares.txt'), 'utf8') : '';
         // Instruções distintas no mesmo processo: o modo inteiro mantém exatamente
@@ -324,15 +325,16 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
 
 function main() {
   const args = process.argv.slice(2);
-  let entrada, identificar = false, ruido = null, fatos = false;
+  let entrada, identificar = false, ruido = null, fatos = false, soFatos = false;
   while (args.length) {
     const arg = args.shift();
     if (arg === '--quem-falou') identificar = true;
     else if (arg === '--fatos') fatos = true;
+    else if (arg === '--so-fatos') soFatos = fatos = true;
     else if (arg === '--ruido') ruido = Object.hasOwn(niveisRuido, args[0]) ? args.shift() : 'leve';
     else if (arg.startsWith('--ruido=')) ruido = arg.slice('--ruido='.length);
     else if (!arg.startsWith('--') && !entrada) entrada = arg;
-    else throw Error('Uso: ensaio.mjs [casos.json] [--quem-falou] [--fatos] [--ruido=leve|forte]');
+    else throw Error('Uso: ensaio.mjs [casos.json] [--quem-falou] [--fatos|--so-fatos] [--ruido=leve|forte]');
   }
   if (ruido !== null && !Object.hasOwn(niveisRuido, ruido)) throw Error('Escolha ruído leve ou forte.');
   const casos = validarCasos(ler(resolve(entrada || join(aqui, 'casos.json'))));
@@ -348,7 +350,7 @@ function main() {
     fs.writeFileSync(join(pasta, 'relatorio.md'), markdown(r));
     throw e;
   }
-  const rel = ensaiar({ casos, pasta, cfg, identificar, ruido, fatos });
+  const rel = ensaiar({ casos, pasta, cfg, identificar, ruido, fatos, soFatos });
   const concluidos = rel.casos.filter(c => !c.erro && !c.com_quem_falou?.erro && (!fatos || c.por_fatos?.resposta_site)).length;
   if (concluidos !== casos.length) process.exitCode = 1;
   console.log(concluidos + '/' + casos.length + ' casos concluídos. Leia relatorio.md.');

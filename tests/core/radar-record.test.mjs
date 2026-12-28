@@ -174,3 +174,22 @@ test('ensaio de falantes admite apenas texto, grupo, folga e papel sem confirma�
   assert.equal(validateSpeakersOfflineLive(vivo).ok, true);
   assert.equal(validateSpeakersOfflineLive({ ...vivo, confirmacoes: [] }).ok, false);
 });
+
+test('auditoria offline de fatos conserva o nome ouvido com sugestão incerta e prova original', async () => {
+  const { validateFactsOfflineAudit } = await import('../../core/schemas/radar-record.mjs');
+  const { prontuarioPorFatos } = await import('../../tools/core-offline/fatos/montar.mjs');
+  const { auditoria } = prontuarioPorFatos([{ id:'inventado#0', pares:'1 P: Usa remédio? R: Ceto profeno 50.\n2 P: Dói para encolher? R: Sim.',
+    saida:'1 | paciente | tem: cetoprofeno 50 | não tem: -\n2 | nada' }]);
+  assert.equal(validateFactsOfflineAudit(auditoria).ok,true);
+  const f = auditoria.fatos.find(f => f.tipo === 'remedio');
+  assert.match(f.fato,/ceto profeno/i);
+  assert.doesNotMatch(f.fato,/cetoprofeno/i);
+  const frase = auditoria.frases.find(a => a.campo === 'medicacoes');
+  assert.match(frase.texto,/ceto profeno \[cetoprofeno\?\]/i);
+  assert.deepEqual(frase.fatos,[f.id]);
+  assert.deepEqual(frase.provas,f.provas);
+  assert.ok(auditoria.avisos.some(a => /Pode ser engolir\?/.test(a.motivo) && a.provas.includes('Dói para encolher?')));
+  assert.equal(auditoria.confirmado_pelo_medico,false);
+  assert.equal(auditoria.elegivel_treino,false);
+  assert.equal(auditoria.elegivel_avaliacao,false);
+});

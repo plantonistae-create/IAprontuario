@@ -47,7 +47,7 @@ export const numerar = pares => pares.map(({p,r,papel},i) =>
 export function lerPares(pares) {
   if (Array.isArray(pares)) return pares;
   return pares.split(/\r?\n/).filter(Boolean).map((linha,i) => {
-    const m = linha.match(/^(\d+) P: (.*?) R: (.*)$/);
+    const m = linha.match(/^(\d+) P: (.*?) R: ?(.*)$/);
     if (!m || +m[1] !== i+1) throw Error('Par fora de ordem.');
     const { texto:r, papel } = fala(m[3]);
     return {p:m[2], r, papel};

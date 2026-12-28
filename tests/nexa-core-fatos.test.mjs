@@ -46,3 +46,24 @@ test('ensaio com falsos: inteiro e vários pedaços no mesmo processo, provas e 
   assert.equal(validateFactsOfflineAudit(JSON.parse(fs.readFileSync(join(dir, 'fatos-audit.json')))).ok, true);
   assert.match(fs.readFileSync(join(pasta, 'relatorio.md'), 'utf8'), /Prontuário por fatos com prova/);
 });
+
+test('ensaio só por fatos: pedidos, saídas e relatório sem documentação inteira', t => {
+  const pasta = fs.mkdtempSync(join(tmpdir(), 'nexa-so-fatos-teste-'));
+  t.after(() => fs.rmSync(pasta, { recursive: true, force: true }));
+  const cfg = configurar(prepararFalsosFatos(pasta));
+  const rel = ensaiar({ casos:[casoFatosFalso], pasta, cfg, soFatos:true, executar:p => executarLocal(p,iniciarFalso) });
+  const c = rel.casos[0], dir = join(pasta,c.id);
+  assert.equal(rel.so_fatos,true);
+  assert.equal(c.erro,undefined,JSON.stringify(c.erro));
+  assert.equal(c.por_fatos.erro,undefined,JSON.stringify(c.por_fatos.erro));
+  assert.deepEqual(c.por_fatos.texto_erros,[]);
+  assert.equal(c.core_text_ajustado,undefined);
+  assert.equal(c.resposta_site,undefined);
+  const [prefixo,...pedidos] = fs.readFileSync(join(dir,'pedidos.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(prefixo.prefixo,'');
+  assert.deepEqual(pedidos.map(p => p.id),[c.id+'#0',c.id+'#1']);
+  assert.deepEqual(fs.readFileSync(join(dir,'gerado.jsonl'),'utf8').trim().split('\n').map(l => JSON.parse(l).id),pedidos.map(p => p.id));
+  assert.equal(fs.existsSync(join(dir,'cru.json')),false);
+  assert.equal(validateFactsOfflineAudit(JSON.parse(fs.readFileSync(join(dir,'fatos-audit.json')))).ok,true);
+  assert.match(fs.readFileSync(join(pasta,'relatorio.md'),'utf8'),/Somente os pedaços de fatos/);
+});

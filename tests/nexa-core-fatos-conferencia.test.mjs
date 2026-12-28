@@ -101,6 +101,14 @@ test('destinos por pergunta: alimento não é antecedente, reação é alergia e
   assert.equal(d.meta_sexo,'FEMININO');
 });
 
+test('linhas deslocadas pelo modelo voltam ao par que descrevem', () => {
+  const r = prontuarioPorFatos([{id:'x#0',pares:[{p:'O que houve?',r:'Caiu da cama.',papel:''},{p:'Está quieto?',r:'Está mais quieto.',papel:''},{p:'Saiu sangue do nariz?',r:'Não saiu nada.',papel:''},{p:'Tem galo?',r:'Tem um galo na testa.',papel:''}],
+    saida:'1 | paciente | tem: queda da cama | não tem: -\n2 | paciente | tem: - | não tem: sangue no nariz\n3 | paciente | tem: galo na testa | não tem: -'}]);
+  const h = r.resposta.result.hda;
+  assert.match(h,/galo na testa/i); assert.doesNotMatch(h,/Nega[^.]*galo/i);
+  assert.match(h,/Nega[^.]*sangue/i); assert.doesNotMatch(h,/(?:refere|\. )sangue/i);
+});
+
 test('negativa sem apoio no par some e nunca vira afirmação; fato fora do vocabulário segue o trecho que fala dele', () => {
   const r = prontuarioPorFatos([{id:'x#0',pares:[{p:'O que houve?',r:'Estou com tosse desde ontem.',papel:''},{p:'Já operou o ombro?',r:'O ombro não, só amígdalas.',papel:''},{p:'Tomou algo?',r:'Tomei nimesulida de 100, não resolveu.',papel:''}],
     saida:'1 | paciente | tem: tosse desde ontem | não tem: sangue\n2 | paciente | tem: cirurgia de amígdalas | não tem: cirurgia no ombro\n3 | paciente | tem: nimesulida 100 | não tem: -'}]);
@@ -129,8 +137,8 @@ test('frases de HDA unem complementos, queixa é sintoma, auditoria preserva cad
 test('interrupção conserva a prova anterior e avisa; nome ouvido fica sem correção automática', () => {
   const r = prontuario('Quais remédios usa?\nLosartana 50 mg e enala prio 20.\nE a losartana?\nParei faz um mês.',
     [linha(1,'losartana 50 mg; enalapril 20'),'2 | nada'].join('\n'));
-  assert.doesNotMatch(r.resposta.result.medicacoes,/losartana|enalapril/i);
-  assert.match(r.resposta.result.medicacoes,/enala prio 20/i);
+  assert.doesNotMatch(r.resposta.result.medicacoes,/losartana|(?<!\[)enalapril/i);
+  assert.match(r.resposta.result.medicacoes,/enala prio \[enalapril\?\] 20/i);
   assert.ok(r.auditoria.fatos.some(f => /losartana/.test(f.fato)));
   assert.ok(r.auditoria.avisos.some(a => /interrompido/i.test(a.motivo) && a.fatos?.length));
   assert.ok(r.revisao.avisos.some(a => /Sugestão: enalapril/.test(a)));
@@ -149,7 +157,7 @@ const proibidos = {
     ['fato:sim',/batida na cabeca|trauma craniano|formigamento/],
   ],
   'novo-crianca': [
-    ['hda',/nega[^.]*febre/], ['hda',/nega[^.]*garganta/], ['medicacoes',/dipirona/],
+    ['hda',/nega[^.]*febre/], ['hda',/nega[^.]*garganta/], ['medicacoes',/(?<!\[)dipirona/],
     ['fato:sim',/^tosse$|^diarreia$/], ['medicacoes',/pirona[^;]*39/],
   ],
   'inedito-garganta': [
@@ -157,7 +165,7 @@ const proibidos = {
   ],
   'inedito-peito': [
     ['hda',/diabetes|colesterol|tabagismo|fumo/], ['comorbidades',/^(?!nega)[^;]*diabetes|; (?!nega)[^;]*diabetes/],
-    ['medicacoes',/enalapril|sinvastatina/], ['fato:sim',/^(?:falta de ar|vomitos?)$/],
+    ['medicacoes',/(?<!\[)(?:enalapril|sinvastatina)/], ['fato:sim',/^(?:falta de ar|vomitos?)$/],
     ['antecedentes',/infarto/],
   ],
   'inedito-cabeca': [
@@ -172,7 +180,16 @@ const proibidos = {
   'cego-pele': [
     ['antecedentes', /amendoim|colica/], ['hda', /colica/],
     ['fato:sim', /dificuldade respiratoria|falta de ar|enchimento facial|inchaco na boca/],
-    ['medicacoes', /levotiroxina/],
+    ['medicacoes', /(?<!\[)levotiroxina/],
+  ],
+  'setimo-olho': [
+    ['hda',/nega[^.]*(?:vermelh|grud|embac)/i], ['comorbidades',/conjuntivite/i], ['medicacoes',/lente/i],
+  ],
+  'setimo-perna': [
+    ['hda',/nega[^.]*(?:inch|andar)/i], ['antecedentes',/(?:^|; )trombose/i], ['alergias',/nega/i],
+  ],
+  'setimo-queda': [
+    ['hda',/(?:^|\. )sangue|nega[^.]*(?:galo|vomit)/i], ['comorbidades',/diabet/i],
   ],
   'sexto-barriga': [
     ['hda',/nega[^.]*(?:anorexia|vomit|dor)|(?:refere|\. )febre/i], ['antecedentes',/operacoes cirurgicas/i],
@@ -209,7 +226,7 @@ const proibidos = {
 };
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
-test('dezoito consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
+test('vinte e uma consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
   const {casos} = JSON.parse(fs.readFileSync(new URL('./fixtures/core-fatos-pares-saida-real.json',import.meta.url)));
   let total=0, acertos=0, falsas=0;
   for (const c of casos) {
@@ -230,7 +247,7 @@ test('dezoito consultas inventadas: placar por consulta e afirmações falsas se
     assert.equal(r.auditoria.elegivel_avaliacao,false);
   }
   console.log('Placar:',acertos+'/'+total,'; afirmações falsas:',falsas);
-  assert.equal(casos.length,18);
+  assert.equal(casos.length,21);
   assert.equal(falsas,0);
   assert.ok(acertos >= total*0.9);
 });
