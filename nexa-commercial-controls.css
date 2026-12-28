@@ -59,3 +59,4 @@ dialog{font-size:15px}button,input,textarea,select{font-family:inherit}button{wh
 .edItem label textarea{margin-top:5px}.edItem [data-edcond]{display:grid;gap:8px}.edItem .row .grow{width:auto}
 .edSalvar{position:sticky;bottom:0;background:var(--panel);padding:12px 0;border-top:1px solid var(--line)}
 @media(max-width:720px){.exTopo{grid-template-columns:1fr}.exVit b{flex-basis:92px}.sys#exLista .exRow{height:auto;min-height:50px;flex-wrap:wrap;gap:4px 8px;padding:6px 8px}.exRow b{flex:1 1 100px}.exRow .exTxt{order:3;flex:1 0 100%;height:18px;font-size:12.5px}.exRow:not(.tem) .exTxt:empty{display:none}.dxRow>small{flex-basis:100%}}
+.edItem textarea,.edItem input{font-weight:400}
