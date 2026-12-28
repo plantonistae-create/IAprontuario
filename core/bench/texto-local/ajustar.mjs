@@ -1,0 +1,42 @@
+// Regras fixas do Core sobre o texto já escrito. Só mexe no que tem resposta única; nunca acrescenta fato clínico.
+export const CAMPOS=['queixa_principal','hda','comorbidades','antecedentes','medicacoes','alergias','meta_sexo','meta_idade_anos'];
+const TEMPO=[[/\b(?:desde a |na )?semana passada\b/gi,'há cerca de 7 dias'],[/\b(?:desde a |na )?semana retrasada\b/gi,'há cerca de 14 dias'],[/\b(?:desde o |no )?m[eê]s passado\b/gi,'há cerca de 30 dias'],[/\b(?:desde o |no )?ano passado\b/gi,'há cerca de 1 ano'],[/\b(?:desde o |no )?ano retrasado\b/gi,'há cerca de 2 anos']];
+export function ajustar(o){const r={...o};
+ for(const k of ['queixa_principal','hda','comorbidades','antecedentes','medicacoes'])for(const [re,v] of TEMPO)r[k]=r[k].replace(re,v);
+ r.hda=r.hda.trim().replace(/\s*(?:nega|sem) (?:demais|outras) queixas\.?$/i,'').trim();
+ if(r.hda)r.hda=r.hda.replace(/[.\s]*$/,'.')+' Sem demais queixas.';
+ return r}
+// Travas: comparam o texto com a conversa e avisam. Nada é completado por adivinhação; o que não foi dito é retirado e avisado.
+const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const EXT={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,quinze:15,vinte:20,trinta:30,quarenta:40,cinquenta:50,cem:100};
+const numeros=t=>new Set([...(sem(t).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>x.replace(',','.')),...sem(t).split(/[^a-z]+/).filter(x=>EXT[x]).map(x=>String(EXT[x]))]);
+export function revisar(o,fala){
+ const f=sem(fala),nf=numeros(fala),av=[];
+ for(const m of o.medicacoes.matchAll(/(\d+(?:[.,]\d+)?)\s?(?:mg|mcg|g|ml|ui|gotas|comprimidos?)\b/gi))if(!nf.has(m[1].replace(',','.')))av.push(`dose não dita: ${m[0]}`);
+ if(/\b[0-3]-[0-3]-[0-3]\b/.test(o.medicacoes)&&!/manha|noite|tarde|vez|hora|almoco|dia/.test(f))av.push('horário de remédio não dito');
+ if(o.meta_idade_anos&&!nf.has(o.meta_idade_anos))av.push('idade não dita');
+ // A resposta à pergunta sobre alergia precisa aparecer no campo.
+ const perg=f.match(/alerg[^\n]*\n[^:\n]*:([^\n]*)/),disse=perg&&!/^\s*(?:nao|nenhuma|nunca|nego)\b/.test(perg[1]);
+ if(disse&&/nega|nao relatad/.test(sem(o.alergias)))av.push('alergia respondida e não escrita');
+ if(perg&&!disse&&/nao relatad/.test(sem(o.alergias)))av.push('negativa de alergia não escrita');
+ // Negativas curtas: a pergunta do médico respondida com "não" precisa aparecer na HDA.
+ for(const [re,nome] of [[/febre/,'febre'],[/falta de ar|dispneia/,'falta de ar'],[/vomit/,'vômito'],[/sangue/,'sangue'],[/dor no peito|dor toracica/,'dor no peito']])if(re.test(f)&&!re.test(sem(o.hda))&&!(nome==='falta de ar'&&/dispneia/.test(sem(o.hda))))av.push(`citado na conversa e ausente da HDA: ${nome}`);
+ for(const l of ['direit','esquerd'])if(new RegExp(l).test(sem(o.hda+o.antecedentes))&&!new RegExp(l).test(f))av.push('lado não dito');
+ if(/acompanhante:|\bmae:|\bpai:/.test(f)&&/paciente (?:refere|relata)/.test(sem(o.hda)))av.push('quem falou foi o acompanhante');
+ if(/\b(?:parei|parou|suspendi|suspendeu|nao tomo|deixei de tomar)\b/.test(f)&&!/nega|nao relatad/.test(sem(o.medicacoes)))av.push('confira: houve remédio parado ou não usado');
+ return [...av,...negativas(o,fala)]}
+// Negativas: cada "nega X" do texto precisa ter X na conversa, e a resposta à pergunta sobre X precisa ser negativa.
+const SINONIMO=[[/febre/,'febre'],[/falta de ar|dispneia/,'falta de ar'],[/vomit/,'vômito'],[/diarr/,'diarreia'],[/tosse/,'tosse'],[/sangue|sangramento/,'sangue'],[/dor no peito|dor toracica/,'dor no peito'],[/alerg/,'alergia'],[/secrec/,'secreção'],[/mancha/,'manchas']];
+const NEG=/^\s*(?:nao|nenhum[a]?|nem|nunca|nego|tambem nao|nada)\b/;
+export function negativas(o,fala){
+ const linhas=sem(fala).split('\n').map(l=>{const i=l.indexOf(':');return{med:/^\s*medic/.test(l.slice(0,i)),t:l.slice(i+1)}}),av=[];
+ const hda=sem(o.hda).split(/[.;]/).filter(x=>/^\s*nega\b/.test(x)||/, nega\b/.test(x)).map(x=>x.slice(x.indexOf('nega'))).join(' . ');
+ for(const [re,nome] of SINONIMO){
+  const texto=nome==='alergia'?(/^nega/.test(sem(o.alergias).trim())?'nega alergia':''):hda;
+  if(!re.test(texto))continue;
+  let citado=false,negado=false,afirmado=false;
+  linhas.forEach((l,i)=>{if(!re.test(l.t))return;citado=true;
+   if(l.med){const r=linhas.slice(i+1).find(x=>!x.med);if(r)(NEG.test(r.t)||/\bnao (?:tenho|tive|teve|senti|apresent)/.test(r.t)?negado=true:afirmado=true)}
+   else for(const p of l.t.split(/[.,;]|\bmas\b/))if(re.test(p))(/\b(?:nao|nem|sem|nega|nunca)\b/.test(p)?negado=true:afirmado=true)});
+  if(!citado)av.push(`negativa inventada: ${nome}`);else if(afirmado&&!negado)av.push(`negativa ao contrário do que foi dito: ${nome}`)}
+ return av}
