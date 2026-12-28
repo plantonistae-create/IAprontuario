@@ -66,7 +66,9 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    assert.equal(await page.locator('#nexaOrderLibraryBtn').innerText(),'Organizar biblioteca');
    assert.equal(await page.locator('#finalRecordActions').isVisible(),false,'Legacy duplicate final-record copy must be hidden');
    assert.equal(await page.locator('#nexaFlowCopyAll').isVisible(),true,'One final-record copy must be visible');
-   assert.equal(await page.locator('#nexaChangeCid').isVisible(),true,'Change CID must be directly accessible');
+   assert.equal(await page.locator('#ce41Dx #dxBusca').isVisible(),true,'Diagnosis and CID search must be directly accessible');
+   await page.evaluate(()=>{for(let e=document.getElementById('nexaChangeCid');e;e=e.parentElement)if(e.tagName==='DETAILS')e.open=true});
+   assert.equal(await page.locator('#nexaChangeCid').isVisible(),true,'Previous CID confirmation stays available under the advanced section');
    assert.equal(await page.locator('#nexaFlowPlan [data-plan-jump="conductBlock"]').isVisible(),false,'No duplicate conduct tile');
    assert.equal(await page.locator('#nexaFlowPlan [data-plan-jump="rxGuidancePreview"]').isVisible(),false,'Guidance remains within prescription');
    if(viewport.width>820){
@@ -81,18 +83,17 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
 
    await page.locator('.field[data-key="hda"] textarea').fill('Dor abdominal há um dia, sem outros sintomas relevantes.');
    assert.equal(await page.locator('#nexaExamQuickComposer').count(),0,'Duplicate physical-exam quick composer must stay removed');
-   await page.locator('.exam-type-btn[data-type="HOMEM"]').click();
-   const generalExam=page.locator('.exam-sys-check[data-label="Estado geral"]');
-   const respiratoryExam=page.locator('.exam-sys-check[data-label="Aparelho respiratório"]');
-   await generalExam.check();
+   assert.equal(await page.locator('#examSystems').isVisible(),false,'The system list replaces the previous profile picker');
+   const examRow=a=>page.locator(`#ce41Exam [data-a="${a}"]`).first();
+   await examRow('normal:0').click();
    let exam=await page.locator('.field[data-key="exame_fisico"] textarea').inputValue();
    assert.match(exam,/BEG, LOTE/i,'Profile-model system click must write the physical exam immediately');
-   await respiratoryExam.check();
+   await examRow('normal:2').click();
    exam=await page.locator('.field[data-key="exame_fisico"] textarea').inputValue();
-   assert.match(exam,/AR: MVUA sem RA\./i,'Additional profile-model systems must appear immediately');
-   await respiratoryExam.uncheck();
+   assert.match(exam,/RESPIRATÓRIO: MVUA sem RA\./i,'Additional profile-model systems must appear immediately');
+   await examRow('drop:2').click();
    exam=await page.locator('.field[data-key="exame_fisico"] textarea').inputValue();
-   assert.doesNotMatch(exam,/AR: MVUA sem RA\./i,'Unchecking a system must remove that profile-model section');
+   assert.doesNotMatch(exam,/RESPIRATÓRIO: MVUA sem RA\./i,'Unchecking a system must remove that profile-model section');
    assert.match(exam,/BEG, LOTE/i,'Other selected profile-model systems must remain');
 
    const hyp=page.locator('.field[data-key="hipotese_diagnostica"] textarea');

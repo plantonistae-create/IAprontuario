@@ -23,6 +23,10 @@ let c1,p1,c2,p2
 await t('abertura com sessão: nem login nem visual antigo aparecem; sem envio à conta de um cadastro em branco',async()=>{
  c1=await computador({atraso:120});p1=await abrir(c1);await p1.waitForSelector('#nxBoot');await foto(p1,'abrindo');await pronto(p1);await sleep(400)
  const v=await p1.evaluate(()=>__vigia);assert.equal(v.antigo,0,JSON.stringify(v));assert.equal(v.login,0,JSON.stringify(v));assert.ok(v.coberto>0);assert.equal(conta.saves,0);await foto(p1,'aberto')})
+await t('conta nova: convite para personalizar no Início; quem acabou de criar a senha cai direto na tela; dá para pular',async()=>{
+ await ir(p1,'home');await p1.locator('#ce41Convite button').click();assert.ok(await p1.locator('#ce41Page [data-a="nav:exames"]').isVisible());assert.ok(await p1.locator('#ce41Page [data-a="nav:condutas"]').isVisible());await foto(p1,'primeiro-acesso')
+ const c=await computador();await c.addInitScript(()=>{window.nexaPrimeiroAcesso=true});const p=await abrir(c);await pronto(p);await p.locator('#ce41Page [data-a="guiaOk"]').waitFor({timeout:6000});await c.close()
+ await p1.locator('#ce41Page [data-a="guiaOk"]').click();await sleep(900);assert.equal(await p1.locator('#ce41Convite').count(),0);assert.equal(conta.row?.prefs.guia,1)})
 await t('módulos executam na ordem da lista',async()=>{const r=await p1.evaluate(()=>[window.nexaModulesReady,typeof window.nexaFinalUiV18!=='undefined'||!!document.getElementById('nfShell'),!!window.nexaContinuousSoap1811]);assert.deepEqual(r,[true,true,true])})
 await t('local criado no computador 1 aparece no computador 2, sem cadastrar',async()=>{
  await criar(p1,'UPA Teste');await naConta('UPA Teste');await p1.waitForFunction(()=>/na sua conta/.test(document.getElementById('ce41Panel')?.shadowRoot?.textContent||document.body.textContent),null,{timeout:5000})

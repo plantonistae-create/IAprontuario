@@ -28,7 +28,7 @@ await Promise.all([['desktop',{width:1440,height:1000},{}],['mobile',{width:390,
   await p.fill('[data-x=comorb]','hipertensão');await g(p,'r','alergia|Não');await sleep(400);const e=await est(p);assert.equal(e.respostas.comorb?.extra,'hipertensão');assert.equal(e.respostas.alergia?.v,'Não')})
  await t('vitais: cor, aviso e campo do prontuário; texto do médico no campo é preservado; HDA intocada',async()=>{
   const hda=await p.evaluate(()=>document.querySelector('.field[data-key=hda] textarea')?.value);await p.evaluate(()=>{document.getElementById('nexaVitalSigns').value='Glicemia 98 em jejum'})
-  for(const[k,v]of[['pa','12x8'],['sat','92'],['t','38,4']]){await p.fill(`[data-gv=${k}]`,v);await p.press(`[data-gv=${k}]`,'Tab')}
+  for(const[k,v]of[['pas','12x8'],['sat','92'],['t','38,4']]){await p.fill(`[data-gv=${k}]`,v);await p.press(`[data-gv=${k}]`,'Tab')}
   await p.fill('[data-gv=sat]','97');await p.press('[data-gv=sat]','Tab');await sleep(200)
   const v=await p.evaluate(()=>document.getElementById('nexaVitalSigns').value);assert.match(v,/^glicemia 98 em jejum\n/i);assert.equal((v.match(/sat/ig)||[]).length,1,v);assert.match(v,/97/);assert.ok(!v.includes('92'))
   assert.equal(await p.getAttribute('[data-k=t]','data-c'),'alto');assert.match(await p.innerText('#rgAvisos'),/antibiótico/);assert.equal(await p.evaluate(()=>document.querySelector('.field[data-key=hda] textarea')?.value),hda)})

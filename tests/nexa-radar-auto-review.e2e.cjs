@@ -92,8 +92,8 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    assert.equal(await page.locator('#nexaFlowPlan').isVisible(),true);
    assert.equal(await page.locator('#nexaFinalPending').isVisible(),true,'Final pending review must be present');
    assert.equal(await page.locator('#nexaExamQuickComposer').count(),0,'Duplicate physical-exam quick composer must remain absent in review');
-   assert.equal(await page.locator('#examPhysicalBlock .exam-type-tabs').isVisible(),true,'Profile-based physical-exam models must remain visible in review');
-   assert.equal(await page.locator('#examSystems').isVisible(),true,'Profile-model system selector must remain available in review');
+   assert.equal(await page.locator('#ce41Exam [data-a="normal:0"]').first().isVisible(),true,'The physical-exam list must be visible in review');
+   assert.equal(await page.locator('#ce41Exam #examSearch').isVisible(),true,'The exam search must be available in review');
 
    await page.locator('#conductRecordText').evaluate(el=>{
     el.value='Orientações, reavaliação e retorno se houver piora.';

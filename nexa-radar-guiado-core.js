@@ -96,11 +96,19 @@ function textoVitais(vit){
 
 // ───── perguntas ─────
 const Q=(id,[curta,texto,tipo,extra])=>Object.assign({id,curta,texto,tipo},extra)
+const REMEDIO='(?:remedios?|medicamentos?|medicac(?:ao|oes))'
+const medContinuo=new RegExp(
+  '^(?!.*\\b(?:dor|nov[oa]|ultimos? dias?|hoje|ontem|recentemente|chegou a|tomou|usou|alergias?|alergic[oa]|parou|esqueceu)\\b).*\\b(?:'+
+  REMEDIO+'\\b.*\\b(?:todos? (?:os )?dias?|continu[oa]|diariamente|regularmente|de rotina)|'+
+  'uso continuo de (?:algum |alguma )?'+REMEDIO+'|'+
+  '(?:toma|usa|faz uso de) (?:algum|alguma|que|quais|qual) '+REMEDIO+'(?!\\b.*\\b(?:para|pra|pro)\\b)|'+
+  '(?:qual|quais) '+REMEDIO+' (?:voce )?(?:toma|usa))\\b'
+)
 const ESSENCIAIS=[
-  Q('alergia',['Alergias','Tem alergia a algum remédio?','sn',{ask:/\balergias?\b|\balergic[oa] a\b/,valorTexto:true,dito:/\b(sou )?alergic[oa] a\b|\btenho alergia\b/}]),
-  Q('comorb',['Comorbidades','Tem alguma doença?','sn',{ask:/\b(alguma doenca|problema de saude|comorbidade|pressao alta)\b/,valorTexto:true,dito:/\b(tenho|sou) (pressao alta|hiperten\w+|diabet\w+|asma\w*|dpoc|enfisema)\b/}]),
-  Q('medic',['Medicações','Usa algum remédio todo dia?','sn',{ask:/\b(remedio|medicamento|medicacao)\b(?!.*\bdor\b).*\b(todo dia|continuo)\b|\b(toma|usa) (algum|alguma|que|quais|qual) (remedio|medicamento|medicacao)\b/,valorTexto:true,dito:/\btomo\b.*\b(losartana|enalapril|metformina|sinvastatina|puran|insulina)\b/}]),
-  Q('antec',['Antecedentes','Já fez cirurgia ou ficou internado?','sn',{ask:/\bja (fez|teve) (alguma )?cirurgia\b|\bficou internad\w+|\bja (operou|internou)\b(?!.*\b(barriga|asma)\b)/,valorTexto:true,opcional:true}])
+  Q('alergia',['Alergias','Tem alergia a algum remédio?','sn',{ask:/\balergias?\b|\b(?:e|era) alergic[oa]\b|\balergic[oa] a\b/,valorTexto:true,dito:/\b(sou )?alergic[oa] a\b|\btenho alergia\b/,nega:/^(?:eu )?(?:sem alergias?|nenhuma alergia|alergia nao|nao tenho (?:nenhuma )?alergia|nao sou alergic[oa])$/}]),
+  Q('comorb',['Comorbidades','Tem alguma doença?','sn',{ask:/\b(alguma doenca|doenca (cronica|de base)|problemas? de saude|comorbidades?|pressao alta|hipertens[oa])\b/,valorTexto:true,dito:/\b(tenho|sou) (pressao alta|hiperten\w+|diabet\w+|asma\w*|dpoc|enfisema)\b/,nega:/^(?:eu )?(nao tenho (nenhuma |nenhum )?(doenca(?: cronica)?|problema de saude)|nenhuma doenca|sem comorbidades?)$/}]),
+  Q('medic',['Medicações','Usa algum remédio todo dia?','sn',{ask:medContinuo,valorTexto:true,dito:/\b(?:tomo|uso)\b.*\b(?:losartana|enalapril|metformina|sinvastatina|puran|insulina)\b|\bfaco uso continuo\b/,nega:/^(?:eu )?(?:nao (?:tomo|uso) (?:nenhum |nenhuma )?|nenhum |nenhuma )(?:remedios?|medicamentos?|medicacao)$/}]),
+  Q('antec',['Antecedentes','Já fez cirurgia ou ficou internado?','sn',{ask:/^(?!.*\b(barriga|abdom\w+|asma|ultimo[s]?|recente)\b).*\b(?:(?:fez|teve|passou por|precisou de) (?:alguma |uma )?(?:cirurgia|operacao)|ficou (?:internad\w+|hospitalizad\w+)|ja (?:operou|internou|foi operad\w+|foi internad\w+|precisou (?:operar|internar|ser internad\w+)))\b/,valorTexto:true,opcional:true,dito:/\b(?:fiz (?:uma |alguma )?(?:cirurgia|operacao)|fui operad\w+|fui internad\w+|fiquei internad\w+)\b/}])
 ]
 const BANCOQ=Object.fromEntries(Object.entries(BANCO).map(([id,q])=>[id,Q(id,q)]))
 const montaQ=x=>{const m=x.match(/^([!~*]*)(\w+)(?:<(\w+))?$/);return{...BANCOQ[m[2]],alarme:m[1].includes('!'),risco:m[1].includes('*'),semFonte:m[1].includes('~'),depende:m[3]||null}}
@@ -127,17 +135,34 @@ function perguntasDe(hips,estado){
 const NUMS={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,doze:12,quinze:15,vinte:20,trinta:30}
 const SIM=/^(sim|isso|tive|tenho|teve|tem|uhum|aham|claro|bastante|muito|um pouco|um pouquinho|com|quando|sinto|estou|to|consigo|consegue|foi|fica)\b|^(e|ja)( sim| tive| teve| fiz)?(,|$)/
 const NAO=/^(nao|nem|nada|nunca|nenhum\w*|negativo)\b/
-const INCERTO=/\b(nao sei|talvez|acho que|mais ou menos|as vezes|nao lembro)\b/
-const ENROLA=/^(vou|deixa|pode|espera|ta bom|ok|okay|entao|certo|bom|agora|vamos|hum|ah|obrigad\w+)\b/
-const PERGUNTA=/\?\s*$|^(e |mas )?(voce |o senhor |a senhora |ele |ela )?(tem|teve|sente|sentiu|esta|ta|usa|toma|consegue|saiu|piora|comecou|a tosse|a falta|quantas|quanto|ha quanto|faz quanto|desde quando)\b.*(\?|$)/
+const INCERTO=/\b(nao sei|sei la|talvez|acho que|mais ou menos|as vezes|nao lembro|nao me lembro|nao tenho certeza|nao entendi)\b/
+const ENROLA=/^(vou|deixa|pode|espera|ta bom|ta certo|ok|okay|entao|certo|bom|agora|vamos|hum|ah|obrigad\w+|entendi|olha|pera|veja|beleza|perfeito)\b/
+const SIM_TEXTO=/^(?:sim\b|isso\b|(?:tenho|tive|tomo|uso|ja(?: fiz| tive| operei)?|fiz|operei|aham|uhum|claro|e)(?: sim)?$)/
+const NAO_TEXTO=/^(?:nao|nem|nada|nunca|nenhum\w*|negativo)(?:,|$)|^(?:nao|nunca) (?:tenho|tive|tomo|uso|fiz|operei)$/
+// Hesitação sem conteúdo: nem responde, nem encerra a pergunta pendente.
+const FRAGMENTO=/^(?:e (?:ta|esta|tem)|hum+|hm+|ah+|ta (?:certo|bom|ok)|tudo bem|certo|ok|okay|entendi|deixa eu ver|pera(?: ai)?|espera(?: ai)?|entao|bom|beleza|perfeito)[,.!? ]*$/
+const PERGUNTA=/^(?:(?:e|mas) )?(?:voce |o senhor |a senhora |ele |ela )?(?:tem|teve|sente|sentiu|esta|ta|usa|toma|tomou|faz uso|fez|consegue|saiu|piora|comecou|vomitou|chegou a|ja (?:fez|teve|operou|foi|passou|precisou)|e (?:alergic[oa]|hipertens[oa])|alguma (?:alergia|doenca)|a tosse|a falta|(?:o )?nariz (?:ta |esta )?(?:escorrendo|entupido)|quantas|quantos|quanto|qual|quando|ha quanto|faz quanto|desde quando|desde que dia|seca ou com catarro)\b/
 const QTODAS=[...ESSENCIAIS,...Object.values(BANCOQ)]
 const limpa=l=>norm(l).replace(/^(medic[oa]|profissional|paciente|acompanhante):\s*/,'')
-function ehPergunta(linha){const t=limpa(linha);if(/[.!]\s*$/.test(t))return false;return /\?\s*$/.test(t)||(PERGUNTA.test(t)&&!/^(tenho|tive|estou|to)\b/.test(t)&&QTODAS.some(q=>q.ask?.test(t)))}
+function ehPergunta(linha){
+  const t=limpa(linha)
+  if(/\?\s*$/.test(t)||/^(?:a tosse e )?seca ou com catarro[.!]?$/.test(t))return true
+  if(/[.!]\s*$/.test(t))return false
+  return PERGUNTA.test(t)&&(QTODAS.some(q=>q.ask?.test(t))||queixasDe(t).length>0)
+}
 // Orações: a negação só vale dentro da própria oração.
 const oracoes=t=>t.split(/[,.;!]+| mas | porem | so que | e (?=(?:tenho|tive|estou|to|sinto|teve|tem|esta|ta)\b)/).map(s=>s.trim()).filter(Boolean)
 const NEGADO=/\b(nao|sem|nega|nem|nunca)\b(?! (melhora|melhorou|passa|passou|para|parou|aguent\w+|cede)\b)/
 // Procura a expressão e diz se ela foi negada: 'Sim' | 'Não' | null.
-function polar(re,t){if(!re)return null;for(const o of oracoes(t)){const m=o.match(re);if(m)return NEGADO.test(o.slice(0,m.index))?'Não':'Sim'}return null}
+function polar(re,t){
+  if(!re)return null
+  for(const o of oracoes(t)){
+    const m=o.match(re);if(!m)continue
+    const naoDepois=/^\s+nao$/.test(o.slice(m.index+m[0].length))&&!NEGADO.test(m[0])
+    return NEGADO.test(o.slice(0,m.index))||naoDepois?'Não':'Sim'
+  }
+  return null
+}
 // Fala sobre outra pessoa não vale para o paciente. Acompanhante de criança ou idoso fala do próprio paciente.
 function deTerceiro(t,p){
   if(/\b(minha|meu) (mae|pai|avo)\b/.test(t))return p?.faixa!=='idoso'
@@ -153,32 +178,37 @@ function numero(t){
 const QTD='(?:\\d+|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta)'
 const DUR=new RegExp('\\b(?:desde (?:ontem|hoje|anteontem|segunda|terca|quarta|quinta|sexta|sabado|domingo|cedo|manha)|(?:ha |faz |tem )?(?:uns |umas |mais de |quase )?'+QTD+' (?:minutos?|dias?|horas?|semanas?|mes(?:es)?|anos?))\\b')
 const HORA=/\b(?:(?:as |umas )(?:\d{1,2})(?::\d{2}| ?h(?:oras)?(?: ?\d{2})?)?|\d{1,2}(?::\d{2}| ?h\d{0,2}))(?: da (?:manha|tarde|noite))?/
-const bruto=s=>String(s).trim().replace(/^(sim|isso)[,. ]*/i,'').replace(/[.!]+$/,'')
+const bruto=s=>String(s).trim().replace(/^(m[eé]dic[oa]|profissional|paciente|acompanhante):\s*/i,'').replace(/^(sim|isso)\b[,. ]*/i,'').replace(/[.!]+$/,'')
 function valorDe(q,t,{resposta,original}){
   if(INCERTO.test(t)&&!q.nega?.test(t))return null
   if(q.tipo==='tempo'){
+    if(q.id==='tempo'&&/\b(tomo|uso|tomei|tomando|usando|fumo|bebo|operei|sou|diagnostic\w+|tenho (pressao|diabetes|asma))\b/.test(t))return null
     const m=t.match(DUR),h=resposta&&t.match(HORA)
     if(h&&(!m||/ da |^as /.test(h[0])))return{v:h[0]}
     if(m)return{v:m[0]}
     if(!resposta)return null
-    return /^(ontem|hoje|anteontem|agora)\b/.test(t)?{v:t.match(/^\w+/)[0]}:null
+    const dia=t.match(/^(?:foi |comecou )?(ontem|hoje|anteontem|agora)\b/)
+    return dia?{v:dia[1]}:null
   }
   if(q.tipo==='num'){const n=numero(t);return n===null||n>(q.max||60)?null:{v:String(n)}}
   if(q.tipo==='texto')return resposta&&!ENROLA.test(t)&&!NAO.test(t)&&t.split(' ').length<=12?{v:bruto(original)}:null
   if(q.tipo==='escolha'){
-    const nota=q.dor&&(t.match(/\b(\d{1,2}) (?:de|em) (?:10|dez)\b/)||(resposta&&t.match(/^(?:uns |e |um )?(\d{1,2}|zero|um|dois|tres|quatro|cinco|seis|sete|oito|nove|dez)\b/)))
+    const nota=q.dor&&!NAO.test(t)&&(t.match(/(?:^|[^\w.,])(\d{1,2}|zero|um|dois|tres|quatro|cinco|seis|sete|oito|nove|dez)(?: (?:de|em) | *\/ *)(?:10|dez)\b/)||(resposta&&t.match(/^(?:agora[ ,]+)?(?:(?:ta|esta) (?:em )?|uns |um |e |nota )?(\d{1,2}|zero|um|dois|tres|quatro|cinco|seis|sete|oito|nove|dez)$/)))
     const n=nota?(NUMS[nota[1]]??Number(nota[1])):null,nt=n!==null&&n<=10?n+'/10':null
     for(const[l,re]of q.ops){const s=/^Não/.test(l)?(re.test(t)?'Sim':null):polar(re,t);if(s==='Sim')return{v:l,extra:nt||(q.detalhe&&(t.match(q.detalhe)||[])[0])||undefined}}
     return nt?{v:nt}:null   // nota falada fica como nota: nunca vira fraca/moderada/forte
   }
-  let v=q.nega?.test(t)?'Não':polar(q.dito,t),confirmar
+  // Desejo de vomitar e quase vômito não caracterizam vômito ocorrido.
+  const relato=q.id==='vomito'?t.replace(/\b(?:(?:vontade|ansia) de|quase) vomit\w+\b/g,''):t
+  let v=q.nega?.test(t)?'Não':polar(q.dito,relato),confirmar
+  if(q.id==='vomito'&&!v&&(relato!==t||/\b(enjoo|enjoad[oa]|nausea)\b/.test(t))&&!/^nao(?:,|$)/.test(t))return null
   const n=q.num?numero(t):null,noIntervalo=n!==null&&n>=q.num?.min&&n<=q.num?.max
   if(!v&&resposta&&!q.multi&&noIntervalo&&n>=37.4)v='Sim'
-  if(!v&&resposta&&NAO.test(t))v='Não'
+  if(!v&&resposta&&(q.valorTexto?NAO_TEXTO:NAO).test(t))v='Não'
   if(!v&&resposta&&q.familia&&deTerceiro(t,{}))v='Sim'            // "Alguém da família teve infarto?" "Meu pai."
-  if(!v&&resposta&&!q.multi&&SIM.test(t))v='Sim'
+  if(!v&&resposta&&!q.multi&&(q.valorTexto?SIM_TEXTO:SIM).test(t))v='Sim'
   // Resposta com só o nome ("Losartana."): fica A CONFIRMAR, nunca como certa.
-  if(!v&&resposta&&!q.multi&&q.valorTexto&&t.split(' ').length<=3&&!ENROLA.test(t))return{v:'Sim',extra:bruto(original),confirmar:true}
+  if(!v&&resposta&&!q.multi&&q.valorTexto&&/^[a-z][a-z0-9-]*(?: [a-z0-9-]+){0,2}$/.test(t)&&!NEGADO.test(t)&&!ENROLA.test(t)&&!PERGUNTA.test(t)&&!SIM.test(t)&&!queixasDe(t).length)return{v:'Sim',extra:bruto(original),confirmar:true}
   if(!v)return null
   const out={v};if(confirmar)out.confirmar=true
   if(v==='Sim'&&noIntervalo)out.extra=String(n).replace('.',',')+' '+q.num.rotulo
@@ -237,12 +267,37 @@ function anotar(estado,id,r){
 // "Minha mãe teve infarto e eu estou com dor no peito": a segunda parte é do paciente.
 const PARA_MIM=/(?:,\s*|\s+)(?:(?:e|mas)\s+)?(?=(?:eu|estou|t[ôo]|tenho|tive|sinto)\s)/i
 function ouvir(estado,linha){
+  return frases(linha).flatMap(f=>ouvirTrecho(estado,f))
+}
+function ouvirTrecho(estado,linha){
+  // "Teve falta de ar? Não tem alergia?" pode trazer a resposta colada à
+  // próxima pergunta. Só separamos quando a nova pergunta é sobre outro item.
+  const colada=linha.match(/^(sim|não|nao)[, ]+(.+\?)$/i),pendente=estado.pendente
+  if(colada&&pendente&&estado.linhas===pendente.linha&&PERGUNTA.test(limpa(colada[2]))){
+    const nova=limpa(colada[2]).replace(/\?+$/,'')
+    const ids=todas(estado).filter(q=>q.ask?.test(nova)).map(q=>q.id)
+    const queixas=queixasDe(nova).map(r=>r.id)
+    if((pendente.ids.length||pendente.queixas.length)&&(ids.length||queixas.length)&&
+      !ids.some(id=>pendente.ids.includes(id))&&!queixas.some(id=>pendente.queixas.includes(id))){
+      return [...ouvirTrecho(estado,colada[1]),...ouvirTrecho(estado,colada[2])]
+    }
+  }
+  // Quando o ASR omite também a interrogação: "teve falta de ar não".
+  const curta=linha.match(/^(.+?)\s+(sim|n[aã]o)[.!]?$/i)
+  if(curta&&ehPergunta(curta[1])){
+    if(/\b(?:e|ou)\b/.test(limpa(curta[1]).replace(/^e /,'')))return ouvirTrecho(estado,curta[1])
+    return [...ouvirTrecho(estado,curta[1]),...ouvirTrecho(estado,curta[2])]
+  }
   if(deTerceiro(limpa(linha),estado.perfil)&&!ehPergunta(linha)){const i=String(linha).split(PARA_MIM);if(i.length>1)return i.flatMap(x=>ouvir(estado,x))}
   const t=limpa(linha).replace(/[.!]+$/,'');if(!t)return[]
   estado.linhas++
   const marcadas=[]
+  if(FRAGMENTO.test(t)){
+    if(estado.pendente&&estado.linhas-estado.pendente.linha===1)estado.pendente.linha=estado.linhas
+    return marcadas
+  }
   if(ehPergunta(linha)){
-    const s=t.replace(/\?$/,'').trim(),ids=todas(estado).filter(q=>q.ask?.test(s)).map(q=>q.id)
+    const s=t.replace(/\?+$/,'').trim(),ids=todas(estado).filter(q=>q.ask?.test(s)).map(q=>q.id)
     estado.pendente={ids,linha:estado.linhas,pergunta:linha,queixas:queixasDe(s).map(r=>r.id)};return marcadas
   }
   const pend=estado.pendente&&estado.linhas-estado.pendente.linha<=1?estado.pendente:null
@@ -349,7 +404,7 @@ function retomar(s){
   return{estado:b,registro:(Array.isArray(s.registro)?s.registro:[]).slice(0,MAX_REGISTRO)}
 }
 // Uma transcrição traz várias frases no mesmo turno: separa sem perder o "?".
-const frases=t=>String(t||'').split(/\n+/).flatMap(l=>l.match(/[^.?!]+(?:[.?!]+(?=\s|$)|[.?!](?=\S)[^.?!]*)*[.?!]*/g)||[]).map(s=>s.trim()).filter(s=>/[a-zà-ú0-9]/i.test(s))
+const frases=t=>(String(t||'').match(/(?:[^.?!\n]|\.(?=\d))+[.?!]*/g)||[]).map(s=>s.trim()).filter(s=>/[a-zà-ú0-9]/i.test(s))
 // Formas aceitas de tempo e hora, ancoradas: o que passar disso é texto livre.
 const ehTempo=s=>{const t=norm(s).trim();return new RegExp('^(?:'+DUR.source+'|'+HORA.source+'|ontem|hoje|anteontem|agora)$').test(t)}
 const textoConduta=estado=>estado.hipoteses.map(h=>PROTOCOLOS[h]).map(p=>({id:p.id,titulo:p.titulo,texto:p.conduta,fontes:(p.f||[]).map(k=>FONTES[k])}))

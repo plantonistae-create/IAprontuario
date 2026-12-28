@@ -41,3 +41,22 @@ dialog{font-size:15px}button,input,textarea,select{font-family:inherit}button{wh
 :host(#ce41Mobile) button[data-a=switch]{flex:1;min-width:90px}
 :host(#ce41Top) .icon,:host(#ce41Mobile) button[data-a=switch] .icon{display:none}
 :host(#ce41Panel){position:relative;z-index:42000}
+
+/* Fluxo ágil (27/12/2026): exame em lista fixa, combo de alta, diagnósticos e edição pessoal. */
+.exTopo{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px}
+.exVit{display:flex;align-items:center;gap:12px;font-size:13px}.exVit b{flex:0 0 140px}.exVit input{margin:0}
+.sys#exLista{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sys#exLista>div,.sys#exLista details>div{border:0;border-radius:0;padding:0}
+.sys#exLista .exRow{display:flex;align-items:center;gap:12px;height:46px;padding:0 10px;border-bottom:1px solid var(--line)}
+.exRow.tem{background:var(--tint)}.exRow b{flex:0 0 140px;min-width:0;font-size:13.5px}
+.exTxt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--ink)}
+.exBt{display:flex;align-items:center;gap:4px;flex:none}.exBt .vazio{visibility:hidden}.exRow .soft{border-color:var(--t)}
+.sys#exLista summary{padding:11px 10px;font-size:13.5px}.sys#exLista details[open]>summary{margin:0;border-bottom:1px solid var(--line)}
+.sys#exLista #editor{padding:10px;border-bottom:1px solid var(--line)}#exLista>small{display:block;padding:14px}
+.comboBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dxRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:11px;padding:7px 11px}.dxRow>small{flex:0 0 96px}.dxRow b{flex:1;min-width:120px}
+#dx41{gap:9px;margin-bottom:12px}#dxAchados:empty{display:none}
+.edItem label textarea{margin-top:5px}.edItem [data-edcond]{display:grid;gap:8px}.edItem .row .grow{width:auto}
+.edSalvar{position:sticky;bottom:0;background:var(--panel);padding:12px 0;border-top:1px solid var(--line)}
+@media(max-width:720px){.exTopo{grid-template-columns:1fr}.exVit b{flex-basis:92px}.sys#exLista .exRow{height:auto;min-height:50px;flex-wrap:wrap;gap:4px 8px;padding:6px 8px}.exRow b{flex:1 1 100px}.exRow .exTxt{order:3;flex:1 0 100%;height:18px;font-size:12.5px}.exRow:not(.tem) .exTxt:empty{display:none}.dxRow>small{flex-basis:100%}}
+.edItem textarea,.edItem input{font-weight:400}

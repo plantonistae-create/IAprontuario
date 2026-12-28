@@ -136,6 +136,7 @@ test('AVC: trombólise até 4h30, janela estendida só com imagem; 6 h é da tro
 })
 test('frases: separa o turno da transcrição sem perder a pergunta nem o decimal',()=>{
   assert.deepEqual(P.frases('Tem febre? Não. Deu 38.5 ontem.\nSim'),['Tem febre?','Não.','Deu 38.5 ontem.','Sim']);assert.deepEqual(P.frases(''),[])
+  assert.deepEqual(P.frases('Teve falta de ar?Não.Tem alergia?'),['Teve falta de ar?','Não.','Tem alergia?'])
 })
 test('retomar: formato estranho começa vazio; ids desconhecidos são ignorados',()=>{
   assert.equal(P.retomar({formato:'x'}),null);assert.equal(P.retomar(null),null)
@@ -151,4 +152,147 @@ test('áudio sintético: contradição ouvida fica com a última fala e a confir
 test('áudio sintético: familiar e paciente na mesma frase',()=>{
   const e=conversa(['Minha mãe teve infarto e eu estou com dor no peito há duas horas.'],{sexo:'M',faixa:'adulto'});assert.deepEqual(e.hipoteses,['toracica']);assert.match(v(e,'tempo'),/duas horas/);assert.equal(v(e,'infarto'),undefined)
   assert.deepEqual(conversa(['Meu marido está com diarreia e tem febre.'],ADULTO).hipoteses,[])
+})
+
+// Exercita ouvir diretamente, inclusive o turno inteiro que pode chegar do ASR.
+function emFormatos(roteiro,linhas,verificar,juncao=' '){
+  for(const entradas of [linhas,[linhas.join(juncao)]]){
+    const e=P.novoEstado();e.perfil=ADULTO
+    if(roteiro)P.alternarHipotese(e,roteiro)
+    for(const l of entradas)P.ouvir(e,l)
+    verificar(e,entradas.join(' | '))
+  }
+}
+test('escuta: duas perguntas e respectivas respostas no mesmo turno, sem falso alarme',()=>{
+  emFormatos('gripal',['Teve falta de ar?','Não.','Tem alergia a algum remédio?','Amoxicilina.'],e=>{
+    assert.equal(v(e,'faltaar'),'Não');assert.equal(e.respostas.faltaar.confirmar,undefined)
+    assert.equal(v(e,'alergia'),'Sim');assert.equal(e.respostas.alergia.extra,'Amoxicilina');assert.equal(e.respostas.alergia.confirmar,true)
+    assert.ok(!e.historico.some(h=>h.id==='faltaar'&&h.antes?.v==='Sim'))
+    assert.ok(!P.alarmes(e).some(a=>a.includes('Falta de ar')))
+  })
+  emFormatos('gripal',['teve falta de ar?','não tem alergia?'],e=>{
+    assert.equal(v(e,'faltaar'),'Não');assert.equal(v(e,'alergia'),undefined);assert.deepEqual(e.pendente.ids,['alergia'])
+  })
+  emFormatos('cefaleia',['E tem vontade de vomitar?','Vomitou?','Não.','Tem alguma alteração visual?','Não.'],e=>{
+    assert.equal(v(e,'vomito'),'Não');assert.equal(v(e,'visao'),'Não')
+    for(const id of ['vomito','visao'])assert.equal(e.respostas[id].confirmar,undefined)
+  })
+  emFormatos('gripal',['Teve falta de ar?','Tem febre?','Não.'],e=>{
+    assert.equal(v(e,'faltaar'),undefined);assert.equal(v(e,'febre'),'Não')
+  },'')
+})
+test('escuta: início, nota de dor e visão em perguntas coloquiais',()=>{
+  emFormatos('cefaleia',['Começou quando?','Três dias.','Agora tá doendo de zero a dez, está quanto?','Agora oito.','Tem alguma alteração visual?','Não.'],e=>{
+    assert.equal(v(e,'tempo'),'tres dias');assert.equal(v(e,'intens'),'8/10');assert.equal(e.respostas.intens.extra,undefined);assert.equal(v(e,'visao'),'Não')
+  })
+  for(const [fala,nota] of [['Agora 8.','8/10'],['Tá em oito.','8/10'],['Um oito.','8/10'],['8/10.','8/10'],['Zero.','0/10'],['Dez.','10/10']])
+    emFormatos('cefaleia',['De zero até dez, quanto dói? ',fala],e=>assert.equal(v(e,'intens'),nota,fala))
+  for(const fala of ['Agora oito dias.','Oito ou nove.','Onze.','12.','8,5 de dez.','De zero a dez?'])
+    emFormatos('cefaleia',['De zero a dez, quanto dói?',fala],e=>assert.equal(v(e,'intens'),undefined,fala))
+})
+test('escuta: distingue remédio de uso contínuo de tratamento recente',()=>{
+  for(const q of ['E tá tomando algum remédio todos os dias?','Faz uso contínuo de algum medicamento?','Toma algum medicamento regularmente?','Faz uso de alguma medicação?','Quais medicamentos você toma?'])
+    emFormatos(null,[q,'Não.'],e=>assert.equal(v(e,'medic'),'Não',q))
+  for(const q of ['chegou a tomar algum remédio nos últimos dias?','Tomou algum remédio ontem?','Tá tomando algum remédio pra gripe?','Toma algum remédio pra dor?','Tem alergia a algum medicamento de uso contínuo?'])
+    for(const r of ['Não.','Sim.','Amoxicilina.'])
+      emFormatos('cefaleia',[q,r],e=>assert.equal(v(e,'medic'),undefined,q+' '+r))
+  emFormatos(null,['Usa algum remédio todo dia?','Simvastatina.'],e=>{
+    assert.equal(e.respostas.medic.extra,'Simvastatina');assert.equal(e.respostas.medic.confirmar,true)
+  })
+})
+test('escuta: coriza, fragmentos e alternativas de tosse',()=>{
+  emFormatos('gripal',['Nariz escorrendo?','Tô.'],e=>assert.equal(v(e,'coriza'),'Sim'))
+  for(const fragmento of ['E tá','Hum','Tá certo','deixa eu ver']){
+    emFormatos('gripal',['Tem alergia a algum remédio?',fragmento],e=>{
+      assert.equal(v(e,'alergia'),undefined);assert.deepEqual(e.pendente.ids,['alergia'])
+    })
+    emFormatos('gripal',['Tem alergia a algum remédio?',fragmento+'.','Amoxicilina.'],e=>{
+      assert.equal(v(e,'alergia'),'Sim');assert.equal(e.respostas.alergia.extra,'Amoxicilina');assert.equal(e.respostas.alergia.confirmar,true)
+    })
+  }
+  emFormatos('gripal',['Tem alergia a algum remédio?','E tá.','Hum.','Tá certo.','deixa eu ver.','Amoxicilina.'],e=>assert.equal(e.respostas.alergia.extra,'Amoxicilina'))
+  for(const q of ['Seca ou com catarro?','Seca ou com catarro.'])
+    emFormatos('gripal',['Tem alergia a algum remédio?',q],e=>{
+      assert.equal(v(e,'alergia'),undefined);assert.equal(v(e,'tosse'),undefined);assert.deepEqual(e.pendente.ids,['tosse'])
+    })
+  emFormatos('gripal',['Tem alergia a algum remédio?','Seca ou com catarro?','Seca.'],e=>{
+    assert.equal(v(e,'alergia'),undefined);assert.equal(v(e,'tosse'),'Seca')
+  })
+})
+test('escuta: perguntas sem interrogação ainda precisam de resposta',()=>{
+  emFormatos('gripal',['teve falta de ar','não'],e=>assert.equal(v(e,'faltaar'),'Não'),'\n')
+  emFormatos('gripal',['teve falta de ar','não'],e=>assert.equal(v(e,'faltaar'),'Não'))
+  emFormatos('gripal',['teve falta de ar'],e=>assert.equal(v(e,'faltaar'),undefined))
+  emFormatos('gripal',['tem febre','não'],e=>assert.equal(v(e,'febre'),'Não'),'\n')
+  emFormatos('cefaleia',['começou quando','três dias'],e=>assert.equal(v(e,'tempo'),'tres dias'),'\n')
+  emFormatos('gripal',['seca ou com catarro','seca'],e=>assert.equal(v(e,'tosse'),'Seca'),'\n')
+})
+test('escuta: outras formas comuns de perguntar durante a anamnese',()=>{
+  for(const [roteiro,q,r,id,esperado] of [
+    ['geca','Quando foi que começou?','Ontem.','tempo','ontem'],
+    ['geca','Quanto tempo tem isso?','Foi ontem.','tempo','ontem'],
+    ['geca','Faz quantos dias?','Dois dias.','tempo','dois dias'],
+    ['geca','Ficou febril?','Não.','febre','Não'],
+    ['geca','Teve febre?','Febre não.','febre','Não'],
+    ['geca','Chegou a vomitar?','Não cheguei a vomitar.','vomito','Não'],
+    ['geca','Quantas vezes fez cocô hoje?','Quatro vezes.','evac','4'],
+    ['geca','Foi ao banheiro quantas vezes hoje?','Seis vezes.','evac','6'],
+    ['geca','Tem alguma doença de base?','Pressão alta.','comorb','Sim'],
+    ['geca','É alérgica a algum remédio?','Não.','alergia','Não'],
+    ['geca','Tem alergia?','Alergia não.','alergia','Não'],
+    ['dorabd','Já passou por alguma cirurgia?','Não.','antec','Não'],
+    ['dorabd','Fez cirurgia abdominal?','Não.','operado','Não']
+  ])emFormatos(roteiro,[q,r],e=>assert.equal(v(e,id),esperado,q))
+  emFormatos(null,['Tá com intestino solto?','Sim.'],e=>assert.deepEqual(e.hipoteses,['geca']))
+  emFormatos(null,['Tá com intestino solto?','Não.'],e=>assert.deepEqual(e.hipoteses,[]))
+})
+test('escuta: pergunta, hesitação, tratamento e vontade de vomitar não viram achados',()=>{
+  for(const [roteiro,linhas,id] of [
+    ['cefaleia',['E tem vontade de vomitar?','Sim.'],'vomito'],
+    ['cefaleia',['Vomitou?','Tive só vontade de vomitar.'],'vomito'],
+    ['cefaleia',['Vomitou?','Quase vomitei.'],'vomito'],
+    ['cefaleia',['Teve febre?','Não teve febre?'],'febre'],
+    ['geca',['Quantas vezes por dia tomou remédio?','Três vezes.'],'evac'],
+    ['geca',['Quantas vezes vomitou hoje?','Duas vezes.'],'evac'],
+    ['gripal',['Há quanto tempo toma remédio?','Três dias.'],'tempo'],
+    ['gripal',['Começou quando?','Tomo losartana há três dias.'],'tempo'],
+    ['gripal',['Tem alergia a algum remédio?','Tô com tosse.'],'alergia'],
+    ['gripal',['Tem alergia a algum remédio?','Não sei.'],'alergia'],
+    ['gripal',['Tem alergia a algum remédio?','Sei lá.'],'alergia'],
+    ['gripal',['Tem alergia a algum remédio?','Não entendi.'],'alergia'],
+    ['gripal',['Tem alergia a algum remédio?','Não uso nenhum remédio.'],'alergia'],
+    ['gripal',['Tem alergia a algum remédio?','Minha mãe tem alergia a dipirona.'],'alergia'],
+    ['gripal',['Teve falta de ar?','Não tem falta de ar?'],'faltaar']
+  ])emFormatos(roteiro,linhas,e=>assert.equal(v(e,id),undefined,linhas.join(' ')))
+})
+test('escuta em turno inteiro preserva negação, fala de terceiros, correção e clique',()=>{
+  emFormatos('gripal',['Teve falta de ar?','Não.','Minha mãe tem falta de ar.','Eu tive falta de ar.'],e=>{
+    assert.equal(v(e,'faltaar'),'Sim');assert.equal(e.respostas.faltaar.confirmar,true);assert.equal(e.respostas.faltaar.conflito,true)
+    assert.equal(e.historico.find(h=>h.id==='faltaar'&&h.antes)?.antes.v,'Não')
+    P.gravar(e,'faltaar',{v:'Não',origem:'clique'});P.ouvir(e,'Teve falta de ar? Sim.')
+    assert.equal(v(e,'faltaar'),'Não');assert.equal(e.respostas.faltaar.origem,'clique')
+  })
+  emFormatos('gripal',['Não tenho falta de ar, mas tenho febre.','Minha mãe está com falta de ar.'],e=>{
+    assert.equal(v(e,'faltaar'),'Não');assert.equal(v(e,'febre'),'Sim')
+  })
+  emFormatos(null,['Febre não.'],e=>assert.deepEqual(e.hipoteses,[]))
+  emFormatos('gripal',['Não consigo respirar não.'],e=>assert.equal(v(e,'faltaar'),'Sim'))
+})
+test('escuta: nota, origem, confirmação e histórico entram no registro e na recuperação',()=>{
+  const e=P.novoEstado(),log=[],at='2026-12-25T12:00:00.000Z'
+  P.alternarHipotese(e,'cefaleia')
+  P.ouvir(e,'Começou quando? Três dias. De zero a dez, quanto dói? Agora oito. Tem alergia? Amoxicilina. Vomitou? Não.')
+  P.registrar(e,log,at,'speech_recognized')
+  P.ouvir(e,'Vomitou? Sim.')
+  P.registrar(e,log,at,'speech_recognized')
+  const notas=log.filter(x=>x.tipo==='resposta')
+  assert.equal(notas.find(x=>x.ref==='intens').valor,'8/10')
+  assert.equal(notas.find(x=>x.ref==='alergia').confirmar,true)
+  assert.ok(notas.every(x=>x.origem==='speech_recognized'))
+  const vomitos=notas.filter(x=>x.ref==='vomito')
+  assert.deepEqual(vomitos.map(x=>x.valor),['Não','Sim']);assert.equal(vomitos[1].revisa,vomitos[0].seq);assert.equal(vomitos[1].confirmar,true)
+  const salvo=P.guardar(e,log)
+  assert.ok(!JSON.stringify(salvo).includes('frase'))
+  const recuperado=P.retomar(salvo)
+  assert.equal(v(recuperado.estado,'intens'),'8/10');assert.equal(recuperado.estado.respostas.vomito.confirmar,true)
 })

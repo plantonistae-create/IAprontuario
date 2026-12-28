@@ -1,5 +1,5 @@
 /* NEXA Radar guiado — tela e ligação ao NEXA. Lógica em nexa-radar-guiado-core.js; conteúdo clínico em nexa-radar-roteiros.js.
- * - Consultivo: respostas, avisos e conduta proposta nunca vão para o prontuário. A única escrita é a dos sinais vitais que o médico DIGITA nas cinco caixas, que são a entrada do campo "Sinais vitais registrados".
+ * - Consultivo: respostas, avisos e conduta proposta nunca vão para o prontuário. A única escrita é a dos sinais vitais que o médico DIGITA ou aceita com Tab nas caixas, que são a entrada do campo "Sinais vitais registrados".
  * - Escuta a mesma transcrição ao vivo do Radar (nexaRadarTransport); não faz rede nem chamada paga.
  * - Estado e registro (perfil, vitais, respostas, correções) moram no snapshot do nexaRadar: mesma consulta, mesmo dono, mesma recuperação. Cada mudança emite `nexa:radar-guided` para a captura Data/Audit.
  * - Reserva: o Radar 3.3 continua carregado e assume por escolha do médico (lembrada por conta) ou sozinho, se este módulo falhar.
@@ -67,7 +67,7 @@ body #mainApp #nexaR3 #nexaRG button.g-q{border-color:transparent!important;back
 body #mainApp #nexaR3 #nexaRG button.g-sug{border-style:dashed!important}
 #nexaRG .g-n{font-size:13px;color:var(--ce-sub,#526a72);line-height:1.45}
 #nexaRG input{font:inherit;font-size:16px;min-width:0;width:100%;height:42px;min-height:0;margin:0;padding:6px 10px;border-radius:10px;border:1px solid var(--ce-line,#dce6e6);background:var(--ce-bg,#f4f7f7);color:var(--ce-ink,#132f37);box-shadow:none}
-#nexaRG .g-vit{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:9px}#nexaRG .g-vit label{display:block;min-width:0;margin:0;font-size:12.5px;font-weight:600;color:var(--ce-sub,#526a72)}#nexaRG .g-vit input{text-align:center;margin-top:3px}#nexaRG .g-vit small{display:block;min-height:17px;text-align:center;font-size:12px;font-weight:500}
+#nexaRG .g-vit{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}#nexaRG .g-vit label{display:block;min-width:0;margin:0;font-size:12.5px;font-weight:600;color:var(--ce-sub,#526a72)}#nexaRG .g-vit input{text-align:center;margin-top:3px}#nexaRG .g-vit small{display:block;min-height:17px;text-align:center;font-size:12px;font-weight:500}
 #nexaRG{--g-red:#a8201a;--g-redbg:#fdeceb;--g-amb:#7a5200;--g-ambbg:#fff5df}html:is([data-theme=dark],[data-nexa-theme=dark]) #nexaRG{--g-red:#ffa8a1;--g-redbg:#402321;--g-amb:#ffd68a;--g-ambbg:#3a2f17}
 #nexaRG .g-vit [data-c=alto] input,#nexaRG .g-vit [data-c=baixo] input{border-color:var(--g-red);background:var(--g-redbg);color:var(--g-red);font-weight:700}#nexaRG .g-vit [data-c=alto] small,#nexaRG .g-vit [data-c=baixo] small{color:var(--g-red)}
 #nexaRG .g-vit [data-c=limitrofe] input,#nexaRG .g-vit [data-c=erro] input{border-color:var(--g-amb);background:var(--g-ambbg);color:var(--g-amb);font-weight:700}#nexaRG .g-vit [data-c=limitrofe] small,#nexaRG .g-vit [data-c=erro] small{color:var(--g-amb)}
@@ -93,10 +93,29 @@ function perfilHtml(){
   ${P.IDADES[p.faixa]?`<div class="g-row">${P.IDADES[p.faixa].map(x=>bt('idade',x[0],x[1],p.idade===x[0])).join('')}</div>`:''}
   ${P.podeGestar(p)?`<div class="g-row"><span class="g-n">Gestante?</span>${bt('gest','sim','Sim',p.gestante==='sim')}${bt('gest','nao','Não',p.gestante==='nao')}</div>`:''}${co2}`
 }
-const vitaisHtml=()=>`<h3>Sinais vitais</h3><div class="g-vit">${P.VITAIS.map(([k,l,ex,u])=>`<label data-k="${k}">${l}<input data-gv="${k}" inputmode="${k==='pa'?'text':'decimal'}" autocomplete="off" maxlength="8" placeholder="${ex}" aria-label="${l} em ${u}" value="${esc(E.vitais[k]||'')}"><small></small></label>`).join('')}</div><div class="g-n">O que você digitar aqui entra em “Sinais vitais” no prontuário. Vazio conta como não aferido.</div>`
-function pintarVitais(){for(const l of $('nexaRG').querySelectorAll('[data-k]')){const k=l.dataset.k,v=P.lerVital(k,E.vitais[k]),c=P.classificar(k,v,E.perfil),i=l.querySelector('input')
-  if(doc.activeElement!==i&&i.value!==(E.vitais[k]||''))i.value=E.vitais[k]||''
-  l.dataset.c=v?.erro?'erro':c;l.querySelector('small').textContent=v?.erro||(c==='limitrofe'?'limítrofe':c==='alto'||c==='baixo'?c:v&&!c?(!E.perfil.faixa?'marque a idade':P.precisaIdade(E.perfil)?'escolha a idade':''):'')}}
+// Caixas da tela: a PA tem duas (sistólica e diastólica), guardadas juntas como 120x80.
+const CAIXAS=[['pas','PAS','120','mmHg'],['pad','PAD','80','mmHg'],...P.VITAIS.filter(v=>v[0]!=='pa')]
+const partePA=k=>{const [a='',b='']=String(E.vitais.pa||'').split(/\s*[x\/]\s*/i);return k==='pas'?a:b}
+const valorCaixa=k=>k==='pas'||k==='pad'?partePA(k):E.vitais[k]||''
+const chave=k=>k==='pas'||k==='pad'?'pa':k
+// O valor aparente só pode ser aceito com Tab quando é normal para o paciente marcado (nunca para lactente ou criança sem conferir a faixa).
+function sugestao(k){
+  const v=P.VITAIS.find(x=>x[0]===chave(k))[2],p=E.perfil
+  if(p.faixa&&P.classificar(chave(k),P.lerVital(chave(k),v),p)!=='normal')return ''
+  return CAIXAS.find(x=>x[0]===k)[2]
+}
+function guardaCaixa(k,v){
+  if(k!=='pas'&&k!=='pad'){E.vitais[k]=v;return}
+  const junto=k==='pas'&&v.match(/^\s*(\d{1,3})\s*[x\/]\s*(\d{1,3})\s*$/i)   // quem digita 120x80 na primeira caixa preenche as duas
+  const a=junto?junto[1]:k==='pas'?v.trim():partePA('pas'),b=junto?junto[2]:k==='pad'?v.trim():partePA('pad')
+  E.vitais.pa=a||b?a+'x'+b:''
+}
+const vitaisHtml=()=>`<h3>Sinais vitais</h3><div class="g-vit">${CAIXAS.map(([k,l,,u])=>`<label data-k="${k}">${l}<input data-gv="${k}" inputmode="decimal" autocomplete="off" maxlength="8" aria-label="${l} em ${u}" value="${esc(valorCaixa(k))}"><small></small></label>`).join('')}</div><div class="g-n">Tab aceita o valor que aparece em cinza. Vazio conta como não aferido.</div>`
+function pintarVitais(){for(const l of $('nexaRG').querySelectorAll('[data-k]')){const k=l.dataset.k,c0=chave(k),v=P.lerVital(c0,E.vitais[c0]),c=P.classificar(c0,v,E.perfil),i=l.querySelector('input'),t=valorCaixa(k),falta=c0==='pa'&&E.vitais.pa&&!(partePA('pas')&&partePA('pad'))
+  if(doc.activeElement!==i&&i.value!==t)i.value=t
+  const ph=sugestao(k)||'—';if(i.placeholder!==ph)i.placeholder=ph
+  const msg=falta?(t?'':'falta'):v?.erro?(k==='pad'?'':c0==='pa'?'confira a PA':v.erro):k==='pad'?'':c==='limitrofe'?'limítrofe':c==='alto'||c==='baixo'?c:v&&!c?(!E.perfil.faixa?'marque a idade':P.precisaIdade(E.perfil)?'escolha a idade':''):''
+  l.dataset.c=falta?(t?'':'erro'):v?.erro?'erro':c;l.querySelector('small').textContent=msg}}
 function essHtml(){return P.ESSENCIAIS.map(q=>{const r=E.respostas[q.id];return `<div data-ess="${q.id}" data-ok="${r&&!r.confirmar?1:0}"><span class="g-n">${esc(q.curta)}${q.opcional?' (opcional)':''}</span>${r?`<b>${esc(r.v==='Não'?'Nega':r.v)}${r.extra?' · '+esc(r.extra):''}</b><div class="g-row">${r.confirmar?bt('confirmar',q.id,'Confirmar'):''}${bt('desfazer',q.id,'Desfazer',undefined,'g-q')}</div>`:`<div class="g-row" style="margin-top:6px">${bt('r',q.id+'|Não','Nega')}<input data-x="${q.id}" maxlength="120" placeholder="Qual?" aria-label="${esc(q.curta)}: qual"></div>`}</div>`}).join('')}
 function cartao(q){
   const campo=(ph,modo='text')=>`<input data-x="${q.id}" maxlength="120" inputmode="${modo}" placeholder="${esc(ph)}" aria-label="${esc(q.curta)}: ${esc(ph)}">`
@@ -136,8 +155,13 @@ function montar(){
     ;($('r3Alerts')||h.firstElementChild).after(g);const t=doc.createElement('div');t.id='nexaRGTroca';h.append(t)
     g.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)tentar(()=>clicar(b))})
     g.addEventListener('toggle',e=>{if(e.target.id==='rgConduta')condAberta=e.target.open},true)
-    g.addEventListener('input',e=>tentar(()=>{const k=e.target.dataset?.gv;if(k){E.vitais[k]=e.target.value;derivados()}else if(e.target.id==='rgBusca'){busca=e.target.value;achados()}}))
+    g.addEventListener('input',e=>tentar(()=>{const k=e.target.dataset?.gv;if(k){guardaCaixa(k,e.target.value);derivados()}else if(e.target.id==='rgBusca'){busca=e.target.value;achados()}}))
     g.addEventListener('change',e=>tentar(()=>{if(e.target.dataset?.gv){levarVitais();mudou('physician_manual')}else if(e.target.dataset?.x&&P.ESSENCIAIS.some(q=>q.id===e.target.dataset.x))valor(e.target.dataset.x,true)}))
+    g.addEventListener('keydown',e=>{   // Tab numa caixa vazia aceita o valor aparente: ato do médico, como digitar
+      const k=e.target.dataset?.gv;if(e.key!=='Tab'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||!k||e.target.value.trim())return
+      const v=sugestao(k);if(!v)return
+      e.target.value=v;tentar(()=>{guardaCaixa(k,v);derivados();levarVitais();mudou('physician_manual')})
+    })
     g.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches?.('input'))return;e.preventDefault();if(e.target.dataset.x&&P.BANCO[e.target.dataset.x])tentar(()=>valor(e.target.dataset.x));else e.target.blur()})
     t.addEventListener('click',e=>{const b=e.target.closest('[data-rgt]');if(!b)return;falhou=false;try{if(uid())root.localStorage.setItem(PREF+uid(),b.dataset.rgt)}catch{}cache={};tentar(pintar)})
   }

@@ -82,6 +82,7 @@
         if(location.hash && /(?:access_token|refresh_token|type=invite|type=recovery)/.test(location.hash)){
           history.replaceState(null,'',location.pathname+location.search);
         }
+        window.nexaPrimeiroAcesso=true;
         await onSuccess();
       }catch(e){error.textContent=errorText(e);}
       finally{submitting=false;submit.disabled=false;submit.textContent='Salvar senha e acessar';}

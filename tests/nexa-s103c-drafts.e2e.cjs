@@ -64,6 +64,13 @@ async function main(){
         await page.evaluate(()=>{window.nexaRadar.setOwner('physician-2-synthetic')});await page.waitForTimeout(400);
         assert.equal(await drafts()<=0,true,tag+': drafts cleared on physician switch ('+await drafts()+')');
         const leftover=await page.evaluate(()=>[...document.querySelectorAll('[data-r3="comp"]')].map(i=>i.value).filter(Boolean));assert.deepEqual(leftover,[],tag+': no complement of physician 1 rendered for physician 2');
+        // ---- (7) cartão aberto e rascunho digitado antes do primeiro texto da consulta: o texto que chega não fecha o cartão nem apaga ----
+        await page.evaluate(()=>{window.nexaRadar.reset(window.currentProf.id);window.dispatchEvent(new Event('nexa:consultation-reset'));for(const k of ['queixa_principal','hda']){const el=document.querySelector(`.field[data-key="${k}"] textarea`);el.value=''}});
+        await page.waitForTimeout(300);const enc=()=>page.evaluate(()=>window.nexaRadar.state.encounter);const e0=await enc();assert.ok(e0,tag+': consulta identificada antes do primeiro texto');
+        await page.locator('#r3Ess [data-c="allergies"]').click();await type('RASCUNHO-ANTES-DO-TEXTO');
+        await page.evaluate(()=>{const el=document.querySelector('.field[data-key="hda"] textarea');el.value='Paciente refere tosse e falta de ar.';el.dispatchEvent(new Event('input',{bubbles:true}))});
+        await page.waitForFunction(()=>window.nexaRadar.state.items.length>3);await page.waitForTimeout(400);assert.equal(await enc(),e0);assert.equal(await val(),'RASCUNHO-ANTES-DO-TEXTO',tag+': o primeiro texto não apaga o rascunho');
+        await page.evaluate(()=>{window.nexaRadar.reset(window.currentProf.id);window.dispatchEvent(new Event('nexa:consultation-reset'))});await page.waitForTimeout(300);assert.notEqual(await enc(),e0);assert.equal(await drafts(),0,tag+': outra consulta não herda o rascunho');
         rep[tag]='PASS';
       }catch(e){failures.push(tag+': '+String(e.message).split('\n')[0].slice(0,120)+' @'+((e.stack||'').match(/e2e.cjs:(\d+)/)||[])[1]);rep[tag]='FAIL'}
       await ctx.close();
