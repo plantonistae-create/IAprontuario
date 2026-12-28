@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXA · Gerador de casos sintéticos</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-interior">
+      <div class="marca">NEXA</div>
+      <div>Gerador de casos sintéticos</div>
+      <span class="local">● No seu Mac</span>
+    </div>
+  </header>
+  <main>
+    <section id="inicio" class="painel">
+      <h1>Qual erro deve ser evitado?</h1>
+      <p>Escreva uma lição curta sobre um erro que deve ser evitado. O modelo local criará consultas fictícias para você conferir.</p>
+      <aside class="aviso">
+        <strong>Use apenas informações fictícias.</strong>
+        <p>Retire nomes, CPF, telefone, datas completas, endereços e nomes de hospitais. A checagem local é limitada e não garante anonimato.</p>
+      </aside>
+      <form id="formulario">
+        <label for="licao">Lição</label>
+        <textarea id="licao" required maxlength="1000" rows="5" placeholder="Descreva o erro e como deve ser corrigido."></textarea>
+        <div class="linha">
+          <label for="quantidade">Quantas variações?
+            <input id="quantidade" type="number" min="1" max="10" value="5" required>
+          </label>
+          <button type="submit" class="principal" id="gerar">Gerar casos</button>
+        </div>
+      </form>
+    </section>
+    <section id="espera" class="painel" hidden>
+      <h1 id="titulo-espera">Criando consultas fictícias…</h1>
+      <p>O modelo é carregado quando necessário. Esta etapa pode levar alguns minutos.</p>
+      <div class="progresso"><span></span></div>
+      <button id="cancelar" class="secundario">Cancelar geração</button>
+    </section>
+    <div id="mensagem" role="alert" hidden></div>
+    <section id="revisao" hidden>
+      <div class="cabecalho-revisao">
+        <div>
+          <p class="contador" id="contador"></p>
+          <h1>Conferência do médico</h1>
+          <p>Leia a conversa e confira se o prontuário corresponde ao que foi dito.</p>
+        </div>
+      </div>
+      <div class="grade">
+        <section class="painel caso">
+          <h2>Conversa</h2>
+          <label class="rotulo-discreto" for="conversa">Falas da consulta (editáveis)</label>
+          <textarea id="conversa" maxlength="10000" rows="16"></textarea>
+        </section>
+        <section class="painel caso">
+          <h2>Prontuário esperado</h2>
+          <div id="campos"></div>
+        </section>
+      </div>
+      <section class="painel avisos">
+        <h2>Alertas de conferência</h2>
+        <p>As regras locais podem deixar erros passar. Confira cada campo antes de decidir. Use apenas informações fictícias; a checagem não garante anonimato.</p>
+        <div id="ajustes"></div>
+        <div id="alertas-originais"></div>
+        <div id="alertas-atuais" aria-live="polite"></div>
+        <details id="detalhes">
+          <summary>Ver prontuário original do modelo</summary>
+          <div id="original"></div>
+        </details>
+      </section>
+      <div class="acoes">
+        <button id="aprovar" class="principal">Aprovar <kbd>A</kbd></button>
+        <button id="corrigir" class="secundario">Corrigir e aprovar</button>
+        <button id="descartar" class="perigo">Descartar <kbd>D</kbd></button>
+      </div>
+      <p class="atalhos">A ou D fora dos campos de edição. A decisão sempre é sua.</p>
+    </section>
+    <section id="concluido" class="painel" hidden>
+      <h1>Conferência concluída</h1>
+      <p>As decisões desta rodada foram guardadas na pasta local.</p>
+      <button class="principal" id="nova">Criar nova lição</button>
+    </section>
+    <footer>
+      <p>Casos apenas para desenvolvimento. Nunca são prova de segurança. Treino desabilitado.</p>
+      <p id="pasta"></p>
+    </footer>
+  </main>
+</body>
+</html>
