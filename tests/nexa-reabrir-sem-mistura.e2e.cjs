@@ -23,8 +23,10 @@ const kind=process.argv[2]||'chromium',largura=Number(process.argv[3])||1440,fot
  await t('reabrir outra consulta não traz exame, prescrição nem conduta da que estava aberta',async()=>{
   await poe(['EXAME DO PACIENTE A','RECEITA DO PACIENTE A','CONDUTA DO PACIENTE A'])
   await p.evaluate(()=>{for(const k of ['antecedentes','comorbidades','alergias']){const e=document.querySelector(`.field[data-key="${k}"] textarea`);if(e)e.value='DADO DO PACIENTE A'}})
+  await p.evaluate(()=>{document.getElementById('planGlobalAlerts').textContent='ALERTA DO PACIENTE A';window.__NEXA_PROTOCOL_USAGE__=[{protocol_version_id:'A'}]})
   const id='11111111-1111-4111-8111-111111111111';assert.equal(await linha(id,{queixa_principal:'Tosse',hda:'CONSULTA FICTÍCIA B, TOSSE HÁ DOIS DIAS.',exames_sugeridos:'EXAME DO PACIENTE B'}),true)
   const v=await EX();assert.equal(v[0],'EXAME DO PACIENTE B');assert.ok(!v.slice(1).some(x=>/PACIENTE A/.test(x||'')),JSON.stringify(v))
+  const r=await p.evaluate(()=>({c:document.getElementById('consent').checked,al:document.getElementById('planGlobalAlerts').textContent,pr:window.__NEXA_PROTOCOL_USAGE__,rad:JSON.stringify(window.nexaRadar?.snapshot?.()||{}),id:window.nexaEncounterAutosave18101.currentEncounterId()}));assert.equal(r.c,false,'consentimento de novo');assert.equal(r.al,'');assert.deepEqual(r.pr,[]);assert.ok(!/garganta/i.test(r.rad),'Radar do A no B');assert.equal(r.id,id)
   const campos=await p.evaluate(()=>[...document.querySelectorAll('.field[data-key] textarea')].map(e=>e.closest('.field').dataset.key+'='+e.value));assert.ok(!campos.some(x=>/PACIENTE A/.test(x)),campos.filter(x=>/PACIENTE A/.test(x)).join(' ; '))
   await p.waitForTimeout(1200);const g=await p.evaluate(async id=>JSON.stringify(await window.nexaEncounterAutosave18101.get(id)),id);assert.match(g,/EXAME DO PACIENTE B/);assert.ok(!/PACIENTE A/.test(g),'nada do paciente A gravado no B')})
  await t('consulta sem exames abre com exames e prescrição vazios',async()=>{

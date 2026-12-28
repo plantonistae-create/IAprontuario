@@ -5157,10 +5157,12 @@ function pauseSession(){
   }
   function nexaRestoreSession(snap){
     if(!snap||!currentProf?.id||snap.owner!==currentProf.id)return;
+    // Reabrir com outra consulta na tela: a mesma limpeza de um novo atendimento roda antes (campos, plano, alertas, Radar, consentimento).
+    // O rascunho do atendimento anterior já foi salvo; o uso de protocolos do reaberto, posto por adoptExisting, é devolvido.
+    const protocolosDoReaberto=window.__NEXA_PROTOCOL_USAGE__||[];
+    clearClinicalSession({preserveDraft:true});
+    window.__NEXA_PROTOCOL_USAGE__=protocolosDoReaberto;
     if(snap.encounter_id)window.nexaEncounterAutosave18101?.setActiveId?.(snap.encounter_id);
-    // Reabrir com outra consulta na tela: tudo é zerado antes, para nada do paciente anterior ficar no que foi reaberto.
-    document.querySelectorAll('.field[data-key]').forEach(f=>{const el=ta(f.dataset.key);if(el)el.value=''});
-    rxComposer={options:[],selected:new Map(),counter:0};$('rxOptions')?.replaceChildren();$('rxFinal')?.replaceChildren();
     for(const [id,k] of [['suggestedExams','exames_sugeridos'],['suggestedPrescription','prescricao']])if($(id))$(id).value=typeof snap.fields?.[k]==='string'?snap.fields[k]:'';
     Object.entries(snap.fields||{}).forEach(([k,v])=>{const el=ta(k);if(el)el.value=v||''});
     try{
