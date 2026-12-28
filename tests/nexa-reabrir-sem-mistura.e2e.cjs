@@ -31,5 +31,9 @@ const kind=process.argv[2]||'chromium',largura=Number(process.argv[3])||1440,fot
   await p.waitForTimeout(1200);const g=await p.evaluate(async id=>JSON.stringify(await window.nexaEncounterAutosave18101.get(id)),id);assert.match(g,/EXAME DO PACIENTE B/);assert.ok(!/PACIENTE A/.test(g),'nada do paciente A gravado no B')})
  await t('consulta sem exames abre com exames e prescrição vazios',async()=>{
   const id='22222222-2222-4222-8222-222222222222';await linha(id,{queixa_principal:'Febre',hda:'CONSULTA FICTÍCIA C, FEBRE HÁ UM DIA.'});assert.deepEqual((await EX()).slice(0,2),['',''])})
+ await t('consulta já guardada neste aparelho reabre com os protocolos dela',async()=>{
+  const id='33333333-3333-4333-8333-333333333333';await p.evaluate(async id=>{await window.nexaEncounterAutosave18101.put({encounter_id:id,owner_user_id:currentProfId(),fields:{queixa_principal:'Dor',hda:'CONSULTA FICTÍCIA D, DOR HÁ UM DIA.'},protocol_usage:[{protocol_version_id:'D'}],processing_meta:{},encounter_state:'draft',sync_state:'pending',local_revision:1,sync_version:0,last_client_saved_at:new Date().toISOString()});window.__NEXA_PROTOCOL_USAGE__=[{protocol_version_id:'A'}]},id)
+  await linha(id,{queixa_principal:'Dor'});assert.deepEqual(await p.evaluate(()=>window.__NEXA_PROTOCOL_USAGE__.map(x=>x.protocol_version_id)),['D'])
+  const g=await p.evaluate(async id=>(await window.nexaEncounterAutosave18101.get(id)).protocol_usage.map(x=>x.protocol_version_id),id);assert.deepEqual(g,['D'])})
  await t('sem rolagem lateral e sem erro de JavaScript',async()=>{assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0);assert.deepEqual(p.__errs,[])})
  await b.close();server.close();process.exit(ok?0:1)})().catch(e=>{console.error(e);process.exit(1)})

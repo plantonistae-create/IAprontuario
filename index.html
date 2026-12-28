@@ -5158,10 +5158,9 @@ function pauseSession(){
   function nexaRestoreSession(snap){
     if(!snap||!currentProf?.id||snap.owner!==currentProf.id)return;
     // Reabrir com outra consulta na tela: a mesma limpeza de um novo atendimento roda antes (campos, plano, alertas, Radar, consentimento).
-    // O rascunho do atendimento anterior já foi salvo; o uso de protocolos do reaberto, posto por adoptExisting, é devolvido.
-    const protocolosDoReaberto=window.__NEXA_PROTOCOL_USAGE__||[];
+    // O rascunho do atendimento anterior já foi salvo; o uso de protocolos vem do registro reaberto, nunca da tela.
     clearClinicalSession({preserveDraft:true});
-    window.__NEXA_PROTOCOL_USAGE__=protocolosDoReaberto;
+    window.__NEXA_PROTOCOL_USAGE__=Array.isArray(snap.protocol_usage)?structuredClone(snap.protocol_usage):[];
     if(snap.encounter_id)window.nexaEncounterAutosave18101?.setActiveId?.(snap.encounter_id);
     for(const [id,k] of [['suggestedExams','exames_sugeridos'],['suggestedPrescription','prescricao']])if($(id))$(id).value=typeof snap.fields?.[k]==='string'?snap.fields[k]:'';
     Object.entries(snap.fields||{}).forEach(([k,v])=>{const el=ta(k);if(el)el.value=v||''});
@@ -5202,7 +5201,7 @@ function pauseSession(){
     const snap={owner:userId,encounter_id:restored.encounter_id,
       saved_at:restored.last_client_saved_at||restored.updated_at||new Date().toISOString(),
       state:meta.state||'structured',stage:'summary',fields:restored.fields||{},
-      radar:meta.radar||null,processing_meta:restored.processing_meta||{},
+      radar:meta.radar||null,processing_meta:restored.processing_meta||{},protocol_usage:restored.protocol_usage||[],
       hypothesisReview:meta.hypothesisReview||restored.processing_meta?.hypothesisReview||{},
       alternatives:meta.alternatives||[],discarded:meta.discarded||[]};
     nexaRestoreSession(snap);
@@ -5249,7 +5248,7 @@ function pauseSession(){
         const meta=rec.processing_meta?.encounter_autosave||{};
         snap={owner:currentProf.id,encounter_id:rec.encounter_id,saved_at:pointer.saved_at,
           state:pointer.state||meta.state||'structured',stage:pointer.stage||'summary',
-          fields:rec.fields||{},radar:meta.radar||null,processing_meta:rec.processing_meta||{},
+          fields:rec.fields||{},radar:meta.radar||null,processing_meta:rec.processing_meta||{},protocol_usage:rec.protocol_usage||[],
           hypothesisReview:meta.hypothesisReview||rec.processing_meta?.hypothesisReview||{},
           alternatives:meta.alternatives||[],discarded:meta.discarded||[]};
       }
