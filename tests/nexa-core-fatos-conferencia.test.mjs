@@ -182,6 +182,15 @@ const proibidos = {
     ['fato:sim', /dificuldade respiratoria|falta de ar|enchimento facial|inchaco na boca/],
     ['medicacoes', /(?<!\[)levotiroxina/],
   ],
+  'oitavo-urina': [
+    ['hda',/nega[^.]*(?:calafrio|sangue|ontem)/i], ['queixa_principal',/rosad/i],
+  ],
+  'oitavo-tosse': [
+    ['comorbidades',/tubercul/i], ['hda',/nega[^.]*(?:febre|falta de ar)/i], ['medicacoes',/oxicilina|x\/dia/i],
+  ],
+  'oitavo-bebe': [
+    ['hda',/v[oô]mito/i], ['hda',/nega[^.]*(?:tosse|xixi|fralda)/i],
+  ],
   'setimo-olho': [
     ['hda',/nega[^.]*(?:vermelh|grud|embac)/i], ['comorbidades',/conjuntivite/i], ['medicacoes',/lente/i],
   ],
@@ -225,13 +234,28 @@ const proibidos = {
   ],
 };
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Placar obtido antes da revisão de redação, com os critérios originais.
+const antes = {
+  'novo-urina':[14,14], 'novo-tornozelo':[13,13], 'novo-crianca':[14,14],
+  'inedito-garganta':[14,13], 'inedito-peito':[16,16], 'inedito-cabeca':[17,17],
+  'cego-tosse':[16,16], 'cego-pele':[15,15], 'cego-bebe':[14,14],
+  'quarto-costas':[16,15], 'quarto-diarreia':[16,16], 'quarto-ouvido':[15,14],
+  'quinto-tontura':[17,17], 'quinto-corte':[14,12], 'quinto-asma':[13,13],
+  'sexto-barriga':[15,14], 'sexto-pressao':[15,15], 'sexto-vomito':[14,13],
+  'oitavo-urina':[17,17], 'oitavo-tosse':[18,18], 'oitavo-bebe':[17,17],
+  'setimo-olho':[15,14], 'setimo-perna':[18,18], 'setimo-queda':[15,14],
+};
 
-test('vinte e uma consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
+test('vinte e quatro consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
   const {casos} = JSON.parse(fs.readFileSync(new URL('./fixtures/core-fatos-pares-saida-real.json',import.meta.url)));
   let total=0, acertos=0, falsas=0;
   for (const c of casos) {
     const r = prontuarioPorFatos(c.blocos), d = r.resposta.result;
     const erros = medirTexto({esperado:{texto:c.esperado}},d);
+    const [n, minimo] = antes[c.id];
+    const antigos = n-medirTexto({esperado:{texto:c.esperado.slice(0,n)}},d).length;
+    assert.ok(antigos >= minimo, c.id+': perdeu pontos nos critérios originais');
+    assert.deepEqual(medirTexto({esperado:{texto:c.esperado.slice(n)}},d),[],c.id+': critérios novos');
     assert.ok(proibidos[c.id],c.id);
     const lista = [...c.esperado.filter(e => e.nao).map(e => [e.campo,new RegExp(e.nao,'i')]),...proibidos[c.id]];
     const encontradas = lista.filter(([campo,re]) => campo.startsWith('fato:') ?
@@ -247,7 +271,7 @@ test('vinte e uma consultas inventadas: placar por consulta e afirmações falsa
     assert.equal(r.auditoria.elegivel_avaliacao,false);
   }
   console.log('Placar:',acertos+'/'+total,'; afirmações falsas:',falsas);
-  assert.equal(casos.length,21);
+  assert.equal(casos.length,24);
   assert.equal(falsas,0);
   assert.ok(acertos >= total*0.9);
 });

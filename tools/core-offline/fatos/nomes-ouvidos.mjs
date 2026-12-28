@@ -31,7 +31,7 @@ export const palavraComum = t => comuns.has(chave(t));
 const conectores = new Set('e o a os as de do da dos das no na nos nas me se que so'.split(' '));
 const limite = n => n <= 4 ? 1 : n <= 7 ? 1.1 : n <= 10 ? 2 : 2.2;
 
-function buscar(texto, lexico, maximo = limite) {
+function buscar(texto, lexico, maximo = limite, aceitarSufixo = true) {
   const palavras = [...texto.matchAll(/[\p{L}\p{M}]+/gu)];
   const achados = [];
   for (let i=0; i<palavras.length; i++) {
@@ -46,8 +46,9 @@ function buscar(texto, lexico, maximo = limite) {
       if (exato) { opcoes.push({inicio,fim,ouvido,nome:k,sugestoes:[],n,exato:true,dist:0}); continue; }
       if (s.length < 4 || partes.every(w => comuns.has(w))) continue;
       if (lexico.some(d => (' '+k+' ').includes(' '+d.chave+' '))) continue;
-      const candidatos = lexico.filter(d => d.som.length >= 4 && (Math.abs(d.som.length-s.length) <= maximo(d.som.length) || d.som.endsWith(s) && s.length > 4 && d.som.length-s.length < 5))
-        .map(d => ({nome:d.nome, dist:d.som.endsWith(s) && s.length > 4 ? Math.min(1,distancia(s,d.som)) : distancia(s,d.som)})).sort((a,b) => a.dist-b.dist);
+      const sufixo = d => aceitarSufixo && d.som.endsWith(s) && s.length > 4;
+      const candidatos = lexico.filter(d => d.som.length >= 4 && (Math.abs(d.som.length-s.length) <= maximo(d.som.length) || sufixo(d) && d.som.length-s.length < 5))
+        .map(d => ({nome:d.nome, dist:sufixo(d) ? Math.min(1,distancia(s,d.som)) : distancia(s,d.som)})).sort((a,b) => a.dist-b.dist);
       const melhor = candidatos[0];
       if (!melhor || melhor.dist > maximo(s.length) || melhor.dist > maximo(som(melhor.nome).length)) continue;
       if (melhor.dist > 0 && (conectores.has(partes[0]) || conectores.has(partes.at(-1)))) continue;
@@ -65,7 +66,7 @@ function buscar(texto, lexico, maximo = limite) {
   return achados;
 }
 export const nomesOuvidos = t => buscar(t, remedios);
-export const termosOuvidos = t => buscar(t, clinicos, n => n >= 7 ? 2.2 : limite(n)).filter(a => a.sugestoes.length);
+export const termosOuvidos = t => buscar(t, clinicos, n => n >= 7 ? 2.2 : limite(n), false).filter(a => a.sugestoes.length);
 export const sugestaoVisivel = a => a.ouvido + (a.sugestoes.length ? ' ['+a.sugestoes.join(' ou ')+'?]' : '');
 export function marcarNomes(t, fonte) {
   const achados = nomesOuvidos(t);

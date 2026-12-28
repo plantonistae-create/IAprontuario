@@ -138,7 +138,7 @@ Testes focados locais (sem modelos):
 /tmp/nbin/node --test --test-name-pattern='auditoria offline de fatos' tests/core/radar-record.test.mjs
 ```
 
-A fixture de regressão ativa é `tests/fixtures/core-fatos-pares-saida-real.json` (vinte e uma consultas inventadas). O teste `tests/nexa-core-fatos-conferencia.test.mjs` usa os critérios originais (que também detectam nomes dentro de sugestões entre colchetes) e mede, separadamente, os padrões proibidos por consulta e os vazamentos de dados conhecidos entre pares. As saídas históricas incluem imperfeições do reconhecimento e da montagem anterior dos pares; são lidas tal como foram enviadas ao modelo, sem completar com as falas de referência.
+A fixture de regressão ativa é `tests/fixtures/core-fatos-pares-saida-real.json` (vinte e quatro consultas inventadas). O teste `tests/nexa-core-fatos-conferencia.test.mjs` usa os critérios originais (que também detectam nomes dentro de sugestões entre colchetes) e mede, separadamente, os padrões proibidos por consulta e os vazamentos de dados conhecidos entre pares. As saídas históricas incluem imperfeições do reconhecimento e da montagem anterior dos pares; são lidas tal como foram enviadas ao modelo, sem completar com as falas de referência.
 
 Fixtures aposentadas, preservadas para comparação histórica:
 

@@ -62,7 +62,10 @@ function medicamentosDitos(r) {
     const separador = [...antes.matchAll(/(?<!\d),|,(?!\d)|;|\. |\s+e\s+/gi)].at(-1);
     return separador ? anterior+separador.index+separador[0].length : i ? m.inicio : 0;
   });
-  return encontrados.map((m,i) => ({...m, texto:r.slice(inicios[i],inicios[i+1]).replace(/[,; ]*\be\s*$/i,'').trim()}));
+  // "Formoterol com budesonida" é um produto só: os dois nomes têm a mesma prova.
+  const junto = i => i > 0 && i < encontrados.length && /^\s*(?:com|\+)\s+$/i.test(r.slice(encontrados[i-1].fim,encontrados[i].inicio));
+  const de = i => { while (junto(i)) i--; return inicios[i]; }, ate = i => { while (junto(i+1)) i++; return inicios[i+1]; };
+  return encontrados.map((m,i) => ({...m, texto:r.slice(de(i),ate(i)).replace(/[,; ]*\be\s*$/i,'').trim()}));
 }
 function nomeProposto(fato, ditos) {
   const proposto = nomesOuvidos(fato)[0];
@@ -97,10 +100,31 @@ const incerteza = /\b(?:nao sei|nao lembro|nao tenho certeza|nao medi|talvez|pod
 const nega = s => negativa.test(plano(s).replace(persistencia,''));
 const alvo = t => ALVOS.filter(([, , re]) => re.test(plano(t)));
 const alvoEm = (f,t) => alvo(f).some(a => a[2].test(plano(t)));
-const partes = t => t.split(/(?<!\d),|,(?!\d)|;|\.(?!\d)|\bmas\b|\bpor[eé]m\b|\be (?=(?:n[aã]o|nunca|nem)\b|[\p{L} ]{1,30} (?:sim|n[aã]o)\b)/iu).map(limpar).filter(Boolean);
+const partes = t => t.split(/(?<!\d),|,(?!\d)|;|\.(?!\d)|\bmas\b|\bpor[eé]m\b|\b[eé] (?:mais|s[oó])\b|\be (?=(?:n[aã]o|nunca|nem)\b|[\p{L} ]{1,30} (?:sim|n[aã]o)\b)/iu).map(limpar).filter(Boolean);
 const respostaNegativa = r => /^em nenhum momento\b/.test(plano(r)) || /^(?:(?:tambem|que eu saiba|que eu lembre|ate onde sei)[,. ]+)?(?:nao|nunca|nenhum[a]?|nem|nada|de jeito (?:nenhum|algum)|de forma alguma)\b/.test(plano(r)) || /\b(?:que eu lembre|que eu saiba)\s*,?\s*nao\b/.test(plano(r));
 const confirmacaoDireta = r => /^(?:sim|isso|exatamente|correto)[.! ]*$/.test(r);
 const respostaPositiva = r => /\b(?:sim|tenho|tive|teve|senti|uso|tomo|esta|estou|consegui|fiquei|ficou|incomoda|d[oó]i|lateja)\b/.test(plano(r));
+
+const perguntaTempo = /\b(?:desde quando|ha quanto tempo|(?:ha|faz|tem) quant[oa]s (?:minutos|horas|dias|semanas|meses|anos)|faz quanto tempo|tem quanto tempo|comecou quando|quando comecou|quanto tempo faz)\b|^quanto tempo$/;
+export function duracao(t) {
+  const texto = limpar(normal(t)).replace(/[!?]+$/, '').replace(/^faz[- ]nos /,'faz ');
+  if (/^desde (?:ontem|anteontem|hoje)$/.test(texto)) return texto;
+  const m = tokensNumericos(texto).join(' ').match(/^(?:ja )?(?:(?:sao|e|faz|tem|ha) )?(\d+(?:\.\d+)?) (dias?|horas?|minutos?|semanas?|mes(?:es)?|anos?)$/);
+  return m ? 'há '+m[1].replace('.',',')+' '+m[2].replace(/^mes(es)?$/, m[1] === '1' ? 'mês' : 'meses') : '';
+}
+
+// Flexões e sinônimos já reconhecidos não são erros de reconhecimento.
+function termosDaResposta(r) {
+  return termosOuvidos(r).filter(a =>
+    !/^(?:enchou|vomita|vomitou|vomitei|vomitar|vomitando|chiando|calafrio[s]?|desmaiei|desmaiou|desmaiar|engole|engoliu|engolindo)$/.test(a.nome));
+}
+const perguntaSintoma = q => q.includes('?') && (alvo(q).some(([tipo]) => tipo === 'sintoma') ||
+  /\b(?:sintoma[s]?|queixa|sentindo|sente|doi|doer|incomoda|incomodando|o que (?:aconteceu|houve|tem))\b/.test(plano(q)) ||
+  termosOuvidos(q).length > 0);
+const ressalvaDe = r => r.match(/^(.+?)(?:[,;. ]+)(?:mas\s+|[eé]\s+(?:mais|s[oó])\s+|s[oó]\s+)(.+)$/i);
+const dorGenerica = t => /\b(?:dor|doi|doer|doeu)\b/.test(plano(t));
+const variasQueixas = t => alvo(t).filter(([tipo]) => tipo === 'sintoma').length > 1 ||
+  /\bou\b/.test(plano(t)) || /\be (?![a-z]+(?:ante|ente|ado|ada|oso|osa)\b)/.test(plano(t));
 
 // Radicais das palavras com conteúdo: ligam o fato ao trecho que o sustenta
 // sem depender de uma lista de sintomas.
@@ -113,6 +137,11 @@ const compartilha = (a,b) => { const rb = radicais(b); return [...radicais(a)].s
 // que o texto do modelo repita as palavras da fala.
 function polaridade(f, q, r, proposta) {
   const texto = plano(r);
+  const ressalva = ressalvaDe(r);
+  if (ressalva && respostaNegativa(ressalva[1]) && !incerteza.test(texto) && !nega(ressalva[2])) {
+    if (alvoEm(f,ressalva[2]) || compartilha(f,ressalva[2])) return 'sim';
+    if (alvoEm(f,q) || dorGenerica(f) && dorGenerica(q) || compartilha(f,ressalva[1])) return 'nao';
+  }
   const claro = partes(r).filter(t => (alvoEm(f,t) || compartilha(f,t)) && !incerteza.test(plano(t)));
   if (incerteza.test(texto) && partes(r).length > 1 && claro.length && new Set(claro.map(nega)).size === 1) return nega(claro[0]) ? 'nao' : 'sim';
   if (incerteza.test(texto) || nega(q) && !alvoEm(f,r) && (respostaNegativa(r) || confirmacaoDireta(texto))) return null;
@@ -184,7 +213,7 @@ function aparar(f,q,r,avisar,tipo,abertura=false) {
   if (decimal && /\b(?:febre|temperatura)\b/.test(fonte)) ns.push(decimal[1]+'.'+decimal[2]);
   const medidas = unidades(valores);
   if (/\b(?:avc|derrame)\b/.test(resposta)) f = f.replace(/acidente vascular cerebral/i,'AVC');
-  const retirar = t => { avisar('Dado retirado por não estar no próprio par: '+t.trim()); return ''; };
+  const retirar = t => { avisar('Dado retirado porque não foi dito nesta resposta: '+t.trim()); return ''; };
   let texto = f.replace(quantidade, t => {
     const n = numeros(t), u = unidades(t).match(/\b(\d+(?:\.\d+)?) (mg|mcg|g|ml|ui|gota|comprimido|dia|ano|semana|mes|hora|minuto|vez|episodio)\b/);
     if (tempoEquiv(t,fonte)) return t;
@@ -275,6 +304,8 @@ function realinhar(saidas, pares) {
 
 export function conferir(blocos, original) {
   const fatos = [], descartes = [], avisos = [], interrompidos = new Set();
+  const tempos = new Map(), falasIncertas = new Map();
+  let parAnterior;
   const dados = blocos.map(b => ({...b, pares: lerPares(b.pares)}));
   const transcricao = original ?? dados.flatMap(b => b.pares.map(({p,r}) => [p,r].filter(Boolean).join('\n'))).join('\n');
   let proximoId = 1, sujeitoHda = '';
@@ -290,15 +321,18 @@ export function conferir(blocos, original) {
     const rejeitar = (linha,motivo) => descartes.push({pedaco:b.id, linha, motivo});
     for (const s of saidas) if (s.n < 1 || s.n > b.pares.length || !s.valida) rejeitar(s.linha,'Linha de par inválida.');
     for (const [i,par] of b.pares.entries()) {
+      const anterior = parAnterior;
+      parAnterior = {pedaco:b.id, linha:i+1, par};
       const {p:q,r,papel} = par;
       const aviso = motivo => {
         if (!avisos.some(a => a.pedaco === b.id && a.linha === i+1 && a.motivo === motivo)) avisos.push({pedaco:b.id, linha:i+1, trecho:r || q, provas:[q,r].filter(Boolean), motivo});
       };
-      if (q.includes('?')) for (const a of termosOuvidos(q).filter(a => !compartilha(a.ouvido,a.sugestoes.join(' ')))) aviso('Confira a pergunta ouvida: '+a.ouvido+'. Pode ser '+a.sugestoes.join(' ou ')+'? ('+VERSAO_LEXICO+')');
+      const termosPergunta = q.includes('?') ? termosOuvidos(q).filter(a => !compartilha(a.ouvido,a.sugestoes.join(' '))) : [];
+      for (const a of termosPergunta) aviso('Confira a pergunta ouvida: '+a.ouvido+'. Pode ser '+a.sugestoes.join(' ou ')+'? ('+VERSAO_LEXICO+')');
       const linhas = saidas.filter(s => s.n === i+1 && s.valida);
-      if (!linhas.length) aviso('Resposta sem leitura.');
-      if (linhas[0]?.movida) aviso('Linha do modelo realinhada para este par.');
-      if (linhas.length > 1) { aviso('Mais de uma linha para o mesmo par. Confira a resposta.'); continue; }
+      if (!linhas.length) aviso('Resposta sem leitura do modelo.');
+      if (linhas[0]?.movida) aviso('Resposta do modelo associada novamente à fala correspondente.');
+      if (linhas.length > 1) { aviso('Mais de uma linha para a mesma resposta. Confira a fala.'); continue; }
       if (!r) { if (linhas[0]?.itens.length) rejeitar(linhas[0].linha,'Pergunta sem resposta.'); continue; }
       const s = linhas[0], tq = plano(q), tr = plano(r);
       if (remedio.test(tq) || alergia.test(tq)) for (const a of [...nomesOuvidos(q), ...nomesOuvidos(r)]) avisoNome(a,aviso);
@@ -314,7 +348,7 @@ export function conferir(blocos, original) {
       const sujeito = normal(s?.sujeito || '');
       const autoRelato = proprioAcompanhante && /(?:^|\beu (?:que )?)(?:tenho|uso|tomo|sofro|tive|sou)\b/.test(tr);
       const outro = familia.test(tq) || parenteQ && !(bebeAtendido && /^(?:bebe|filh[oa])$/.test(parenteQ)) ||
-        parenteR && !filhoAtendido && /^(?:(?:tambem|ja|so|sempre|nao) )?(?:tem|teve|morreu|faz|fuma|passou|esta|sofre|usa|toma|e|era|foi)\b/.test(tr.slice(tr.indexOf(parenteR)+parenteR.length).trim()) && !gestacao.test(tq);
+        parenteR && !filhoAtendido && /^(?:(?:tambem|ja|so|sempre|nao) )?(?:tem|teve|morreu|faz|fuma|passou|esta|sofre|usa|toma|e|era|foi|caiu|cortou|torceu|bateu|escorregou|tropecou|sentiu)\b/.test(tr.slice(tr.indexOf(parenteR)+parenteR.length).trim()) && !gestacao.test(tq);
       const aceitar = (tipo,valor,f,origem='regra') => {
         if (!f) { aviso('Fato descartado: ficou vazio.'); return; }
         if (fatos.some(a => a.tipo === tipo && a.valor === valor && plano(a.fato) === plano(f) && a.pedaco === b.id && a.linha === i+1)) return;
@@ -377,7 +411,7 @@ export function conferir(blocos, original) {
         }
         continue;
       }
-      if (habito.test(tq) && suspenso.test(tr)) { aceitar('passado','sim','Tabagismo anterior: '+limpar(r)); continue; }
+      if (habito.test(tq) && suspenso.test(tr)) { aceitar('passado','sim','Tabagismo anterior: '+limpar(r).replace(/\bparei\b/gi,'parou').replace(/\bfumei\b/gi,'fumou')); continue; }
       if (!outro && !autoRelato && (remedio.test(tq) || nomes(q).length) && suspenso.test(tr)) {
         aviso('Uso interrompido: '+r);
         const ditos = medicamentosDitos(r);
@@ -389,7 +423,87 @@ export function conferir(blocos, original) {
         if (!ditos.length && !nomes(q).length && respostaNegativa(r)) aceitar('remedio','nao','medicações');
         if (!ditos.some(d => !suspenso.test(plano(d.texto)))) continue;
       }
-      const itens = s?.itens || [];
+      // "Vitamina D e ferro" são dois remédios, cada um com a própria prova.
+      const itens = (s?.itens || []).flatMap(x => {
+        if (tipoDe(x.f,q,r) !== 'remedio') return [x];
+        const f = x.f.replace(/\b(\d+)\s*x\s*(?:\/|ao|por)\s*dia\b/gi,(_,n) => n+(n === '1' ? ' vez' : ' vezes')+' por dia');
+        const separados = [...new Set(medicamentosDitos(f).map(d => d.texto))];
+        return separados.length > 1 ? separados.map(f => ({...x,f})) : [{...x,f}];
+      });
+      const doOutro = outro || autoRelato || parenteR && !filhoAtendido ||
+        sujeito && !['paciente','nada'].includes(sujeito) && !(bebeAtendido && /^(?:bebe|crianca|filho|filha)$/.test(sujeito));
+      const sintoma = tipoDe('',q,r) === 'sintoma';
+      const doPar = () => fatos.filter(f => f.pedaco === b.id && f.linha === i+1);
+      const intervalo = sintoma && duracao(r);
+      if (!doOutro && sintoma && perguntaTempo.test(tq) && /\b(?:acho|parece|talvez|nao sei)\b/.test(tr)) {
+        if (numeros(r).length || /\b(?:ontem|anteontem|hoje)\b/.test(tr)) {
+          aceitar('sintoma','sim',limpar(r));
+          tempos.set(fatos.at(-1).id,null);
+          aviso('Confira o tempo informado.');
+          continue;
+        }
+      }
+      if (!doOutro && intervalo && (!q || perguntaTempo.test(tq))) {
+        const explicitos = alvo(q).filter(([tipo]) => tipo === 'sintoma');
+        if (!explicitos.length && dorGenerica(q)) explicitos.push(['sintoma','dor',/\b(?:dor|doi|doer|doeu)\b/]);
+        const perguntaUnica = !variasQueixas(q.replace(/^e\s+/i,''));
+        const candidatos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim' &&
+          (explicitos.length === 1 ? explicitos[0][2].test(plano(f.fato)) :
+            anterior && f.pedaco === anterior.pedaco && f.linha === anterior.linha));
+        const unico = perguntaUnica && candidatos.length === 1 && !variasQueixas(candidatos[0].fato) && explicitos.length < 2 &&
+          (!anterior?.par.papel || !papel || anterior.par.papel === papel);
+        if (!unico && perguntaUnica && explicitos.length === 1 && !nega(q) &&
+            !fatos.some(f => f.tipo === 'sintoma' && f.valor === 'nao' && explicitos[0][2].test(plano(f.fato)))) {
+          aceitar('sintoma','sim',explicitos[0][1]+' '+intervalo);
+          continue;
+        }
+        aceitar('sintoma','sim',unico ? intervalo : limpar(r));
+        tempos.set(fatos.at(-1).id, unico ? candidatos[0].id : null);
+        if (!unico) aviso('Confira a qual queixa se refere o tempo informado.');
+        continue;
+      }
+      const termosResposta = sintoma && perguntaSintoma(q) ? termosDaResposta(r) : [];
+      if (termosResposta.length) {
+        // Registra a fala literal, inclusive dúvida ou negação, sem transformar
+        // o candidato do léxico em achado. A marcação é apenas de redação.
+        for (const a of termosResposta) if (!termosPergunta.some(p => p.nome === a.nome))
+          aviso('Confira o termo ouvido: '+a.ouvido+'. Pode ser '+a.sugestoes.join(' ou ')+'? ('+VERSAO_LEXICO+')');
+        for (const {f} of itens) rejeitar(f,'Termo incerto na resposta. Confira o que foi ouvido.');
+        aceitar(doOutro ? 'familia' : 'sintoma','sim',limpar(r));
+        if (!doOutro) falasIncertas.set(fatos.at(-1).id, termosResposta);
+        continue;
+      }
+      const ressalva = ressalvaDe(r);
+      if (!doOutro && sintoma && ressalva && respostaNegativa(ressalva[1]) &&
+          (/^(?:quando|se|ao|durante|depois|antes)\b/.test(plano(ressalva[2])) ||
+            /\b(?:acho|parece|talvez|nao sei)\b/.test(plano(ressalva[2])))) {
+        // A negativa pode ter uma condição ou dúvida. Não a generaliza.
+        for (const {f} of itens) rejeitar(f,'Resposta com condição ou dúvida.');
+        aceitar('sintoma','sim',limpar(r));
+        falasIncertas.set(fatos.at(-1).id, []);
+        aviso('Confira a resposta: '+r);
+        continue;
+      }
+      const acao = /\b(?:caiu|cai|cortei|cortou|torci|torceu|bati|bateu|travei|travou|escorreguei|escorregou|tropecei|tropecou)\b/;
+      if (!doOutro && sintoma && acao.test(tr) && (incerteza.test(tr) || /\b(?:acho|parece|talvez|quase)\b/.test(tr))) {
+        for (const {f} of itens) rejeitar(f,'Ação relatada com dúvida ou ressalva.');
+        aceitar('sintoma','sim',limpar(r));
+        falasIncertas.set(fatos.at(-1).id, []);
+        aviso('Confira a resposta: '+r);
+        continue;
+      }
+      // Uma ação com local, objeto ou atividade descritos na própria resposta
+      // é uma prova mais direta do mecanismo do que o resumo do modelo.
+      const mecanismo = !doOutro && sintoma && !nega(r) && !incerteza.test(tr) &&
+        !/\b(?:acho|parece|talvez|quase|se)\b/.test(tr) && r.split(/\s+/).length <= 20 &&
+        tr.match(/^(?:(?:eu|ele|ela) )?(caiu|cai|cortei|cortou|torci|torceu|bati|bateu|travei|travou|escorreguei|escorregou|tropecei|tropecou)\b.*\b(?:d[ao]s?|n[ao]s?|com|em|jogando|carregando|subindo|descendo)\b/);
+      const evento = mecanismo && mecanismo[1];
+      const mesmoEvento = f => evento && (
+        /^(?:cai|escorreg|tropec)/.test(evento) && /\b(?:queda[s]?|cai\w*|escorreg\w*|tropec\w*)\b/.test(plano(f)) ||
+        /^(?:cort)/.test(evento) && /\b(?:cort\w*|ferimento)\b/.test(plano(f)) ||
+        /^(?:torc)/.test(evento) && /\b(?:torc\w*|entorse)\b/.test(plano(f)) ||
+        /^(?:bat)/.test(evento) && /\b(?:bat\w*|trauma)\b/.test(plano(f)));
+      if (mecanismo) aceitar('sintoma','sim',limpar(r));
       for (const {f,valor} of itens) {
         let tipo = tipoDe(f,q,r);
         const doOutro = outro || autoRelato && !(valor === 'nao' && respostaNegativa(r) && (doenca.test(tq) || alergia.test(tq) || remedio.test(tq))) ||
@@ -401,15 +515,23 @@ export function conferir(blocos, original) {
           else aviso('Confira o relato sobre outra pessoa.');
           continue;
         }
+        if (tipo === 'sintoma' && valor === 'sim' && mesmoEvento(f)) {
+          rejeitar(f,'Mecanismo registrado com as palavras da resposta.');
+          continue;
+        }
         if (valor === 'nao' && !nega(r) && (tipo === 'remedio' || tipo === 'passado') && itens.some(x => x.valor === 'sim')) {
           aviso('Negativa descartada: '+f);
           continue;
         }
         if (valor === 'nao' && tipo === 'remedio' && nomes(r).length && !respostaNegativa(r)) continue;
         const alvosFato = alvo(f).filter(([categoria]) => categoria === 'sintoma');
+        if (tipo === 'sintoma' && termosPergunta.length && alvosFato.some(([, ,re]) => !re.test(tr) && !re.test(tq))) {
+          rejeitar(f,'Sintoma sem apoio na pergunta ou na resposta.');
+          continue;
+        }
         if (alvosFato.length && !alvosFato.some(([, ,re]) => re.test(tq+' '+tr)) &&
             !/^(?:desde quando|ha quanto tempo|qual dos dois|e latejante|vai para|como e)/.test(tq)) {
-          aviso('Confira o fato sem alvo no par: '+f);
+          aviso('Confira a informação que não aparece claramente na resposta: '+f);
           const conhecido = alvosFato.some(([, ,re]) => re.test(plano(transcricao)));
           const apoiado = valor === 'sim' && (compartilha(f,r) || tempoEquiv(f,tr) || numeros(f).some(n => numeros(r).includes(n)));
           if (!apoiado) continue;
@@ -418,7 +540,7 @@ export function conferir(blocos, original) {
         }
         // Negativa sem apoio no par veio de outro lugar: nunca vira afirmação.
         if (valor === 'nao' && !compartilha(f,q+' '+r) && !alvo(f).some(([, ,re]) => re.test(tq+' '+tr))) {
-          aviso('Negativa sem apoio no par: '+f);
+          aviso('Negativa sem apoio na fala: '+f);
           continue;
         }
         // Em correção explícita do lado, a última versão é a informação.
@@ -437,9 +559,15 @@ export function conferir(blocos, original) {
         const v = corrigiuLado ? 'sim' : polaridade(f,q,r,valor);
         if (!v) { rejeitar(f,'Polaridade incerta.'); aviso('Confira a resposta.'); continue; }
         // Trocar a polaridade exige que o fato seja deste par.
-        if (v !== valor && v === 'nao' && !compartilha(f,q+' '+r) && !alvoEm(f,q+' '+r)) { aviso('Fato sem apoio no par: '+f); continue; }
+        if (v !== valor && v === 'nao' && !compartilha(f,q+' '+r) && !alvoEm(f,q+' '+r)) { aviso('Informação sem apoio na fala: '+f); continue; }
         if (v !== valor) aviso('Polaridade corrigida: '+f);
         let texto = tipo === 'sintoma' ? f.replace(/\benchimento\b/i,'inchaço') : f;
+        // O tempo dito era do que foi afirmado, não do que foi negado.
+        if (tipo === 'sintoma' && v === 'nao' && valor === 'sim' && !plano(q).match(tempo)) texto = limpar(texto.slice(0,(texto.search(tempo)+1 || texto.length+1)-1)) || texto;
+        if (tipo === 'sintoma' && v === 'nao') texto = texto.replace(/^ficou\b/i,'ter ficado');
+        // "Está vomitando? Só golfa": afirma o que foi dito, não o que foi perguntado.
+        const somente = tipo === 'sintoma' && v === 'sim' && tr.match(/^so (?!(?:quando|se|ao|a|as|no|na|nos|nas|de|do|da|um|uma|isso|sim|depois|antes|durante|as vezes|\d+)\b)[a-z]+/);
+        if (somente && alvoEm(f,q) && !alvoEm(f,r) && !compartilha(f,r)) { aceitar('sintoma','sim',limpar(r).replace(/^s[oó]\s+/i,'')); continue; }
         // O modelo negou o que a resposta afirma com ressalva: guarda a ressalva.
         if (tipo === 'sintoma' && v === 'sim' && valor === 'nao' && !compartilha(f,r) && !confirmacaoDireta(tr) && r.split(/\s+/).length < 9) texto = (alvoEm(f,q) ? f+' ' : '')+limpar(r)[0].toLowerCase()+limpar(r).slice(1);
         if (tipo === 'remedio' && v === 'sim') {
@@ -495,6 +623,21 @@ export function conferir(blocos, original) {
           if (condicao && !nega(prova) && !incerteza.test(plano(prova)) && !/\b(?:preventivamente|prevenir|evitar|risco de)\b/.test(plano(prova))) aceitar('doenca','sim',motivo);
         }
       }
+      // Uma ressalva afirmativa pode vir depois de uma negativa, mesmo sem
+      // linha do modelo. Conserva a descrição ouvida e a negativa explícita.
+      if (!doOutro && sintoma && ressalva && respostaNegativa(ressalva[1]) &&
+          !incerteza.test(tr) && !/\b(?:acho|parece|talvez)\b/.test(tr) && !nega(ressalva[2])) {
+        const alvos = alvo(q).filter(([tipo]) => tipo === 'sintoma');
+        if (!alvos.length && dorGenerica(q) && !nega(q) && !variasQueixas(q) &&
+            (dorGenerica(ressalva[1]) || /^nao[,. ]*$/.test(plano(ressalva[1])))) {
+          if (!doPar().some(f => f.valor === 'nao' && /\bdor\b/.test(plano(f.fato)))) aceitar('sintoma','nao','dor');
+        }
+        if (!doPar().some(f => f.tipo === 'sintoma' && f.valor === 'sim')) {
+          const afirmado = limpar(ressalva[2]).replace(/^\s*(?:[eé] )?(?:mais |s[oó] )?/i,'');
+          const sensacao = afirmado.match(/^(?:um[a]? )?(areia|press[aã]o|peso|queima[cç][aã]o|ardor|pontada)$/i);
+          aceitar('sintoma','sim',sensacao ? 'sensação de '+sensacao[1] : afirmado);
+        }
+      }
       // Recupera negativas fechadas sem depender da linha do modelo.
       if (respostaNegativa(r) && !incerteza.test(tr) && !nega(q) && !outro) {
         if (remedio.test(tq) && /\b(?:remedio\w*|medicac\w*|medicamento\w*)\b/.test(tq) &&
@@ -529,11 +672,11 @@ export function conferir(blocos, original) {
       if (!outro && !parenteR && !autoRelato && !contraditoria && !incerteza.test(tr) && !respostaNegativa(r) && q.includes('?') && radicais(r).size &&
           ['sintoma','doenca'].includes(tipoDe('',q,r)) && !fatos.some(f => f.pedaco === b.id && f.linha === i+1) && r.split(/\s+/).length <= 14 &&
           !/^(?:t[aá]|certo|obrigad|pode|claro|beleza|ok|bom dia|boa tarde|boa noite)/i.test(r)) {
-        aviso('Escrito como o paciente falou: '+r);
+        if (!termosPergunta.length && linhas.length) aviso('Escrito como o paciente falou: '+r);
         aceitar(tipoDe('',q,r),'sim',limpar(r).replace(/^(?:eu )?(?:sou|tenho) /i,'').replace(/^(?:el[ea] )?(?:est[aáo]u?|t[aá]|t[oô]) (?:com )?/i,'').replace(/\b(3[4-9]|4[0-2]) e (\d)\b(?! )/g,'$1,$2'));
       }
-      if (!fatos.some(f => f.pedaco === b.id && f.linha === i+1) && !/^(?:t[aá]|certo|obrigad[oa]|pode|claro|beleza|ok|bom dia|boa tarde|boa noite)[.! ]*$/i.test(r)) aviso('Confira a resposta sem fato: '+r);
+      if (!doPar().length && linhas.length && !termosPergunta.length && !/^(?:t[aá]|certo|obrigad[oa]|pode|claro|beleza|ok|bom dia|boa tarde|boa noite)[.! ]*$/i.test(r)) aviso('Confira a resposta sem fato: '+r);
     }
   }
-  return {fatos,descartes,avisos,transcricao,mae,acompanhante,sujeitoHda,interrompidos};
+  return {fatos,descartes,avisos,transcricao,mae,acompanhante,sujeitoHda,interrompidos,tempos,falasIncertas};
 }

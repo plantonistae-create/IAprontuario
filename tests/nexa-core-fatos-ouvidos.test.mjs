@@ -75,7 +75,7 @@ test('redação dos pares preserva provas, junta detalhe do local, evita suposi�
   const r = gerar(pares,[['corte no dedo'],null,null,null,null,null,null,['faca suja estava cortando carne crua'],['-','operação'],['-','cirurgias'],null]);
   const d = r.resposta.result;
   assert.match(d.hda,/corte no dedo, o indicador da mão esquerda\./i);
-  for (const t of ['Conseguiu dar uns passos','Ouve bem','Lavou com água','Canhoto','“Mergulhei na piscina”','faca estava cortando carne crua']) assert.ok(d.hda.toLowerCase().includes(t.toLowerCase()),d.hda);
+  for (const t of ['Conseguiu dar uns passos','Ouve bem','Lavou com água','Canhoto','Mergulhou na piscina','faca estava cortando carne crua']) assert.ok(d.hda.toLowerCase().includes(t.toLowerCase()),d.hda);
   assert.doesNotMatch(d.hda,/suja/i);
   assert.equal(d.antecedentes,'Nega cirurgias; Última menstruação há 2 semanas');
   const cirurgia = r.auditoria.frases.find(f => f.texto === 'Nega cirurgias');

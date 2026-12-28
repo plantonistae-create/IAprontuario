@@ -4,15 +4,26 @@ import { reviewMedicationVolume } from '../../../supabase/functions/_shared/nexa
 import { FACTS_AUDIT_VERSION, FactsOfflineAuditSchema } from '../../../core/schemas/radar-record.mjs';
 import { assertValid } from '../../../core/schemas/engine.mjs';
 import { sha256 } from '../../../core/lib/util.mjs';
-import { conferir, normal, numeros, provaMedicamento, radicais } from './conferir.mjs';
-import { marcarNomes } from './nomes-ouvidos.mjs';
+import { conferir, duracao, normal, numeros, provaMedicamento, radicais } from './conferir.mjs';
+import { marcarNomes, sugestaoVisivel } from './nomes-ouvidos.mjs';
 
 const AUSENTE = 'NÃO RELATADO NA CONSULTA';
 const base = () => Object.fromEntries(CAMPOS.map(k => [k, k === 'meta_idade_anos' ? '' : k === 'meta_sexo' ? 'INDETERMINADO' : AUSENTE]));
 const limpar = t => t.trim().replace(/[.;]+$/, '');
 const minuscula = t => t[0].toLocaleLowerCase('pt-BR') + t.slice(1);
+// Queixa em forma de nome, sem primeira pessoa: "Cortei o dedo" vira "corte no dedo".
+function nominal(t) {
+  const em = a => a.toLowerCase() === 'a' ? 'na' : a.toLowerCase() === 'as' ? 'nas' : a.toLowerCase() === 'os' ? 'nos' : 'no';
+  return t.replace(/^(?:eu|ele|ela)\s+(?=cai|caí|cort|torc|bat|trav|escorreg|trope[cç])/i,'')
+    .replace(/^(?:caí|cai|caiu)(?=\s|$)/i,'queda').replace(/^(?:escorreguei|escorregou)\b/i,'escorregão')
+    .replace(/^(?:cortei|cortou)\s+(os?|as?)\b/i,(_,a) => 'corte '+em(a))
+    .replace(/^(?:bati|bateu)\s+(?:com\s+)?(os?|as?)\b/i,(_,a) => 'batida '+em(a))
+    .replace(/^(?:torci|torceu)\s+(os?|as?)\b/i,(_,a) => 'torção d'+a.toLowerCase())
+    .replace(/^travei\b/i,'travou').replace(/^tropecei\b/i,'tropeçou');
+}
+
 function queixa(f) {
-  const texto = limpar(f.fato).replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^(?:paciente refere |paciente relata |eu |estou com |sinto |tenho |minha |meu |um[a]? |apareceram |começou com )+/i,'')
+  const texto = nominal(limpar(f.fato)).replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^(?:paciente refere |paciente relata |eu |estou com |sinto |tenho |minha |meu |um[a]? |apareceram |começou com )+/i,'')
     .replace(/^torceu o |^torci o /i,'torção do ').replace(/^garganta dolorosa/i,'dor de garganta')
     .split(/[,;.]|\b(?:desde|h[aá]|faz|ontem|hoje|anteontem|come[cç]ou|jogando|do lado|quando|que)(?=\s|$)/i)[0].trim().replace(/\s+(?:de|da|do|no|na|em|com|e|que|para)$/i,'');
   if (/^(?:ja |já )?(?:tem|faz|desde|ha|há|uma?|duas?|\d+)\b/i.test(texto)) return '';
@@ -25,10 +36,12 @@ const verbos = new Map(Object.entries({ consegui:'conseguiu', consigo:'consegue'
   tomei:'tomou', tomo:'toma', uso:'usa', usei:'usou', senti:'sentiu', sinto:'sente', tive:'teve', tenho:'tem',
   comi:'comeu', bebi:'bebeu', coloquei:'colocou', passei:'passou', fiquei:'ficou', estou:'está', estava:'estava',
   cortei:'cortou', fiz:'fez', caí:'caiu', bati:'bateu', torci:'torceu', vomitei:'vomitou', acordei:'acordou',
-  comecei:'começou', parei:'parou', operei:'operou', tirei:'tirou', esqueci:'esqueceu' }));
+  comecei:'começou', parei:'parou', operei:'operou', tirei:'tirou', esqueci:'esqueceu',
+  mergulhei:'mergulhou', segurei:'segurou', escorreguei:'escorregou', tropecei:'tropeçou', travei:'travou' }));
 function terceiraPessoa(t, f) {
   const literal = trecho => normal(limpar(f.trecho)).includes(normal(trecho));
   const converter = (frase, inicio = true) => {
+    if (/^uso de\b/i.test(frase)) return frase.replace(/^(uso de .+?) interrompido$/i,'$1, interrompido');
     const m = frase.match(/^(?:eu\s+)?(?:(?:n[aã]o|j[aá]|s[oó]|ainda|tamb[eé]m)\s+)*([\p{L}]+)/iu);
     const verbo = m?.[1].toLowerCase();
     if (!verbo) return frase;
@@ -50,6 +63,9 @@ function terceiraPessoa(t, f) {
 }
 function detalhe(f) {
   let t = limpar(f.fato).replace(/\b(?:desde )?anteontem\b/gi, 'há 2 dias');
+  if (f.tipo === 'sintoma' && f.valor === 'sim') {
+    t = t.replace(/\b(?:faz|há|já são|já tem)\s+([\p{L}\d ]+?)\s+(dias?|horas?|minutos?|semanas?|mes(?:es)?|anos?)\b/giu, m => duracao(m) || m);
+  }
   if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/^torceu o pé/i,'torção do pé').replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^vomitou\b/i, 'vômitos').replace(/^(?:eu )?torci\b/i, 'torção de').replace(/^torção de o\b/i, 'torção do').replace(/lado esquerda/g, 'lado esquerdo');
   if (f.tipo === 'sintoma' && f.valor === 'sim' && f.origem === 'modelo') t = t.replace(/\bcomeçou\b/gi, 'com início').replace(/\bcom fala muito\b/gi, 'ao falar bastante').replace(/\bcólica piora\b/gi, 'cólica com piora').replace(/\bevacuação líquida\b/gi, 'fezes líquidas');
   if (f.valor === 'nao') return t.replace(/^nega\s+/i, '').replace(/^bateu a cabeça/i,'batida na cabeça').replace(/^fumar?$|^fuma\b.*/i,'tabagismo')
@@ -81,15 +97,46 @@ export function montar(conferencia) {
   // Um sintoma já contido em outra frase não se repete no texto. Ele continua
   // na auditoria, com a própria prova.
   const quando = t => normal(t).match(/\b(?:anteontem|ontem|hoje|agora|quando|ao|sempre|desde|manha|tarde|noite|madrugada)\b/g) || [];
-  const contido = (a, b) => quando(a.fato).every(w => quando(b.fato).includes(w)) && [...radicais(a.fato)].every(w => radicais(b.fato).has(w)) && numeros(a.fato).every(n => numeros(b.fato).includes(n));
+  // Equivalências de descrição, apenas quando as duas formas têm a mesma prova.
+  const equivalentes = t => t
+    .replace(/\b(?:agita[cç][aã]o (?:reduzida|diminu[ií]da|menor)|redu[cç][aã]o da agita[cç][aã]o|menos agitad[oa]|mais quiet[oa])\b/gi,'quieto')
+    .replace(/\b(?:respostas? presentes?|responsiv[oa]|responde)\b/gi,'responde');
+  const palavras = (f, outro) => radicais(f.pedaco === outro.pedaco && f.linha === outro.linha ?
+    equivalentes(f.fato) : f.fato);
+  const contido = (a, b) => !conferencia.tempos.has(a.id) && !conferencia.falasIncertas.has(a.id) &&
+    !conferencia.tempos.has(b.id) && !conferencia.falasIncertas.has(b.id) &&
+    quando(a.fato).every(w => quando(b.fato).includes(w)) && [...palavras(a,b)].every(w => palavras(b,a).has(w)) && numeros(a.fato).every(n => numeros(b.fato).includes(n));
+  const comTempo = new Set(conferencia.tempos.values());
   const positivos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim').filter((f, i, todos) =>
-    !todos.some((o, k) => k !== i && contido(f, o) && (!contido(o, f) || k < i)));
+    !todos.some((o, k) => k !== i && !comTempo.has(f.id) && contido(f, o) && (!contido(o, f) || comTempo.has(o.id) || k < i)));
   const negativos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'nao');
   if (positivos.length) {
-    const principal = positivos.find(f => queixa(f) && !/^(?:desde quando|ha quanto tempo|faz quanto tempo)/i.test(normal(f.pergunta || '')));
+    const principal = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim').find(f => !conferencia.tempos.has(f.id) && !conferencia.falasIncertas.has(f.id) && queixa(f) && !/^(?:desde quando|ha quanto tempo|faz quanto tempo)/i.test(normal(f.pergunta || '')));
     incluir('queixa_principal', principal ? queixa(principal) : AUSENTE, principal ? [principal] : []);
     const sujeito = conferencia.sujeitoHda || (mae ? 'Mãe' : acompanhante ? 'Acompanhante' : 'Paciente');
     for (const [i,f] of positivos.entries()) {
+      if (conferencia.tempos.has(f.id)) {
+        const alvo = conferencia.tempos.get(f.id);
+        const anterior = frases.find(a => a.campo === 'hda' && a.fatos.includes(alvo));
+        if (anterior) {
+          anterior.texto = anterior.texto.replace(/\.$/,'')+', '+f.fato+'.';
+          anterior.fatos.push(f.id);
+          anterior.provas = [...new Set([...anterior.provas,...f.provas])];
+        } else incluir('hda','Tempo informado: '+f.fato+'.',[f]);
+        continue;
+      }
+      if (conferencia.falasIncertas.has(f.id)) {
+        const termos = conferencia.falasIncertas.get(f.id);
+        let t = f.trecho;
+        for (const a of [...termos].reverse()) t = t.slice(0,a.inicio)+sugestaoVisivel(a)+t.slice(a.fim);
+        t = limpar(t);
+        const direta = termos.length && !/\b(?:nao|nunca|nem|sem|acho|parece|talvez|quase|se)\b/.test(normal(f.trecho));
+        if (direta) {
+          t = t.replace(/^(?:eu )?(?:tenho|sinto|estou com|estou sentindo)\s+/i,'');
+          incluir('hda',sujeito+' refere '+minuscula(t)+'.',[f]);
+        } else incluir('hda',sujeito+' refere: “'+t+'”.',[f]);
+        continue;
+      }
       const t = /^(?:vai para|irradia)/i.test(normal(f.pergunta || '')) && /^vai para /i.test(f.trecho) ? limpar(f.trecho).replace(/^vai para /i,'com irradiação para ') : detalhe(f);
       const texto = i === 0 ? minuscula(t) : t[0].toUpperCase()+t.slice(1);
       const complemento = /^(?:qual (?:o )?dedo|qual (?:a )?m[aã]o|qual (?:o )?lado|desde quando|ha quanto tempo|faz quanto tempo|qual dos dois|e (?:latej|apert|continua)|esta (?:latej|apert)|vai para|melhorou|piora|quanto deu|como e|de 0 a 10|de zero a dez|doi para|tosse seca ou)/i.test(normal(f.pergunta || ''));
@@ -100,7 +147,7 @@ export function montar(conferencia) {
         anterior.provas = [...new Set([...anterior.provas,...f.provas])];
       } else {
         const convertido = t !== limpar(f.fato) && [...verbos.values()].some(v => normal(t) === normal(v) || normal(t).startsWith(normal(v)+' '));
-        incluir('hda', (i === 0 ? sujeito+(convertido ? ' ' : ' refere ') : '')+texto+'.', [f]);
+        incluir('hda', (i === 0 ? sujeito+(convertido ? ' ' : /^(?:ele|ela)\b/i.test(t) ? ' refere que ' : ' refere ') : '')+texto+'.', [f]);
       }
     }
   }
@@ -169,7 +216,7 @@ export function montar(conferencia) {
   const resposta = { schema_version: TEXT_API_CONTRACT, result: docs };
   validateCoreTextResponse(resposta);
   return { cru: { schema_version: TEXT_API_CONTRACT, result: cru }, resposta, frases_cruas: frases, frases: audit, avisos,
-    revisao: { avisos: [...revisar(docs, transcricao), ...avisos.map(a => a.motivo)], medication_review: reviewMedicationVolume(transcricao, docs.medicacoes.replace(/\s*\[[^\]]+\?\]/g,'')) } };
+    revisao: { avisos: [...new Set([...revisar(docs, transcricao), ...avisos.map(a => a.motivo)])], medication_review: reviewMedicationVolume(transcricao, docs.medicacoes.replace(/\s*\[[^\]]+\?\]/g,'')) } };
 }
 
 export function prontuarioPorFatos(pedacos, transcricao, aoMontar = () => {}) {

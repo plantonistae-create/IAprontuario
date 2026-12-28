@@ -210,3 +210,24 @@ test('offline voice test accepts only counts and times for invented development 
     assert.equal(validateVoiceTest({ ...registro, ...extra }).ok, false);
   }
 });
+
+test('auditoria offline de fatos preserva tempo ligado e termo clínico incerto na serialização', async () => {
+  const { validateFactsOfflineAudit } = await import('../../core/schemas/radar-record.mjs');
+  const { prontuarioPorFatos } = await import('../../tools/core-offline/fatos/montar.mjs');
+  const { auditoria, resposta } = prontuarioPorFatos([{ id:'inventado#0',
+    pares:'1 P: O que sente? R: Tosse.\n2 P: Desde quando? R: Faz quatro dias.\n3 P: Outro sintoma? R: Não tenho dia cheia.',
+    saida:'1 | paciente | tem: tosse | não tem: -\n2 | nada\n3 | paciente | tem: vômito | não tem: diarreia' }]);
+  const recuperado = JSON.parse(JSON.stringify(auditoria));
+  assert.equal(validateFactsOfflineAudit(recuperado).ok,true);
+  const hda = recuperado.frases.filter(f => f.campo === 'hda');
+  assert.equal(hda.map(f => f.texto).join(' '),resposta.result.hda);
+  assert.deepEqual(hda[0].provas,['O que sente?','Tosse.','Desde quando?','Faz quatro dias.']);
+  assert.match(hda[0].texto,/tosse, há 4 dias/);
+  assert.match(hda[1].texto,/dia cheia \[diarreia\?\]/);
+  assert.deepEqual(hda[1].provas,['Outro sintoma?','Não tenho dia cheia.']);
+  assert.ok(recuperado.fatos.every(f => !/diarreia|vômito/.test(f.fato) && !f.confirmado_pelo_medico));
+  assert.equal(recuperado.elegivel_avaliacao,false);
+  assert.equal(recuperado.elegivel_treino,false);
+  hda[1].provas.pop();
+  assert.equal(validateFactsOfflineAudit(recuperado).ok,false);
+});
