@@ -381,7 +381,7 @@ function usaBase(base,de){
 }
 function abreAlarme(itens){
  alarme={itens,prazo:cx(PRAZO0),id:d}
- const meus=dx();usaBase(meus,meus.length?'da sua avaliação':'')
+ const meus=dx().map(x=>x.cid?x:{...x,id:(window.NexaModoConsulta?.SINT||[]).find(s=>clean(s.nome)===semDuvida(x.nome))?.id});usaBase(meus,meus.length?'da sua avaliação':'')
  if(!alarme.opcoes.length)usaBase([],'')
  modal('Sinais de alarme',`<div id=alarmeBox class=stack>${alarmeHtml()}</div>`);$('alarmeOK')?.focus({preventScroll:true})
 }
@@ -591,9 +591,9 @@ const textoDx=l=>cs(join(l.map(x=>x.nome)))
 const DXPADRAO=[['IVAS','J06.9','gripal'],['Gastroenterite aguda','A09','geca'],['Cefaleia','R51','cefaleia'],['Lombalgia','M54.5','lombar'],['ITU','N39.0','itu'],['Faringite aguda','J02.9','garganta'],['Dor abdominal','R10.4','dorabd'],['HAS','I10','pa']].map(([nome,cid,id])=>({nome,cid,id}))
 const meusDx=()=>Array.isArray(prefs?.diagnosticos)?prefs.diagnosticos:DXPADRAO
 // O que o NEXA ouviu o médico dizer nesta consulta. Só na tela: a frase não é salva.
-let ditas=[]
-window.addEventListener('nexa:hipoteses-ditas',e=>{ditas=e.detail?.itens||[];schedule()})
-window.addEventListener('nexa:consultation-reset',()=>{ditas=[]})
+let ditas=[],sintomasAuto=[]
+window.addEventListener('nexa:hipoteses-ditas',e=>{ditas=e.detail?.itens||[];sintomasAuto=e.detail?.sintomas||[];schedule()})
+window.addEventListener('nexa:consultation-reset',()=>{ditas=[];sintomasAuto=[]})
 const semDuvida=t=>clean(t).replace('?','')
 const fontesDx=l=>{const P=window.NexaRadarGuiadoCore,M=window.NexaModoConsulta?.DIAG||[],ids=new Set(l.map(x=>M.find(y=>semDuvida(y.nome)===semDuvida(x.nome))?.id||Object.values(P?.PROTOCOLOS||{}).find(p=>x.cid&&p.cid===x.cid)?.id).filter(Boolean)),v=new Map()
  for(const id of ids)for(const k of P?.PROTOCOLOS?.[id]?.f||[]){const f=P.FONTES[k];if(f)v.set(f[1],f[0])}
@@ -601,7 +601,7 @@ const fontesDx=l=>{const P=window.NexaRadarGuiadoCore,M=window.NexaModoConsulta?
 function dxHtml(){
  const l=dx(),tem=x=>l.some(y=>semDuvida(y.nome)===semDuvida(x.nome)),meus=meusDx().filter(x=>!tem(x)),ouvi=ditas.filter(x=>x.frase&&tem(x)),fontes=fontesDx(l)
  const linha=(x,i)=>`<div class=dxRow><small>${i?'Complementar':'Principal'}</small><b>${esc(cs(x.nome))}</b>${x.cid?b('dxCid:'+i,x.cid,'sm soft','copy',`title="Copiar este CID"`):'<small>sem CID</small>'}<div class=exBt>${i?b('dxPrincipal:'+i,'Tornar principal','sm ghost'):''}${b('dxDuvida:'+i,'?','sm '+(/\?$/.test(x.nome)?'on':'ghost'),'','title="Marcar como interrogada" aria-label="Interrogada"')}${ib('dxTira:'+i,'close','Remover '+x.nome)}</div></div>`
- return `${l.map(linha).join('')}${ouvi.map(x=>`<small class=dxOuvi>${x.medico?'Você disse':'Ouvido na consulta'}: “${esc(x.frase)}” Confira.</small>`).join('')}<div class=row id=dxMeus>${meus.map(x=>b('dxPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome,'sm','add')).join('')}${b('nav:diagnosticos','Editar meus botões','link sm')}</div>
+ return `${l.map(linha).join('')}${ouvi.map(x=>`<small class=dxOuvi>${x.medico?'Você disse':'Ouvido na consulta'}: “${esc(x.frase)}” Confira.</small>`).join('')}${l.some(ehSintoma)?'<small class=dxOuvi>Só os sintomas da queixa: não ouvi você dizer uma hipótese. Ao escolher uma, ela entra no lugar deles.</small>':''}<div class=row id=dxMeus>${meus.map(x=>b('dxPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome,'sm','add')).join('')}${b('nav:diagnosticos','Editar meus botões','link sm')}</div>
  <input type=search id=dxBusca autocomplete=off placeholder="${l.length?'Incluir diagnóstico complementar':'Buscar diagnóstico ou CID'}" aria-label="Buscar diagnóstico ou CID" value="${esc(dxBusca)}"><div class=row id=dxAchados>${dxLista()}</div>${fontes.length?`<details id=dxFontes><summary>Consultar diretriz</summary>${fontes.map(([u,t])=>`<p><a href="${esc(u)}" target=_blank rel="noopener noreferrer">${esc(t)}</a></p>`).join('')}</details>`:''}`
 }
 const dxBt=x=>b('dxPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome+(x.cid?' · '+x.cid:' · sem CID'),'sm')
@@ -625,7 +625,9 @@ function trocaDx(l){
  guardaDx(l);update(8,v.text);ponte()?.setAssessment?.(d.f[8],l[0]?.cid||'');syncFields();d.dxIA=ia;render()
  if(v.disputed)toast('Seu texto foi mantido. Confira a hipótese.')
 }
-function poeDx(x){const l=dx();dxBusca='';dxAchados=[];dxEsperaVez++;if(l.some(y=>clean(y.nome)===clean(x.nome)))return render();trocaDx([...l,{nome:String(x.nome).slice(0,160),cid:String(x.cid||'').slice(0,12)}])}
+// Sintoma colocado pelo NEXA sai quando o médico escolhe a hipótese; o que ele mesmo incluiu fica.
+const ehSintoma=x=>sintomasAuto.some(n=>clean(n)===clean(x.nome))
+function poeDx(x){const l=dx().filter(y=>!ehSintoma(y)||clean(y.nome)===clean(x.nome));dxBusca='';dxAchados=[];dxEsperaVez++;if(l.some(y=>clean(y.nome)===clean(x.nome)))return render();trocaDx([...l,{nome:String(x.nome).slice(0,160),cid:String(x.cid||'').slice(0,12)}])}
 
 // ───────── Exames e condutas do médico (Preferências e primeiro acesso) ─────────
 let exVar=0,rascunho=null

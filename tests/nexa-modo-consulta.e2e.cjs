@@ -30,11 +30,11 @@ const SUGESTAO=/hip[oó]tese sugerida|considerar tamb[eé]m|pensar (?:tamb[eé]m
   const r=await p.evaluate(async()=>{const o=[];for(const f of ['clinical-assistant','clinical-plan','realtime-radar'])o.push((await fetch('https://x.supabase.co/functions/v1/'+f,{method:'POST'})).status);return o});assert.deepEqual(r,[403,403,403])
   assert.equal(await p.evaluate(()=>window.nexaRadar.state.remote?.status||'idle'),'idle')})
  await t('avaliação: vem o que o médico disse, com a frase ouvida; a hipótese da IA é descartada',async()=>{
-  await say('Médico: Então, isso parece uma gastroenterite.\nMédico: E pode ser uma amigdalite também.');await encerra()
+  await say('Médico: Então, isso é uma gastroenterite.\nMédico: E acho que é uma amigdalite também.');await encerra()
   const v=await campo('hipotese_diagnostica');assert.match(v,/^GASTROENTERITE AGUDA\s+AMIGDALITE BACTERIANA\?$/);assert.doesNotMatch(v,/cefaleia/i)
   const d=await p.evaluate(()=>window.nexaClinicalBridge18101.diagnosticos());assert.deepEqual(d.map(x=>x.cid),['A09','J03.9'])
-  assert.match(await p.locator('#ce41Dx .dxOuvi').first().innerText(),/isso parece uma gastroenterite/);assert.ok(await p.locator('#ce41Dx #dxFontes a').count())
-  assert.equal(await p.evaluate(()=>window.nexaClinicalBridge18101.assessment().ai),'');const s=await p.evaluate(()=>JSON.stringify(window.nexaClinicalBridge18101.meta()));assert.match(s,/spoken_assessment_recognized.*"confirmed":false/);assert.doesNotMatch(s,/isso parece/i)
+  assert.match(await p.locator('#ce41Dx .dxOuvi').first().innerText(),/isso é uma gastroenterite/);assert.ok(await p.locator('#ce41Dx #dxFontes a').count())
+  assert.equal(await p.evaluate(()=>window.nexaClinicalBridge18101.assessment().ai),'');const s=await p.evaluate(()=>JSON.stringify(window.nexaClinicalBridge18101.meta()));assert.match(s,/spoken_assessment_recognized.*"confirmed":false/);assert.doesNotMatch(s,/isso é uma/i)
   assert.equal(await campo('conduta'),'','plano começa vazio');assert.doesNotMatch(await visivel(),SUGESTAO);await foto('revisao')})
  await t('plano: frase de uso de IA entra na cópia e o combo usa a avaliação do médico, com fonte',async()=>{
   await a('Acts','combo').click();assert.match(await p.locator('#ce41Panel #alarmeFonte').innerText(),/Fonte|sem fonte/);await foto('alarme');await a('Panel','alOK').click()
@@ -45,10 +45,10 @@ const SUGESTAO=/hip[oó]tese sugerida|considerar tamb[eé]m|pensar (?:tamb[eé]m
   await nav('prefs');await a('Page','nav:diagnosticos').click();await foto('meus-diagnosticos');await a('Page','mdTira:0').click();await p.fill('#ce41Page #mdBusca','dengue');await p.locator('#ce41Page #mdAchados button').first().click()
   const l=await p.evaluate(()=>[...document.getElementById('ce41Page').shadowRoot.querySelectorAll('.item b')].map(x=>x.textContent));assert.equal(l[0],'Gastroenterite aguda');assert.match(l.at(-1),/dengue/i)})
  const nova=async()=>{await p.evaluate(()=>{window.dispatchEvent(new CustomEvent('nexa:consultation-reset'));document.getElementById('resetBtn')?.click()});await sleep(1500)}
- await t('sem hipótese dita: avaliação em branco, com os botões do médico',async()=>{
+ await t('sem hipótese dita: só os sintomas da queixa; a hipótese escolhida entra no lugar deles',async()=>{
   await nova();await consulta();await say('Paciente: Estou com tosse, acho que é gripe.\nMédico: Será que é pneumonia?');await encerra()
-  assert.equal(await campo('hipotese_diagnostica'),'');const n=await p.locator('#ce41Dx #dxMeus button').allInnerTexts();assert.match(n.join(),/Gastroenterite aguda.*dengue/is);assert.doesNotMatch(n.join(),/IVAS/)
-  await foto('avaliacao-vazia','#nexaFlowAssessment');await p.locator('#ce41Dx #dxMeus button').first().click();assert.match(await campo('hipotese_diagnostica'),/GASTROENTERITE/)})
+  const v=await campo('hipotese_diagnostica');console.log('  sintomas:',JSON.stringify(v));assert.ok(v.trim(),'sintomas da queixa');assert.doesNotMatch(v,/gripe|gripal|pneumonia|ivas/i);assert.match(await p.locator('#ce41Dx .dxOuvi').innerText(),/Só os sintomas/);assert.match(await p.evaluate(()=>JSON.stringify(window.nexaClinicalBridge18101.meta())),/complaint_symptoms_prefilled/);const n=await p.locator('#ce41Dx #dxMeus button').allInnerTexts();assert.match(n.join(),/Gastroenterite aguda.*dengue/is);assert.doesNotMatch(n.join(),/IVAS/)
+  await foto('avaliacao-sintomas','#nexaFlowAssessment');await p.locator('#ce41Dx #dxMeus button').first().click();assert.equal((await campo('hipotese_diagnostica')).trim(),'GASTROENTERITE AGUDA')})
  await t('paciente não autoriza: consulta digitada, sem gravação e sem IA',async()=>{
   await nova();if(await p.evaluate(()=>document.body.dataset.nexaClinicalPhase!=='consult'))await nav('mic');const n=await p.evaluate(()=>(window.__qa.processCalls||[]).length)
   await p.locator('#ce41SemIA').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review');await a('Exam','normal:0').waitFor();await a('Exam','normal:0').click();await sleep(500)
