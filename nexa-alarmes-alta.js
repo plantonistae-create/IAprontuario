@@ -108,6 +108,8 @@ const prazo=itens=>{const l=chavesDe(itens).map(k=>PRAZO[k]);return ['dengue','4
 // Documentos consultados em 27/12/2026. Sem entrada: vale a ficha aprovada do Radar, sem orientação de alta localizada.
 const N='https://www.nhs.uk/conditions/'
 const FONTES={
+ avc:['Ministério da Saúde: sinais de alerta do AVC','https://www.gov.br/saude/pt-br/assuntos/noticias/2022/outubro/dia-mundial-do-avc-ministerio-da-saude-alerta-para-os-tipos-sintomas-e-prevencao'],
+ _neuro:['Ministério da Saúde: sinais de alerta do AVC','https://www.gov.br/saude/pt-br/assuntos/noticias/2022/outubro/dia-mundial-do-avc-ministerio-da-saude-alerta-para-os-tipos-sintomas-e-prevencao'],
 dengue:['Ministério da Saúde: fluxograma do manejo clínico da dengue','https://www.gov.br/saude/pt-br/composicao/svsa/coes/arboviroses/publicacoes/fluxograma-do-manejo-clinico-da-dengue.pdf'],
 gripal:['Ministério da Saúde: Guia de Influenza 2023','https://goias.gov.br/saude/wp-content/uploads/sites/34/2012/06/guia_tratamento-influenza-2023-d45.pdf'],
 geca:['Ministério da Saúde: cartaz de manejo da diarreia','https://goias.gov.br/saude/wp-content/uploads/sites/34/2013/08/cartaz-do-manejo-de-paciente-com-diarreia-aguda-fb3.pdf'],
