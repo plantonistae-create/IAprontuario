@@ -25,7 +25,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
  try{
   browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
-   const page=await browser.newPage({viewport,permissions:['microphone']});page.setDefaultTimeout(20000);
+   const page=await browser.newPage({viewport,permissions:['microphone']});await page.addInitScript(()=>{window.NEXA_MODO_CONSULTA=false}); /* Radar 3.3: código legado, fora da tela do médico */page.setDefaultTimeout(20000);
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&window.nexaContinuousSoap1811&&window.nexaRadarAutoReview1812&&window.nexaRadarPsMode18131&&document.getElementById('nfStart'));

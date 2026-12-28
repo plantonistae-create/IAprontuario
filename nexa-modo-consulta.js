@@ -1,0 +1,112 @@
+/* NEXA modo consulta (decisão do proprietário, 27/12/2026).
+ * O NEXA documenta e mostra roteiros e fontes. Não sugere hipótese, CID, conduta, destino nem prescrição.
+ * 1) Barra, no próprio navegador, as chamadas de IA que sugerem (assistente, plano clínico, análise remota do Radar).
+ * 2) Descarta hipótese, CID, orientação e pergunta escritas pela IA na estruturação: `limpar`.
+ * 3) A avaliação só nasce do que o médico DISSE (`ouvirHipoteses`: regras locais, sem rede e sem OpenAI) ou escolheu.
+ * 4) Frase de uso de IA (CFM 2.454/2026) para o fim do registro copiado.
+ * Lógica pura exportada para teste; o que toca a página fica no fim. */
+(root=>{
+'use strict'
+const VERSAO='modo-consulta/1.0'
+const ativo=()=>root.NEXA_MODO_CONSULTA!==false
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()
+
+// ───── diagnósticos que o médico pode dizer: [nome, CID-10, expressão sem acento, ficha do Radar] ─────
+// Os específicos vêm antes dos gerais: o trecho já reconhecido não conta de novo.
+const DIAG=[
+ ['Pneumonia bacteriana','J15.9',/pneumonia bacteriana/],['Pneumonia viral','J12.9',/pneumonia viral/],['Pneumonia','J18.9',/pneumonia|broncopneumonia/],
+ ['Gastroenterite aguda','A09',/gastr\w*enter\w+(?: aguda| viral| infecciosa)?|\bgeca\b|infeccao intestinal|diarreia aguda/,'geca'],
+ ['IVAS','J06.9',/\bivas\b|infeccao (?:de|das) vias aereas(?: superiores)?|resfriado(?: comum)?|virose respiratoria/,'gripal'],
+ ['Síndrome gripal','J11.1',/sindrome gripal|\bgripe\b|influenza/,'gripal'],['COVID-19','U07.1',/\bcovid\b(?:.?19)?/],['Virose','B34.9',/\bvirose\b|infeccao viral|quadro viral/],
+ ['Amigdalite bacteriana','J03.9',/amigdalite(?: aguda| bacteriana| purulenta)?/,'garganta'],['Faringite aguda','J02.9',/faring\w+(?: aguda| viral)?|infeccao de garganta/,'garganta'],
+ ['Rinossinusite','J01.9',/(?:rino)?.?sinusite(?: aguda| bacteriana)?/,'sinusite'],['Rinite alérgica','J30.4',/rinite(?: alergica)?/],['Otite média aguda','H66.9',/otite media(?: aguda)?/,'ouvido'],['Otite externa','H60.9',/otite externa/,'ouvido'],['Otite','H66.9',/\botite\b|infeccao (?:de|no) ouvido/,'ouvido'],
+ ['Bronquiolite','J21.9',/bronquiolite/],['Bronquite aguda','J20.9',/bronquite(?: aguda)?/],['Crise de asma','J45.9',/(?:crise de |exacerbacao de |exacerbacao da )?\basma\b|broncoespasmo/,'dispneia'],['DPOC exacerbada','J44.1',/(?:exacerbacao (?:de|do) )?\bdpoc\b(?: exacerbad[oa]| descompensad[oa])?/,'dispneia'],
+ ['Pielonefrite','N10',/pielonefrite/,'itu'],['ITU','N39.0',/\bitu\b|infeccao (?:urinaria|de urina|do trato urinario)|cistite/,'itu'],['Cólica renal','N23',/colica (?:renal|nefretica|de rim)|calculo renal|pedra no rim/,'colica'],
+ ['Dengue','A90',/\bdengue\b/,'dengue'],['Migrânea','G43.9',/migranea|enxaqueca/,'cefaleia'],['Cefaleia tensional','G44.2',/cefaleia tensional|dor de cabeca tensional/,'cefaleia'],['Cefaleia','R51',/cefaleia/,'cefaleia'],
+ ['Lombociatalgia','M54.4',/lombociatalgia|ciatalgia|dor (?:no )?ciatico/,'lombar'],['Lombalgia','M54.5',/lombalgia/,'lombar'],['Cervicalgia','M54.2',/cervicalgia|torcicolo/,'cervical'],
+ ['Crise de gota','M10.9',/(?:crise de |artrite por )\bgota\b/,'articular'],['Entorse','T14.3',/entorse/,'membro'],['Fratura','T14.2',/fratura/,'membro'],['Contusão','T14.0',/contusao/,'membro'],['Trombose venosa profunda','I80.2',/trombose(?: venosa(?: profunda)?)?|\btvp\b/,'membro'],
+ ['Apendicite aguda','K35.8',/apendicite(?: aguda)?/,'dorabd'],['Colecistite aguda','K81.0',/colecistite(?: aguda)?/,'dorabd'],['Cólica biliar','K80.2',/colica biliar|pedra na vesicula|colelitiase/,'dorabd'],['Pancreatite aguda','K85.9',/pancreatite(?: aguda)?/,'dorabd'],['Diverticulite','K57.9',/diverticulite/,'dorabd'],
+ ['Gastrite','K29.7',/gastrite/,'azia'],['DRGE','K21.9',/\bdrge\b|refluxo(?: gastroesofagico)?/,'azia'],['Dispepsia','K30',/dispepsia/,'azia'],['Constipação','K59.0',/constipacao|prisao de ventre|intestino preso/,'constip'],['Doença hemorroidária','K64.9',/hemorroid\w+/,'hemdig'],
+ ['Infarto agudo do miocárdio','I21.9',/infarto(?: agudo do miocardio)?|\biam\b/,'toracica'],['Síndrome coronariana aguda','I24.9',/sindrome coronariana(?: aguda)?|\bsca\b/,'toracica'],['Dor torácica musculoesquelética','R07.3',/dor (?:toracica )?(?:musculoesqueletica|muscular no peito)|costocondrite/,'toracica'],['Fibrilação atrial','I48.9',/fibrilacao atrial/,'palpita'],['Insuficiência cardíaca descompensada','I50.9',/insuficiencia cardiaca(?: descompensada)?/],
+ ['Embolia pulmonar','I26.9',/embolia(?: pulmonar)?|\btep\b/],['AVC','I64',/\bavc\b|derrame cerebral/,'avc'],['HAS','I10',/hipertens\w+(?: arterial)?(?: descompensada)?|pressao alta|pico hipertensivo/,'pa'],
+ ['Vertigem posicional','H81.1',/\bvppb\b|vertigem posicional/,'tontura'],['Labirintite','H83.0',/labirintite/,'tontura'],['Síncope','R55',/sincope/,'tontura'],
+ ['Celulite','L03.9',/celulite/,'pele'],['Erisipela','A46',/erisipela/,'pele'],['Abscesso cutâneo','L02.9',/abscesso|furunculo/,'pele'],['Herpes zoster','B02.9',/zoster|cobreiro/,'lesaopele'],['Escabiose','B86',/escabiose|\bsarna\b/,'lesaopele'],['Dermatite de contato','L25.9',/dermatite(?: de contato)?/,'lesaopele'],['Micose','B36.9',/micose|\btinea\b/,'lesaopele'],
+ ['Urticária','L50.9',/urticaria/,'alergia'],['Anafilaxia','T78.2',/anafilaxia|choque anafilatico/,'alergia'],['Reação alérgica','T78.4',/reacao alergica|quadro alergico/,'alergia'],
+ ['Conjuntivite','H10.9',/conjuntivite/,'olho'],['Terçol','H00.0',/tercol|hordeolo/,'olho'],['Crise de ansiedade','F41.9',/(?:crise de |transtorno de )?ansiedade|crise de panico/,'mental'],['Depressão','F32.9',/\bdepressao\b/,'mental'],
+ ['Hipoglicemia','E16.2',/hipoglicemia/,'glicemia'],['Diabetes descompensado','E14.9',/diabetes descompensad[oa]|cetoacidose/,'glicemia'],['Desidratação','E86',/desidratacao/],['Anemia','D64.9',/\banemia\b/],
+ ['Vaginose ou candidíase','N76.0',/candidiase|vaginose|vulvovaginite/,'corrimento'],['Leptospirose','A27.9',/leptospirose/],['Meningite','G03.9',/meningite/],['Sepse','A41.9',/\bsepse\b/],['Abscesso dentário','K04.7',/abscesso (?:dentario|no dente)/,'dente'],['Epistaxe','R04.0',/epistaxe/,'epistaxe'],['TCE leve','S09.9',/\btce\b|traumatismo craniano/,'tce']
+].map(([nome,cid,re,id])=>({nome,cid,id:id||null,re:new RegExp(re.source,'g')}))
+
+// ───── a fala do médico ─────
+// Só conta quando a frase tem jeito de conclusão de médico. Pergunta, relato do paciente, história antiga e fala de terceiros não contam.
+const QUEM=/^(medic[oa]|profissional|doutora?|paciente|acompanhante|mae|pai|familiar)\s*:\s*/
+const GATILHO=/^e (?:um|uma|so|mais)\b|\b(?:(?:isso|isto|quadro|caso|sintomas|aqui|voce|senhora?|ele|ela)\b.{0,24}\bparecem?|parecem? (?:muito |mesmo |mais |bastante )*(?:ser|com|uma?|que (?:e|seja))|(?:estou|to) (?:pensando|suspeitando)|(?:minha|a|principal) (?:principal )?(?:hipotese|suspeita|impressao)|diagnostico(?: e| de| seria| fica| provavel)|(?:voce|senhora?|ele|ela|paciente|crianca|bebe) (?:esta|ta) com|o que (?:voce|o senhor|a senhora|ele|ela) tem e|quadro (?:e |tipico |compativel |sugestivo |clinico )*(?:de|com)|compativel com|sugestivo de|(?:trata-se|se trata) de|(?:vou|vamos) tratar como|suspeito de|(?:pode|deve) ser|(?:isso|isto|aqui) (?:e|seria)|(?:descartar|afastar|excluir)|nao descarto)\b/
+const DUVIDA=/\b(pode ser|talvez|suspeit\w+|sera que|descartar|afastar|excluir|nao descarto|em duvida|possivel|possivelmente|nao tenho certeza)\b/
+const ANTIGO=/\b(ja (?:tive|teve)|tive|tinha|historia de|historico de|antecedentes?|ano passado|quando (?:era|eu era)|na familia|(?:minha|meu|sua|seu) (?:mae|pai|irma\w*|av[oa]|marido|esposa|filh\w+|tia|tio|prim[oa]|vizinh\w+))\b/
+const RELATO=/\b(doutora?|disse(?:ram)? que|falou que|falaram que|me falaram|eu acho que (?:estou|to|peguei)|(?:eu )?(?:estou|to) com|eu tenho|peguei)\b/
+const NEGA=/\b(?:nao (?:e|esta|parece|tem (?:cara|jeito) de|acho que (?:e|seja)|se trata de|deve ser)|sem sinais? de|descarto|descartad[oa]|afastad[oa]|excluid[oa])\b/
+// "…, tá bom?" no fim não faz da frase uma pergunta.
+const FECHO=/,?\s*(?:t[áa](?: bom| certo)?|certo|ok|viu|entendeu|n[ée]|beleza)\s*\?\s*$/i
+function partes(t){
+ const out=[]
+ for(const linha of String(t||'').split(/\n+/)){
+  const m=linha.match(/^\s*([A-Za-zÀ-ú]{2,14})\s*:\s*/),quem=m&&QUEM.test(norm(m[1])+':')?norm(m[1]):''
+  for(const f of (quem?linha.slice(m[0].length):linha).match(/(?:[^.?!]|\.(?=\d))+[.?!]*/g)||[]){const x=f.trim().replace(FECHO,'');if(x)out.push({f:x,quem})}
+ }
+ return out
+}
+/** Hipóteses que o médico disse, na ordem em que apareceram: [{nome,cid,id,frase}]; "?" no nome quando houve dúvida. */
+function ouvirHipoteses(texto){
+ const l=[]
+ for(const {f,quem} of partes(texto)){
+  if(/\?\s*$/.test(f)||/^(paciente|acompanhante|mae|pai|familiar)$/.test(quem))continue
+  let t=norm(f).replace(/[.!]+$/,'')
+  if(!quem&&RELATO.test(t))continue
+  if(ANTIGO.test(t))continue
+  // Cada oração por vez: "não é pneumonia, parece uma bronquite".
+  let ligado=false
+  for(const o of t.split(/,|;| mas | porem /).map(x=>x.trim())){
+   const nega=o.match(NEGA),g=o.match(GATILHO);if(g&&!nega)ligado=true
+   if(!nega&&!g&&!ligado)continue
+   let resto=nega&&!/nao descarto/.test(o)?o.slice(nega.index):g?o.slice(g.index):o
+   const sai=!!nega&&!/nao descarto/.test(o),achados=[]
+   for(const d of DIAG){d.re.lastIndex=0;let m;while((m=d.re.exec(resto))){achados.push({d,i:m.index});resto=resto.slice(0,m.index)+' '.repeat(m[0].length)+resto.slice(m.index+m[0].length)}}
+   achados.sort((a,b)=>a.i-b.i)
+   const duvida=DUVIDA.test(o)||(achados.length>1&&/ ou /.test(o))
+   for(const {d} of achados){
+    const n=l.findIndex(x=>x.d===d)
+    if(n>=0)l.splice(n,1)
+    if(!sai)l.push({d,nome:d.nome+(duvida?'?':''),cid:d.cid,id:d.id,frase:f.slice(0,160)})
+   }
+   if(sai)ligado=false
+  }
+ }
+ return l.slice(0,6).map(({d,...x})=>x)
+}
+
+// ───── o que a IA escreveu sem o médico ter dito ─────
+const SO_MEDICO=['hipotese_diagnostica','meta_cid','orientacoes_alta','sugestoes_perguntas','conduta']
+/** Campos da estruturação sem hipótese, CID, conduta, orientação ou perguntas da IA. */
+const limpar=campos=>{const o={...(campos||{})};if(ativo())for(const k of SO_MEDICO)if(k in o)o[k]='';return o}
+/** Hipótese que o servidor TRANSCREVEU da fala do médico; só vale quando ele declara essa origem. O CID vem da nossa lista, nunca do servidor. */
+const doServidor=p=>p?.assessment_source!=='physician_spoken'?[]:String(p.fields?.hipotese_diagnostica||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,6).map(x=>{const n=norm(x),d=DIAG.find(d=>{d.re.lastIndex=0;return d.re.test(n)});return{nome:x.slice(0,160),cid:d?.cid||'',id:d?.id||null,frase:''}})
+
+const FRASE='Texto transcrito e organizado com apoio de inteligência artificial (NEXA), com ciência do paciente e revisão do médico.'
+const FRASE_SEM='Paciente optou por atendimento sem uso de inteligência artificial.'
+/** meta: processamento desta consulta. Sem IA usada, sem frase. */
+const fraseIA=meta=>!ativo()||!meta?'':meta.sem_ia===true?FRASE_SEM:(meta.provider||meta.model||(Array.isArray(meta.stages)&&meta.stages.length))?FRASE:''
+
+// ───── chamadas barradas ─────
+const BARRADAS=/\/functions\/v1\/(clinical-assistant|clinical-plan|realtime-radar)(?:[/?#]|$)/
+const barrada=url=>ativo()&&BARRADAS.test(String(url||''))
+const api={VERSAO,ativo,ouvirHipoteses,limpar,doServidor,fraseIA,barrada,DIAG:DIAG.map(({nome,cid,id})=>({nome,cid,id})),FRASE,FRASE_SEM}
+if(typeof module==='object'&&module.exports){module.exports=api;return}
+root.NexaModoConsulta=Object.freeze(api)
+const original=root.fetch
+if(typeof original==='function')root.fetch=function(entrada,opcoes){
+ const url=typeof entrada==='string'?entrada:entrada?.url||String(entrada||'')
+ if(barrada(url))return Promise.resolve(new Response(JSON.stringify({error:'Recurso desligado: o NEXA não sugere hipótese, conduta nem destino.'}),{status:403,headers:{'Content-Type':'application/json'}}))
+ return original.call(this===undefined?root:this,entrada,opcoes)
+}
+if(ativo())root.document.documentElement.dataset.nexaModo='consulta'
+})(typeof window!=='undefined'?window:globalThis)

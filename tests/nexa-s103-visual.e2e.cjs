@@ -12,7 +12,7 @@ async function main(){
   const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});const rep={};
   try{
     for(const [label,vp] of [['desktop',{width:1440,height:1000}],['mobile',{width:390,height:844}]]){
-      const ctx=await browser.newContext({viewport:vp,permissions:['microphone'],serviceWorkers:'block'}),page=await ctx.newPage();page.setDefaultTimeout(40000);page.on('dialog',d=>d.accept());const errs=[];page.on('pageerror',e=>errs.push(e.message));
+      const ctx=await browser.newContext({viewport:vp,permissions:['microphone'],serviceWorkers:'block'}),page=await ctx.newPage();await page.addInitScript(()=>{window.NEXA_MODO_CONSULTA=false});page.setDefaultTimeout(40000);page.on('dialog',d=>d.accept());const errs=[];page.on('pageerror',e=>errs.push(e.message));
       const origin='http://127.0.0.1:'+port;await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await ctx.routeWebSocket('**/*',ws=>ws.close());
       await page.goto(origin,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.currentProf?.clinical_access&&window.nexaRadar&&document.getElementById('nfStart'));

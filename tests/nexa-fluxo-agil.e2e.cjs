@@ -33,9 +33,10 @@ const kind=process.argv[2]||'chromium',largura=Number(process.argv[3])||1440,fot
   await a('Exam','custom:0').click();const tx=p.locator('#ce41Exam [data-extexto="0"]');await tx.fill('REG, desidratado +/4+');await tx.blur();await sleep(500);assert.match(await campo('exame_fisico'),/ESTADO GERAL: REG, DESIDRATADO/);await a('Exam','custom:0').click()
   await a('Exam','drop:3').click();assert.doesNotMatch(await campo('exame_fisico'),/CARDIO/)})
  await t('plano: combo de alta sem repetir, atestado com um toque, lista acompanha o texto',async()=>{
-  await a('Acts','combo').click();const txt=p.locator('#ce41Panel #alarmeTxt');assert.match(await txt.inputValue(),/SANGUE NAS FEZES/,'sinais da hipótese do Radar');await foto('sinais-alarme')
+  const txt=p.locator('#ce41Panel #alarmeTxt');await a('Acts','combo').click();assert.doesNotMatch(await p.locator('#ce41Panel').innerText(),/do radar/i);assert.doesNotMatch(await txt.inputValue(),/SANGUE NAS FEZES/,'nada vem do Radar');await p.keyboard.press('Escape');await sleep(300);if(await a('Panel','close').isVisible().catch(()=>false))await a('Panel','close').click()
+  await p.locator('#ce41Dx #dxMeus button',{hasText:'Gastroenterite'}).click();await a('Acts','combo').click();assert.match(await txt.inputValue(),/SANGUE NAS FEZES/,'sinais da avaliação do médico');await foto('sinais-alarme')
   await a('Panel','alTroca:0').click();assert.doesNotMatch(await txt.inputValue(),/sangue nas fezes/i);await p.locator('#ce41Panel #alarmePrazo').fill('se não houver melhora em 48 horas')
-  await a('Panel','alOK').click();const x=await plano();assert.equal(x.split('\n').length,4,x);assert.match(x,/HIPÓTESE DIAGNÓSTICA.*\n.*VÔMITOS REPETIDOS, .*OU PIORA CLÍNICA, E REAVALIAÇÃO SE NÃO HOUVER MELHORA EM 48 HORAS\.\n.*COMPREENS/)
+  await a('Panel','alOK').click();const x=await plano();assert.equal(x.split('\n').length,3,x);assert.match(x,/HIPÓTESE DIAGNÓSTICA.*\n.*VÔMITOS REPETIDOS, .*OU PIORA CLÍNICA, E REAVALIAÇÃO SE NÃO HOUVER MELHORA EM 48 HORAS\.\n.*COMPREENS/)
   await a('Acts','combo').click();assert.equal(await plano(),x);await a('Acts','act:8').click();assert.equal(await plano(),x)
   await a('Acts','undoAct').click();assert.doesNotMatch(await plano(),/ALARME|VÔMITOS/);await a('Acts','combo').click();await p.locator('#ce41Panel details summary').click();await p.locator('#ce41Panel #alarmeCid').fill('J06');await p.locator('#ce41Panel #alarmeAchados button').first().click();assert.match(await txt.inputValue(),/FALTA DE AR/)
   await p.locator('#ce41Panel details summary').click();await p.locator('#ce41Panel #alarmeCid').fill('A90');await p.locator('#ce41Panel #alarmeAchados button').first().click();assert.match(await p.locator('#ce41Panel #alarmePrazo').inputValue(),/5º DIA/,'dengue sugere o prazo do Ministério');await foto('sinais-dengue')
@@ -43,15 +44,15 @@ const kind=process.argv[2]||'chromium',largura=Number(process.argv[3])||1440,fot
   await a('Acts','undoAct').click();await a('Acts','combo').click();await p.locator('#ce41Panel #alarmeSalva').check();await txt.fill('meu sinal de teste, febre');await txt.press('Enter');assert.match(await plano(),/EM CASO DE MEU SINAL DE TESTE, FEBRE OU PIORA/)
   await a('Acts','undoAct').click();await a('Acts','combo').click();assert.equal(await txt.inputValue(),'MEU SINAL DE TESTE, FEBRE','lembra o texto do médico');await a('Panel','alOK').click();const y=await plano()
   await a('Acts','act:7').click();await a('Panel','dias:2').click();assert.match(await plano(),/POR 2 DIA/)
-  await p.locator('#conductRecordText').fill(y);await sleep(600);assert.doesNotMatch(await p.evaluate(()=>document.getElementById('ce41Acts').shadowRoot.querySelector('.actlist, #act41').innerText),/POR 2 DIA/i);await foto('plano')})
+  await p.locator('#conductRecordText').fill(y);await sleep(600);assert.doesNotMatch(await p.evaluate(()=>document.getElementById('ce41Acts').shadowRoot.querySelector('.actlist, #act41').innerText),/POR 2 DIA/i);await a('Dx','dxTira:0').click();await foto('plano')})
  await t('avaliação: principal e complementares, CID separado, SOAP e contínuo',async()=>{
   await p.locator('#ce41Dx #dxBusca').fill('ivas');await p.locator('#ce41Dx #dxBusca').press('Enter');await p.locator('#ce41Dx #dxBusca').fill('cefal');await p.locator('#ce41Dx #dxBusca').press('Enter')
   assert.match(await campo('hipotese_diagnostica'),/IVAS[\s\S]*CEFALEIA/i);const d=await p.evaluate(()=>window.nexaClinicalBridge18101.diagnosticos());assert.equal(d.length,2);assert.ok(d[0].cid&&d[1].cid)
   await a('Dx','dxPrincipal:1').click();assert.match(await p.evaluate(()=>window.nexaClinicalBridge18101.diagnosticos()[0].nome),/Cefaleia/);await a('Dx','dxDuvida:1').click();assert.match(await campo('hipotese_diagnostica'),/IVAS\?/);await foto('avaliacao')
   await p.evaluate(()=>window.nexaContinuousSoap1811.setMode('soap'));await sleep(800)
   const parte=async k=>{await p.locator(`[data-ce41-bar="${k}"]`).click();await sleep(250);return cola()}
-  assert.match(await parte('O'),/^SINAIS VITAIS: .*130x80[\s\S]*ABDOMINAL/i);assert.doesNotMatch(await parte('A'),/CID/);assert.equal(await parte('cid'),[d[1].cid,d[0].cid].join(', '));assert.equal((await parte('P')).split('\n').length,4);assert.ok(await parte('S'))
-  assert.equal(await p.locator('#ce41Bar .feito').count(),5);await foto('copia')
+  assert.match(await parte('O'),/^SINAIS VITAIS: .*130x80[\s\S]*ABDOMINAL/i);assert.doesNotMatch(await parte('A'),/CID/);assert.equal(await parte('cid'),[d[1].cid,d[0].cid].join(', '));{const pl=(await parte('P')).split('\n');assert.equal(pl.length,4);assert.match(pl[3],/INTELIGÊNCIA ARTIFICIAL/)};assert.ok(await parte('S'))
+  assert.deepEqual(await p.locator('#ce41Bar .feito').evaluateAll(l=>l.map(x=>x.dataset.ce41Bar)),['S','O','A','cid','P']);await foto('copia')
   assert.match(await p.evaluate(()=>window.nexaContinuousSoap1811.composeSoap()),new RegExp('CID: '+d[1].cid+', '+d[0].cid))})
  await t('preferências: textos do médico valem no exame e no plano, e o combo é dele',async()=>{
   await nav('prefs');await a('Page','nav:exames').click();await p.fill('#ce41Page [data-edexame="0"]','Meu estado geral');await a('Page','salvaExames').click();await foto('meus-exames')

@@ -1,5 +1,7 @@
 /* NEXA Radar guiado: lógica pura: sem rede, sem DOM, sem chamada paga, sem escrita no prontuário.
- * Conteúdo clínico em nexa-radar-roteiros.js. Faixas de vitais, avisos combinados e os 48 roteiros aprovados pelo proprietário em 25/12/2026. */
+ * Conteúdo clínico em nexa-radar-roteiros.js. Faixas de vitais e os 48 roteiros aprovados pelo proprietário em 25/12/2026.
+ * Modo consulta (decisão do proprietário, 27/12/2026): a queixa dita abre um roteiro FIXO de diretriz, com fonte e caminho visíveis. Não calcula hipótese, não conclui, não avisa combinação e não propõe conduta.
+ * No estado, `hipoteses` e `sugeridas` são nomes antigos mantidos pelo formato salvo: guardam roteiros abertos e outras queixas ditas. */
 (function(root,factory){const no=typeof module==='object'&&module.exports;const api=factory(no?require('./nexa-radar-roteiros.js'):root.NexaRadarRoteiros);if(no)module.exports=api;else root.NexaRadarGuiadoCore=api})(globalThis,dados=>{
 'use strict'
 const {BANCO,ROTEIROS,FONTES,VERSAO}=dados
@@ -58,6 +60,18 @@ function lerVital(k,raw){
 // Faixa = [baixo até, limítrofe baixo até, normal até, limítrofe alto até]; acima do último = alto.
 const faixa=(n,[b,lb,nm,la])=>n<=b?'baixo':n<=lb?'limitrofe':n<=nm?'normal':n<=la?'limitrofe':'alto'
 const ADULTO={fc:[40,50,90,110],fr:[8,11,20,20],sat:[93,95,100,100],t:[35,35,37.3,38]}   // NEWS2 + SBP (febre > 37,3)
+// Faixa de referência para consulta, sem dizer se o valor está alto ou baixo.
+function referencia(k,perfil){
+  const p=perfil||{};if(!p.faixa)return ''
+  const n=x=>String(x).replace('.',','),ped=IDADES[p.faixa],id=idadeDe(p)
+  if(k==='sat')return !ped&&p.co2==='sim'?'88 a 92':'96 a 100'
+  if(k==='t')return '35,1 a '+n(ADULTO.t[2])
+  if(!ped)return {pas:'101 a 139',pad:'até 89',fc:'51 a 90',fr:'12 a 20'}[k]||''
+  if(!id)return ''
+  if(k==='pas'||k==='pad')return ''                             // depende de percentil por sexo, idade e altura
+  const l=k==='fc'?id[2]:id[3];return l[1]+' a '+l[2]
+}
+const FONTE_REF='Referência: NEWS2 no adulto; Fleming, Lancet 2011, na criança.'
 const DPOC_SAT=[85,87,100,100]   // NEWS2, escala 2: só quando o médico marca que retém CO2
 const CRIANCA={sat:[91,95,100,100],t:[35,35,37.3,38.9]}
 const pam=v=>(v.pas+2*v.pad)/3
@@ -113,6 +127,9 @@ const ESSENCIAIS=[
 const BANCOQ=Object.fromEntries(Object.entries(BANCO).map(([id,q])=>[id,Q(id,q)]))
 const montaQ=x=>{const m=x.match(/^([!~*]*)(\w+)(?:<(\w+))?$/);return{...BANCOQ[m[2]],alarme:m[1].includes('!'),risco:m[1].includes('*'),semFonte:m[1].includes('~'),depende:m[3]||null}}
 const PROTOCOLOS=Object.fromEntries(ROTEIROS.map(r=>[r.id,{...r,perguntas:r.p.map(montaQ),escuta:(r.escuta||[]).map(montaQ)}]))
+// O que aparece na tela é a queixa, em palavras do paciente, nunca um diagnóstico.
+const QUEIXA={avc:'Fraqueza ou fala enrolada',toracica:'Dor no peito',alergia:'Coceira ou inchaço de repente',convulsao:'Convulsão',dispneia:'Falta de ar',tce:'Pancada na cabeça',cefaleia:'Dor de cabeça',febreinf:'Febre na criança',dengue:'Febre com dor no corpo',gripal:'Tosse ou coriza',geca:'Diarreia',dorabd:'Dor na barriga',lombar:'Dor nas costas',colica:'Dor no rim',itu:'Ardência ao urinar',garganta:'Dor de garganta',ouvido:'Dor de ouvido',tontura:'Tontura ou desmaio',pa:'Pressão alta',membro:'Dor ou trauma em braço ou perna',pele:'Ferida ou vermelhidão na pele',olho:'Olho vermelho ou com dor',sangramento:'Sangramento vaginal',mental:'Ansiedade ou tristeza',malestar:'Mal-estar ou fraqueza',palpita:'Palpitação',hemdig:'Sangue no vômito ou nas fezes',ictericia:'Pele ou olho amarelo',azia:'Azia ou queimação',vomitos:'Vômito ou enjoo',constip:'Intestino preso',glicemia:'Açúcar alto ou baixo',corrimento:'Corrimento vaginal',ist:'Lesão ou secreção genital',testiculo:'Dor no testículo',articular:'Junta inchada',cervical:'Dor no pescoço',epistaxe:'Sangramento no nariz',sinusite:'Dor ou peso no rosto',lesaopele:'Coceira ou mancha na pele',intox:'Contato com substância ou abstinência',peconhento:'Picada de animal',agitacao:'Agitação ou confusão',exposicao:'Exposição sexual ou a material',febread:'Febre',gestante:'Queixa na gestação',queimadura:'Queimadura',dente:'Dor de dente'}
+const nomeQueixa=id=>QUEIXA[id]||''
 const MAX_PERGUNTAS=5   // decisão do proprietário, registrada no CLAUDE.md
 const MAX_HIPOTESES=2
 // Une as hipóteses intercalando; pergunta repetida aparece uma vez, com alarme se for alarme em qualquer uma.
@@ -320,45 +337,15 @@ function ouvirTrecho(estado,linha){
     const r=valorDe(q,t,{resposta:false,original:linha});if(r&&anotar(estado,q.id,{...r,origem:'conversa',frase:linha.trim()}))marcadas.push(q.id)}
   cruzar(estado);return marcadas
 }
-// Uma resposta pode apontar outra hipótese. Só SUGERE: quem inclui é o médico.
 const CRUZA={deficit:'avc',dorpeito:'toracica',convulsao:'convulsao',sangdig:'hemdig',morte:'mental',incboca:'alergia',faltaar:'dispneia',gravida:'gestante',amarelo:'ictericia',palpita:'palpita',dortest:'testiculo'}
 const sim=(e,...ids)=>ids.some(id=>e.respostas[id]?.v==='Sim')
-function cruzar(estado){
+function cruzar(estado){   // resposta que é outra queixa oferece o roteiro dela; quem abre é o médico
   for(const[q,h]of Object.entries(CRUZA))if(sim(estado,q))sugerir(estado,h)
-  if(sim(estado,'febre')&&sim(estado,'dorcorpo','dorolhos'))sugerir(estado,'dengue')
   if(estado.perfil.gestante==='sim')sugerir(estado,'gestante')
 }
 const abertas=estado=>perguntasDe(estado.hipoteses,estado).filter(q=>!estado.respostas[q.id]&&!estado.puladas.includes(q.id))
 const emFoco=estado=>abertas(estado).slice(0,MAX_PERGUNTAS)
-function ehAlarme(q,r){
-  if(!q.alarme||!r)return false
-  if(q.alarmeMin)return Number(r.v)>=q.alarmeMin
-  return [].concat(q.alarmeSe||'Sim').includes(r.v)
-}
 const vital=(e,k)=>{const v=lerVital(k,e.vitais[k]);return v&&!v.erro?v:null}
-const classe=(e,k)=>classificar(k,vital(e,k),e.perfil)
-function alarmes(estado){
-  const out=[...perguntasDe(estado.hipoteses,estado),...escutaDe(estado)].filter(q=>ehAlarme(q,estado.respostas[q.id])).map(q=>q.curta+': '+estado.respostas[q.id].v)
-  for(const[k,l]of VITAIS){const c=classe(estado,k);if(c==='baixo'||c==='alto')out.push(l+' '+vital(estado,k).texto+' ('+c+')')}
-  return out
-}
-// Combinações de dados que juntas pesam mais. Aprovadas em 25/12/2026: avisam, não concluem nem prescrevem.
-function combinados(estado){
-  const e=estado,p=e.perfil,out=[],T=vital(e,'t')?.n,pa=vital(e,'pa'),fc=vital(e,'fc')?.n,fr=vital(e,'fr')?.n,ped=ehCrianca(p)
-  const febre=T>37.3||sim(e,'febre'),paBaixa=classe(e,'pa')==='baixo',satBaixa=classe(e,'sat')==='baixo',gest=p.gestante==='sim'||sim(e,'gravida')
-  if(p.idade==='0-3m'&&febre)out.push('Febre em menor de 3 meses: grupo de alto risco')
-  if((febre||T<=35)&&(paBaixa||satBaixa||sim(e,'sonolento')))out.push('Febre ou hipotermia com PA baixa, saturação baixa ou sonolência: pensar em sepse')
-  if(febre&&ped){const lim=p.faixa==='lactente'?(/^(12|18)/.test(p.idade||'')?150:p.idade?160:null):/^[234]/.test(p.idade||'')?140:null;if(lim&&fc>=lim)out.push('Febre com FC alta para a idade: maior risco de infecção grave')
-    if(p.idade&&p.idade!=='0-3m'&&p.idade!=='3-6m'&&fr>(p.faixa==='lactente'&&/^(6|9)/.test(p.idade)?50:40))out.push('Febre com FR alta para a idade: maior risco de infecção grave')}
-  if(pa&&!ped&&!gest&&(pa.pas>=180||pa.pad>=110)&&sim(e,'dorpeito','faltaar','deficit','visao','sonolento','convulsao'))out.push('PA muito alta com sintoma de órgão-alvo: pensar em emergência hipertensiva')
-  if(pa&&gest&&(pa.pas>=140||pa.pad>=90))out.push('Gestante com PA a partir de 140x90: pensar em pré-eclâmpsia')
-  if(sim(e,'urtica','incboca')&&(sim(e,'faltaar','desmaio')||paBaixa||satBaixa))out.push('Pele ou mucosa com falta de ar, desmaio ou PA baixa: critério de anafilaxia')
-  if(sim(e,'sangue')&&febre)out.push('Sangue, muco ou pus nas fezes com febre: rever critério de antibiótico e exame')
-  if(sim(e,'quimio')&&febre)out.push('Febre após quimioterapia: pensar em neutropenia febril')
-  if(sim(e,'rigidez')&&febre)out.push('Febre com rigidez: pensar em síndrome neuroléptica maligna ou meningite')
-  const g=Number(e.respostas.glico?.v);if(g&&g<60)out.push('Glicemia '+g+': hipoglicemia');if(g>250&&sim(e,'vomito','dorabd','sonolento','faltaar'))out.push('Glicemia '+g+' com sintoma: pensar em cetoacidose ou estado hiperosmolar')
-  return out
-}
 function antesDeLiberar(estado){
   const falta=q=>!estado.respostas[q.id]||estado.respostas[q.id].confirmar,abertasT=perguntasDe(estado.hipoteses,estado).filter(falta)
   return{essenciais:ESSENCIAIS.filter(q=>!q.opcional&&falta(q)).map(q=>q.curta),alarmes:abertasT.filter(q=>q.alarme).map(q=>q.curta),riscos:abertasT.filter(q=>!q.alarme&&q.risco).map(q=>q.curta),outras:abertasT.filter(q=>!q.alarme&&!q.risco).length,vitais:VITAIS.filter(([k])=>!vital(estado,k)).map(v=>v[1])}
@@ -370,12 +357,11 @@ const MAX_REGISTRO=1000
 function retrato(e){
   const out={}
   for(const k of ['sexo','faixa','idade','gestante','co2'])if(e.perfil[k])out['perfil|'+k]={valor:e.perfil[k],origem:'physician_manual'}
-  for(const [k] of VITAIS){const v=lerVital(k,e.vitais[k]);if(v&&!v.erro)out['vital|'+k]={valor:v.texto,classe:classificar(k,v,e.perfil)||null,origem:'physician_manual'}}
+  for(const [k] of VITAIS){const v=lerVital(k,e.vitais[k]);if(v&&!v.erro)out['vital|'+k]={valor:v.texto,classe:null,origem:'physician_manual'}}
   for(const h of e.hipoteses)out['hipotese|'+h]={valor:'ativa',origem:null}
   for(const [id,r] of Object.entries(e.respostas))out['resposta|'+id]={valor:String(r.v).slice(0,200),extra:r.extra?String(r.extra).slice(0,200):null,origem:r.origem==='clique'?'physician_manual':'speech_recognized',confirmar:r.confirmar===true}
   for(const id of e.puladas)out['pulada|'+id]={valor:'pulada',origem:'physician_manual'}
   for(const q of emFoco(e))out['pergunta|'+q.id]={valor:'apresentada',origem:null}
-  for(const t of combinados(e))out['aviso|'+t]={valor:'exibido',origem:null}
   return out
 }
 // origem: quem causou a mudança ('physician_manual' no toque, 'speech_recognized' na escuta).
@@ -407,6 +393,5 @@ function retomar(s){
 const frases=t=>(String(t||'').match(/(?:[^.?!\n]|\.(?=\d))+[.?!]*/g)||[]).map(s=>s.trim()).filter(s=>/[a-zà-ú0-9]/i.test(s))
 // Formas aceitas de tempo e hora, ancoradas: o que passar disso é texto livre.
 const ehTempo=s=>{const t=norm(s).trim();return new RegExp('^(?:'+DUR.source+'|'+HORA.source+'|ontem|hoje|anteontem|agora)$').test(t)}
-const textoConduta=estado=>estado.hipoteses.map(h=>PROTOCOLOS[h]).map(p=>({id:p.id,titulo:p.titulo,texto:p.conduta,fontes:(p.f||[]).map(k=>FONTES[k])}))
-return{VERSAO,FORMATO,ehTempo,retrato,registrar,guardar,retomar,frases,textoConduta,norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,todas,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,ehAlarme,alarmes,combinados,antesDeLiberar,podeReterCO2}
+return{VERSAO,FORMATO,ehTempo,retrato,registrar,guardar,retomar,frases,norm,SEXOS,FAIXAS,VITAIS,IDADES,idadeDe,precisaIdade,ESSENCIAIS,todas,BANCO:BANCOQ,PROTOCOLOS,FONTES,MAX_PERGUNTAS,MAX_HIPOTESES,modeloExame,podeGestar,cabe,lerVital,classificar,referencia,FONTE_REF,nomeQueixa,textoVitais,perguntasDe,novoEstado,ouvir,gravar,desfazer,cruzar,alternarHipotese,ajustarPerfil,abertas,emFoco,antesDeLiberar,podeReterCO2}
 })

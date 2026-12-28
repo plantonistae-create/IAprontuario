@@ -26,20 +26,19 @@ await Promise.all([['desktop',{width:1440,height:1000},{}],['mobile',{width:390,
   assert.ok(!JSON.stringify(r).includes('fezes'),'frase ouvida fora do registro')})
  await t('fixas: escrever e tocar logo em outro botão não perde nenhum dos dois',async()=>{
   await p.fill('[data-x=comorb]','hipertensão');await g(p,'r','alergia|Não');await sleep(400);const e=await est(p);assert.equal(e.respostas.comorb?.extra,'hipertensão');assert.equal(e.respostas.alergia?.v,'Não')})
- await t('vitais: cor, aviso e campo do prontuário; texto do médico no campo é preservado; HDA intocada',async()=>{
+ await t('vitais: faixa de referência sem cor nem aviso, e campo do prontuário; texto do médico no campo é preservado; HDA intocada',async()=>{
   const hda=await p.evaluate(()=>document.querySelector('.field[data-key=hda] textarea')?.value);await p.evaluate(()=>{document.getElementById('nexaVitalSigns').value='Glicemia 98 em jejum'})
   for(const[k,v]of[['pas','12x8'],['sat','92'],['t','38,4']]){await p.fill(`[data-gv=${k}]`,v);await p.press(`[data-gv=${k}]`,'Tab')}
   await p.fill('[data-gv=sat]','97');await p.press('[data-gv=sat]','Tab');await sleep(200)
   const v=await p.evaluate(()=>document.getElementById('nexaVitalSigns').value);assert.match(v,/^glicemia 98 em jejum\n/i);assert.equal((v.match(/sat/ig)||[]).length,1,v);assert.match(v,/97/);assert.ok(!v.includes('92'))
-  assert.equal(await p.getAttribute('[data-k=t]','data-c'),'alto');assert.match(await p.innerText('#rgAvisos'),/antibiótico/);assert.equal(await p.evaluate(()=>document.querySelector('.field[data-key=hda] textarea')?.value),hda)})
- await t('conduta proposta recolhida, com fonte',async()=>{
-  assert.equal(await p.locator('#rgConduta').evaluate(d=>d.open),false);await p.locator('#rgConduta summary').click();assert.ok(await p.locator('#rgConduta a').count());await foto('consulta')})
+  assert.equal(await p.getAttribute('[data-k=t]','data-c')||'','');assert.match(await p.innerText('#rgVitais'),/35,1 a 37,3/);assert.equal(await p.locator('#rgAvisos,#rgAlarmes').count(),0);assert.equal(await p.evaluate(()=>document.querySelector('.field[data-key=hda] textarea')?.value),hda)})
+ await t('roteiro completo recolhido, com fonte e sem conduta',async()=>{
+  assert.equal(await p.locator('#rgRoteiro').evaluate(d=>d.open),false);await p.locator('#rgRoteiro summary').click();assert.ok(await p.locator('#rgRoteiro a').count());assert.doesNotMatch(await p.innerText('#nexaRG'),/conduta|pensar em|antibiótico/i);await foto('consulta')})
  await t('recuperação: o snapshot da consulta traz tudo de volta e não aceita outro dono',async()=>{
   const r=await p.evaluate(()=>{const R=window.nexaRadar,G=window.nexaRadarGuiado,s=JSON.parse(JSON.stringify(R.snapshot())),n=G.registro().length;R.restore(s,s.owner);const volta=[G.estado().respostas.sangue?.v,G.estado().vitais.sat,G.registro().length===n];R.restore(s,'outro');const outro=G.registro().length;R.restore(s,s.owner);return{volta,outro}})
   assert.deepEqual(r,{volta:['Sim','97',true],outro:0});await sleep(700);assert.equal(await p.inputValue('[data-gv=sat]'),'97')})
- await t('reserva: volta ao Radar anterior, lembra a escolha e retorna',async()=>{
-  await p.locator('[data-rgt=anterior]').click();assert.equal(await p.locator('#nexaRG').isVisible(),false);assert.equal(await p.locator('#r3Ess').isVisible(),true);assert.equal(await p.evaluate(()=>window.nexaRadarGuiado.ativo()),false)
-  await p.locator('[data-rgt=guiado]').click();assert.equal(await p.locator('#nexaRG').isVisible(),true);assert.equal(await p.locator('#r3Ess').isVisible(),false)})
+ await t('o Radar anterior não é oferecido e segue escondido',async()=>{
+  assert.equal(await p.locator('[data-rgt]').count(),0);assert.equal(await p.locator('#nexaRG').isVisible(),true);for(const s of ['#r3Ess','#r3Alerts','#r3Focus'])assert.equal(await p.locator(s).isVisible(),false,s)})
  await t('sem rolagem lateral',async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0))
  await t('revisão mantém os vitais; nova consulta começa vazia',async()=>{
   await p.locator('#ce41EndProcess').click();await p.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='review',null,{timeout:30000});await sleep(700)

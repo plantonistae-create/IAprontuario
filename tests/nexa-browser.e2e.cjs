@@ -169,7 +169,7 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   assert.equal(await page.locator('#r3Alerts .r3-alert').first().isVisible(),true,'Findings remain visible while questions are answered');
   await page.setViewportSize(viewport);
   await page.evaluate(()=>{window.__qa.failRadar=true;});await page.evaluate(()=>window.nexaRadar.analyzeRemote());
-  assert.equal(await page.evaluate(()=>window.nexaRadar.state.remote?.status),'unavailable');assert.equal(await page.evaluate(()=>window.__qa.track.readyState),'live');
+  assert.equal(await page.evaluate(()=>window.nexaRadar.state.remote?.status||'idle'),'idle','modo consulta: nenhuma análise da IA sobre a conversa');assert.equal(await page.evaluate(()=>window.__qa.track.readyState),'live');
   await page.evaluate(()=>window.__qa.channels.at(-1).receive({data:JSON.stringify({type:'conversation.item.input_audio_transcription.failed',item_id:'failed-audio'})}));
   await page.evaluate(()=>window.__qa.speak('4','Nega trauma recente.'));
   assert.equal(await page.evaluate(()=>window.nexaRadar.state.transcriptStatus),'stale','A later utterance cannot hide a lost audio segment');
@@ -177,13 +177,15 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   console.log('Recording and Radar views checked',viewport.width);
   await page.locator('#nfTopEnd:visible,#nfFinish:visible').first().click();await page.waitForFunction(()=>!document.getElementById('processBtn').disabled);
   await page.locator('#processBtn').click();await page.waitForFunction(()=>/cefaleia/i.test(document.querySelector('.field[data-key="hda"] textarea').value));
-  assert.match(await page.locator('.field[data-key="hipotese_diagnostica"] textarea').inputValue(),/cefaleia/i);
+  assert.equal(await page.locator('.field[data-key="hipotese_diagnostica"] textarea').inputValue(),'','modo consulta: hipótese da IA não entra');
   assert.doesNotMatch(await page.locator('.field[data-key="hda"] textarea').inputValue(),/teve febre\?/i);
   // Summary, reviewed hypothesis, plan generation and all copy contracts stay in the existing flow.
   const copied=async(id)=>{await page.locator('#'+id).evaluate(el=>el.click());return page.evaluate(()=>window.__qa.clipboard);};
   assert.match(await copied('copyFieldHdaBtn'),/cefaleia/i);
   assert.match(await copied('copyHdaBtn'),/ALERGIAS/i);
   await page.evaluate(()=>document.querySelector('.nexa-session-tab[data-stage="hypothesis"]')?.click());
+  // Motor de plano por IA (código legado): fora da tela e barrado no modo consulta; aqui só se confere que continua íntegro.
+  await page.locator('.field[data-key="hipotese_diagnostica"] textarea').fill('cefaleia');await page.evaluate(()=>{window.NEXA_MODO_CONSULTA=false});
   await page.locator('#confirmHypothesisBtn').evaluate(el=>el.click());
   await page.waitForFunction(()=>!document.getElementById('generateBothPlanBtn').disabled);
   await page.evaluate(()=>document.querySelector('.nexa-session-tab[data-stage="plan"]')?.click());
@@ -193,6 +195,7 @@ const fixture=fs.readFileSync(path.join(__dirname,'browser-fixture.js'),'utf8');
   await page.locator('#selectSuggestedRxBtn').evaluate(el=>el.click());
   assert.match(await copied('copyPrescriptionBtn'),/MEDICAMENTO QA/);
   assert.match(await copied('copyPrescriptionGuidanceBtn'),/Orientação de teste/);
+  await page.evaluate(()=>{window.NEXA_MODO_CONSULTA=true});
   // Published Protocol Library uses the same prescription composer and records the exact version used.
   await page.locator('#searchProtocolRxBtn').evaluate(el=>el.click());
   await page.waitForFunction(()=>document.getElementById('nexaProtocolLibrary18101')?.classList.contains('open')&&/Condição QA/.test(document.getElementById('nplList')?.textContent||''));

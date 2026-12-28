@@ -200,7 +200,7 @@
           state.error=error;publish();
         });
       }
-      if(remote&&(force||aiKey!==key)&&state.hasContext&&!busy){
+      if(remote&&(force||aiKey!==key)&&state.hasContext&&!busy&&adapter.remoteEnabled?.()!==false){
         clearTimeout(aiTimer);
         const cad=adapter.cadence?.(),C=root.NexaRadarCadence;   // S10.3: experimental adaptive cadence; null/absent = legacy fixed gap (default)
         const delay=cad&&C?C.nextDelay({now:Date.now(),lastRequestAt,firstDirtyAt:dirtyFirstAt||Date.now(),lastChangeAt:dirtyLastAt||Date.now(),relevant:dirtyRelevant,force},cad):(force?0:Math.max(300,radarGapMs()-(Date.now()-lastRequestAt)));
@@ -211,6 +211,7 @@
     // S10.1: optional, slow-only spacing between remote Radar calls (never below the historical 1500 ms; max 120 s). Default = identical behaviour.
     function radarGapMs(){const v=Number(adapter.minIntervalMs?.());return Number.isFinite(v)?Math.min(120000,Math.max(1500,v)):1500;}
     async function analyzeRemote(){
+      if(adapter.remoteEnabled?.()===false)return;   // modo consulta: nenhuma análise da IA sobre a conversa
       if(busy||!enabled)return;
       lastRequestAt=Date.now();dirtyFirstAt=0;dirtyLastAt=0;dirtyRelevant=false;
       invalidate();

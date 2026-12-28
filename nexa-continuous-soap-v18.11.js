@@ -167,11 +167,12 @@ function composeA(c=clinical()){
  const a=assessment(),parts=[text(c.hipotese_diagnostica||a.text)];if(cids())parts.push(`CID: ${cids()}`);return parts.filter(Boolean).join('\n');
 }
 function valueOf(id){const el=$(id);return text(el?.value||el?.textContent)}
+const fraseIA=()=>{try{return window.nexaClinicalBridge18101?.fraseIA?.()||''}catch{return''}};
 function composeP(c=clinical()){
- return [['CONDUTAS',c.conduta],['EXAMES',valueOf('suggestedExams')],['PRESCRIÇÃO',valueOf('suggestedPrescription')],['ORIENTAÇÕES',null]].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n');
+ return [['CONDUTAS',c.conduta],['EXAMES',valueOf('suggestedExams')],['PRESCRIÇÃO',valueOf('suggestedPrescription')],['USO DE IA',fraseIA()]].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n');
 }
 function composeContinuous(c=clinical()){
- return [['QUEIXA PRINCIPAL',c.queixa_principal],['HISTÓRIA DA DOENÇA ATUAL',c.hda],['HMP — HISTÓRIA MÓRBIDA PREGRESSA',c.antecedentes],['COMORBIDADES',c.comorbidades],['MEDICAÇÕES EM USO',c.medicacoes],['ALERGIAS',c.alergias],['SINAIS VITAIS',c.sinais_vitais],['EXAME FÍSICO',c.exame_fisico],['AVALIAÇÃO / HIPÓTESE',c.hipotese_diagnostica],['CID CONFIRMADO',cids()],['CONDUTAS',c.conduta]].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n');
+ return [['QUEIXA PRINCIPAL',c.queixa_principal],['HISTÓRIA DA DOENÇA ATUAL',c.hda],['HMP — HISTÓRIA MÓRBIDA PREGRESSA',c.antecedentes],['COMORBIDADES',c.comorbidades],['MEDICAÇÕES EM USO',c.medicacoes],['ALERGIAS',c.alergias],['SINAIS VITAIS',c.sinais_vitais],['EXAME FÍSICO',c.exame_fisico],['AVALIAÇÃO / HIPÓTESE',c.hipotese_diagnostica],['CID CONFIRMADO',cids()],['CONDUTAS',c.conduta],['USO DE IA',fraseIA()]].filter(([,v])=>text(v)).map(([k,v])=>`${k}:\n${text(v)}`).join('\n\n');
 }
 function composeSoap(){return [['S',composeS()],['O',composeO()],['A',composeA()],['P',composeP()]].filter(([,v])=>text(v)).map(([k,v])=>`${k} — ${k==='S'?'SUBJETIVO':k==='O'?'OBJETIVO':k==='A'?'AVALIAÇÃO':'PLANO'}\n${v}`).join('\n\n')}
 async function copyText(value,label){
@@ -243,7 +244,7 @@ function mount(){
  const nativeConsent=$('consent'),recZone=q('.card.rec-zone',liveBody)||q('.card.rec-zone');
  if(nativeConsent&&recZone&&!$('nexaUnifiedConsent')){
   const consentHost=document.createElement('label');consentHost.id='nexaUnifiedConsent';
-  consentHost.innerHTML='<span><strong>Consentimento para gravação</strong><small>Confirmo que o paciente foi informado e autorizou a gravação desta consulta.</small></span>';
+  consentHost.innerHTML='<span><strong>Consentimento para gravação e uso de IA</strong><small>Confirmo que o paciente foi informado da gravação e do uso de inteligência artificial para documentar a consulta, e concordou.</small></span>';
   nativeConsent.style.removeProperty('display');nativeConsent.removeAttribute('hidden');nativeConsent.tabIndex=0;
   consentHost.prepend(nativeConsent);recZone.prepend(consentHost);
  }
@@ -286,7 +287,7 @@ function mount(){
  const assist=document.createElement('div');assist.className='nexa-assessment-assist';
  assist.innerHTML='<div id="nexaCidInputSlot"><label>CID-10 opcional · pode ser alterado</label></div><div class="nexa-assessment-actions"><button type="button" id="nexaChangeCid">Alterar CID</button><button type="button" id="nexaAssociateCid">Confirmar avaliação / CID</button></div><div class="nexa-cid-state" id="nexaCidState" role="status" aria-live="polite"></div>';
  const slot=q('#nexaCidInputSlot',assist),cid=$('physicianCid'),hint=$('physicianCidHint');if(cid)slot.appendChild(cid);if(hint)slot.appendChild(hint);assessBody.appendChild(assist);
- const review=$('hypothesisReviewBlock');if(review){const d=document.createElement('details');d.className='nexa-legacy-exam';d.innerHTML='<summary>Assistência diagnóstica avançada</summary><div class="nexa-legacy-exam-body"></div>';q('.nexa-legacy-exam-body',d).appendChild(review);assessBody.appendChild(d)}
+ const review=$('hypothesisReviewBlock');if(review){const d=document.createElement('details');d.className='nexa-legacy-exam';d.innerHTML=`<summary>${window.NexaModoConsulta?.ativo?.()?'CID e confirmação':'Assistência diagnóstica avançada'}</summary><div class="nexa-legacy-exam-body"></div>`;q('.nexa-legacy-exam-body',d).appendChild(review);assessBody.appendChild(d)}
 
  const planBody=q('.nexa-flow-body',planSec);
  const conduct=$('conductBlock');
