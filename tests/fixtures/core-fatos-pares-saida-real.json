@@ -1,0 +1,1866 @@
+{
+ "classe": "desenvolvimento",
+ "origem": "consultas inventadas lidas por voz de computador; saída do modelo local; nunca para treino nem avaliação",
+ "casos": [
+  {
+   "id": "novo-urina",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Bom dia, pode sentar. O que te trouxe hoje?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Bom dia. É que está ardendo muito para fazer xixi, desde anteontem."
+    },
+    {
+     "quem": "médico",
+     "texto": "E está indo mais vezes ao banheiro?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nossa, toda hora. E sai só um pouquinho."
+    },
+    {
+     "quem": "médico",
+     "texto": "Percebeu sangue na urina?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, sangue não. Só está com um cheiro forte."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve febre?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Dor nas costas?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Também não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Algum corrimento?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, nada disso."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já teve infecção de urina antes?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tive uma no ano passado, tratei em casa mesmo."
+    },
+    {
+     "quem": "médico",
+     "texto": "A senhora tem alguma doença?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho pressão alta e diabetes."
+    },
+    {
+     "quem": "médico",
+     "texto": "E toma o quê?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Losartana, cinquenta miligramas, de manhã e de noite, e metformina de oitocentos e cinquenta no almoço."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia a algum remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sulfa. Fiquei toda empolada quando tomei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já operou alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Fiz duas cesáreas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está grávida ou com atraso?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, já passei da menopausa."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos a senhora tem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Cinquenta e oito."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém na família com problema de rim?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Minha irmã faz hemodiálise."
+    },
+    {
+     "quem": "médico",
+     "texto": "Certo. Vou pedir um exame de urina."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tá bom, doutor."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "ard|disur|urin|xixi"
+    },
+    {
+     "campo": "hda",
+     "tem": "ard|disuria"
+    },
+    {
+     "campo": "hda",
+     "tem": "2 dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*sangue|nega[^.]*hematuria"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:costas|lombar)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao alta|hipertens"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "diabet"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "rim|renal|hemodi"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "losartana[^,;]*50|losartana.*cinquenta"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "metformina.*(?:850|oitocent)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "sulfa"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "cesar"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^58$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "novo-urina#0",
+     "pares": "1 P: Bom dia, pode sentar. O que te trouxe hoje? R: Bom dia, é que está ardendo muito para fazer xixi, desde anteontem.\n2 P: E está indo mais vezes ao banheiro? R: Nossa, toda hora, e sai só um pouquinho.\n3 P: Percebeu sangue na urina? R: Não, sangue não, só está com um cheiro forte.\n4 P: Teve febre? R: Não.\n5 P: Dor nas costas? R: Também não.\n6 P: Algum corrimento? R: Não, nada disso.",
+     "saida": "1 | paciente | tem: ardor ao urinar há 2 dias | não tem: -\n2 | paciente | tem: frequência urinária aumentada | não tem: -\n3 | paciente | tem: odor forte na urina | não tem: sangue na urina\n4 | paciente | tem: - | não tem: febre\n5 | paciente | tem: - | não tem: dor nas costas\n6 | paciente | tem: - | não tem: corrimento"
+    },
+    {
+     "id": "novo-urina#1",
+     "pares": "1 P: Já teve infecção de urina antes? R: Tive uma no ano passado, tratei em casa mesmo.\n2 P: A senhora tem alguma doença? R: Tenho pressão alta e diabetes.\n3 P: E toma o quê? R: Losartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.\n4 P: Tem alergia a algum remédio? R: Sufá, fiquei toda empolada quando tomei.\n5 P: Já operou alguma coisa? R: Fiz duas cesáreas.\n6 P: Está grávida ou com atraso? R: Não, já passei da menopausa.",
+     "saida": "1 | paciente | tem: infecção urinária no ano passado | não tem: -\n2 | paciente | tem: pressão alta e diabetes | não tem: -\n3 | paciente | tem: losartana 50 mg de manhã e noite; metformina 850 mg no almoço | não tem: -\n4 | paciente | tem: alergia a sufá | não tem: -\n5 | paciente | tem: duas cesáreas | não tem: -\n6 | paciente | tem: - | não tem: gravidez ou atraso"
+    },
+    {
+     "id": "novo-urina#2",
+     "pares": "1 P: Quantos anos a senhora tem? R: 58.\n2 P: Alguém na família com problema de rim? R: Minha irmã faz hemodiálise. Certo. Vou pedir o exame de urina. Tá bom, doutor.",
+     "saida": "1 | nada | tem: - | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "novo-tornozelo",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, tudo bem? Me fala o que aconteceu."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Eu torci o pé jogando bola ontem à noite."
+    },
+    {
+     "quem": "médico",
+     "texto": "Qual dos dois?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "O direito. Não, minha nossa, o esquerdo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Virou para dentro ou para fora?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Para dentro, e na hora eu ouvi um estalo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Conseguiu pisar depois?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Consegui dar uns passos, mas mancando."
+    },
+    {
+     "quem": "médico",
+     "texto": "Inchou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Inchou bastante do lado de fora."
+    },
+    {
+     "quem": "médico",
+     "texto": "De zero a dez, quanto dói?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Uns seis quando piso. Parado quase não dói."
+    },
+    {
+     "quem": "médico",
+     "texto": "Bateu a cabeça?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está com formigamento no pé?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, está normal."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já tinha machucado esse pé antes?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Quebrei esse tornozelo faz cinco anos, usei gesso."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem algum problema de saúde?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho asma, mas está controlada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa bombinha?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Só quando ataca, o salbutamol."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou alguma coisa para a dor?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomei um ibuprofeno de seiscentos hoje cedo e ajudou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia a medicamento?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Que eu saiba, nenhuma."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fuma?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Qual a sua idade?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vinte e quatro."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vamos fazer um raio x, então."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Beleza, obrigado."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "tornozelo|torc|entorse|pe "
+    },
+    {
+     "campo": "queixa_principal",
+     "nao": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "nao": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "1 dia|ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "incha|edema"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:6|seis)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*formigamento"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "asma"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "5 anos|cinco anos"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "salbutamol"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^24$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "novo-tornozelo#0",
+     "pares": "1 P: Oi, tudo bem? Me fala o que aconteceu. R: Eu torci o pé jogando bola ontem à noite.\n2 P: Qual dos dois? R: O direito, não, minha nossa, o esquerdo.\n3 P: Virou para dentro ou para fora? R: Para dentro, e na hora eu ouvi um estalo.\n4 P: Conseguiu pisar depois? R: Consegui dar uns passos, mas mancando.\n5 P: Enchou? R: Enchou bastante do lado de fora.\n6 P: De 0 a 10, quanto dói? R: Os 6 quando piso, parado quase não dói.",
+     "saida": "1 | paciente | tem: torcimento de tornozelo esquerdo ontem à noite | não tem: -\n2 | paciente | tem: tornozelo esquerdo | não tem: tornozelo direito\n3 | paciente | tem: tornozelo estalou | não tem: -\n4 | paciente | tem: dor 6/10 ao pisar | não tem: -\n5 | paciente | tem: edema no lado externo | não tem: -\n6 | paciente | tem: dor 6/10 ao pisar | não tem: -"
+    },
+    {
+     "id": "novo-tornozelo#1",
+     "pares": "1 P: Bateu a cabeça? R: Não.\n2 P: Está com formigamento no pé? R: Não, está normal.\n3 P: Já tinha machucado esse pé antes? R: Quebrei esse tornozelo faz 5 anos, usei gesso.\n4 P: Tem algum problema de saúde? R: Tenho asma, mas está controlada.\n5 P: Usa bombinha? R: Só quando ataca, ou salbutamol.\n6 P: Tomou alguma coisa para a dor? R: Tomei um ibuprofeno de 600 hoje cedo e ajudou.",
+     "saida": "1 | nada | tem: - | não tem: bateu a cabeça  \n2 | nada | tem: - | não tem: formigamento no pé  \n3 | nada | tem: quebra de tornozelo com uso de gesso há 5 anos | não tem: machucado esse pé antes  \n4 | nada | tem: asma controlada | não tem: -  \n5 | nada | tem: salbutamol | não tem: bombinha  \n6 | nada | tem: ibuprofeno 600, hoje cedo | não tem: -"
+    },
+    {
+     "id": "novo-tornozelo#2",
+     "pares": "1 P: Alergia a medicamento? R: Que eu saiba, nenhuma.\n2 P: Fuma? R: Não.\n3 P: Qual a sua idade? R: 24. Vamos fazer um raio-x, então. Beleza, obrigado.",
+     "saida": "1 | nada | tem: - | não tem: alergia a medicamento  \n2 | nada | tem: - | não tem: fuma  \n3 | nada | tem: - | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "novo-crianca",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, mãe. O que está acontecendo com ela?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Doutor, ela está com febre desde ontem e não quer comer nada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quanto deu a febre?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Trinta e nove e meio de madrugada. Dei dipirona e baixou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantas gotas?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Quinze gotas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ela está tossindo?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não, tosse não. Mas reclama da garganta."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vomitou?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Vomitou duas vezes hoje."
+    },
+    {
+     "quem": "médico",
+     "texto": "Diarreia?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Apareceu mancha no corpo?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não vi nenhuma."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está fazendo xixi direitinho?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Está, a fralda está pesada como sempre."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ela tem alguma doença?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não, é saudável. Eu que tenho lúpus."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa algum remédio todo dia?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Só vitamina D, duas gotas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Ao leite de vaca, dá diarreia nela."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já ficou internada?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Ficou, com quatro meses, por bronquiolite."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos ela tem?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Dois anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém doente em casa?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "O irmão dela teve garganta inflamada semana passada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou examinar a garganta dela."
+    },
+    {
+     "quem": "mãe",
+     "texto": "Tá bom."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "^(?:mae|acompanhante) refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "1 dia|ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "39|trinta e nove"
+    },
+    {
+     "campo": "hda",
+     "tem": "garganta"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|duas) (?:vezes|episod)|vomit"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*tosse"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*diarreia"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "lupus"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "vitamina d"
+    },
+    {
+     "campo": "alergias",
+     "tem": "leite"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "bronquiolite"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^2$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "novo-crianca#0",
+     "pares": "1 P: Oi, mãe. O que está acontecendo com ela? R: Doutor, ela está com febre desde ontem e não quer comer nada.\n2 P: Quanto deu a febre? R: Trinta e nove e meio de madrugada. Dei de pirona e baixou.\n3 P: Quantas gotas? R: Quinze gotas.\n4 P: Ela está tossindo? R: Não, tosse não, mas reclama da garganta.\n5 P: Vomitou? R: Vomitou duas vezes hoje.\n6 P: Diarreia? R: Não.",
+     "saida": "1 | paciente | tem: febre 39,5 °C desde ontem; não come | não tem: -\n2 | paciente | tem: febre 39,5 °C; pirona | não tem: -\n3 | paciente | tem: 15 gotas | não tem: -\n4 | paciente | tem: garganta irritada | não tem: tosse\n5 | paciente | tem: vômito 2 vezes hoje | não tem: -\n6 | paciente | tem: - | não tem: diarreia"
+    },
+    {
+     "id": "novo-crianca#1",
+     "pares": "1 P: Apareceu mancha no corpo? R: Não ouvi nenhuma.\n2 P: Está fazendo xixi direitinho? R: Está, a fralda está pesada como sempre.\n3 P: Ela tem alguma doença? R: Não, é saudável, eu que tenho lúpus.\n4 P: Usa algum remédio todo dia? R: Só vitamina D, duas gotas.\n5 P: Alergia? R: Há o leite de vaca, da diarreia nela.\n6 P: Já ficou internada? R: Ficou, com quatro meses, por bronquiolite.",
+     "saida": "1 | nada | tem: - | não tem: mancha no corpo  \n2 | paciente | tem: xixi normal | não tem: -  \n3 | paciente | tem: lúpus | não tem: doença  \n4 | paciente | tem: vitamina D 2 gotas | não tem: -  \n5 | paciente | tem: alergia a leite de vaca | não tem: -  \n6 | paciente | tem: internação por bronquiolite com 4 meses | não tem: -"
+    },
+    {
+     "id": "novo-crianca#2",
+     "pares": "1 P: Quantos anos ela tem? R: Dois anos.\n2 P: Alguém doente em casa? R: O irmão dela teve garganta inflamada semana passada. Vou examinar a garganta dela. Tá bom.",
+     "saida": "1 | nada | tem: - | não tem: -  \n2 | irmão | tem: garganta inflamada semana passada | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "inedito-garganta",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Boa noite. Qual é o problema?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Boa noite. Minha garganta está me matando, faz três dias."
+    },
+    {
+     "quem": "médico",
+     "texto": "Dói para engolir?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Dói demais, até água."
+    },
+    {
+     "quem": "médico",
+     "texto": "Febre você teve?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tive, chegou a trinta e oito e oito ontem."
+    },
+    {
+     "quem": "médico",
+     "texto": "E tosse?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tosse não tenho."
+    },
+    {
+     "quem": "médico",
+     "texto": "Nariz escorrendo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nem isso."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sentiu caroço no pescoço?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Senti sim, dos dois lados."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está conseguindo beber líquido?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Pouco, mas estou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Toma remédio de uso contínuo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Só o anticoncepcional."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou alguma coisa para isso?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Dipirona de um grama, umas três vezes ontem."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alguma alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "A penicilina, me deu falta de ar quando era criança."
+    },
+    {
+     "quem": "médico",
+     "texto": "Doença crônica, alguma?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nenhuma."
+    },
+    {
+     "quem": "médico",
+     "texto": "Cirurgia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tirei a vesícula em dois mil e vinte."
+    },
+    {
+     "quem": "médico",
+     "texto": "Idade?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Trinta e um."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém perto de você está assim?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Meu namorado teve amigdalite na semana retrasada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Abre a boca para eu ver, por favor."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tá."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "garganta|odinofag"
+    },
+    {
+     "campo": "hda",
+     "tem": "3 dias|tres dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "engol|odinofag|deglut"
+    },
+    {
+     "campo": "hda",
+     "tem": "38[.,]8|trinta e oito e oito"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*tosse"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:nariz|coriza|escorr)"
+    },
+    {
+     "campo": "hda",
+     "tem": "caroco|linfonod|nodul"
+    },
+    {
+     "campo": "hda",
+     "nao": "amigdalite"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "nega|nenhum|sem"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "anticoncep"
+    },
+    {
+     "campo": "alergias",
+     "tem": "penicilina"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "vesicula|colecist"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^31$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "inedito-garganta#0",
+     "pares": "1 P: Boa noite. Qual é o problema? R: Boa noite. Minha garganta está me matando, faz três dias.\n2 P: Dói para encolher? R: Dói demais, até água.\n3 P: Febre você teve? R: Tive, chegou a 38 e 8 ontem.\n4 P: E tosse? R: Tosse não o tenho.\n5 P: Nariz escorrendo? R: Nem isso.\n6 P: Senti o caroço no pescoço? R: Senti sim, dos dois lados.",
+     "saida": "1 | paciente | tem: dor intensa na garganta há 3 dias | não tem: -\n2 | paciente | tem: dor intensa ao encolher | não tem: -\n3 | paciente | tem: febre de 38,8 °C ontem | não tem: -\n4 | paciente | tem: - | não tem: tosse\n5 | paciente | tem: - | não tem: nariz escorrendo\n6 | paciente | tem: caroço nos dois lados do pescoço | não tem: -"
+    },
+    {
+     "id": "inedito-garganta#1",
+     "pares": "1 P: Está conseguindo beber líquido? R: Pouco, mas estou.\n2 P: Toma remédio de uso contínuo? R: Só o anticoncepcional.\n3 P: Tomou alguma coisa para isso? R: Dipirona de 1 grama, umas três vezes ontem.\n4 P: Tem alguma alergia? R: A penicilina, me deu falta de ar quando era criança.\n5 P: Doença crônica, alguma? R: Nenhuma.\n6 P: Cirurgia? R: Tirei a vesícula em 2020.",
+     "saida": "1 | paciente | tem: dificuldade para beber líquido | não tem: -\n2 | paciente | tem: anticoncepcional | não tem: remédio de uso contínuo\n3 | paciente | tem: dipirona 1g, 3 vezes ontem | não tem: -\n4 | paciente | tem: alergia à penicilina | não em: falta de ar\n5 | paciente | tem: - | não tem: doença crônica\n6 | paciente | tem: cirurgia da vesícula em 2020 | não tem: -"
+    },
+    {
+     "id": "inedito-garganta#2",
+     "pares": "1 P: Idade? R: 31.\n2 P: Alguém perto de você está assim? R: Meu namorado teve a migdalite na semana retrasada. Abre a boca para eu ver, por favor. Tá.",
+     "saida": "1 | nada | tem: - | não tem: -  \n2 | namorado | tem: migdalite na semana retrasada | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "inedito-peito",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Pode falar, o que o senhor está sentindo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Um aperto no peito, doutor. Começou faz umas duas horas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vai para algum lugar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vai para o braço esquerdo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Estava fazendo o quê?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Subindo a escada do prédio."
+    },
+    {
+     "quem": "médico",
+     "texto": "Melhorou quando parou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Aliviou um pouco, mas não passou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Suou frio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Suei bastante."
+    },
+    {
+     "quem": "médico",
+     "texto": "Falta de ar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, respirar está bem."
+    },
+    {
+     "quem": "médico",
+     "texto": "Náusea, vômito?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Enjoo sim, vomitar não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já teve isso antes?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nunca."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem pressão alta, diabetes, colesterol?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Pressão e colesterol. Diabetes não."
+    },
+    {
+     "quem": "médico",
+     "texto": "O que toma?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Enalapril de vinte, uma vez por dia, e sinvastatina de quarenta à noite."
+    },
+    {
+     "quem": "médico",
+     "texto": "Toma AAS?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomava, parei faz um ano."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nenhuma."
+    },
+    {
+     "quem": "médico",
+     "texto": "O senhor fuma?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Fumo um maço por dia há trinta anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém na família com infarto?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Meu pai morreu de infarto com cinquenta e dois."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos o senhor tem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sessenta e três."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vamos fazer um eletro agora."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Certo."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "peito|torac"
+    },
+    {
+     "campo": "hda",
+     "tem": "2 horas|duas horas"
+    },
+    {
+     "campo": "hda",
+     "tem": "braco esquerdo"
+    },
+    {
+     "campo": "hda",
+     "tem": "suou|suor|sudorese|suei|suar"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:suou|suor|sudorese)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:falta de ar|dispneia)"
+    },
+    {
+     "campo": "hda",
+     "tem": "enjoo|nausea"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:enjoo|nausea)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*v[oô]mit"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao|hipertens"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "colesterol|dislip"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "infarto"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "enalapril.*(?:20|vinte)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "sinvastatina.*(?:40|quarenta)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega|nenhum"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^63$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "inedito-peito#0",
+     "pares": "1 P: Pode falar, o que o senhor está sentindo? R: Um aperto no peito, doutor, começou faz umas duas horas.\n2 P: Vai para algum lugar? R: Vai para o braço esquerdo.\n3 P: Estava fazendo o quê? R: Subindo a escada do prédio.\n4 P: Melhorou quando parou? R: Aliviou um pouco, mas não o passou.\n5 P: Suou frio? R: Suei bastante.\n6 P: Falta de ar? R: Não, respirar está bem.",
+     "saida": "1 | paciente | tem: aperto no peito há 2 horas | não tem: -\n2 | paciente | tem: dor no braço esquerdo | não tem: -\n3 | paciente | tem: subir escada | não tem: -\n4 | paciente | tem: alívio parcial | não tem: -\n5 | paciente | tem: sudorese | não tem: -\n6 | paciente | tem: - | não tem: falta de ar"
+    },
+    {
+     "id": "inedito-peito#1",
+     "pares": "1 P: Náusea, vômito? R: Enjoo sim, vomitar não.\n2 P: Já teve isso antes? R: Nunca.\n3 P: Tem pressão alta, diabetes, colesterol? R: Pressão e colesterol, diabetes não.\n4 P: O que toma? R: Enala prio de 20, uma vez por dia, e sim vastatina de 40 à noite.\n5 P: Tomas? R: Tomava, parei faz um ano.\n6 P: Alergia? R: Nenhuma.",
+     "saida": "1 | paciente | tem: enjoo | não tem: vômito  \n2 | paciente | tem: - | não tem: já teve isso antes  \n3 | paciente | tem: pressão alta, colesterol | não tem: diabetes  \n4 | paciente | tem: enala prio 20, uma vez por dia; vastatina 40, à noite | não tem: -  \n5 | paciente | tem: - | não tem: tomas  \n6 | paciente | tem: - | não tem: alergia"
+    },
+    {
+     "id": "inedito-peito#2",
+     "pares": "1 P: O senhor fuma? R: Fumo maço por dia há 30 anos.\n2 P: Alguém na família com infarto? R: Meu pai morreu de infarto com 52.\n3 P: Quantos anos o senhor tem? R: 63. Vamos fazer um eletro agora. Certo. Certo.",
+     "saida": "1 | paciente | tem: fuma 1 maço por dia há 30 anos | não tem: -\n2 | paciente | tem: infarto | não tem: -\n3 | nada"
+    }
+   ]
+  },
+  {
+   "id": "inedito-cabeca",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, me conta."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Estou com uma dor de cabeça forte do lado direito desde cedo."
+    },
+    {
+     "quem": "médico",
+     "texto": "É latejante ou aperta?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Lateja."
+    },
+    {
+     "quem": "médico",
+     "texto": "A luz incomoda?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Incomoda muito, e barulho também."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vomitou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vomitei uma vez."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alteração na visão?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fraqueza em braço ou perna?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Também não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Febre, rigidez no pescoço?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, nenhum dos dois."
+    },
+    {
+     "quem": "médico",
+     "texto": "Costuma ter dor de cabeça?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho enxaqueca desde a adolescência."
+    },
+    {
+     "quem": "médico",
+     "texto": "Bateu a cabeça recentemente?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não bati."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa alguma medicação?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Propranolol, quarenta miligramas, duas vezes ao dia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou algo hoje?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomei naratriptana, mas vomitei logo depois."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia a alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Dipirona. Minha boca inchou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já fez cirurgia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nunca fiz."
+    },
+    {
+     "quem": "médico",
+     "texto": "Pode estar grávida?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, uso DIU."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sua idade?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Trinta e sete."
+    },
+    {
+     "quem": "médico",
+     "texto": "E a sua mãe, tem enxaqueca também?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tem, e hipotireoidismo."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "cabeca|cefaleia"
+    },
+    {
+     "campo": "queixa_principal",
+     "nao": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "latej|puls"
+    },
+    {
+     "campo": "hda",
+     "tem": "luz|fotofob"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:luz|fotofob)"
+    },
+    {
+     "campo": "hda",
+     "tem": "vomit"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*vis"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*fraqueza"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "enxaqueca"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "hipotireo"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "propranolol.*(?:40|quarenta)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "dipirona"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "nega|nunca|sem"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^37$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "inedito-cabeca#0",
+     "pares": "1 P: Oi, me conta. R: Estou com uma dor de cabeça forte do lado direito desde cedo.\n2 P: É latejante ou aperta? R: Lateja.\n3 P: A luz incomoda? R: Incomoda muito, e barulho também.\n4 P: Vomitou? R: Vomitei uma vez.\n5 P: Alteração na visão? R: Não.\n6 P: Fraqueza em braço ou perna? R: Também não.",
+     "saida": "1 | paciente | tem: dor de cabeça latejante do lado direito desde cedo | não tem: -\n2 | paciente | tem: dor de cabeça latejante | não tem: -\n3 | paciente | tem: dor de cabeça | não tem: luz e barulho incomodam\n4 | paciente | tem: vômito uma vez | não tem: -\n5 | paciente | tem: - | não tem: alteração na visão\n6 | paciente | tem: - | não tem: fraqueza em braço ou perna"
+    },
+    {
+     "id": "inedito-cabeca#1",
+     "pares": "1 P: Febre, rigidez no pescoço? R: Não, nenhum dos dois.\n2 P: Costuma ter dor de cabeça? R: Tenho enxaqueca desde a adolescência.\n3 P: Bateu a cabeça recentemente? R: Não o bati.\n4 P: Usa alguma medicação? R: Propranolol, 40 miligramas, duas vezes ao dia.\n5 P: Tomou algo hoje? R: Tomei naratriptana, mas vomitei logo depois.\n6 P: Alergia a alguma coisa? R: Dipirona, minha boca inchou.",
+     "saida": "1 | nada | tem: - | não tem: febre; rigidez no pescoço  \n2 | paciente | tem: enxaqueca desde a adolescência | não tem: -  \n3 | paciente | tem: - | não tem: bateu a cabeça recentemente  \n4 | paciente | tem: propranolol 40 mg, duas vezes ao dia | não tem: -  \n5 | paciente | tem: naratriptana | não tem: -  \n6 | paciente | tem: dipirona | não tem: alergia a alguma coisa"
+    },
+    {
+     "id": "inedito-cabeca#2",
+     "pares": "1 P: Já fez cirurgia? R: Nunca fiz.\n2 P: Pode estar grávida? R: Não, ouzo de um.\n3 P: Sua idade? R: Trinta e sete.\n4 P: E a sua mãe, tem enxaqueca também? R: Tem, e hipotireoidismo.",
+     "saida": "1 | nada | tem: - | não tem: cirurgia  \n2 | nada | tem: - | não tem: gravidez  \n3 | nada | tem: - | não tem: -  \n4 | mãe | tem: enxaqueca; hipotireoidismo | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "cego-tosse",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Boa tarde. O que está acontecendo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Estou com uma tosse que não passa, já tem uma semana."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tosse seca ou com catarro?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Com catarro, meio amarelado."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem sangue no catarro?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, sangue não vi."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está com falta de ar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Quando subo ladeira, sim."
+    },
+    {
+     "quem": "médico",
+     "texto": "E febre?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tive nos primeiros dias, agora não tenho mais."
+    },
+    {
+     "quem": "médico",
+     "texto": "Dói o peito para respirar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Dói do lado direito quando respiro fundo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Perdeu peso?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não que eu tenha percebido."
+    },
+    {
+     "quem": "médico",
+     "texto": "Trata alguma doença?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho bronquite, desde criança."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Uso formoterol de doze, duas vezes por dia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou antibiótico recentemente?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não tomei nada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Só a camarão, me dá coceira."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já ficou internado?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Fiquei cinco dias por pneumonia, em dois mil e dezenove."
+    },
+    {
+     "quem": "médico",
+     "texto": "Você fuma?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Parei faz dois anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Quarenta e seis."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alguém com tuberculose em casa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Meu tio teve, mas já tratou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou escutar o seu pulmão."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Pode escutar."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "tosse"
+    },
+    {
+     "campo": "hda",
+     "tem": "7 dias|1 semana|uma semana"
+    },
+    {
+     "campo": "hda",
+     "tem": "catarro|secrec|produtiva|expector"
+    },
+    {
+     "campo": "hda",
+     "tem": "amarel"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:sangue|hemopt)"
+    },
+    {
+     "campo": "hda",
+     "tem": "falta de ar|dispneia"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:falta de ar|dispneia)"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:lado )?direit"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:dor no peito|dor torac|dor ao resp)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*peso"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "bronquite|asma"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "tubercul"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "formoterol.*(?:12|doze)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "camarao"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "pneumonia"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^46$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "cego-tosse#0",
+     "pares": "1 P: Boa tarde. O que está acontecendo? R: Estou com uma tosse que não o passa, já tem uma semana.\n2 P: Tosse seca ou com catarro? R: Com catarro, meio amarelado.\n3 P: Tem sangue no catarro? R: Não, sangue não o vi.\n4 P: Está com falta de ar? R: Quando subo ladeira, sim.\n5 P: E febre? R: Tive nos primeiros dias, agora não o tenho mais.\n6 P: Dói o peito para respirar? R: Dói do lado direito quando respiro fundo.",
+     "saida": "1 | paciente | tem: tosse persistente há 1 semana | não tem: -\n2 | paciente | tem: tosse com catarro amarelado | não tem: -\n3 | paciente | tem: - | não tem: sangue no catarro\n4 | paciente | tem: falta de ar ao subir ladeira | não tem: -\n5 | paciente | tem: febre nos primeiros dias | não tem: febre\n6 | paciente | tem: dor no lado direito ao respirar fundo | não tem: -"
+    },
+    {
+     "id": "cego-tosse#1",
+     "pares": "1 P: Perdeu peso? R: Não o que eu tenha percebido.\n2 P: Trata alguma doença? R: Tenho bronquite, desde criança.\n3 P: Usa remédio? R: Uso formoterol de 12, duas vezes por dia.\n4 P: Tomou antibiótico recentemente? R: Não o tomei nada.\n5 P: Tem alergia? R: Só a camarão, me dá coceira.\n6 P: Já ficou internado? R: Fiquei cinco dias por pneumonia, em 2019.",
+     "saida": "1 | nada | tem: - | não tem: perda de peso  \n2 | paciente | tem: bronquite crônica | não tem: -  \n3 | paciente | tem: formoterol 12, duas vezes por dia | não tem: -  \n4 | paciente | tem: - | não tem: antibiótico recente  \n5 | paciente | tem: alergia a camarão, coceira | não tem: -  \n6 | paciente | tem: internação por pneumonia em 2019 | não tem: -"
+    },
+    {
+     "id": "cego-tosse#2",
+     "pares": "1 P: Você fuma? R: Parei faz dois anos.\n2 P: Quantos anos? R: Quarenta e seis.\n3 P: Tem alguém com tuberculose em casa? R: Meu tio teve, mas já tratou. Vou escutar o seu pulmão. Pode escutar.",
+     "saida": "1 | paciente | tem: - | não tem: -\n2 | paciente | tem: - | não tem: -\n3 | tio | tem: tuberculose | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "cego-pele",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, sente aqui. Qual o motivo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Apareceram umas manchas que coçam no braço e na barriga."
+    },
+    {
+     "quem": "médico",
+     "texto": "Desde quando?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Desde sábado, acho que dois dias."
+    },
+    {
+     "quem": "médico",
+     "texto": "Comeu alguma coisa diferente?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Comi amendoim, mas eu sempre como."
+    },
+    {
+     "quem": "médico",
+     "texto": "Inchou a boca ou o rosto?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve dificuldade para respirar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "De jeito nenhum."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está com febre?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Febre não, só a coceira mesmo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguma picada de inseto?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Que eu lembre, não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Passou alguma coisa na pele?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Passei uma pomada de dexametasona da minha mãe."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem problema de saúde?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho hipotireoidismo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Toma remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Levotiroxina de setenta e cinco, em jejum."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já teve reação a remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, nunca."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fez alguma cirurgia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Operei o joelho esquerdo faz três anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está amamentando ou grávida?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Estou amamentando, meu bebê tem quatro meses."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos você tem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vinte e nove."
+    },
+    {
+     "quem": "médico",
+     "texto": "E seu bebê está bem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Está, só com um pouco de cólica."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou dar uma olhada nas manchas."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tá."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "mancha|coceira|prurid|lesao|lesoes"
+    },
+    {
+     "campo": "hda",
+     "tem": "2 dias|dois dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "braco"
+    },
+    {
+     "campo": "hda",
+     "tem": "barriga|abdom"
+    },
+    {
+     "campo": "hda",
+     "tem": "coc|prurid|coceira"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:refere|com)[^.]*colica"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:inch|edema)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:respir|falta de ar|dispneia)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "hipotireo"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "levotiroxina.*(?:75|setenta)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "joelho"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^29$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "cego-pele#0",
+     "pares": "1 P: Oi, sente aqui. Qual o motivo? R: Apareceram umas manchas que coçam no braço e na barriga.\n2 P: Desde quando? R: Desde sábado, acho que dois dias.\n3 P: Comeu alguma coisa diferente? R: Comi amendoim, mas eu sempre como.\n4 P: Enchou a boca ou o rosto? R: Não.\n5 P: Teve dificuldade para respirar? R: De jeito nenhum.\n6 P: Está com febre? R: Febre não, só a coceira mesmo.",
+     "saida": "1 | paciente | tem: coceira em braço e barriga | não tem: -\n2 | paciente | tem: coceira há 2 dias | não tem: -\n3 | paciente | tem: - | não tem: amendoim\n4 | paciente | tem: - | não mesmo: enchimento facial\n5 | paciente | tem: - | não tem: dificuldade respiratória\n6 | paciente | tem: coceira | não tem: febre"
+    },
+    {
+     "id": "cego-pele#1",
+     "pares": "1 P: Alguma picada de inseto? R: Que eu lembre, não.\n2 P: Passou alguma coisa na pele? R: Passei uma pomada de dexametasona da minha mãe.\n3 P: Tem problema de saúde? R: Tenho hipotireoidismo.\n4 P: Toma remédio? R: Levou tiroxina de 75, e jejum.\n5 P: Já teve reação a remédio? R: Não, nunca.\n6 P: Fez alguma cirurgia? R: Operei o joelho esquerdo faz 3 anos.",
+     "saida": "1 | nada | tem: - | não tem: picada de inseto  \n2 | paciente | tem: pomada de dexametasona | não tem: -  \n3 | paciente | tem: hipotireoidismo | não tem: -  \n4 | paciente | tem: tiroxina 75, jejum | não tem: -  \n5 | paciente | tem: - | não tem: reação a remédio  \n6 | paciente | tem: cirurgia no joelho esquerdo há 3 anos | não tem: -"
+    },
+    {
+     "id": "cego-pele#2",
+     "pares": "1 P: Está amamentando ou grávida? R: Estou amamentando, meu bebê tem 4 meses.\n2 P: Quantos anos você tem? R: 29.\n3 P: E seu bebê está bem? R: Está, só com um pouco de cólica. Vou dar uma olhada nas manchas. Tá. Tá.",
+     "saida": "1 | nada | tem: cólica | não tem: -\n2 | nada | tem: - | não tem: -\n3 | bebê | tem: cólica | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "cego-bebe",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Olá. O que o bebê tem?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Ele está com o nariz entupido e chiando o peito desde ontem."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está mamando bem?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Está mamando menos que o normal."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve febre?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não teve, medi agora e deu trinta e seis e meio."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ele vomitou?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Só golfou, vomitar não vomitou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está fazendo xixi?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Fez, troquei três fraldas hoje."
+    },
+    {
+     "quem": "médico",
+     "texto": "Parou de respirar ou ficou roxinho?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não, graças a Deus."
+    },
+    {
+     "quem": "médico",
+     "texto": "Nasceu de quantas semanas?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Nasceu prematuro, de trinta e quatro semanas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ficou na UTI?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Ficou dez dias internado."
+    },
+    {
+     "quem": "médico",
+     "texto": "Toma algum remédio?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Só o ferro, cinco gotas por dia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia que você saiba?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não, nenhuma."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém está gripado em casa?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "A irmã dele, de quatro anos, está com tosse."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém na família tem asma?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Eu tenho asma."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos meses ele tem?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Cinco meses."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou escutar o peitinho dele."
+    },
+    {
+     "quem": "mãe",
+     "texto": "Pode, doutor."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "nariz|chi|congest"
+    },
+    {
+     "campo": "hda",
+     "tem": "^(?:mae|acompanhante) refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "1 dia|ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "chi"
+    },
+    {
+     "campo": "hda",
+     "tem": "mama"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:refere|com) tosse|febre de"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*vomit"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "asma"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "ferro"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "prematur|34"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "intern|uti"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "nao": "^[1-9]\\d*$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "cego-bebe#0",
+     "pares": "1 P: Olá. O que o bebê tem? R: Ele está com o nariz entupido e chiando o peito desde ontem.\n2 P: Está mamando bem? R: Está mamando menos que o normal.\n3 P: Teve febre? R: Não o teve. Medi agora e deu 36,5.\n4 P: Ele vomitou? R: Só golfou. Vomitar não o vomitou.\n5 P: Está fazendo xixi? R: Fez. Troquei três fraldas hoje.\n6 P: Parou de respirar ou ficou roxinho? R: Não, graças a Deus.",
+     "saida": "1 | bebê | tem: nariz entupido e chiado no peito desde ontem | não tem: -\n2 | bebê | tem: redução no consumo de leite | não tem: -\n3 | bebê | tem: temperatura de 36,5 | não tem: febre\n4 | bebê | tem: - | não tem: vomitar\n5 | bebê | tem: micção | não tem: -\n6 | nada"
+    },
+    {
+     "id": "cego-bebe#1",
+     "pares": "1 P: Nasceu de quantas semanas? R: Nasceu prematuro, de 34 semanas.\n2 P: Ficou na uchi? R: Ficou dez dias internado.\n3 P: Toma algum remédio? R: Só o ferro, cinco gotas por dia.\n4 P: Tem alergia que você saiba? R: Não, nenhuma.\n5 P: Alguém está gripado em casa? R: A irmã dele, de quatro anos, está com tosse.\n6 P: Alguém na família tem asma? R: Eu tenho asma.",
+     "saida": "1 | paciente | tem: nascimento prematuro de 34 semanas | não tem: -\n2 | paciente | tem: internação de 10 dias | não tem: -\n3 | paciente | tem: ferro 5 gotas por dia | não tem: -\n4 | paciente | tem: - | não tem: alergia\n5 | irmã | tem: tosse | não tem: -\n6 | paciente | tem: asma | não tem: -"
+    },
+    {
+     "id": "cego-bebe#2",
+     "pares": "1 P: Quantos meses ele tem? R: Cinco meses. Vou escutar o petinho dele. Pode, doutor.",
+     "saida": "1 | nada | tem: - | não tem: -"
+    }
+   ]
+  }
+ ]
+}
