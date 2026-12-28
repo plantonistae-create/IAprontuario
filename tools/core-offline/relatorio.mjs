@@ -2,7 +2,7 @@
 export const funcoes = [
   ['Transcrição ao vivo', 'Peça local em ensaio', 'Medir com Whisper local e integrar ao transporte do site.', 'tools/core-offline/aovivo.mjs; index.html:3897-3903,3938; supabase/functions/realtime-call/index.ts:289,413'],
   ['Transcrição final', 'Peça local, a confirmar', 'Medir Whisper neste ensaio e integrar ao fluxo de áudio do site.', 'supabase/functions/process-consultation/index.ts:1104,1157,1789; tools/core-offline/ensaio.mjs:185'],
-  ['Separação de quem falou', 'Inferência textual em ensaio', 'Medir com transcrições do Whisper local; faltam identificação acústica e confirmação médica.', 'supabase/functions/consultation-speakers/index.ts:56,59; index.html:4366,4437'],
+  ['Separação de quem falou', 'Voz e texto em ensaio', 'Medir com transcrições do Whisper local; falta confirmação médica e integração ao site.', 'tools/core-offline/vozes.py e quem-falou.mjs; index.html:4366,4437'],
   ['Prontuário', 'Peça local, a confirmar', 'Medir fidelidade dos oito campos e integrar transcrição local; a saída do modelo é ainda não verificada.', 'supabase/functions/process-consultation/index.ts:1000,1157,1789; supabase/functions/_shared/nexa-core-text-adapter.mjs:90'],
   ['Radar guiado', 'Parcial', 'Roteiros, respostas e leitura de eventos locais em Node; medir qualidade e ligar ao fluxo do site.', 'nexa-radar-guiado.js:29-42; nexa-radar-guiado-core.js:129,286; tools/core-offline/aovivo.mjs'],
   ['Auditoria', 'Parcial', 'Fila e versões locais existem; envio e reconciliação seguem dependentes do serviço. Ligar a proveniência do ensaio à captura autorizada.', 'nexa-audit-outbox-v18.9.19.js:55,135,303; index.html:4470,4472,4473'],
@@ -23,10 +23,10 @@ export function markdown(r) {
   ]);
   const tempos = r.casos.flatMap(c => Object.entries(c.etapas || {}).map(([etapa, p]) =>
     [c.id, etapa, p.segundos ?? '—', p.rss_bytes == null ? '—' : (p.rss_bytes / 2**20).toFixed(1), p.mlx_pico_mb ?? '—', p.sucesso ? 'OK' : 'Falha']));
-  const placar = r.casos.filter(c => c.quem_falou).map(c => {
-    const m = c.quem_falou.medida;
-    return [c.id, m.acerto, m.erro, m.incerto, m.referencia_sem_par, m.transcricao_sem_par];
-  });
+  const placar = r.casos.flatMap(c => [c.quem_falou_texto, c.quem_falou].filter(Boolean).map(v => {
+    const m = v.medida;
+    return [c.id, v.origem === 'inferencia_voz_texto' ? 'Voz e texto' : 'Só texto', m.acerto, m.erro, m.incerto, m.referencia_sem_par, m.transcricao_sem_par, [v.aviso, v.aviso_segmentos].filter(Boolean).join(' ') || '—'];
+  }));
   const contagem = (c, campo, total) => c?.[campo] ? c[campo].length + '/' + total : '—';
   const comparacao = r.casos.filter(c => c.quem_falou).map(c => {
     const v = c.com_quem_falou, total = c.criterios.texto;
@@ -65,7 +65,7 @@ export function markdown(r) {
     tabela(['Caso', 'Execução', 'Erros de transcrição', 'Erros do texto ajustado', 'Campos não atendidos', 'Avisos das travas'], casos), '',
     ...(placar.length ? ['## Quem falou', '',
       'Contagem por palavra igual alinhada à fala inventada. Palavras sem par são lacunas de transcrição/alinhamento. Linhas que misturam papéis podem ficar inteiras como INCERTO.', '',
-      tabela(['Caso', 'Acertos', 'Erros', 'Incertos', 'Referência sem par', 'Transcrição sem par'], placar), '',
+      tabela(['Caso', 'Método', 'Acertos', 'Erros', 'Incertos', 'Referência sem par', 'Transcrição sem par', 'Aviso'], placar), '',
       'Erros de prontuário com e sem papéis estimados, pela mesma lista de critérios. A revisão com papéis usa também a transcrição rotulada. Tempo de geração informado pelo modelo, com uma só carga para as duas entradas.', '',
       tabela(['Caso', 'Cru sem', 'Cru com', 'Ajustado sem', 'Ajustado com', 'Avisos sem', 'Avisos com', 'Geração sem (s)', 'Geração com (s)', 'Execução com papéis'], comparacao), ''] : []),
     ...(fatos.length ? ['## Prontuário por fatos com prova', '',
@@ -84,6 +84,6 @@ export function markdown(r) {
     '## Funções do NEXA sem OpenAI', '',
     tabela(['Função', 'Já funciona sem OpenAI?', 'O que falta', 'Código'], r.funcoes), '',
     'O ensaio produz o corpo de resposta do site; faltam integração do transporte, autenticação e cabeçalhos do serviço, confirmação dos falantes e validação médica. Antecedente familiar não tem campo próprio no contrato de oito campos.',
-    'Data/Audit: relatório local de desenvolvimento, com saída bruta e ajustada e histórico guiado no esquema existente, sem envio. Preservação/recuperação: pasta exclusiva por execução e relatórios parciais após cada caso ou trecho; sem recuperação de atendimento real. Exportação: JSON e Markdown locais, sem exportação clínica ou grant. Core: substituição de componentes demonstrável somente após rodar os modelos.', '',
+    'Data/Audit: relatório local de desenvolvimento, com saída bruta e ajustada, histórico guiado e esquemas de papéis e confirmações. Medidas de voz ficam na memória, sem envio. Preservação/recuperação: pasta exclusiva por execução e relatórios parciais após cada caso ou trecho; sem recuperação de atendimento real. Exportação: JSON e Markdown locais, sem exportação clínica ou grant. Core: substituição de componentes demonstrável somente após rodar os modelos.', '',
   ].join('\n');
 }

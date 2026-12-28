@@ -188,3 +188,48 @@ export const FactsOfflineAuditSchema = defineSchema({ name: 'offline-facts-audit
   });
 } });
 export const validateFactsOfflineAudit = o => validate(FactsOfflineAuditSchema, o);
+
+// Ensaio de separação de falantes, sem captura clínica ou impressões vocais.
+export const SPEAKERS_OFFLINE_VERSION = 'nexa-core-offline-speakers-v1';
+const SPEAKER_ROLE = { type: 'enum', values: ['MÉDICO', 'PACIENTE', 'ACOMPANHANTE', 'INCERTO'] };
+const SpeakerOfflineLineSchema = defineSchema({ nested: true, name: 'offline-speaker-line', version: SPEAKERS_OFFLINE_VERSION, fields: {
+  texto: T(20000), grupo: { type: 'integer', min: 0, max: 1, nullable: true },
+  folga: { type: 'number', min: 0, max: 1 }, papel: SPEAKER_ROLE,
+}, refine(o, err) {
+  if (o.grupo === null && o.folga !== 0) err('folga', 'VOICE_UNCERTAIN');
+} });
+const papelAutomaticoValido = l => l.papel === 'INCERTO' || l.grupo !== null && l.folga >= .15;
+const SpeakerOfflineMeasureSchema = defineSchema({ nested: true, name: 'offline-speaker-measure', version: SPEAKERS_OFFLINE_VERSION, fields: {
+  acerto: INT, erro: INT, incerto: INT, palavras_referencia: INT, palavras_transcritas: INT, referencia_sem_par: INT, transcricao_sem_par: INT,
+} });
+const SpeakerOfflineBase = {
+  sintetico: { type: 'boolean', equals: true }, classe: { type: 'string', equals: 'desenvolvimento' },
+  elegivel_avaliacao: { type: 'boolean', equals: false }, elegivel_treino: { type: 'boolean', equals: false },
+  linhas: { type: 'array', items: { type: 'schema', schema: SpeakerOfflineLineSchema } },
+  aviso: { ...T(500), required: false },
+};
+export const SpeakersOfflineAuditSchema = defineSchema({ name: 'offline-speakers-audit', version: SPEAKERS_OFFLINE_VERSION, fields: {
+  ...SpeakerOfflineBase,
+  origem: { type: 'string', equals: 'inferencia_voz_texto' }, confirmado_pelo_medico: { type: 'boolean', equals: false },
+  medida: { type: 'schema', schema: SpeakerOfflineMeasureSchema }, aviso_segmentos: { ...T(500), required: false },
+}, refine(o, err) {
+  o.linhas.forEach((l, i) => { if (!papelAutomaticoValido(l)) err(`linhas[${i}].papel`, 'VOICE_UNCERTAIN'); });
+} });
+export const validateSpeakersOfflineAudit = o => validate(SpeakersOfflineAuditSchema, o);
+
+// Cada fotografia do ensaio ao vivo conserva as confirmações explícitas por
+// trecho, em ordem de ação. O papel automático continua sem validação médica.
+export const SPEAKERS_OFFLINE_LIVE_VERSION = 'nexa-core-offline-speakers-live-v1';
+const SpeakerOfflineConfirmationSchema = defineSchema({ nested: true, name: 'offline-speaker-confirmation', version: SPEAKERS_OFFLINE_LIVE_VERSION, fields: {
+  indice: INT, papel: { type: 'enum', values: ['MÉDICO', 'PACIENTE', 'ACOMPANHANTE'] }, at: { type: 'iso' },
+} });
+export const SpeakersOfflineLiveSchema = defineSchema({ name: 'offline-speakers-live', version: SPEAKERS_OFFLINE_LIVE_VERSION, fields: {
+  ...SpeakerOfflineBase, confirmacoes: { type: 'array', items: { type: 'schema', schema: SpeakerOfflineConfirmationSchema } },
+}, refine(o, err) {
+  const confirmados = new Map(o.confirmacoes.map(c => [c.indice, c.papel]));
+  for (const indice of confirmados.keys()) if (indice >= o.linhas.length) err('confirmacoes', 'UNKNOWN_SEGMENT');
+  o.linhas.forEach((l, i) => {
+    if (confirmados.has(i) ? l.papel !== confirmados.get(i) : !papelAutomaticoValido(l)) err(`linhas[${i}].papel`, 'VOICE_UNCERTAIN');
+  });
+} });
+export const validateSpeakersOfflineLive = o => validate(SpeakersOfflineLiveSchema, o);

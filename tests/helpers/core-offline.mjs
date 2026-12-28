@@ -88,3 +88,10 @@ export function prepararFalsosFatos(pasta, conversa = conversaFatosFalsa, linhas
   fs.writeFileSync(join(env.NEXA_TEXT_MODEL, 'fatos-falsos.json'), JSON.stringify({ conversaFatosFalsa: conversa, linhas }));
   return { ...env, NEXA_PATHS: join(pasta, 'ausente.txt') };
 }
+
+export function prepararFalsosVozes(pasta, conversaVozes) {
+  const env = prepararFalsos(pasta);
+  fs.writeFileSync(env.NEXA_WHISPER_MODEL, JSON.stringify({ conversaVozes }));
+  fs.writeFileSync(join(env.NEXA_TEXT_MODEL, 'vozes-falsas.json'), JSON.stringify(conversaVozes));
+  return { ...env, NEXA_PATHS: join(pasta, 'ausente.txt') };
+}
