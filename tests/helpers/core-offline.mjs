@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 
 const fake = fileURLToPath(new URL('core-offline-processo.mjs', import.meta.url));
 const quote = s => "'" + s.replaceAll("'", "'\\''") + "'";
@@ -21,17 +21,41 @@ export function prepararFalsos(pasta) {
   return env;
 }
 
-export function iniciarFalso(comando, args, opcoes) {
+function conferirComando(comando, args, opcoes) {
   // Exercita o mesmo caminho, argumentos e medição do runner. Apenas nesta
   // simulação, ignora a inicialização do sandbox (já estamos em ambiente restrito).
   if (comando !== '/usr/bin/sandbox-exec' || !args[1].includes('(deny network*)')) throw Error('Sem bloqueio de rede');
   if (opcoes.env.HF_HUB_OFFLINE !== '1' || opcoes.env.TRANSFORMERS_OFFLINE !== '1' || opcoes.env.OPENAI_API_KEY) throw Error('Ambiente inadequado');
   if (args[2] !== '/usr/bin/time' || args[3] !== '-l') throw Error('Medição ausente');
+}
+
+export function iniciarFalso(comando, args, opcoes) {
+  conferirComando(comando, args, opcoes);
   // O sandbox de desenvolvimento bloqueia kern.clockrate, usado por time -l.
   // Executa o processo falso de verdade e simula somente a linha de RSS do time.
   const resultado = spawnSync(args[4], args.slice(5), opcoes);
   resultado.stderr = (resultado.stderr || '') + '\n 4096 maximum resident set size\n';
   return resultado;
+}
+
+export function iniciarFalsoAsync(comando, args, opcoes, callback) {
+  conferirComando(comando, args, opcoes);
+  return execFile(args[4], args.slice(5), opcoes, (erro, stdout, stderr) => callback(erro, stdout, stderr + '\n 4096 maximum resident set size\n'));
+}
+
+// PCM inventado. Amplitude alternada para representar energia de fala.
+export function pcmFalso(...blocos) {
+  return Buffer.concat(blocos.map(([ms, amplitude]) => {
+    const pcm = Buffer.alloc(ms * 32);
+    for (let i = 0; i < pcm.length; i += 2) pcm.writeInt16LE(i % 4 ? -amplitude : amplitude, i);
+    return pcm;
+  }));
+}
+
+export function prepararFalsosAoVivo(pasta, textos) {
+  const env = prepararFalsos(pasta);
+  fs.writeFileSync(env.NEXA_WHISPER_MODEL, JSON.stringify(textos));
+  return { ...env, NEXA_PATHS: join(pasta, 'ausente.txt') };
 }
 
 export const casoFalso = {

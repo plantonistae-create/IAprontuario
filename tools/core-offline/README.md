@@ -37,11 +37,38 @@ O comando mostra uma pasta temporária exclusiva fora do repositório. Nela fica
 - O tempo inclui a carga e a conclusão de cada etapa. A memória vem de `/usr/bin/time -l`; para MLX também é registrado o pico informado pelo gerador. A medição de RSS não cobre toda a memória unificada.
 - Uma falha técnica gera código de saída 1 e é registrada, sem executar as etapas seguintes daquele caso. Diferenças clínicas são registradas para conferência, mesmo que todos os processos terminem normalmente.
 
+## Ao vivo
+
+Depois de gerar o áudio e a transcrição final de uma consulta inventada com `ensaio.mjs`, rode um dos comandos abaixo. A pasta com os resultados anteriores é apenas lida. O novo relatório fica em uma pasta exclusiva indicada pelo comando. Para o ensaio ao vivo, bastam o executável e os pesos locais do Whisper.
+
+```sh
+# Todas as consultas inventadas de um ensaio anterior, modo acelerado
+/tmp/nbin/node tools/core-offline/aovivo.mjs /tmp/nexa-core-offline-XXXXX
+
+# Uma consulta inventada, respeitando a velocidade do áudio
+/tmp/nbin/node tools/core-offline/aovivo.mjs /caminho/consulta.wav /caminho/transcricao.txt --tempo-real
+
+# Opcional: um único modelo carregado, se whisper-server já existir ao lado de whisper-cli
+/tmp/nbin/node tools/core-offline/aovivo.mjs /tmp/nexa-core-offline-XXXXX --server
+```
+
+Use apenas WAV inventado mono PCM de 16 bits e 16 kHz, como o gerado por `audio.py`. Se omitir o segundo arquivo no comando de uma consulta, é usado `transcricao.txt` na mesma pasta do WAV. O modo acelerado simula a chegada do áudio e mede os tempos reais dos processos. O modo tempo real entrega os blocos de 250 ms pelos tempos do WAV e o reconhecimento trabalha em fila, sem parar a chegada de áudio. Um trecho com falha fica marcado e os próximos continuam.
+
+Fala com menos de 2,5 s espera a próxima, até 3 s de silêncio, porque o Whisper erra frases curtas isoladas. Nas demais, o corte ocorre após 500 ms de pausa (RMS abaixo de 0,8% da amplitude máxima) ou no limite de 12 segundos, incluindo a sobreposição de 500 ms nos cortes por limite. O modelo recebe apenas trechos com energia de fala nova. Em uma sobreposição, o maior encontro de até oito palavras entre o fim do trecho anterior e o início do atual é retirado, ignorando acentos, caixa e pontuação. A energia é uma aproximação de voz. Ruído, voz baixa, palavras cortadas e reconhecimento diferente do mesmo áudio podem afetar o resultado. O texto bruto permanece disponível para conferência.
+
+O evento de sucesso é exatamente `{ "type": "conversation.item.input_audio_transcription.completed", "item_id": "trecho-1", "transcript": "..." }` e a falha usa `conversation.item.input_audio_transcription.failed` com o mesmo identificador. As referências no site são `index.html:3897-3903` (tratamento do evento), `index.html:3938` (evento do plano alternativo), `index.html:5922` (transcrição entregue ao Radar), `nexa-radar-controller.js:455-465` (buffer em ordem) e `nexa-radar-guiado.js:29-42` (novas linhas entregues a `frases` e `ouvir`). A medição usa o buffer e o núcleo guiado reais em Node, incluindo as cinco perguntas em foco (`nexa-radar-guiado-core.js:286-288,346-347`). Na tela, a leitura ocorre a cada 500 ms (`nexa-radar-guiado.js:205`).
+
+O `aovivo.json` de cada caso registra o texto bruto e o texto entregue ao Radar, os eventos, os tempos de corte, de fila, de processo, de carga do modelo (quando informada pelo Whisper) e as mudanças nas perguntas em foco. O atraso usa o fim do último bloco com energia de fala no trecho, com resolução de 250 ms. Em cortes por limite, a fala ainda pode estar em andamento. O tempo do núcleo exclui o navegador e a espera da tela. A diferença de palavras usa a distância de edição (inserções, remoções e trocas) em relação à transcrição final, sem acentos, caixa e pontuação. O Radar é também executado com o texto final e estado novo. O relatório apresenta o número de respostas ao vivo, com o final e coincidentes, além dos valores e pedidos de confirmação em JSON. A transcrição final é uma referência de comparação, sem validação médica.
+
+O `whisper-cli` carrega os pesos a cada trecho, sob o bloqueio de rede do macOS. O `--server` inicia um processo próprio restrito a `127.0.0.1:18089`, bloqueia conexões externas, usa a mesma fila e encerra o processo ao terminar. A porta precisa estar livre. O relatório separa o tempo até o servidor ficar pronto (que inclui a carga inicial) e a carga de modelo informada pelo Whisper, quando disponível. Nenhuma peça é baixada, instalada ou compilada. A opção do servidor depende da compatibilidade do binário local e ainda requer ensaio com esse binário.
+
 ## Verificação
 
 ```sh
 /tmp/nbin/node --test tests/nexa-core-offline.test.mjs
 /tmp/nbin/node tests/nexa-core-offline.e2e.cjs
+/tmp/nbin/node --test tests/nexa-core-aovivo.test.mjs
+/tmp/nbin/node tests/nexa-core-aovivo.e2e.cjs
 ```
 
 O E2E usa executáveis falsos, a chamada real do comando e as regras fixas reais. Requer o sandbox e a medição do macOS disponíveis. Não usa navegador, modelo ou voz.
@@ -51,5 +78,5 @@ O E2E usa executáveis falsos, a chamada real do comando e as regras fixas reais
 - **Data e Audit:** casos e versões inventados, sem identificação pessoal, grant ou autorização de treino. A saída crua e ajustada é guardada para o dono conferir. O relatório é de desenvolvimento, sem registrar dados de atendimento (A) ou auditoria clínica (B) e sem presumir elegibilidade de avaliação (C) ou treino (D).
 - **Preservação:** uma pasta exclusiva por execução, sem sobrescrever ensaios anteriores. **Recuperação:** artefatos e relatórios parciais permitem investigar falhas; retomar automaticamente um ensaio ainda não existe.
 - **Exportação:** JSON e Markdown locais, sem exportação clínica, envio, assinatura ou alteração dos contratos de captura e direitos existentes.
-- **Core:** usa o esquema de documentação e o formato do corpo de resposta vigente. Exame, sinais vitais e avaliação pertencem ao médico. A separação de falantes, transcrição ao vivo, integração do transporte local, autenticação, cabeçalhos e captura autorizada são lacunas. Radar guiado e auditoria possuem peças locais que serão reutilizadas na futura integração.
+- **Core:** usa o esquema de documentação e o formato do corpo de resposta vigente. O ensaio ao vivo também usa o formato de evento do site e o núcleo guiado, com os históricos de respostas reconhecidas convertidos pelo `buildGuidedRecord` ao esquema `RadarGuidedRecordSchema`. Os históricos ao vivo e final são distintos, com o mesmo ID fictício de consulta, texto livre minimizado e respostas sem validação médica. Os tempos e o áudio são artefatos do ensaio. Exame, sinais vitais e avaliação pertencem ao médico. A separação de falantes, medição com modelos reais, integração do transporte local, autenticação, cabeçalhos e captura autorizada são lacunas. O ensaio ao vivo guarda os eventos e resultados parciais por trecho para investigação, com retomada manual a partir do WAV original.
 - Gate C, flags, site, infraestrutura de dados e versão de publicação seguem sob as regras do proprietário.

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,7 +15,7 @@ const normal = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCa
 const plano = s => normal(s).replace(/[^a-z0-9]+/g, ' ').trim();
 const envelope = result => ({ schema_version: TEXT_API_CONTRACT, result });
 
-export function configurar(env = process.env) {
+export function configurar(env = process.env, somenteWhisper = false) {
   // O paths.txt existente pode conter só um caminho absoluto ou linhas CHAVE=valor.
   const arquivo = env.NEXA_PATHS || join(lab, 'speech32/paths.txt');
   const linhas = fs.existsSync(arquivo) ? fs.readFileSync(arquivo, 'utf8').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#')) : [];
@@ -35,8 +35,9 @@ export function configurar(env = process.env) {
     upper: env.NEXA_CASE_MODE === 'upper',
     transcript: env.NEXA_CAPTURE_TRANSCRIPT === '1',
   };
-  for (const [p, nome, executavel] of [[cfg.whisper, 'NEXA_WHISPER', true], [cfg.pesos, 'NEXA_WHISPER_MODEL', false],
-    [cfg.python, 'NEXA_PYTHON', true], [cfg.modelo && join(cfg.modelo, 'config.json'), 'NEXA_TEXT_MODEL', false]]) {
+  const pecas = [[cfg.whisper, 'NEXA_WHISPER', true], [cfg.pesos, 'NEXA_WHISPER_MODEL', false]];
+  if (!somenteWhisper) pecas.push([cfg.python, 'NEXA_PYTHON', true], [cfg.modelo && join(cfg.modelo, 'config.json'), 'NEXA_TEXT_MODEL', false]);
+  for (const [p, nome, executavel] of pecas) {
     try {
       if (!p || !isAbsolute(p) || !fs.statSync(p).isFile()) throw new Error();
       fs.accessSync(p, executavel ? fs.constants.X_OK : fs.constants.R_OK);
@@ -47,18 +48,27 @@ export function configurar(env = process.env) {
   return cfg;
 }
 
-export function executarLocal({ comando, args, pasta }, iniciar = spawnSync) {
-  const inicio = performance.now();
-  const ambiente = {
+export function ambienteLocal(pasta) {
+  return {
     HOME: homedir(), PATH: '/usr/bin:/bin:/usr/sbin:/sbin', TMPDIR: pasta,
     HF_HUB_OFFLINE: '1', TRANSFORMERS_OFFLINE: '1', HF_DATASETS_OFFLINE: '1',
     HF_HUB_DISABLE_TELEMETRY: '1', PYTHONDONTWRITEBYTECODE: '1',
   };
-  const argv = ['/usr/bin/time', '-l', comando, ...args];
+}
+
+function chamadaLocal({ comando, args, pasta }) {
   // A restrição de rede do macOS é herdada por todos os filhos, inclusive Python e say.
   // Se sandbox-exec falhar, a etapa falha. Não existe segunda tentativa sem proteção.
-  const p = iniciar('/usr/bin/sandbox-exec', ['-p', '(version 1)(allow default)(deny network*)', ...argv],
-    { cwd: pasta, env: ambiente, encoding: 'utf8', maxBuffer: 4_000_000 });
+  return ['/usr/bin/sandbox-exec', ['-p', '(version 1)(allow default)(deny network*)', '/usr/bin/time', '-l', comando, ...args],
+    { cwd: pasta, env: ambienteLocal(pasta), encoding: 'utf8', maxBuffer: 4_000_000 }];
+}
+
+export const tempoCarga = log => {
+  const m = log.match(/load time\s*=\s*([\d.]+) ms/);
+  return m ? Number(m[1]) : null;
+};
+
+function medirProcesso(p, inicio) {
   const stderr = p.stderr || '';
   const stdout = p.stdout || '';
   const rss = stderr.match(/^\s*(\d+)\s+maximum resident set size/m);
@@ -66,10 +76,26 @@ export function executarLocal({ comando, args, pasta }, iniciar = spawnSync) {
   return {
     sucesso: p.status === 0 && !p.error,
     segundos: Number(((performance.now() - inicio) / 1000).toFixed(3)),
+    carga_modelo_ms: tempoCarga(stderr),
     rss_bytes: rss ? Number(rss[1]) : null,
     mlx_pico_mb: mlx ? Number(mlx[1]) : null,
     mensagem: p.error?.message || (p.status !== 0 ? (stderr.split('\n').filter(l => l.trim() && !/^\s*[\d.]+\s/.test(l)).slice(-5).join(' ').slice(0, 500) || 'Processo terminou com falha.') : ''),
   };
+}
+
+export function executarLocal(pedido, iniciar = spawnSync) {
+  const inicio = performance.now();
+  return medirProcesso(iniciar(...chamadaLocal(pedido)), inicio);
+}
+
+// A captura continua recebendo áudio enquanto o processo de reconhecimento roda.
+export function executarLocalAsync(pedido, iniciar = execFile) {
+  const inicio = performance.now();
+  return new Promise(resolve => {
+    iniciar(...chamadaLocal(pedido), (error, stdout, stderr) => {
+      resolve(medirProcesso({ status: error ? error.code : 0, error, stdout, stderr }, inicio));
+    });
+  });
 }
 
 export function validarCasos(casos) {

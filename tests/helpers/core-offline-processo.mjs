@@ -16,9 +16,20 @@ fs.appendFileSync(log, JSON.stringify({ etapa, pid: process.pid }) + '\n');
 if (etapa === 'audio') {
   fs.writeFileSync(args[2], 'WAV falso');
 } else if (etapa === 'transcricao') {
-  fs.writeFileSync(args[args.indexOf('-of') + 1] + '.json', JSON.stringify({
+  const prefixo = args[args.indexOf('-of') + 1];
+  let texto = 'Uso levotiroxina, vinte e cinco microgramas. Não tive febre.';
+  if (basename(prefixo).startsWith('trecho-')) {
+    const n = Number(basename(prefixo).split('-').at(-1));
+    const wav = fs.readFileSync(args[args.indexOf('-f') + 1]);
+    if (wav.toString('ascii', 0, 4) !== 'RIFF' || wav.length > 44 + 12000 * 32 || !wav.subarray(44).some(b => b !== 0)) throw Error('Trecho inválido');
+    texto = JSON.parse(fs.readFileSync(args[1], 'utf8'))[n - 1];
+    if (texto === null) process.exit(4);
+    if (typeof texto !== 'string') throw Error('Trecho inesperado');
+    console.error('whisper_print_timings: load time = 23.50 ms');
+  }
+  fs.writeFileSync(prefixo + '.json', JSON.stringify({
     params: { language: 'pt', translate: false },
-    transcription: [{ text: 'Uso levotiroxina, vinte e cinco microgramas. Não tive febre.' }],
+    transcription: [{ text: texto }],
   }));
 } else {
   const [prefixo, pedido] = fs.readFileSync(args[2], 'utf8').trim().split('\n').map(JSON.parse);
