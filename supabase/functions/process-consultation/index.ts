@@ -2,9 +2,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.111.0";
 import { assistGateStopped, assistanceGate } from "../_shared/nexa-assist-gate.mjs";
 import { buildAutomaticSpeakerTranscript, buildVerifiedSpeakerTranscript } from "../_shared/nexa-speaker-contract.mjs";
 import { normalizeHdaSource } from "../_shared/nexa-hda-source-guard.mjs";
-import { capabilityProviderFromEnv, executeCapability, withTechnicalExecutionHeaders } from "../_shared/nexa-ai-capability.mjs";
+import { CapabilityResolutionError, capabilityProviderFromEnv, executeCapability, withTechnicalExecutionHeaders } from "../_shared/nexa-ai-capability.mjs";
 import { reviewMedicationVolume } from "../_shared/nexa-medication-review.mjs";
 import { emitUsage } from "../_shared/nexa-ai-usage.mjs";
+import { CoreTextError, createCoreTextRequest, documentationSchema, requestCoreText, resolveCoreTextConfig } from "../_shared/nexa-core-text-adapter.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -74,6 +75,8 @@ const AI_PROVIDER = capabilityProviderFromEnv(
   "consultation.processing",
   (name: string) => Deno.env.get(name),
 );
+const USE_CORE_TEXT = Deno.env.get("NEXA_TEXT_PROVIDER") === "nexa-core";
+type CoreTextConfig = ReturnType<typeof resolveCoreTextConfig>;
 
 const ALLOWED_ORIGIN =
   Deno.env.get("ALLOWED_ORIGIN") ||
@@ -126,60 +129,6 @@ function json(
 /* ============================================================
    SCHEMAS
 ============================================================ */
-
-const documentationSchema = {
-  type: "object",
-
-  additionalProperties: false,
-
-  properties: {
-
-    queixa_principal: {
-      type: "string"
-    },
-
-    hda: {
-      type: "string"
-    },
-
-    comorbidades: {
-      type: "string"
-    },
-
-    antecedentes: {
-      type: "string"
-    },
-
-    medicacoes: {
-      type: "string"
-    },
-
-    alergias: {
-      type: "string"
-    },
-
-    meta_sexo: {
-      type: "string"
-    },
-
-    meta_idade_anos: {
-      type: "string"
-    }
-
-  },
-
-  required: [
-    "queixa_principal",
-    "hda",
-    "comorbidades",
-    "antecedentes",
-    "medicacoes",
-    "alergias",
-    "meta_sexo",
-    "meta_idade_anos"
-  ]
-};
-
 
 const assistanceSchema = {
 
@@ -1116,6 +1065,39 @@ async function openAIResponse(
 }
 
 
+/* NEXA CORE DOCUMENTATION (after either legacy transcription pipeline) */
+async function processCoreDocumentation(
+  coreText: CoreTextConfig,
+  caseMode: string,
+  transcript: string,
+  transcribeModel: string
+) {
+  const payload = createCoreTextRequest({
+    instructions: documentationPrompt(caseMode, "", []),
+    transcript,
+    caseMode,
+    model: coreText.model,
+  });
+  const rawDocs = await requestCoreText({ ...coreText, payload });
+  const docs = normalizeHdaSource(rawDocs, transcript);
+  return {
+    fields: {
+      ...docs,
+      hipotese_diagnostica: "",
+      orientacoes_alta: "",
+      sugestoes_perguntas: "",
+      meta_cid: "",
+    },
+    medication_review: reviewMedicationVolume(transcript, docs.medicacoes),
+    assessment_source: "model_extracted_unverified",
+    final_transcript: transcript,
+    provider: "nexa-core",
+    model: transcribeModel ? `${transcribeModel} + ${coreText.model}` : coreText.model,
+    stages: ["transcription", "documentation"],
+    pipeline_version: "2026-09-02-v3.3.3-ps-antecedentes-dor-febre"
+  };
+}
+
 /* ============================================================
    OPENAI PIPELINE
 ============================================================ */
@@ -1124,17 +1106,18 @@ async function processOpenAI(
   audio: File,
   caseMode: string,
   examples: any[],
-  verifiedTranscript = ""
+  verifiedTranscript = "",
+  coreText?: CoreTextConfig
 ) {
 
   const key =
     Deno.env.get(
       "OPENAI_API_KEY"
-    );
+    ) || "";
 
 
   if (
-    !key
+    !key && !(coreText && verifiedTranscript)
   ) {
     throw new Error(
       "OPENAI_API_KEY não configurada no backend."
@@ -1246,6 +1229,8 @@ async function processOpenAI(
   }
 
   /* DOCUMENTAÇÃO */
+
+  if (coreText) return processCoreDocumentation(coreText, caseMode, transcript, verifiedTranscript ? "" : transcribeModel);
 
   const rawDocs =
     await openAIResponse(
@@ -1519,7 +1504,8 @@ async function geminiJson(
 async function processGemini(
   audio: File,
   caseMode: string,
-  examples: any[]
+  examples: any[],
+  coreText?: CoreTextConfig
 ) {
 
   const key =
@@ -1608,6 +1594,8 @@ async function processGemini(
 
 
   /* DOCUMENTAÇÃO */
+
+  if (coreText) return processCoreDocumentation(coreText, caseMode, transcript, model);
 
   const rawDocs =
     await geminiJson(
@@ -1770,9 +1758,10 @@ Deno.serve(
       );
       const assistGate = await assistanceGate({
         req, createClient, env: (n: string) => Deno.env.get(n),
-        providers: AI_PROVIDER === "gemini" ? ["openai", "gemini"] : ["openai"], fn: "process-consultation"
+        providers: [...(AI_PROVIDER === "gemini" ? ["openai", "gemini"] : ["openai"]), ...(USE_CORE_TEXT ? ["nexa-core"] : [])], fn: "process-consultation"
       });
       if (!assistGate.allow) return json(req, assistGate.body, assistGate.status);
+      const coreText = USE_CORE_TEXT ? resolveCoreTextConfig((name: string) => Deno.env.get(name)) : undefined;
       // Separate authenticated review stage: speaker roles were confirmed in the UI.
       // No raw audio or transcript is persisted here; the generated clinical fields
       // remain subject to the physician's normal review.
@@ -1790,18 +1779,18 @@ Deno.serve(
         }
         const caseMode = String(body?.case_mode || "upper");
         const examples = Array.isArray(body?.style_examples) ? body.style_examples.slice(-5) : [];
-        const reviewedExamples = examples.length ? examples : await loadDefaultStyleExamples(5);
+        const reviewedExamples = coreText ? [] : examples.length ? examples : await loadDefaultStyleExamples(5);
         const { value: result, metadata } = await executeCapability({
           capability:"consultation.processing",
-          provider:"openai",
-          model:"diarized input + clinical structuring",
-          execute: () => processOpenAI(new File([""],"verified-speaker-transcript.txt"),caseMode,reviewedExamples,verified.transcript),
+          provider:coreText ? "nexa-core" : "openai",
+          model:coreText ? coreText.model : "diarized input + clinical structuring",
+          execute: () => processOpenAI(new File([""],"verified-speaker-transcript.txt"),caseMode,reviewedExamples,verified.transcript,coreText),
           validate: (value) => Boolean(value && typeof value === "object" && value.fields)
         });
         return withTechnicalExecutionHeaders(json(req,{
           ...shapeResult(req, result, "physician_confirmed_segments"),
           speaker_attribution:verified.speakerAttribution,
-          stages:[verified.speakerAttribution.confirmed_by_physician ? "diarization_verified" : "diarization_auto","documentation","clinical_assistance"]
+          stages:[verified.speakerAttribution.confirmed_by_physician ? "diarization_verified" : "diarization_auto",...result.stages.slice(1)]
         }),metadata);
       }
 
@@ -1892,7 +1881,7 @@ Deno.serve(
 
 
       examples =
-        Array.isArray(
+        !coreText && Array.isArray(
           examples
         )
           ? examples.slice(-5)
@@ -1903,7 +1892,7 @@ Deno.serve(
           ? "physician_saved"
           : "none";
 
-      if (!examples.length) {
+      if (!coreText && !examples.length) {
         const defaultExamples =
           await loadDefaultStyleExamples(5);
 
@@ -1916,8 +1905,19 @@ Deno.serve(
 
       /* PROCESSAMENTO */
 
+      // AI_PROVIDER still selects the audio pipeline. The text adapter has its own opt-in.
+      if (AI_PROVIDER === "nexa-core" || (coreText && !["openai", "gemini"].includes(AI_PROVIDER))) {
+        throw new CapabilityResolutionError("UNSUPPORTED_PROVIDER");
+      }
       const capabilityModel =
-        AI_PROVIDER === "gemini"
+        coreText
+          ? [
+              AI_PROVIDER === "gemini"
+                ? Deno.env.get("GEMINI_MODEL") || "gemini-3.6-flash"
+                : Deno.env.get("OPENAI_TRANSCRIBE_MODEL") || "gpt-4o-transcribe",
+              coreText.model,
+            ].join(" + ")
+          : AI_PROVIDER === "gemini"
           ? (
               Deno.env.get("GEMINI_MODEL") ||
               "gemini-3.6-flash"
@@ -1935,19 +1935,22 @@ Deno.serve(
         metadata: executionMetadata,
       } = await executeCapability({
         capability: "consultation.processing",
-        provider: AI_PROVIDER,
+        provider: coreText ? "nexa-core" : AI_PROVIDER,
         model: capabilityModel,
         execute: () =>
           AI_PROVIDER === "gemini"
             ? processGemini(
                 audio,
                 caseMode,
-                examples
+                examples,
+                coreText
               )
             : processOpenAI(
                 audio,
                 caseMode,
-                examples
+                examples,
+                "",
+                coreText
               ),
         validate: (value) =>
           Boolean(
@@ -1981,6 +1984,10 @@ Deno.serve(
 
 
       /* SESSÃO */
+
+      if (e instanceof CoreTextError) {
+        return json(req, {error: e.code, retryable: e.status >= 500}, e.status);
+      }
 
       if (
         e instanceof Error &&

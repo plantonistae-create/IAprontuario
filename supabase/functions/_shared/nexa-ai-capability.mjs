@@ -9,6 +9,7 @@ export const NEXA_AI_CAPABILITIES = Object.freeze({
     providers: Object.freeze({
       openai: Object.freeze({ adapterVersion: "consultation-openai-legacy-v1" }),
       gemini: Object.freeze({ adapterVersion: "consultation-gemini-legacy-v1" }),
+      "nexa-core": Object.freeze({ adapterVersion: "nexa-core-text-v1" }),
     }),
   }),
   "realtime.call": Object.freeze({
