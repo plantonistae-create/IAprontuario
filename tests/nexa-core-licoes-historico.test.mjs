@@ -6,12 +6,12 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
   compararHistorico, prepararHistorico, conversaContemFatos, gerarDoHistorico,
-  fonteDaConta, fonteInventada, HISTORICO_REAL_LIGADO, PROCEDENCIA,
+  fonteDaConta, fonteInventada, HISTORICO_REAL_LIGADO, PROCEDENCIA, motivoRecusa, resumirHistorico,
 } from '../tools/core-licoes/historico.mjs';
 import { criarGuarda, impressao } from '../tools/core-licoes/guarda.mjs';
 import { registroDaDecisao } from '../tools/core-licoes/servidor.mjs';
 import { criarGeradorLocal } from '../tools/core-licoes/modelo.mjs';
-import { conversaFiel, gerarConversasFalsas } from './helpers/core-licoes-historico.mjs';
+import { conversaFiel, gerarConversasFalsas, conversaNatural, fetchContaFalsa } from './helpers/core-licoes-historico.mjs';
 
 const registro = (antes, depois) => ({ fields: { hda: depois }, processing_meta: { originalNexaFields: { hda: antes } } });
 const sinal = () => new AbortController().signal;
@@ -93,7 +93,7 @@ test('recusa sem combinação de consultas distintas e compatíveis', async () =
   registros[1].processing_meta.originalNexaFields.hda = registros[1].fields.hda.replace('5 dias', '2 dias');
   assert.deepEqual(prepararHistorico(registros), { candidatos: [], recusados: 2 });
   const resultado = await gerarDoHistorico({ fonte: async () => registros, gerar: () => assert.fail('Não deve chamar o modelo'), quantidade: 2, signal: sinal() });
-  assert.deepEqual(resultado, { prontos: [], recusados: 2 });
+  assert.deepEqual(resultado, { prontos: [], recusados: 2, motivos: { preparacao: 2 } });
 });
 
 test('conversa deve trazer dose com o remédio, número, lado, alergia, negativa e piora', async () => {
@@ -115,7 +115,7 @@ test('conversa deve trazer dose com o remédio, número, lado, alergia, negativa
     { conversa: conversaFiel(fatos[0]).replace('2,5 mg', '') },
     { conversa: conversaFiel(fatos[1]), prontuario: fatos[1] },
   ] });
-  assert.deepEqual(await gerarDoHistorico({ fonte: fonteInventada, gerar, quantidade: 2, signal: sinal() }), { prontos: [], recusados: 2 });
+  assert.deepEqual(await gerarDoHistorico({ fonte: fonteInventada, gerar, quantidade: 2, signal: sinal() }), { prontos: [], recusados: 2, motivos: { dose_ausente: 1, formato_ou_identificacao: 1 } });
 });
 
 test('fluxo inventado: só fatos transformados ao modelo e só casos novos na guarda; erros não vazam origem', async t => {
@@ -167,9 +167,134 @@ test('fluxo inventado: só fatos transformados ao modelo e só casos novos na gu
   assert.equal(await readFile(guarda.arquivo, 'utf8'), bytes);
 });
 
-test('fonte da conta fica sempre desligada, mesmo com argumentos', async () => {
-  assert.equal(HISTORICO_REAL_LIGADO, false);
-  await assert.rejects(fonteDaConta({ ligado: true, token: 'ficticio' }), { message: 'Leitura do histórico real desligada' });
+test('conversa natural: elementos, perguntas e respostas e motivos sem texto clínico', async () => {
+  const { candidatos: [{ prontuario }] } = prepararHistorico(await fonteInventada());
+  assert.equal(motivoRecusa(prontuario, conversaNatural), null);
+  for (const [de, para, motivo] of [
+    ['2,5 mg', '25 mg', 'dose_trocada'],
+    ['2,5 mg', '', 'dose_ausente'],
+    ['punho esquerdo', 'punho direito', 'lado_trocado'],
+    ['6 dias', '9 dias', 'numero_trocado'],
+    ['Não, nego febre', 'Tenho febre', 'polaridade_trocada'],
+    ['Tenho alergia à dipirona, com coceira', 'Não tenho alergia', 'polaridade_trocada'],
+    ['Há 8 anos, fraturei o antebraço esquerdo', 'Não lembro', 'fato_ausente'],
+    ['Sim, piora', 'Não, melhora', 'polaridade_trocada'],
+    ['Uso enalapril', 'Minha mãe usa enalapril', 'sujeito_trocado'],
+    ['PACIENTE: Uso enalapril', 'MÃE: Eu tomo enalapril', 'sujeito_trocado'],
+    ['Tem algum problema de saúde crônico?\nPACIENTE: Tenho hipertensão.', 'Tem hipertensão?\nPACIENTE: Não.', 'polaridade_trocada'],
+  ]) assert.equal(motivoRecusa(prontuario, conversaNatural.replace(de, para)), motivo, de);
+  for (const [extra, motivo] of [
+    ['Tomo losartana 1 mg.', 'medicamento_a_mais'], ['Tenho alergia a iodo.', 'alergia_a_mais'],
+    ['Tenho 2 filhos.', 'numero_a_mais'], ['Tenho 6 anos.', 'numero_a_mais'],
+  ]) assert.equal(motivoRecusa(prontuario, conversaNatural + '\nPACIENTE: ' + extra), motivo);
+  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Uso enalapril 2,5 mg.', 'Uso enalapril.\nMÉDICO: Qual a dose?\nPACIENTE: 2,5 mg.')), null);
+  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Uso enalapril 2,5 mg.', 'Uso enalapril.\nMÉDICO: Qual a dose de enalapril?\nPACIENTE: 2,5 miligramas.')), null);
+  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Tenho alergia à dipirona, com coceira.', 'Tenho alergia à dipirona.\nMÉDICO: Qual a reação?\nPACIENTE: Coceira.')), null);
+  const doisRemedios = { ...prontuario, medicacoes: 'Enalapril 2,5 mg e losartana 50 mg' };
+  const conversaDois = conversaNatural.replace('Uso enalapril 2,5 mg.', 'Uso enalapril 2,5 mg e losartana 50 mg.');
+  assert.equal(motivoRecusa(doisRemedios, conversaDois), null);
+  assert.equal(motivoRecusa(doisRemedios, conversaDois.replace('enalapril 2,5 mg e losartana 50 mg', 'enalapril 50 mg e losartana 2,5 mg')), 'dose_trocada');
+  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Não, nego febre.', 'Não.')), null);
+  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Tem algum problema de saúde crônico?\nPACIENTE: Tenho hipertensão.', 'Tem hipertensão?\nPACIENTE: Sim.')), null);
+});
+
+test('conta: login e três GET limitados ao dono, nenhuma escrita ou segredo em erros', async () => {
+  assert.equal(HISTORICO_REAL_LIGADO, true);
+  const registros = Array.from({ length: 650 }, (_, i) => ({ ...registro('Tosse', 'Tosse com catarro'), id: 'inventado-' + i }));
+  const chamadas = [];
+  const conta = fonteDaConta({ fetch: fetchContaFalsa(registros, chamadas) });
+  await assert.rejects(conta.ler(), /Entre novamente/);
+  await conta.entrar({ email: 'medico@example.invalid', senha: 'senha-ficticia' });
+  assert.equal(conta.conectada(), true);
+  assert.equal((await conta.ler()).length, 600);
+  assert.deepEqual(chamadas.map(c => c.opcoes.method), ['POST', 'GET', 'GET', 'GET']);
+  const [login, ...gets] = chamadas;
+  assert.equal(login.url.pathname, '/auth/v1/token');
+  assert.equal(login.url.searchParams.get('grant_type'), 'password');
+  assert.deepEqual(JSON.parse(login.opcoes.body), { email: 'medico@example.invalid', password: 'senha-ficticia' });
+  assert.match(login.url.hostname, /^[a-z0-9]+\.supabase\.co$/);
+  assert.ok(login.opcoes.headers.apikey);
+  for (const [i, { url, opcoes }] of gets.entries()) {
+    assert.equal(url.origin, login.url.origin);
+    assert.equal(url.pathname, '/rest/v1/consultation_history');
+    assert.equal(url.searchParams.get('select'), 'id,fields,originalNexaFields:processing_meta->originalNexaFields,sem_ia:processing_meta->sem_ia');
+    assert.equal(url.searchParams.get('user_id'), 'eq.00000000-0000-4000-8000-000000000001');
+    assert.equal(url.searchParams.get('order'), 'created_at.desc,id.desc');
+    assert.equal(url.searchParams.get('limit'), '200');
+    assert.equal(url.searchParams.get('offset'), String(i * 200));
+    assert.equal(opcoes.headers.Authorization, 'Bearer token-ficticio');
+    assert.equal(opcoes.body, undefined);
+    assert.equal(opcoes.redirect, 'error');
+  }
+  conta.sair();
+  assert.equal(conta.conectada(), false);
+  await assert.rejects(conta.ler(), /Entre novamente/);
+  assert.equal(chamadas.length, 4);
+  const falha = fonteDaConta({ fetch: async () => { throw new Error('senha-ficticia token-ficticio'); } });
+  await assert.rejects(falha.entrar({ email: 'x', senha: 'senha-ficticia' }), e => !/ficticio/.test(e.message));
+});
+
+test('sair durante login impede que resposta tardia recrie a sessão', async () => {
+  let responder, chegou;
+  const iniciou = new Promise(resolve => { chegou = resolve; });
+  const conta = fonteDaConta({ fetch: async () => {
+    chegou();
+    return new Promise(resolve => { responder = resolve; });
+  } });
+  const entrando = conta.entrar({ email: 'x@example.invalid', senha: 'senha-ficticia' });
+  await iniciou;
+  conta.sair();
+  responder({ ok: true, json: async () => ({ access_token: 'token-ficticio', user: { id: '00000000-0000-4000-8000-000000000001' } }) });
+  await assert.rejects(entrando, /Não foi possível entrar/);
+  assert.equal(conta.conectada(), false);
+});
+
+test('resumo só tem dia, total e tipos por campo, com supressão de 1 e 2; guarda local', async t => {
+  const registros = [registro('Tosse', 'Tosse com catarro'), registro('Tosse', 'Tosse com catarro'), registro('Tosse', 'Tosse com catarro'),
+    registro('Febre', ''), registro('Dor à direita', 'Dor à esquerda'), registro('Dor à direita', 'Dor à esquerda'),
+    { ...registro('Febre', ''), sem_ia: true },
+    { fields: { 'nome-ficticio': 'texto novo' }, processing_meta: { originalNexaFields: { 'nome-ficticio': 'texto anterior' } } }];
+  const resumo = resumirHistorico(registros, '2026-12-28');
+  assert.deepEqual(resumo, { gerado_em: '2026-12-28', consultas_lidas: 8,
+    por_campo: { hda: { faltou: 3, sobrou: 'menos de 3', 'trocou lado': 'menos de 3' } } });
+  const pasta = await mkdtemp(join(tmpdir(), 'nexa-resumo-teste-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const guarda = criarGuarda(pasta);
+  guarda.guardarResumo(resumo);
+  const caminho = join(pasta, 'resumo-erros.json');
+  assert.deepEqual(JSON.parse(await readFile(caminho, 'utf8')), resumo);
+  assert.equal((await stat(caminho)).mode & 0o777, 0o600);
+  guarda.guardarResumo(resumirHistorico([], '2026-12-28'));
+  assert.equal(JSON.parse(await readFile(caminho, 'utf8')).consultas_lidas, 0);
+});
+
+test('prepara 600 consultas inventadas em menos de cinco segundos', async () => {
+  const exemplos = await fonteInventada();
+  const registros = Array.from({ length: 600 }, (_, i) => ({ ...structuredClone(exemplos[i % 2]), id: 'inventado-' + i }));
+  const inicio = performance.now();
+  const resumo = resumirHistorico(registros);
+  const resultado = prepararHistorico(registros, 10);
+  const tempo = performance.now() - inicio;
+  console.log('Preparação de 600 consultas inventadas: ' + tempo.toFixed(1) + ' ms');
+  assert.equal(resumo.consultas_lidas, 600);
+  assert.equal(resultado.candidatos.length, 2);
+  assert.ok(tempo < 5000, tempo + ' ms');
+
+  // 600 textos diferentes, todos na mesma dificuldade e sem complemento compatível.
+  const distintos = Array.from({ length: 600 }, (_, i) => {
+    const r = structuredClone(exemplos[0]);
+    r.id = 'distinto-' + i;
+    r.fields.hda = r.fields.hda.replace('3 dias', (i + 1) + ' dias');
+    r.processing_meta.originalNexaFields.hda = r.fields.hda.replace('Piora', 'Melhora');
+    return r;
+  });
+  const inicioDistintos = performance.now();
+  const semCandidatos = prepararHistorico(distintos, 10);
+  const tempoDistintos = performance.now() - inicioDistintos;
+  console.log('Preparação de 600 consultas distintas: ' + tempoDistintos.toFixed(1) + ' ms');
+  assert.equal(semCandidatos.candidatos.length, 0);
+  assert.equal(semCandidatos.recusados, 600);
+  assert.ok(tempoDistintos < 5000, tempoDistintos + ' ms');
 });
 
 test('adaptador do modelo local envia apenas os fatos transformados e pede somente conversa', async t => {

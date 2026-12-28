@@ -37,6 +37,8 @@ for (const [chave, rotulo] of Object.entries(rotulos)) {
 let atual;
 let estado;
 let ocupado = false;
+let conectada = false;
+let contaEmUso = false;
 let conferindo = false;
 let poll;
 let timerConferencia;
@@ -96,6 +98,8 @@ function atualizarBotoes() {
   $('descartar').disabled = ocupado;
   $('gerar').disabled = ocupado;
   $('historico-real').disabled = ocupado;
+  $('ler-conta').disabled = ocupado;
+  $('sair-conta').disabled = ocupado;
   $('historico-inventado').disabled = ocupado;
   $('cancelar').disabled = ocupado || estado === 'cancelando';
 }
@@ -130,6 +134,39 @@ function aplicar(visao) {
   $('concluido').hidden = estado !== 'fim';
   $('pasta').textContent = 'Pasta de guarda · ' + visao.pasta;
   $('estado-historico').textContent = visao.historico_real_ligado ? 'Leitura do histórico disponível.' : 'Leitura do histórico real desligada.';
+  conectada = visao.conta_conectada;
+  contaEmUso = visao.conta_em_uso;
+  $('sessao-conta').hidden = !conectada && !contaEmUso;
+  $('credenciais').hidden = conectada;
+  $('email-conta').required = $('senha-conta').required = !conectada;
+  $('painel-resumo').hidden = !visao.resumo;
+  if (visao.resumo) {
+    $('consultas-lidas').textContent = visao.resumo.consultas_lidas + ' consultas lidas em ' + visao.resumo.gerado_em;
+    $('resumo-erros').replaceChildren();
+    if (!Object.keys(visao.resumo.por_campo).length) {
+      const linha = document.createElement('tr');
+      const celula = document.createElement('td');
+      celula.colSpan = 3;
+      celula.textContent = 'Nenhuma correção encontrada.';
+      linha.append(celula);
+      $('resumo-erros').append(linha);
+    }
+    for (const [campo, tipos] of Object.entries(visao.resumo.por_campo)) {
+      for (const [tipo, contagem] of Object.entries(tipos)) {
+        const linha = document.createElement('tr');
+        for (const valor of [rotulos[campo] || ({
+          hipotese_diagnostica: 'Hipótese diagnóstica', orientacoes_alta: 'Orientações de alta',
+          sugestoes_perguntas: 'Sugestões de perguntas', exame_fisico: 'Exame físico',
+          sinais_vitais: 'Sinais vitais', conduta: 'Conduta',
+        })[campo], tipo, contagem]) {
+          const celula = document.createElement('td');
+          celula.textContent = valor;
+          linha.append(celula);
+        }
+        $('resumo-erros').append(linha);
+      }
+    }
+  }
   $('titulo-espera').textContent = estado === 'cancelando' ? 'Encerrando o processo local…' : 'Criando consultas fictícias…';
   if (estado === 'pronto') {
     $('contador').textContent = 'Caso ' + (visao.revisados + 1) + ' de ' + visao.total + ' · ' + visao.revisados + ' conferidos';
@@ -138,7 +175,15 @@ function aplicar(visao) {
       window.scrollTo(0, 0);
     }
   } else {
+    if (atual) {
+      $('conversa').value = '';
+      for (const campo of Object.values(campos)) campo.value = '';
+      $('original').replaceChildren();
+      clearTimeout(timerConferencia);
+      edicao++;
+    }
     atual = undefined;
+    conferindo = false;
   }
   mostrarMensagem(['erro', 'cancelado', 'pronto'].includes(estado) ? visao.mensagem : '');
   atualizarBotoes();
@@ -181,7 +226,28 @@ $('formulario').addEventListener('submit', evento => {
   evento.preventDefault();
   acao('gerar', { licao: $('licao').value, quantidade: Number($('quantidade').value) });
 });
-$('historico-real').addEventListener('click', () => acao('historico-real', {}));
+$('historico-real').addEventListener('click', () => {
+  $('form-conta').hidden = !$('form-conta').hidden;
+  if (!$('form-conta').hidden && !conectada) $('email-conta').focus();
+});
+$('form-conta').addEventListener('submit', evento => {
+  evento.preventDefault();
+  const dados = { quantidade: Number($('quantidade').value) };
+  if (!conectada) Object.assign(dados, { email: $('email-conta').value, senha: $('senha-conta').value });
+  $('senha-conta').value = '';
+  contaEmUso = true;
+  acao('historico-real', dados);
+});
+$('sair-conta').addEventListener('click', () => {
+  $('form-conta').reset();
+  $('form-conta').hidden = true;
+  acao('sair', {});
+});
+window.addEventListener('pagehide', () => {
+  if (conectada || contaEmUso) fetch('api/sair', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', keepalive: true,
+  }).catch(() => {});
+});
 $('historico-inventado').addEventListener('click', () => acao('historico-inventado', { quantidade: Number($('quantidade').value) }));
 $('cancelar').addEventListener('click', () => acao('cancelar', {}));
 $('nova').addEventListener('click', () => {

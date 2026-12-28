@@ -66,3 +66,7 @@ footer p { margin: 5px 0; }
   .acoes button { flex: 1 1 100%; }
   .linha button { margin-left: 0; flex: 1; }
 }
+#form-conta, #painel-resumo { margin-top: 20px; }
+#credenciais input { margin-bottom: 12px; }
+#painel-resumo table { width: 100%; border-collapse: collapse; text-align: left; }
+#painel-resumo th, #painel-resumo td { padding: 8px; border-bottom: 1px solid var(--borda); }

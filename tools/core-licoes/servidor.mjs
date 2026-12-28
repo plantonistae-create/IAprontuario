@@ -23,6 +23,19 @@ const cabecalhos = {
   'X-Frame-Options': 'DENY',
 };
 
+const ROTULOS_RECUSA = {
+  preparacao: 'na preparação', formato_ou_identificacao: 'com formato inválido ou possível identificação',
+  repetida: 'repetidas', dose_ausente: 'sem dose', dose_trocada: 'com dose trocada',
+  lado_trocado: 'com lado trocado', lado_ausente: 'sem lado', numero_trocado: 'com número trocado',
+  numero_ausente: 'sem número', numero_a_mais: 'com número a mais', polaridade_trocada: 'com afirmação ou negativa trocada',
+  sujeito_trocado: 'com sujeito trocado', fato_ausente: 'com fato faltando',
+  alergia_a_mais: 'com alergia a mais', medicamento_a_mais: 'com medicamento a mais',
+};
+function descreverRecusas(total, motivos) {
+  const detalhes = Object.entries(motivos).map(([tipo, n]) => n + ' ' + ROTULOS_RECUSA[tipo]);
+  return total + (total === 1 ? ' recusada' : ' recusadas') + (detalhes.length ? ': ' + detalhes.join(', ') : '');
+}
+
 function responder(res, status, corpo) {
   res.writeHead(status, { ...cabecalhos, 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(corpo));
@@ -53,9 +66,13 @@ export async function iniciarServidor({
   porta = 0,
   gerar = criarGeradorLocal(),
   fonte = fonteInventada,
+  fetch: buscar = globalThis.fetch,
   tempoLimiteMs = TEMPO_LIMITE_MS,
 } = {}) {
   const guarda = criarGuarda(pasta);
+  const conta = fonteDaConta({ fetch: buscar });
+  let resumo = null;
+  let rodadaReal = false;
   const token = randomBytes(32).toString('hex');
   const prefixo = '/' + token + '/';
   let origem;
@@ -74,16 +91,19 @@ export async function iniciarServidor({
     return {
       estado, mensagem, pasta: guarda.pasta,
       historico_real_ligado: HISTORICO_REAL_LIGADO,
+      conta_conectada: conta.conectada(), conta_em_uso: rodadaReal && !!tarefa, resumo,
       total: casos.length,
       revisados: indice,
       atual,
     };
   }
 
-  function iniciarGeracao(novoPedido, historico = false) {
+  function iniciarGeracao(novoPedido, historico = false, real = false) {
     if (tarefa || estado === 'pronto') throw new EntradaInvalida('Conclua ou descarte os casos atuais antes de gerar outros.');
     pedido = historico ? { quantidade: validarQuantidade(novoPedido.quantidade) } : validarPedido(novoPedido);
     casos = [];
+    rodadaReal = real;
+    if (real) resumo = null;
     indice = 0;
     procedencia = undefined;
     mensagem = '';
@@ -94,14 +114,26 @@ export async function iniciarServidor({
     tarefa = Promise.resolve().then(async () => {
       try {
         if (historico) {
-          const { prontos, recusados } = await gerarDoHistorico({ fonte, gerar, quantidade: pedido.quantidade, signal: controlador.signal });
+          if (real) {
+            try {
+              if (!conta.conectada()) await conta.entrar(novoPedido, controlador.signal);
+            } finally {
+              delete novoPedido.senha;
+              delete novoPedido.email;
+            }
+          }
+          const { prontos, recusados, motivos } = await gerarDoHistorico({
+            fonte: real ? conta.ler : fonte, gerar, quantidade: pedido.quantidade, signal: controlador.signal,
+            aoLer: valor => { if (real) { guarda.guardarResumo(valor); resumo = valor; } },
+          });
           if (controlador.signal.aborted) return;
           casos = prontos.map(caso => ({ id: randomUUID(), ...caso }));
           procedencia = { tipo: PROCEDENCIA };
           estado = casos.length ? 'pronto' : 'erro';
+          const recusas = descreverRecusas(recusados, motivos);
           mensagem = casos.length
-            ? `${casos.length} ${casos.length === 1 ? 'caso criado' : 'casos criados'}. Recusados pelas regras de segurança ou conferência — ${recusados}. Confira os casos.`
-            : `Nenhum caso passou pelas regras de segurança e conferência. Consultas recusadas — ${recusados}.`;
+            ? `${casos.length} ${casos.length === 1 ? 'caso criado' : 'casos criados'}. ${recusas}. Confira os casos.`
+            : `Nenhum caso passou pelas regras de segurança e conferência. ${recusas}.`;
           return;
         }
         const resultado = await gerar({ ...pedido, signal: controlador.signal });
@@ -122,7 +154,7 @@ export async function iniciarServidor({
         if (!controlador.signal.aborted) {
           casos = [];
           estado = 'erro';
-          mensagem = historico ? 'Não foi possível preparar os casos. Confira as consultas inventadas, o modelo e o Python locais.' : erro instanceof EntradaInvalida
+          mensagem = historico ? (erro instanceof EntradaInvalida ? erro.message : 'Não foi possível preparar os casos locais.') : erro instanceof EntradaInvalida
             ? 'Resposta do modelo recusada. ' + erro.message
             : erro.message || 'Falha ao gerar casos.';
         }
@@ -191,7 +223,18 @@ export async function iniciarServidor({
       else if (rota === 'api/historico-inventado') iniciarGeracao(dados, true);
       else if (rota === 'api/historico-real') {
         if (!HISTORICO_REAL_LIGADO) throw new EntradaInvalida('Leitura do histórico real desligada');
-        await fonteDaConta();
+        iniciarGeracao(dados, true, true);
+      } else if (rota === 'api/sair') {
+        conta.sair();
+        if (rodadaReal && tarefa) cancelar('Sessão encerrada.');
+        if (rodadaReal && ['pronto', 'fim'].includes(estado)) {
+          casos = [];
+          indice = 0;
+          pedido = undefined;
+          procedencia = undefined;
+          estado = 'cancelado';
+          mensagem = 'Sessão encerrada.';
+        }
       } else if (rota === 'api/cancelar') cancelar();
       else if (rota === 'api/revisar') decidir(dados);
       else if (rota === 'api/conferir') {
@@ -213,6 +256,7 @@ export async function iniciarServidor({
   return {
     url, origem, servidor,
     async fechar() {
+      conta.sair();
       cancelar();
       const pendente = tarefa;
       await new Promise(resolve => servidor.close(resolve));

@@ -37,7 +37,20 @@
         <button type="button" class="secundario" id="historico-real">Usar meu histórico</button>
         <button type="button" class="principal" id="historico-inventado">Testar com consultas inventadas</button>
       </div>
-      <p id="estado-historico" class="atalhos">Leitura do histórico real desligada.</p>
+      <p id="estado-historico" class="atalhos"></p>
+      <form id="form-conta" hidden>
+        <h2>Seu histórico NEXA</h2>
+        <p>Lemos até 600 consultas recentes da sua conta e comparamos o texto original com as correções.</p>
+        <p>O texto é tratado neste Mac. O resumo guarda apenas contagens de erros por campo, para o Codex e o Claude. Casos transformados só são guardados após sua conferência.</p>
+        <p>O login é feito no NEXA. A sessão fica na memória e é esquecida ao sair ou encerrar o servidor.</p>
+        <div id="credenciais">
+          <label for="email-conta">E-mail do NEXA</label>
+          <input id="email-conta" name="username" type="email" autocomplete="username" required>
+          <label for="senha-conta">Senha do NEXA</label>
+          <input id="senha-conta" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="acoes"><button id="ler-conta" class="principal" type="submit">Ler histórico e gerar casos</button></div>
+      </form>
     </section>
     <section id="espera" class="painel" hidden>
       <h1 id="titulo-espera">Criando consultas fictícias…</h1>
@@ -88,6 +101,12 @@
       <p>As decisões desta rodada foram guardadas na pasta local.</p>
       <button class="principal" id="nova">Criar nova lição</button>
     </section>
+    <section id="painel-resumo" class="painel" hidden>
+      <h2>Resumo de erros do histórico</h2>
+      <p id="consultas-lidas"></p>
+      <table><thead><tr><th>Campo</th><th>Tipo de erro</th><th>Consultas</th></tr></thead><tbody id="resumo-erros"></tbody></table>
+    </section>
+    <div class="acoes" id="sessao-conta" hidden><button id="sair-conta" type="button" class="secundario">Sair</button></div>
     <footer>
       <p>Casos apenas para desenvolvimento. Nunca são prova de segurança. Treino desabilitado.</p>
       <p id="pasta"></p>

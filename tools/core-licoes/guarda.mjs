@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   constants, closeSync, fstatSync, fsyncSync, mkdirSync, openSync, readSync,
-  realpathSync, writeSync,
+  realpathSync, writeSync, writeFileSync, renameSync, unlinkSync,
 } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,7 +59,18 @@ export function criarGuarda(pasta = PASTA_PADRAO) {
       closeSync(fd);
     }
   }
-  return { pasta: real, arquivo, acrescentar };
+  function guardarResumo(resumo) {
+    exigirFora(realpathSync(real));
+    const destino = join(real, 'resumo-erros.json');
+    const temporario = join(real, '.resumo-' + randomUUID());
+    try {
+      writeFileSync(temporario, JSON.stringify(resumo, null, 2) + '\n', { flag: 'wx', mode: 0o600, flush: true });
+      renameSync(temporario, destino);
+    } finally {
+      try { unlinkSync(temporario); } catch (erro) { if (erro.code !== 'ENOENT') throw erro; }
+    }
+  }
+  return { pasta: real, arquivo, acrescentar, guardarResumo };
 }
 
 // SHA-256 do JSON UTF-8 do registro, antes de acrescentar a própria impressão.

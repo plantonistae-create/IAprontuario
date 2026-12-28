@@ -1,17 +1,20 @@
 import { readFile } from 'node:fs/promises';
+import { motivoRecusa } from './conferencia.mjs';
+import { fonteDaConta } from './conta.mjs';
+export { fonteDaConta, motivoRecusa };
 import fecharDia from '../../nexa-fechar-dia.js';
 import { CAMPOS, EntradaInvalida, conferirCaso, identificar, validarCaso } from './casos.mjs';
 
 const { norm } = fecharDia;
 const AUSENTE = 'NÃO RELATADO NA CONSULTA';
-export const HISTORICO_REAL_LIGADO = false;
+// Leitura local do próprio histórico autorizada pelo dono em 28/12/2026.
+export const HISTORICO_REAL_LIGADO = true;
 export const PROCEDENCIA = 'derivado de histórico, transformado';
 export const TIPOS_ERRO = ['faltou', 'sobrou', 'trocou número/dose', 'trocou lado', 'trocou negativa', 'outro'];
 
 const objeto = valor => valor && typeof valor === 'object' && !Array.isArray(valor);
 const vazio = texto => !norm(texto) || norm(texto) === norm(AUSENTE);
 const lados = /\b(?:direit[oa]s?|esquerd[oa]s?)\b/giu;
-const numeros = /\d+(?:\s*[.,/\-]\s*\d+|\s+\d+)*/g;
 const doses = /\d+(?:\s*[.,/\-]\s*\d+|\s+\d+)*(?:\s*(?:mg|mcg|µg|g|ml|ui|gotas?|comprimidos?|c[aá]psulas?)\b)?/giu;
 const negativas = /\b(?:n[aã]o|nega[ms]?|negou|sem|nem|nunca|nenhum[as]?)\b/giu;
 const relato = /\b(?:refere|relata|afirma|apresenta|tem|teve|sente|possui|usa|toma)\b/giu;
@@ -69,10 +72,6 @@ export async function fonteInventada() {
   } catch {
     throw new EntradaInvalida('Não foi possível ler as consultas inventadas.');
   }
-}
-
-export async function fonteDaConta() {
-  throw new EntradaInvalida('Leitura do histórico real desligada');
 }
 
 const temIdentificacao = texto => identificar(texto).length
@@ -167,23 +166,23 @@ function transformar(prontuario) {
 }
 
 const complementos = ['antecedentes', 'comorbidades', 'alergias', 'medicacoes', 'hda'];
-const mesmo = (a, b, campo) => norm(a[campo]) === norm(b[campo]);
 const termos = texto => palavras(texto).filter(p => p.length >= 4 && !/^(?:nega|relata|refere|paciente|demais|queixas|consulta|relatado|cerca|anos|dias|meses|semanas|horas|direit[oa]s?|esquerd[oa]s?)$/.test(p));
 
 function* combinar(base, outra) {
   if (base === outra || (base.id != null && base.id === outra.id)) return;
   const a = base.prontuario, b = outra.prontuario;
-  if (!mesmo(a, b, 'queixa_principal') || a.meta_sexo !== b.meta_sexo) return;
+  const mesmo = campo => base.normais[campo] === outra.normais[campo];
+  if (!mesmo('queixa_principal') || a.meta_sexo !== b.meta_sexo) return;
   const faixa = v => faixas.find(([min, max]) => Number(v) >= min && Number(v) <= max);
   if (a.meta_idade_anos && b.meta_idade_anos && faixa(a.meta_idade_anos) !== faixa(b.meta_idade_anos)) return;
   const tipos = new Set(base.mudancas.map(m => m.tipo));
   if (!outra.mudancas.some(m => tipos.has(m.tipo))) return;
   for (const campo of complementos) {
-    if (vazio(b[campo]) || mesmo(a, b, campo) || base.mudancas.some(m => m.campo === campo)) continue;
+    if (outra.vazios.has(campo) || mesmo(campo) || base.mudancas.some(m => m.campo === campo)) continue;
     if (a.meta_idade_anos !== b.meta_idade_anos && /\b(?:idade|paciente de|\d+\s*anos?)\b/iu.test(b[campo])) continue;
     // É necessário um fato diferente vindo de cada consulta. A troca não pode
     // alterar o campo corrigido nem deixar referências ao complemento anterior.
-    if (!CAMPOS.some(k => !k.startsWith('meta_') && k !== campo && !vazio(a[k]) && !mesmo(a, b, k))) continue;
+    if (!CAMPOS.some(k => !k.startsWith('meta_') && k !== campo && !base.vazios.has(k) && !mesmo(k))) continue;
     const resto = CAMPOS.filter(k => k !== campo && !(campo === 'hda' && k === 'queixa_principal')).flatMap(k => termos(a[k]));
     if ([...termos(a[campo]), ...termos(b[campo])].some(p => resto.includes(p))) continue;
     yield { ...a, [campo]: b[campo] };
@@ -206,21 +205,43 @@ export function prepararHistorico(registros, quantidade = 5) {
       if (suspeito(registro)) throw new EntradaInvalida('Possível identificação.');
       const prontuario = prontuarioFinal(registro.fields);
       if (!mudancas.some(m => CAMPOS.includes(m.campo))) throw new EntradaInvalida('Sem correção nos campos do gerador.');
-      seguros.push({ id: registro.id, mudancas: mudancas.filter(m => CAMPOS.includes(m.campo)), prontuario });
+      seguros.push({ id: registro.id, mudancas: mudancas.filter(m => CAMPOS.includes(m.campo)), prontuario,
+        normais: Object.fromEntries(CAMPOS.map(k => [k, norm(prontuario[k])])),
+        vazios: new Set(CAMPOS.filter(k => vazio(prontuario[k]))),
+      });
     } catch {
       recusados++;
     }
   }
   const candidatos = [];
+  const assinatura = p => JSON.stringify(CAMPOS.map(k => norm(p[k])));
+  const existentes = new Set(seguros.map(c => assinatura(c.prontuario)));
+  const chaveGrupo = p => JSON.stringify([norm(p.queixa_principal), p.meta_sexo]);
+  const grupos = new Map();
+  const equivalentes = new Map();
+  for (const seguro of seguros) {
+    // Dois representantes de prontuários e correções idênticos bastam para
+    // garantir que a combinação venha de consultas distintas.
+    const chave = JSON.stringify([seguro.prontuario, seguro.mudancas]);
+    const anteriores = equivalentes.get(chave) || [];
+    if (anteriores.length >= 2 || anteriores.some(a => a.id != null && a.id === seguro.id)) continue;
+    anteriores.push(seguro);
+    equivalentes.set(chave, anteriores);
+    const grupo = chaveGrupo(seguro.prontuario);
+    if (!grupos.has(grupo)) grupos.set(grupo, []);
+    grupos.get(grupo).push(seguro);
+  }
+  const criados = new Set();
   for (const base of seguros) {
     if (candidatos.length >= quantidade) break;
     let pronto;
-    for (const outra of seguros) {
+    for (const outra of grupos.get(chaveGrupo(base.prontuario)) || []) {
       for (const combinado of combinar(base, outra)) {
         try {
           const prontuario = transformar(combinado);
-          if (candidatos.some(c => CAMPOS.every(k => mesmo(c.prontuario, prontuario, k)))
-              || seguros.some(c => CAMPOS.every(k => mesmo(c.prontuario, prontuario, k)))) continue;
+          const chave = assinatura(prontuario);
+          if (criados.has(chave) || existentes.has(chave)) continue;
+          criados.add(chave);
           pronto = { prontuario, contagem_por_tipo: contar(base.mudancas) };
           break;
         } catch { /* combinação insegura: tenta outro complemento */ }
@@ -233,94 +254,45 @@ export function prepararHistorico(registros, quantidade = 5) {
   return { candidatos, recusados };
 }
 
-// Checagem deliberadamente estrita: fatos completos (inclusive o vínculo entre
-// medicamento e dose) devem aparecer em afirmações, com números preservados.
-function frases(texto) {
-  return texto.split(/(?<!\d)[.!;]|[.!;](?!\d)|\n|\bmas\b/iu).map(p => p.trim()).filter(Boolean);
-}
-function canon(texto) {
-  return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-    .replace(/\b(?:nao (?:tenho|tive|sinto|senti|uso|tomo|apresento|ha|tem)|nunca (?:tive|tenho)|nego|negou|sem|nenhum[as]?)\b/g, 'nega')
-    .replace(/\b(?:outras queixas)\b/g, 'demais queixas')
-    .replace(/^(?:o |a )?paciente\s+(?:refere|relata|apresenta|informa|tem|toma|usa)\s+/g, '')
-    .replace(/^paciente de\s+/g, '')
-    .replace(/^(?:eu\s+)?(?:tenho|tive|sinto|senti|uso|tomo|sou|relato|refiro|faco uso de|minha idade e)\s+/g, '')
-    .replace(/^homem$/, 'masculino').replace(/^mulher$/, 'feminino')
-    .trim();
+export function conversaContemFatos(prontuario, conversa) {
+  return motivoRecusa(prontuario, conversa) === null;
 }
 
-export function conversaContemFatos(prontuario, conversa) {
-  let pergunta = '';
-  const afirmacoes = conversa.split(/\r?\n/).flatMap(linha => {
-    const fala = linha.slice(linha.indexOf(':') + 1);
-    const medico = /^MÉDICO:/iu.test(linha);
-    const partes = fala.split('?');
-    const contexto = medico ? '' : pergunta;
-    pergunta = medico && partes.length > 1 ? canon(partes.at(-2)) : '';
-    // Uma pergunta sozinha não confirma um fato. Uma resposta pode aproveitar
-    // o assunto perguntado imediatamente antes (medicação ou alergia).
-    return frases(partes.at(-1)).map(texto => ({ texto: canon(texto), contexto, bruto: texto, medico }))
-      .filter(a => !a.medico || !/^(?:eu\s+)?(?:tenho|tive|sinto|senti|uso|tomo|sou)\b/iu.test(a.bruto));
-  });
-  const prefixoAlergia = /^alergia\s+(?:aos?|as?)\s+/;
-  const falaAlergia = a => prefixoAlergia.test(a.texto) || /\bnega alerg/.test(a.texto) || /alerg/.test(a.contexto);
-  const falaMedicacao = a => /^(?:eu\s+)?(?:tomo|uso|faço uso de)\b|^paciente\s+(?:toma|usa)\b/iu.test(a.bruto)
-    || /\bnega (?:uso|remedio|medicac|medicamento)/.test(a.texto) || /remedio|medicac|medicamento/.test(a.contexto);
-  const textoAlergia = texto => norm(texto.replace(prefixoAlergia, ''));
-  const fatosNumericos = CAMPOS.flatMap(campo => campo === 'meta_idade_anos'
-    ? [`${prontuario[campo]} anos`, `${prontuario[campo]} ano`] : frases(prontuario[campo])).map(canon);
-  for (const a of afirmacoes) {
-    if (falaAlergia(a) && !frases(prontuario.alergias).some(f => textoAlergia(canon(f)) === textoAlergia(a.texto))) return false;
-    if (falaMedicacao(a) && !frases(prontuario.medicacoes).some(f => norm(canon(f)) === norm(a.texto))) return false;
-    if (/\d/.test(a.texto) && !fatosNumericos.some(f => textoAlergia(f) === textoAlergia(a.texto))) return false;
-  }
-  for (const campo of CAMPOS) {
-    const valor = prontuario[campo];
-    if (vazio(valor) || valor === 'INDETERMINADO') continue;
-    const fatos = campo === 'meta_idade_anos' ? [`${valor} anos`, `${valor} ano`] : frases(valor);
-    const presente = fato => afirmacoes.some(a => {
-      const esperado = canon(fato);
-      if (campo === 'alergias' && !/^nega\b/.test(esperado)) {
-        return falaAlergia(a) && textoAlergia(a.texto) === textoAlergia(esperado);
-      }
-      if (campo === 'medicacoes' && !/^nega\b/.test(esperado)) {
-        if (!falaMedicacao(a)) return false;
-      }
-      if (norm(a.texto) === norm(esperado)) return true;
-      return campo === 'queixa_principal' && a.texto.startsWith(esperado + ' ');
-    });
-    if (campo === 'meta_idade_anos' ? !fatos.some(presente) : !fatos.every(presente)) return false;
-    // Recusa uma negativa e sua afirmação contrária no mesmo caso.
-    for (const fato of fatos.map(canon)) {
-      const semNegacao = t => norm(t.replace(/\bnega\b/g, ''));
-      if (afirmacoes.some(a => /\bnega\b/.test(a.texto) !== /\bnega\b/.test(fato) && semNegacao(a.texto) === semNegacao(fato))) return false;
-      const oposto = fato.replace(/\b(melhora|piora)\b/g, t => t === 'melhora' ? 'piora' : 'melhora');
-      if (oposto !== fato && afirmacoes.some(a => norm(a.texto) === norm(oposto))) return false;
+const CAMPOS_RESUMO = [...CAMPOS, 'hipotese_diagnostica', 'orientacoes_alta', 'sugestoes_perguntas', 'exame_fisico', 'sinais_vitais', 'conduta'];
+
+export function resumirHistorico(registros, dia = new Date().toLocaleDateString('sv-SE')) {
+  const por_campo = {};
+  for (const mudancas of compararHistorico(registros)) {
+    for (const { campo, tipo } of mudancas) {
+      if (!CAMPOS_RESUMO.includes(campo)) continue;
+      const contagens = por_campo[campo] ??= {};
+      contagens[tipo] = (contagens[tipo] || 0) + 1;
     }
   }
-  const esperados = new Set(Object.values(prontuario).flatMap(v => (v.match(numeros) || []).map(norm)));
-  const lado = l => l.toLowerCase().replace(/[oa]s?$/, '');
-  const ladosEsperados = new Set(Object.values(prontuario).flatMap(v => (v.match(lados) || []).map(lado)));
-  return (conversa.match(numeros) || []).every(n => esperados.has(norm(n)))
-    && afirmacoes.every(a => (a.texto.match(lados) || []).every(l => ladosEsperados.has(lado(l))));
+  for (const contagens of Object.values(por_campo)) {
+    for (const tipo of Object.keys(contagens)) if (contagens[tipo] < 3) contagens[tipo] = 'menos de 3';
+  }
+  return { gerado_em: dia, consultas_lidas: registros.length, por_campo };
 }
 
-export async function gerarDoHistorico({ fonte, gerar, quantidade, signal }) {
+export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer = () => {} }) {
   const conferirCancelamento = () => { if (signal.aborted) throw new EntradaInvalida('Geração cancelada.'); };
   conferirCancelamento();
   let preparados;
   try {
-    const registros = await fonte();
+    const registros = await fonte(signal);
     conferirCancelamento();
+    aoLer(resumirHistorico(registros));
     preparados = prepararHistorico(registros, quantidade);
   } catch {
     conferirCancelamento();
-    throw new EntradaInvalida('Não foi possível preparar as consultas inventadas.');
+    throw new EntradaInvalida('Não foi possível ler ou preparar as consultas. Confira a origem e a pasta de guarda.');
   }
   const { candidatos } = preparados;
   let { recusados } = preparados;
   const prontos = [];
-  if (!candidatos.length) return { prontos, recusados };
+  const motivos = recusados ? { preparacao: recusados } : {};
+  if (!candidatos.length) return { prontos, recusados, motivos };
   let resultado;
   try {
     resultado = await gerar({ fatos: candidatos.map(c => ({ ...c.prontuario })), quantidade: candidatos.length, signal });
@@ -330,17 +302,22 @@ export async function gerarDoHistorico({ fonte, gerar, quantidade, signal }) {
     throw new EntradaInvalida('Não foi possível criar as conversas. Confira o modelo e o Python locais.');
   }
   for (const [i, candidato] of candidatos.entries()) {
+    let motivo = 'formato_ou_identificacao';
     try {
       const resposta = Array.isArray(resultado?.casos) && resultado.casos.length <= candidatos.length ? resultado.casos[i] : null;
       if (!objeto(resposta) || Object.keys(resposta).length !== 1 || typeof resposta.conversa !== 'string' || temIdentificacao(resposta.conversa)) throw new Error();
       const caso = validarCaso({ conversa: resposta.conversa, prontuario: candidato.prontuario });
-      if (!conversaContemFatos(caso.prontuario, caso.conversa) || prontos.some(p => p.original.conversa === caso.conversa)) throw new Error();
+      motivo = motivoRecusa(caso.prontuario, caso.conversa);
+      if (motivo) throw new Error();
+      if (prontos.some(p => p.original.conversa === caso.conversa)) { motivo = 'repetida'; throw new Error(); }
       const alertas = conferirCaso(caso);
       prontos.push({ original: caso, sugerido: caso, campos_ajustados: [], alertas_original: alertas, alertas_sugerido: alertas,
         contagem_por_tipo: candidato.contagem_por_tipo });
     } catch {
       recusados++;
+      const tipo = motivo || 'formato_ou_identificacao';
+      motivos[tipo] = (motivos[tipo] || 0) + 1;
     }
   }
-  return { prontos, recusados };
+  return { prontos, recusados, motivos };
 }
