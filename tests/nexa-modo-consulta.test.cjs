@@ -29,8 +29,8 @@ test('chamadas que sugerem são barradas; transcrição e estruturação seguem'
   for(const f of ['process-consultation','realtime-call','audio-backup'])assert.ok(!M.barrada('https://x/functions/v1/'+f),f)
 })
 test('todo roteiro citado pelos diagnósticos existe',()=>{for(const d of [...M.DIAG,...M.SINT])if(d.id)assert.ok(P.PROTOCOLOS[d.id],d.nome)})
-test('conteúdo reservado fica fora do aplicativo; servidor só transcreve a hipótese',()=>{
+test('conteúdo reservado fica fora do aplicativo; servidor não pede hipótese à IA',()=>{
   assert.ok(!fs.existsSync(path.join(raiz,'core/radar/condutas-reservadas.json')),'o site público não pode servir conduta reservada')
   for(const f of ['index.html','sw.js',...fs.readdirSync(raiz).filter(x=>/^nexa-.*\.js$/.test(x))])assert.doesNotMatch(fs.readFileSync(path.join(raiz,f),'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm,''),/condutas-reservadas/,f)
-  const s=fs.readFileSync(path.join(raiz,'supabase/functions/process-consultation/index.ts'),'utf8');assert.match(s,/NUNCA deduza, sugira/);assert.doesNotMatch(s,/physician_spoken/)
+  const s=fs.readFileSync(path.join(raiz,'supabase/functions/process-consultation/index.ts'),'utf8');assert.doesNotMatch(s,/assistancePrompt|clinical_assistance|HIPÓTESE DITA/);assert.doesNotMatch(s,/physician_spoken/)
 })

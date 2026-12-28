@@ -71,7 +71,7 @@ let importId = 0;
 async function runHandler(t, env, request, upstream) {
   const hooks = registerHooks({ resolve(specifier, context, nextResolve) {
     if (specifier === "npm:@supabase/supabase-js@2.111.0") {
-      return { url: "data:text/javascript,export const createClient=()=>({auth:{getUser:async()=>({data:{user:{id:'synthetic-user'}}})}})", shortCircuit: true };
+      return { url: "data:text/javascript,export const createClient=()=>({auth:{getUser:async()=>({data:{user:{id:'synthetic-user'}}})},rpc:async()=>globalThis.__capTeste||{data:[{access_status:'active',clinical_access:true}],error:null}})", shortCircuit: true };
     }
     return nextResolve(specifier, context);
   } });
@@ -113,17 +113,17 @@ test("actual default route keeps legacy body, stages, style and OpenAI calls eve
   let structureCalls = 0;
   const { response, calls } = await runHandler(t, { ...flag, NEXA_TEXT_PROVIDER: undefined }, audioRequest(), async url => {
     if (url === transcriptionUrl) return transcribed();
-    if (url === responseUrl) return structured(++structureCalls === 1 ? docs : assist);
+    if (url === responseUrl) return (assert.equal(++structureCalls, 1), structured(docs));
     assert.fail("Unexpected upstream");
   });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-nexa-provider"), "openai");
-  assert.deepEqual(calls.map(c => c.url), [transcriptionUrl, responseUrl, responseUrl]);
+  assert.deepEqual(calls.map(c => c.url), [transcriptionUrl, responseUrl]);
   assert.ok(calls[1].options.body.includes(style));
   assert.equal(await response.text(), JSON.stringify({ fields: { ...docs, ...assist },
     medication_review: reviewMedicationVolume(transcript, docs.medicacoes), assessment_source: "model_extracted_unverified",
-    provider: "openai", model: "gpt-4o-transcribe + gpt-5.6-terra + gpt-5.6-terra",
-    stages: ["transcription", "documentation", "clinical_assistance"], pipeline_version: "2026-09-02-v3.3.3-ps-antecedentes-dor-febre",
+    provider: "openai", model: "gpt-4o-transcribe + gpt-5.6-terra",
+    stages: ["transcription", "documentation"], pipeline_version: "2026-12-28-v3.4.0-somente-documentacao",
     style_source: "physician_saved", style_example_count: 1 }));
 });
 
@@ -224,4 +224,15 @@ test("Gate C hard stop still wins over Core configuration", async t => {
   assert.equal(response.status, 423);
   assert.deepEqual(await response.json(), { error: "P0_PRE_EGRESS_GATE_C_NO_GO", external_ai_authorized: false });
   assert.deepEqual(calls, []);
+});
+
+for (const [nome, cap, status, code] of [
+  ["conta suspensa", { data: [{ access_status: "suspended", clinical_access: true }], error: null }, 403, "CLINICAL_ACCESS_REQUIRED"],
+  ["sem acesso clínico", { data: [{ access_status: "active", clinical_access: false }], error: null }, 403, "CLINICAL_ACCESS_REQUIRED"],
+  ["sem perfil", { data: [], error: null }, 403, "CLINICAL_ACCESS_REQUIRED"],
+  ["conferência fora do ar", { data: null, error: { message: "x" } }, 503, "CAPABILITY_CHECK_FAILED"],
+]) test(`login válido com ${nome} não gera chamada paga`, async t => {
+  globalThis.__capTeste = cap; t.after(() => { delete globalThis.__capTeste; });
+  const { response, calls } = await runHandler(t, {}, audioRequest(), transcribed);
+  assert.equal(response.status, status); assert.equal((await response.json()).code, code); assert.equal(calls.length, 0);
 });

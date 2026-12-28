@@ -74,7 +74,7 @@ test('provider usage instrumentation exists in the existing clinical request pat
  const processing=readFileSync('supabase/functions/process-consultation/index.ts','utf8');
  const realtime=readFileSync('supabase/functions/realtime-call/index.ts','utf8');
  assert.match(processing,/emitUsage\("clinical.documentation", model, response\.usage\)/);
- assert.match(processing,/emitUsage\("clinical.assistance", model, response\.usage\)/);
+ assert.doesNotMatch(processing, /emitUsage\("clinical.assistance", model, response\.usage\)/);
  assert.match(processing,/emitUsage\("final.transcription", transcribeModel, transcriptionData\.usage\)/);
  assert.match(realtime,/emitUsage\("realtime.transcription", TRANSCRIBE_MODEL, parsed\.usage\)/);
 });
