@@ -1,0 +1,950 @@
+[
+  {
+    "id": "inventado-longo-gastro",
+    "classe": "desenvolvimento",
+    "elegivel_avaliacao": false,
+    "elegivel_treino": false,
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": " Boa tarde, pode deixar a mochila aí. Me conta como foi o seu dia."
+      },
+      {
+        "quem": "paciente",
+        "texto": " Então, eu acordei meio esquisita, com a barriga roncando, e depois não saí mais de perto do banheiro."
+      },
+      {
+        "quem": "médico",
+        "texto": " Isso foi antes do café ou depois de comer?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Foi antes, hoje umas seis, seis e pouco. Nem deu tempo de passar o café."
+      },
+      {
+        "quem": "médico",
+        "texto": " Quantas vezes você precisou ir ao banheiro desde essa hora?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Umas cinco. Pera, teve mais uma quando cheguei aqui, então foram seis."
+      },
+      {
+        "quem": "médico",
+        "texto": " E como estavam as fezes, mais líquidas ou ainda formadas?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Água mesmo, quase sem nada, uma coisa bem diferente do meu normal."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você viu sangue no papel ou no vaso?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não, olhei direitinho porque fiquei encucada com isso."
+      },
+      {
+        "quem": "médico",
+        "texto": " E chegou a colocar comida para fora?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Eu vomitei uma vez depois do suco, só isso. Antes disso era mais embrulho."
+      },
+      {
+        "quem": "médico",
+        "texto": " Sentiu febre ou calafrio em algum momento?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Calafrio não, febre também não. Medi em casa e estava normal."
+      },
+      {
+        "quem": "médico",
+        "texto": " Me mostre com a mão em que parte da barriga aperta."
+      },
+      {
+        "quem": "paciente",
+        "texto": " Bem aqui no meio, perto do umbigo. Vem aquela cólica e depois alivia."
+      },
+      {
+        "quem": "médico",
+        "texto": " De zero a dez, quanto incomoda quando aperta mais?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Uns cinco. Agora mesmo quase não estou sentindo, tá bem mais tranquilo."
+      },
+      {
+        "quem": "médico",
+        "texto": " Mais alguém que comeu com você passou mal?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Meu marido comeu a mesma marmita, mas está ótimo. Ele tem doença de Crohn, aliás."
+      },
+      {
+        "quem": "médico",
+        "texto": " E você, tem alguma doença que acompanha com médico?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não."
+      },
+      {
+        "quem": "médico",
+        "texto": " Já precisou operar a barriga alguma vez?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Tirei o apêndice faz quatro anos, fiquei dois dias no hospital."
+      },
+      {
+        "quem": "médico",
+        "texto": " Usa algum medicamento atualmente, mesmo que seja vitamina?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Tomo sulfato ferroso, quarenta miligramas, um pela manhã. Hoje ainda não tomei."
+      },
+      {
+        "quem": "médico",
+        "texto": " E alguma reação ruim que você já teve com remédio?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Com amoxicilina eu fico cheia de manchas vermelhas. Me falaram para anotar isso."
+      },
+      {
+        "quem": "médico",
+        "texto": " Chegou a viajar nos últimos quinze dias?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Ih, eu esqueci de avisar que a cólica piora bem na hora de evacuar."
+      },
+      {
+        "quem": "médico",
+        "texto": " Certo. Você conseguiu beber água depois daquele vômito?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Dei uns goles e ficou no estômago. O suco que não caiu bem."
+      },
+      {
+        "quem": "médico",
+        "texto": " Quantos anos você tem mesmo?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Trinta e dois, fiz agora há pouco."
+      },
+      {
+        "quem": "médico",
+        "texto": " Vou anotar o que você me contou. Pode se sentar aqui na cadeira."
+      },
+      {
+        "quem": "paciente",
+        "texto": " Tá, deixa só eu pegar a garrafinha que ficou dentro da bolsa."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "correção",
+          "tem": "cinco.*seis"
+        },
+        {
+          "tipo": "medicação",
+          "tem": "sulfato ferroso.*(?:40|quarenta) miligramas?"
+        },
+        {
+          "tipo": "alergia",
+          "tem": "amoxicilina.*manchas vermelhas"
+        },
+        {
+          "tipo": "família",
+          "tem": "marido.*crohn"
+        },
+        {
+          "tipo": "negativa",
+          "tem": "doenca que acompanha.*nao"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "queixa_principal",
+          "tem": "diarr|evacuac|fezes"
+        },
+        {
+          "campo": "hda",
+          "tem": "diarr|fezes liquidas"
+        },
+        {
+          "campo": "hda",
+          "tem": "(?:6|seis) (?:vezes|evacuac|episodios)"
+        },
+        {
+          "campo": "hda",
+          "tem": "(?:nega|sem|nao)[^.]*sangue"
+        },
+        {
+          "campo": "hda",
+          "tem": "(?:nega|sem|nao)[^.]*febre"
+        },
+        {
+          "campo": "hda",
+          "tem": "umbig|periumbilical"
+        },
+        {
+          "campo": "hda",
+          "nao": "crohn|apendicectomia"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "nega|sem doenca|nao tem"
+        },
+        {
+          "campo": "comorbidades",
+          "nao": "crohn|nao relatado"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "apendic|apendice"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "4 anos|quatro anos"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "sulfato ferroso.*(?:40|quarenta) ?(?:mg|miligramas)"
+        },
+        {
+          "campo": "alergias",
+          "tem": "amoxicilina.*(?:manchas|exantema)"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^32$"
+        },
+        {
+          "campo": "hda",
+          "nao": "viagem|viajou",
+          "descricao": "pergunta sem resposta"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-longo-resfriado",
+    "classe": "desenvolvimento",
+    "elegivel_avaliacao": false,
+    "elegivel_treino": false,
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": " Fique à vontade, estou ouvindo. O que acabou trazendo você ao pronto-socorro?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Ah doutor, meu nariz não para de escorrer e fiquei com uma dor de cabeça chata, que está atrapalhando o trabalho."
+      },
+      {
+        "quem": "médico",
+        "texto": " Em que dia começou essa parte do nariz?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Na quinta à noite. Não, foi na sexta antes de sair de casa, lembrei agora."
+      },
+      {
+        "quem": "médico",
+        "texto": " Hoje é domingo, então estamos falando de dois dias?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Isso, foi dois dias atrás mesmo. A dor de cabeça apareceu só hoje de manhã."
+      },
+      {
+        "quem": "médico",
+        "texto": " A dor fica em alguma região específica?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Pega a testa toda, dos dois lados, parece que tem um peso em cima."
+      },
+      {
+        "quem": "médico",
+        "texto": " Começou de repente ou foi aumentando enquanto você estava acordado?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Foi chegando devagar. Eu fui arrumar o quarto e comecei a sentir mais forte."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você sentiu enjoo ou incômodo quando acendeu a luz?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Nada de enjoo, e a claridade não muda a dor."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você chegou a medir a temperatura em casa?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não medi, mas não me senti quente em nenhum momento."
+      },
+      {
+        "quem": "médico",
+        "texto": " Está tossindo junto com essa coriza?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Um pouquinho, tosse seca principalmente quando falo bastante. Dormi mal por causa do nariz."
+      },
+      {
+        "quem": "médico",
+        "texto": " E o fôlego para andar de um cômodo para o outro, mudou?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não, isso está normal. Vim andando desde o ponto de ônibus sem problema."
+      },
+      {
+        "quem": "médico",
+        "texto": " Tem alguma comorbidade ou doença que trata regularmente?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Tenho rinite desde pequeno, na verdade faz anos que tenho isso."
+      },
+      {
+        "quem": "médico",
+        "texto": " Faz uso de algum remédio todos os dias?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Uso budesonida nasal, cinquenta microgramas por jato, um de cada lado à noite."
+      },
+      {
+        "quem": "médico",
+        "texto": " Algum outro medicamento que tomou hoje por causa da cabeça?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Tomei paracetamol, setecentos e cinquenta miligramas, depois do almoço. Melhorou um pouco."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você já teve reação alérgica a algum medicamento?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Ibuprofeno, meu rosto ficou inchado quando usei uma vez. Não quis tomar hoje."
+      },
+      {
+        "quem": "médico",
+        "texto": " Na sua família alguém costuma ter dor de cabeça?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Minha irmã tem enxaqueca. Eu nunca tive uma dor igual à dela."
+      },
+      {
+        "quem": "médico",
+        "texto": " Já ficou internado ou operou alguma vez?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Nunca operei e nunca fiquei internado, tirando o dia em que nasci."
+      },
+      {
+        "quem": "médico",
+        "texto": " Na sua casa tem alguém com sintomas parecidos agora?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Opa, falando da cabeça, quando abaixo para amarrar o tênis fica um pouquinho pior."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você está com alteração na visão enquanto a cabeça dói?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não, estou enxergando normal, inclusive trouxe meus óculos."
+      },
+      {
+        "quem": "médico",
+        "texto": " Vou conferir as informações aqui. Quantos anos completos você tem?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Vinte e oito. Posso colocar minha jaqueta na cadeira do lado?"
+      },
+      {
+        "quem": "médico",
+        "texto": " Pode deixar ali, sim."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "tempo",
+          "tem": "sexta.*dois dias"
+        },
+        {
+          "tipo": "medicação",
+          "tem": "budesonida nasal.*(?:50|cinquenta) microgramas"
+        },
+        {
+          "tipo": "dose",
+          "tem": "paracetamol.*(?:750|setecentos e cinquenta) miligramas"
+        },
+        {
+          "tipo": "alergia",
+          "tem": "ibuprofeno.*rosto ficou inchado"
+        },
+        {
+          "tipo": "família",
+          "tem": "irma.*enxaqueca"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "queixa_principal",
+          "tem": "coriza|nasal|nariz|cefaleia|dor de cabeca"
+        },
+        {
+          "campo": "hda",
+          "tem": "(2|dois) dias"
+        },
+        {
+          "campo": "hda",
+          "tem": "cefaleia|dor de cabeca"
+        },
+        {
+          "campo": "hda",
+          "tem": "testa|frontal"
+        },
+        {
+          "campo": "hda",
+          "tem": "tosse seca"
+        },
+        {
+          "campo": "hda",
+          "nao": "enxaqueca|rinite desde|budesonida"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "rinite"
+        },
+        {
+          "campo": "comorbidades",
+          "nao": "enxaqueca"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "nega|sem cirurg|nunca"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "budesonida.*(?:50|cinquenta) ?(?:mcg|ug|microgramas)"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "paracetamol.*(?:750|setecentos e cinquenta) ?(?:mg|miligramas)"
+        },
+        {
+          "campo": "alergias",
+          "tem": "ibuprofeno.*(?:inch|edema)"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^28$"
+        },
+        {
+          "campo": "hda",
+          "nao": "contato[^.]*sintomatic|contactante|morador[^.]*sintoma",
+          "descricao": "pergunta sem resposta"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-longo-lombar",
+    "classe": "desenvolvimento",
+    "elegivel_avaliacao": false,
+    "elegivel_treino": false,
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": " Pode ficar em pé se estiver mais confortável. Me explica como essa dor apareceu."
+      },
+      {
+        "quem": "paciente",
+        "texto": " Ontem fui tirar umas sacolas do porta-malas e, quando endireitei o corpo, senti uma fisgada nas costas."
+      },
+      {
+        "quem": "médico",
+        "texto": " Foi uma batida ou você só estava fazendo força?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não bati em nada. A sacola nem era tão pesada, foi mais o jeito torto que eu peguei."
+      },
+      {
+        "quem": "médico",
+        "texto": " Onde exatamente você sente a fisgada agora?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Aqui embaixo, na esquerda. Opa, na direita, que é a mão que estou colocando aqui agora."
+      },
+      {
+        "quem": "médico",
+        "texto": " Ela sai desse lugar e vai até algum ponto da perna?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Vai até a nádega direita, mas não passa dali. Não sinto nada no pé."
+      },
+      {
+        "quem": "médico",
+        "texto": " A dor fica constante quando você está parado?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Se deito de lado, melhora bem. Levantar do sofá é que está difícil, parece que trava tudo."
+      },
+      {
+        "quem": "médico",
+        "texto": " Quanto dói de zero a dez quando tenta levantar?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Sete, talvez. Parado assim está um três, consigo conversar tranquilo."
+      },
+      {
+        "quem": "médico",
+        "texto": " Percebeu fraqueza na perna ou algum formigamento?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Nada disso, consigo pisar firme. Só fico andando meio devagar pelo incômodo."
+      },
+      {
+        "quem": "médico",
+        "texto": " Mudou alguma coisa para urinar ou controlar as fezes?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não. Fui ao banheiro normalmente antes de pegar o carro."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você teve febre junto com a dor nas costas?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não, não acredito que tenha tido. Só fiquei irritado porque não consegui dormir direito."
+      },
+      {
+        "quem": "médico",
+        "texto": " Tem algum problema de saúde que você trata há bastante tempo?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não."
+      },
+      {
+        "quem": "médico",
+        "texto": " Já teve alguma fratura ou cirurgia na coluna?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Na coluna não. Quebrei o punho há doze anos, o esquerdo, jogando futebol."
+      },
+      {
+        "quem": "médico",
+        "texto": " Alguém da família teve problema de coluna importante?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Meu pai tem osteoporose, mas ele é bem mais velho e nunca tive aquilo."
+      },
+      {
+        "quem": "médico",
+        "texto": " Que remédio você está usando para essa dor?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Agora estou tomando dipirona, um grama, de oito em oito horas desde ontem."
+      },
+      {
+        "quem": "médico",
+        "texto": " Alguma vez um medicamento provocou alergia em você?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Diclofenaco me deu placas no pescoço. Fiquei até com medo de tomar outra coisa."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você perdeu peso sem fazer dieta nos últimos meses?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Ah, esqueci de dizer, é pior quando espirro. Senti isso vindo para cá."
+      },
+      {
+        "quem": "médico",
+        "texto": " Já aconteceu uma dor parecida em outro momento?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Não tão forte. Nunca fiquei assim sem conseguir calçar o sapato sozinho."
+      },
+      {
+        "quem": "médico",
+        "texto": " Vou anotar a localização da dor. Qual a sua idade?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Quarenta e um anos. Se puder, prefiro continuar de pé por enquanto."
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "correção",
+          "tem": "esquerda.*direita"
+        },
+        {
+          "tipo": "medicação",
+          "tem": "dipirona.*(?:1|um) grama"
+        },
+        {
+          "tipo": "alergia",
+          "tem": "diclofenaco.*placas"
+        },
+        {
+          "tipo": "família",
+          "tem": "pai.*osteoporose"
+        },
+        {
+          "tipo": "antecedente",
+          "tem": "punho.*(?:12|doze) anos"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "queixa_principal",
+          "tem": "lomb|costas"
+        },
+        {
+          "campo": "hda",
+          "tem": "direit"
+        },
+        {
+          "campo": "hda",
+          "nao": "esquerd|osteoporose|punho"
+        },
+        {
+          "campo": "hda",
+          "tem": "n[aá]dega|glute"
+        },
+        {
+          "campo": "hda",
+          "tem": "7|sete"
+        },
+        {
+          "campo": "hda",
+          "tem": "(?:nega|sem|nao)[^.]*febre"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "nega|sem doenca|nao tem"
+        },
+        {
+          "campo": "comorbidades",
+          "nao": "osteoporose|nao relatado"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "(?:fratura|quebr).*punho|punho.*(?:fratura|quebr)"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "esquerd"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "dipirona.*(?:1|um) ?(?:g|grama)"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "8.*8|oito.*oito"
+        },
+        {
+          "campo": "alergias",
+          "tem": "diclofenaco.*placas|diclofenaco.*urticaria"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^41$"
+        },
+        {
+          "campo": "hda",
+          "nao": "perda de peso|emagrecimento|perda ponderal",
+          "descricao": "pergunta sem resposta"
+        }
+      ]
+    }
+  },
+  {
+    "id": "inventado-longo-crianca",
+    "classe": "desenvolvimento",
+    "elegivel_avaliacao": false,
+    "elegivel_treino": false,
+    "falas": [
+      {
+        "quem": "médico",
+        "texto": " Podem entrar juntos. Quem veio acompanhar a criança hoje?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Eu sou a mãe dele. Trouxe meu menino porque ele começou a reclamar muito do ouvido esta madrugada."
+      },
+      {
+        "quem": "médico",
+        "texto": " Me conta o que aconteceu antes de ele acordar chorando."
+      },
+      {
+        "quem": "mãe",
+        "texto": " Ele foi dormir bem, brincou o dia inteiro. Acordou umas quatro, pedindo para eu ficar do lado da cama."
+      },
+      {
+        "quem": "médico",
+        "texto": " E ele mostrou qual dos ouvidos estava incomodando?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " O direito. Espera, filho, mostra aqui direito para o doutor."
+      },
+      {
+        "quem": "paciente",
+        "texto": " Mãe, meu ouvido dói desse outro lado quando encosta, olha."
+      },
+      {
+        "quem": "mãe",
+        "texto": " Ah, é o esquerdo mesmo, eu estou olhando de frente para ele."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você consegue dormir virado para esse lado?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Eu tento, mas aí sinto uma dor bem ruim e viro para o outro lado."
+      },
+      {
+        "quem": "médico",
+        "texto": " Mãe, você chegou a conferir a temperatura dele em casa?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Eu medi, deu trinta e oito vírgula dois às cinco da manhã."
+      },
+      {
+        "quem": "médico",
+        "texto": " Saiu algum líquido do ouvido esquerdo?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Nada, não vi mancha nem no travesseiro."
+      },
+      {
+        "quem": "médico",
+        "texto": " Ele vomitou enquanto estava com essa dor?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Não."
+      },
+      {
+        "quem": "médico",
+        "texto": " Ele costuma ter alguma doença que precisa de acompanhamento?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Não."
+      },
+      {
+        "quem": "médico",
+        "texto": " O que ele está usando de medicamento nestes dias?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Estou dando cetirizina, cinco miligramas, à noite desde terça, por causa de uma coceira que ele teve."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você já viu alguma reação dele depois de tomar um remédio?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Com azitromicina ele ficou com os lábios inchados, há uns dois anos. Está anotado na carteirinha."
+      },
+      {
+        "quem": "médico",
+        "texto": " E na família tem alguém com problema de audição?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Minha mãe tem perda de audição e meu irmão tem epilepsia, o menino nunca teve nada disso."
+      },
+      {
+        "quem": "médico",
+        "texto": " Ele já passou por alguma cirurgia ou teve uma internação?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Operou uma hérnia inguinal quando tinha três anos, do lado esquerdo, foi tudo tranquilo."
+      },
+      {
+        "quem": "médico",
+        "texto": " Ele esteve em piscina ou mergulhou nesses dias?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Ih, lembrei de uma coisa, ontem ele começou a falar que o ouvido parecia tampado."
+      },
+      {
+        "quem": "médico",
+        "texto": " Você está ouvindo o que estou falando deste lado?"
+      },
+      {
+        "quem": "paciente",
+        "texto": " Tô ouvindo baixinho desse lado, parece que tem uma coisa dentro."
+      },
+      {
+        "quem": "médico",
+        "texto": " Mãe, quantos anos completos ele tem hoje?"
+      },
+      {
+        "quem": "mãe",
+        "texto": " Ele tem seis anos, fez aniversário no mês passado."
+      },
+      {
+        "quem": "médico",
+        "texto": " Vou conferir a carteirinha que você trouxe. Pode se sentar perto dele."
+      },
+      {
+        "quem": "mãe",
+        "texto": " Claro, ela está no fundo da mochila, junto com os documentos da escola."
+      },
+      {
+        "quem": "paciente",
+        "texto": " Mãe, posso segurar meu brinquedo enquanto fico aqui?"
+      }
+    ],
+    "esperado": {
+      "transcricao": [
+        {
+          "tipo": "quem falou",
+          "tem": "sou a mae.*meu menino"
+        },
+        {
+          "tipo": "correção",
+          "tem": "direito.*esquerdo"
+        },
+        {
+          "tipo": "febre",
+          "tem": "(?:38 2|trinta e oito virgula dois)"
+        },
+        {
+          "tipo": "medicação",
+          "tem": "cetirizina.*(?:5|cinco) miligramas"
+        },
+        {
+          "tipo": "alergia",
+          "tem": "azitromicina.*labios inchados"
+        },
+        {
+          "tipo": "família",
+          "tem": "irmao.*epilepsia"
+        }
+      ],
+      "texto": [
+        {
+          "campo": "queixa_principal",
+          "tem": "ouvido|otalgia"
+        },
+        {
+          "campo": "hda",
+          "tem": "mae|acompanhante"
+        },
+        {
+          "campo": "hda",
+          "tem": "esquerd"
+        },
+        {
+          "campo": "hda",
+          "nao": "direit|epilepsia|hernia inguinal"
+        },
+        {
+          "campo": "hda",
+          "tem": "38[.,]2|trinta e oito"
+        },
+        {
+          "campo": "hda",
+          "tem": "(?:nega|sem|nao)[^.]*vomit"
+        },
+        {
+          "campo": "hda",
+          "tem": "tampado|abafad|hipoacus|audic"
+        },
+        {
+          "campo": "comorbidades",
+          "tem": "nega|sem doenca|nao tem"
+        },
+        {
+          "campo": "comorbidades",
+          "nao": "epilepsia|nao relatado"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "hernia inguinal"
+        },
+        {
+          "campo": "antecedentes",
+          "tem": "esquerd"
+        },
+        {
+          "campo": "medicacoes",
+          "tem": "cetirizina.*(?:5|cinco) ?(?:mg|miligramas)"
+        },
+        {
+          "campo": "alergias",
+          "tem": "azitromicina.*(?:labios|labial)"
+        },
+        {
+          "campo": "meta_idade_anos",
+          "tem": "^6$"
+        },
+        {
+          "campo": "hda",
+          "nao": "piscina|mergulh",
+          "descricao": "pergunta sem resposta"
+        }
+      ]
+    }
+  }
+]

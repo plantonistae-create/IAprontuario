@@ -5,6 +5,8 @@ import { basename, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { documentationSchema, TEXT_API_CONTRACT, validateCoreTextResponse } from '../../supabase/functions/_shared/nexa-core-text-adapter.mjs';
 import { funcoes, markdown } from './relatorio.mjs';
+import { quemFalou, comPapeis, medirQuemFalou } from './quem-falou.mjs';
+import { lerWav, somarRuido, niveisRuido } from './wav.mjs';
 
 const aqui = fileURLToPath(new URL('.', import.meta.url));
 const lab = join(homedir(), 'nexa-core-lab');
@@ -103,7 +105,8 @@ export function validarCasos(casos) {
   const ids = new Set();
   for (const c of casos) {
     if (typeof c?.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(c.id) || ids.has(c.id.toLowerCase()) || !Array.isArray(c.falas) || !c.falas.length ||
-      !c.falas.every(f => ['médico', 'paciente', 'mãe'].includes(f?.quem) && typeof f.texto === 'string' && f.texto.trim()) ||
+      (c.classe != null && c.classe !== 'desenvolvimento') || c.elegivel_avaliacao === true || c.elegivel_treino === true ||
+      !c.falas.every(f => ['médico', 'paciente', 'mãe', 'acompanhante'].includes(f?.quem) && typeof f.texto === 'string' && f.texto.trim()) ||
       !['transcricao', 'texto'].every(k => Array.isArray(c.esperado?.[k]) && c.esperado[k].length)) {
       throw new Error('Caso inventado inválido: use id único, falas e esperado.');
     }
@@ -127,12 +130,12 @@ function erros(regras, obter) {
   });
 }
 
-function lerDocumentacao(arquivo, id, caso) {
-  const linhas = fs.readFileSync(arquivo, 'utf8').trim().split('\n').map(JSON.parse);
-  if (linhas.length !== 1 || linhas[0].id !== id || typeof linhas[0].texto !== 'string') throw new Error('Resposta local sem o caso esperado.');
-  caso.saida_modelo = linhas[0].texto;
+function lerDocumentacao(linha, id, caso) {
+  if (linha?.id !== id || typeof linha.texto !== 'string') throw new Error('Resposta local sem o caso esperado.');
+  caso.saida_modelo = linha.texto;
+  caso.geracao_segundos = linha.segundos ?? null;
   // Mesmo formato que conferir.mjs aceita para o modelo local, com validação oficial.
-  const json = linhas[0].texto.replace(/<think>[\s\S]*?<\/think>/g, '').trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+  const json = linha.texto.replace(/<think>[\s\S]*?<\/think>/g, '').trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
   const result = JSON.parse(json);
   caso.campos_nao_atendidos = campos.filter(k => typeof result?.[k] !== 'string');
   if (!campos.some(k => typeof result?.[k] === 'string' && result[k].trim())) caso.campos_nao_atendidos = [...campos];
@@ -156,10 +159,11 @@ function respostaSite(docs, revisao, transcript, cfg) {
   };
 }
 
-export function ensaiar({ casos, pasta, cfg, executar = executarLocal }) {
+export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identificar = false, ruido = null }) {
+  if (ruido !== null && !Object.hasOwn(niveisRuido, ruido)) throw Error('Escolha ruído leve ou forte.');
   validarCasos(casos);
   const rel = { schema: 'nexa-core-offline/1', sintetico: true, elegivel_avaliacao: false, elegivel_treino: false,
-    funcoes, casos: [] };
+    classe: 'desenvolvimento', identificar, ruido, funcoes, casos: [] };
   const salvar = () => {
     gravar(join(pasta, 'relatorio.json'), rel);
     fs.writeFileSync(join(pasta, 'relatorio.md'), markdown(rel));
@@ -171,6 +175,7 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal }) {
     const dir = join(pasta, c.id);
     fs.mkdirSync(dir);
     const arq = nome => join(dir, nome);
+    const inicio = performance.now();
     let etapa;
     const rodar = (nome, comando, args) => {
       etapa = nome;
@@ -181,7 +186,16 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal }) {
       etapa = 'audio';
       gravar(arq('falas.json'), c.falas);
       rodar('audio', cfg.python, [join(aqui, 'audio.py'), arq('falas.json'), arq('consulta.wav'), cfg.medico, cfg.paciente]);
-      if (!fs.statSync(arq('consulta.wav')).size) throw new Error('Áudio vazio.');
+      const wav = fs.readFileSync(arq('consulta.wav'));
+      if (!wav.length) throw new Error('Áudio vazio.');
+      r.audio_segundos = lerWav(wav).length / 32000;
+      if (ruido) {
+        etapa = 'ruido';
+        const resultado = somarRuido(wav, ruido);
+        fs.writeFileSync(arq('consulta-limpa.wav'), wav);
+        fs.writeFileSync(arq('consulta.wav'), resultado.wav);
+        r.ruido = resultado.medicao;
+      }
       rodar('transcricao', cfg.whisper, ['-m', cfg.pesos, '-l', 'pt', '-t', '4', '-f', arq('consulta.wav'), '-oj', '-of', arq('whisper'), ...(cfg.gpu ? [] : ['-ng'])]);
       const raw = ler(arq('whisper.json'));
       if (raw.params?.language !== 'pt' || raw.params?.translate !== false || !Array.isArray(raw.transcription)) throw new Error('Transcrição fora do formato Whisper em português.');
@@ -189,38 +203,76 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal }) {
       if (!r.transcricao.trim()) throw new Error('Transcrição vazia.');
       fs.writeFileSync(arq('transcricao.txt'), r.transcricao);
       r.transcricao_erros = erros(c.esperado.transcricao, () => plano(r.transcricao));
+      const pedidos = [{ id: c.id, resto: r.transcricao }];
+      if (identificar) {
+        etapa = 'quem_falou';
+        const linhas = quemFalou(r.transcricao);
+        const texto = comPapeis(linhas);
+        r.quem_falou = { origem: 'inferencia_textual', confirmado_pelo_medico: false, linhas, medida: medirQuemFalou(linhas, c.falas) };
+        gravar(arq('quem-falou.json'), r.quem_falou);
+        fs.writeFileSync(arq('transcricao-com-papeis.txt'), texto);
+        pedidos.push({ id: c.id + '-com-papeis', resto: texto });
+      }
       etapa = 'prontuario';
-      // O modelo recebe exclusivamente a transcrição, sem falas de referência ou respostas esperadas.
+      // Mesmo prefixo, mesmo modelo, uma carga para as duas entradas.
       const prefixo = fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
-        '\nA transcrição pode vir sem identificação de falantes. Não invente papéis; use a atribuição apenas se a conversa permitir.\n';
-      fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo }), JSON.stringify({ id: c.id, resto: r.transcricao })].join('\n') + '\n');
+        '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
+      fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo }), ...pedidos.map(p => JSON.stringify(p))].join('\n') + '\n');
       rodar('prontuario', cfg.python, [join(aqui, '../core-texto-local/gerar.py'), cfg.modelo, arq('pedidos.jsonl'), arq('gerado.jsonl')]);
-      const docs = lerDocumentacao(arq('gerado.jsonl'), c.id, r);
-      r.core_text_cru = envelope(docs);
-      r.texto_cru_erros = erros(c.esperado.texto, e => normal(docs[e.campo]));
-      gravar(arq('cru.json'), r.core_text_cru);
-      r.campos_nao_atendidos = [...campos];
-      rodar('ajustar', process.execPath, [join(aqui, 'etapa-texto.mjs'), 'ajustar', arq('cru.json'), arq('transcricao.txt'), arq('ajustado.json')]);
-      const ajustado = validateCoreTextResponse(ler(arq('ajustado.json')));
-      r.core_text_ajustado = envelope(ajustado);
-      r.texto_erros = erros(c.esperado.texto, e => normal(ajustado[e.campo]));
-      r.campos_nao_atendidos = [...new Set(r.texto_erros.map(e => e.campo))];
-      rodar('revisar', process.execPath, [join(aqui, 'etapa-texto.mjs'), 'revisar', arq('ajustado.json'), arq('transcricao.txt'), arq('revisao.json')]);
-      r.revisao = ler(arq('revisao.json'));
-      if (!Array.isArray(r.revisao.avisos) || !Array.isArray(r.revisao.medication_review?.alerts) ||
-        typeof r.revisao.medication_review.requires_review !== 'boolean') throw new Error('Revisão inválida.');
-      r.resposta_site = respostaSite(ajustado, r.revisao, r.transcricao, cfg);
-      gravar(arq('resposta-site.json'), r.resposta_site);
+      const gerados = fs.readFileSync(arq('gerado.jsonl'), 'utf8').trim().split('\n');
+      if (gerados.length !== pedidos.length) throw Error('Quantidade de respostas fora do esperado.');
+      for (const [i, pedido] of pedidos.entries()) {
+        const variante = i > 0;
+        const resultado = variante ? (r.com_quem_falou = { campos_nao_atendidos: [...campos] }) : r;
+        const nome = base => arq(variante ? 'com-papeis-' + base : base);
+        const passo = base => variante ? base + '_com_papeis' : base;
+        try {
+          etapa = passo('prontuario');
+          const docs = lerDocumentacao(JSON.parse(gerados[i]), pedido.id, resultado);
+          resultado.core_text_cru = envelope(docs);
+          resultado.texto_cru_erros = erros(c.esperado.texto, e => normal(docs[e.campo]));
+          gravar(nome('cru.json'), resultado.core_text_cru);
+          resultado.campos_nao_atendidos = [...campos];
+          // A normalização de origem recebe a fala original. Os papéis
+          // estimados servem ao modelo e à revisão consultiva.
+          rodar(passo('ajustar'), process.execPath, [join(aqui, 'etapa-texto.mjs'), 'ajustar', nome('cru.json'), arq('transcricao.txt'), nome('ajustado.json')]);
+          const ajustado = validateCoreTextResponse(ler(nome('ajustado.json')));
+          resultado.core_text_ajustado = envelope(ajustado);
+          resultado.texto_erros = erros(c.esperado.texto, e => normal(ajustado[e.campo]));
+          resultado.campos_nao_atendidos = [...new Set(resultado.texto_erros.map(e => e.campo))];
+          rodar(passo('revisar'), process.execPath, [join(aqui, 'etapa-texto.mjs'), 'revisar', nome('ajustado.json'), arq(variante ? 'transcricao-com-papeis.txt' : 'transcricao.txt'), nome('revisao.json')]);
+          const revisao = ler(nome('revisao.json'));
+          if (!Array.isArray(revisao?.avisos) || !Array.isArray(revisao.medication_review?.alerts) ||
+            typeof revisao.medication_review.requires_review !== 'boolean') throw new Error('Revisão inválida.');
+          resultado.revisao = revisao;
+          resultado.resposta_site = respostaSite(ajustado, revisao, r.transcricao, cfg);
+          gravar(nome('resposta-site.json'), resultado.resposta_site);
+        } catch (e) {
+          resultado.erro = { etapa, mensagem: e.message };
+        }
+      }
     } catch (e) {
       r.erro = { etapa, mensagem: e.message };
     }
+    r.total_segundos = Number(((performance.now() - inicio) / 1000).toFixed(3));
     salvar();
   }
   return rel;
 }
 
 function main() {
-  const casos = validarCasos(ler(resolve(process.argv[2] || join(aqui, 'casos.json'))));
+  const args = process.argv.slice(2);
+  let entrada, identificar = false, ruido = null;
+  while (args.length) {
+    const arg = args.shift();
+    if (arg === '--quem-falou') identificar = true;
+    else if (arg === '--ruido') ruido = Object.hasOwn(niveisRuido, args[0]) ? args.shift() : 'leve';
+    else if (arg.startsWith('--ruido=')) ruido = arg.slice('--ruido='.length);
+    else if (!arg.startsWith('--') && !entrada) entrada = arg;
+    else throw Error('Uso: ensaio.mjs [casos.json] [--quem-falou] [--ruido=leve|forte]');
+  }
+  if (ruido !== null && !Object.hasOwn(niveisRuido, ruido)) throw Error('Escolha ruído leve ou forte.');
+  const casos = validarCasos(ler(resolve(entrada || join(aqui, 'casos.json'))));
   const pasta = fs.mkdtempSync(join('/tmp', 'nexa-core-offline-'));
   console.log('Relatório e áudio inventado em', pasta);
   let cfg;
@@ -228,14 +280,15 @@ function main() {
     cfg = configurar();
   } catch (e) {
     const r = { schema: 'nexa-core-offline/1', sintetico: true, elegivel_avaliacao: false, elegivel_treino: false,
-      erro_configuracao: e.message, funcoes, casos: [] };
+      classe: 'desenvolvimento', erro_configuracao: e.message, funcoes, casos: [] };
     gravar(join(pasta, 'relatorio.json'), r);
     fs.writeFileSync(join(pasta, 'relatorio.md'), markdown(r));
     throw e;
   }
-  const rel = ensaiar({ casos, pasta, cfg });
-  if (rel.casos.some(c => c.erro)) process.exitCode = 1;
-  console.log(rel.casos.filter(c => !c.erro).length + '/' + casos.length + ' casos concluídos. Leia relatorio.md.');
+  const rel = ensaiar({ casos, pasta, cfg, identificar, ruido });
+  const concluidos = rel.casos.filter(c => !c.erro && !c.com_quem_falou?.erro).length;
+  if (concluidos !== casos.length) process.exitCode = 1;
+  console.log(concluidos + '/' + casos.length + ' casos concluídos. Leia relatorio.md.');
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

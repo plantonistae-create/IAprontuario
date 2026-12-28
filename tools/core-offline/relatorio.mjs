@@ -2,7 +2,7 @@
 export const funcoes = [
   ['Transcrição ao vivo', 'Peça local em ensaio', 'Medir com Whisper local e integrar ao transporte do site.', 'tools/core-offline/aovivo.mjs; index.html:3897-3903,3938; supabase/functions/realtime-call/index.ts:289,413'],
   ['Transcrição final', 'Peça local, a confirmar', 'Medir Whisper neste ensaio e integrar ao fluxo de áudio do site.', 'supabase/functions/process-consultation/index.ts:1104,1157,1789; tools/core-offline/ensaio.mjs:185'],
-  ['Separação de quem falou', 'Não', 'Identificar vozes e distinguir papéis sem usar os rótulos dos casos como resposta; confirmar com médico quando necessário.', 'supabase/functions/consultation-speakers/index.ts:56,59; index.html:4366,4437'],
+  ['Separação de quem falou', 'Inferência textual em ensaio', 'Medir com transcrições do Whisper local; faltam identificação acústica e confirmação médica.', 'supabase/functions/consultation-speakers/index.ts:56,59; index.html:4366,4437'],
   ['Prontuário', 'Peça local, a confirmar', 'Medir fidelidade dos oito campos e integrar transcrição local; a saída do modelo é ainda não verificada.', 'supabase/functions/process-consultation/index.ts:1000,1157,1789; supabase/functions/_shared/nexa-core-text-adapter.mjs:90'],
   ['Radar guiado', 'Parcial', 'Roteiros, respostas e leitura de eventos locais em Node; medir qualidade e ligar ao fluxo do site.', 'nexa-radar-guiado.js:29-42; nexa-radar-guiado-core.js:129,286; tools/core-offline/aovivo.mjs'],
   ['Auditoria', 'Parcial', 'Fila e versões locais existem; envio e reconciliação seguem dependentes do serviço. Ligar a proveniência do ensaio à captura autorizada.', 'nexa-audit-outbox-v18.9.19.js:55,135,303; index.html:4470,4472,4473'],
@@ -23,6 +23,21 @@ export function markdown(r) {
   ]);
   const tempos = r.casos.flatMap(c => Object.entries(c.etapas || {}).map(([etapa, p]) =>
     [c.id, etapa, p.segundos ?? '—', p.rss_bytes == null ? '—' : (p.rss_bytes / 2**20).toFixed(1), p.mlx_pico_mb ?? '—', p.sucesso ? 'OK' : 'Falha']));
+  const placar = r.casos.filter(c => c.quem_falou).map(c => {
+    const m = c.quem_falou.medida;
+    return [c.id, m.acerto, m.erro, m.incerto, m.referencia_sem_par, m.transcricao_sem_par];
+  });
+  const contagem = (c, campo, total) => c?.[campo] ? c[campo].length + '/' + total : '—';
+  const comparacao = r.casos.filter(c => c.quem_falou).map(c => {
+    const v = c.com_quem_falou, total = c.criterios.texto;
+    return [c.id, contagem(c, 'texto_cru_erros', total), contagem(v, 'texto_cru_erros', total),
+      contagem(c, 'texto_erros', total), contagem(v, 'texto_erros', total),
+      c.revisao?.avisos?.length ?? '—', v?.revisao?.avisos?.length ?? '—',
+      c.geracao_segundos ?? '—', v?.geracao_segundos ?? '—',
+      v?.erro ? v.erro.etapa + ': ' + v.erro.mensagem : v?.resposta_site ? 'Concluído' : '—'];
+  });
+  const audio = r.casos.filter(c => c.audio_segundos != null).map(c => [c.id, c.audio_segundos,
+    c.ruido ? c.ruido.nivel + ' (' + c.ruido.snr_db_alvo + ' dB)' : 'Sem ruído', c.total_segundos ?? '—']);
   const aoVivo = r.casos.filter(c => c.aovivo).map(c => {
     const a = c.aovivo;
     if (a.erro) return [c.id, a.erro, '—', '—', '—', '—', '—', '—'];
@@ -38,10 +53,16 @@ export function markdown(r) {
     '# Ensaio local do NEXA', '',
     'Consultas inventadas. Uso de desenvolvimento. Sem validação médica, elegibilidade de avaliação formal ou treino.',
     'As checagens clínicas são padrões de texto selecionados. Se a transcrição falhar, a origem de uma falha no prontuário fica indeterminada. Zero checagens falhas não garante fidelidade.',
-    'Vozes distintas na síntese; os papéis reais não são fornecidos ao modelo. Ausência de uma trava não confirma segurança.', '',
+    'Os papéis de referência são usados só na síntese e na medição. Os papéis estimados exigem confirmação médica. Ausência de uma trava não confirma segurança.', '',
     ...(r.erro_configuracao ? ['**Configuração:** ' + r.erro_configuracao, ''] : []),
     tabela(['Caso', 'Execução', 'Erros de transcrição', 'Erros do texto ajustado', 'Campos não atendidos', 'Avisos das travas'], casos), '',
+    ...(placar.length ? ['## Quem falou', '',
+      'Contagem por palavra igual alinhada à fala inventada. Palavras sem par são lacunas de transcrição/alinhamento. Linhas que misturam papéis podem ficar inteiras como INCERTO.', '',
+      tabela(['Caso', 'Acertos', 'Erros', 'Incertos', 'Referência sem par', 'Transcrição sem par'], placar), '',
+      'Erros de prontuário com e sem papéis estimados, pela mesma lista de critérios. A revisão com papéis usa também a transcrição rotulada. Tempo de geração informado pelo modelo, com uma só carga para as duas entradas.', '',
+      tabela(['Caso', 'Cru sem', 'Cru com', 'Ajustado sem', 'Ajustado com', 'Avisos sem', 'Avisos com', 'Geração sem (s)', 'Geração com (s)', 'Execução com papéis'], comparacao), ''] : []),
     '## Tempo e memória', '',
+    ...(audio.length ? [tabela(['Caso', 'Áudio (s)', 'Ruído (SNR alvo)', 'Total (s)'], audio), ''] : []),
     'Tempo de parede em segundos, incluindo carga do modelo. RSS máximo informado pelo time do macOS, em MiB; pico MLX quando informado. RSS não mede toda a memória unificada/GPU.', '',
     tabela(['Caso', 'Etapa', 's', 'RSS MiB', 'MLX MiB', 'Processo'], tempos), '',
     '## Ao vivo', '',

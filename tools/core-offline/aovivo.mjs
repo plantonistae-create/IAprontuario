@@ -10,6 +10,8 @@ import { buildGuidedRecord } from '../../core/radar/guided.mjs';
 import { configurar, executarLocalAsync } from './ensaio.mjs';
 import { abrirServidor } from './whisper-server.mjs';
 import { funcoes, markdown } from './relatorio.mjs';
+import { lerWav, fazerWav } from './wav.mjs';
+export { lerWav, fazerWav } from './wav.mjs';
 
 const BYTES_MS = 32; // PCM mono, 16 bits, 16 kHz
 const BLOCO = 250, PAUSA = 500, MAXIMO = 12000, SOBREPOSICAO = 500;
@@ -19,29 +21,6 @@ const LIMIAR = 0.008; // RMS em relação à amplitude máxima
 const ler = p => JSON.parse(fs.readFileSync(p, 'utf8'));
 const gravar = (p, v) => fs.writeFileSync(p, JSON.stringify(v, null, 2) + '\n');
 const arred = n => Math.round(n * 1000) / 1000;
-
-export function lerWav(wav) {
-  if (wav.length < 12 || wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') throw Error('WAV inválido.');
-  let fmt, pcm;
-  for (let i = 12; i + 8 <= wav.length;) {
-    const tipo = wav.toString('ascii', i, i + 4), n = wav.readUInt32LE(i + 4);
-    if (i + 8 + n > wav.length) throw Error('WAV incompleto.');
-    if (tipo === 'fmt ') fmt = wav.subarray(i + 8, i + 8 + n);
-    if (tipo === 'data') pcm = wav.subarray(i + 8, i + 8 + n);
-    i += 8 + n + n % 2;
-  }
-  if (!fmt || fmt.length < 16 || fmt.readUInt16LE(0) !== 1 || fmt.readUInt16LE(2) !== 1 || fmt.readUInt32LE(4) !== 16000 || fmt.readUInt16LE(14) !== 16 || !pcm || pcm.length % 2) throw Error('Use WAV PCM mono de 16 bits e 16 kHz, como o do ensaio.');
-  return pcm;
-}
-
-export function fazerWav(pcm) {
-  const h = Buffer.alloc(44);
-  h.write('RIFF'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8);
-  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
-  h.writeUInt32LE(16000, 24); h.writeUInt32LE(32000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
-  h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([h, pcm]);
-}
 
 function temVoz(pcm) {
   let soma = 0;

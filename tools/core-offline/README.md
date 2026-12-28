@@ -1,6 +1,6 @@
 # NEXA sem OpenAI — ensaio de laboratório
 
-O comando cria oito consultas inventadas em português, gera o WAV com duas vozes locais, transcreve pelo Whisper, escreve pelo modelo MLX, aplica `ajustar`, executa `revisar` e registra os resultados. Cada etapa termina antes da próxima começar, inclusive quando há falha. Toda a execução de ferramentas externas usa o bloqueio de rede do macOS. Se o bloqueio falhar, a etapa é interrompida.
+O comando usa oito consultas inventadas em português por padrão, gera o WAV com duas vozes locais, transcreve pelo Whisper, escreve pelo modelo MLX, aplica `ajustar`, executa `revisar` e registra os resultados. Cada etapa termina antes da próxima começar, inclusive quando há falha. Toda a execução de ferramentas externas usa o bloqueio de rede do macOS. Se o bloqueio falhar, a etapa é interrompida.
 
 ## Rodar no Mac
 
@@ -19,21 +19,42 @@ O arquivo `~/nexa-core-lab/speech32/paths.txt` pode ter uma linha com o caminho 
 | `NEXA_PYTHON` | Python com MLX, padrão `~/nexa-core-lab/.venv/bin/python` |
 | `NEXA_TEXT_MODEL` | Pasta local do modelo, padrão `~/nexa-core-lab/models/qwen3-8b-4bit` |
 | `NEXA_PATHS` | Outro arquivo de caminhos locais |
-| `NEXA_VOZ_MEDICO` e `NEXA_VOZ_PACIENTE` | Duas vozes brasileiras instaladas, padrões Felipe e Luciana |
+| `NEXA_VOZ_MEDICO` e `NEXA_VOZ_PACIENTE` | Duas vozes brasileiras instaladas, padrões Reed (Portuguese (Brazil)) e Luciana |
 | `NEXA_WHISPER_GPU=1` | Usar GPU se o executável comportar; padrão CPU, 4 threads |
 | `NEXA_CASE_MODE=upper` | Corpo do site em letras maiúsculas; padrão capitalização normal |
 | `NEXA_CAPTURE_TRANSCRIPT=1` | Incluir a transcrição no corpo do site, conforme o opt-in existente |
 
 Se faltar uma voz, consulte as vozes brasileiras já instaladas com `/usr/bin/say -v '?'` e indique duas diferentes. O ensaio precisa de uma versão do Whisper que gere JSON com os parâmetros e os segmentos, e de um modelo de texto compatível com `tools/core-texto-local/gerar.py`.
 
-O argumento opcional é o caminho de uma lista JSON de **casos inventados** no formato de [casos.json](casos.json). Os IDs são únicos e usam somente letras, números, hífen ou sublinhado. Os exemplos começam com `inventado-`. Cada caso tem `falas` com `quem` (médico, paciente ou mãe) e `texto`, e `esperado` com critérios de transcrição e de prontuário. Os padrões `tem` e `nao` são expressões regulares em minúsculas e sem acentos. Na transcrição, a pontuação vira espaço. Não use prontuários reais.
+O argumento opcional é o caminho de uma lista JSON de **casos inventados** no formato de [casos.json](casos.json). Os IDs são únicos e usam somente letras, números, hífen ou sublinhado. Os exemplos começam com `inventado-`. Cada caso tem `falas` com `quem` (médico, paciente, mãe ou acompanhante) e `texto`, e `esperado` com critérios de transcrição e de prontuário. Os padrões `tem` e `nao` são expressões regulares em minúsculas e sem acentos. Na transcrição, a pontuação vira espaço. Não use prontuários reais.
+
+## Consultas longas, papéis e ruído
+
+A lista [casos-longos.json](casos-longos.json) traz quatro consultas de pronto-socorro inventadas, de desenvolvimento, com 34 a 37 falas. A duração estimada é de 2 a 3 minutos com a velocidade usual de fala e as pausas de áudio. Confira a duração medida no relatório.
+
+```sh
+# Uma execução compara o texto sem papéis e com papéis estimados.
+/tmp/nbin/node tools/core-offline/ensaio.mjs tools/core-offline/casos-longos.json --quem-falou
+
+# A mesma comparação com ruído branco leve ou forte.
+/tmp/nbin/node tools/core-offline/ensaio.mjs tools/core-offline/casos-longos.json --quem-falou --ruido=leve
+/tmp/nbin/node tools/core-offline/ensaio.mjs tools/core-offline/casos-longos.json --quem-falou --ruido=forte
+```
+
+Os comandos pressupõem os caminhos locais configurados acima. A opção `--ruido` sozinha usa o nível leve. Os dois níveis somam ruído uniforme de semente 12345, com relação sinal/ruído alvo de 20 dB (leve) e 10 dB (forte), calculada sobre o RMS do áudio inteiro. O relatório informa a saturação de amostras. `consulta-limpa.wav` guarda o original. `consulta.wav` é o áudio entregue ao Whisper e ao eventual ensaio ao vivo.
+
+Com `--quem-falou`, cada linha recebe MÉDICO, PACIENTE, ACOMPANHANTE ou INCERTO pelas pistas do texto e da sequência. O arquivo `quem-falou.json` registra o motivo por linha, a condição sem confirmação médica e os acertos, erros e incertos por palavra igual alinhada às falas de referência, além das palavras sem par. A síntese usa duas vozes, inclusive no caso em que criança e mãe falam. A inferência de papel é textual e não confirma identidades por voz. Quando a linha mistura falantes ou há dúvida, seu papel pode ficar INCERTO.
+
+A transcrição original fica em `transcricao.txt` e a versão com papéis em `transcricao-com-papeis.txt`. As duas entradas usam a mesma instrução, a mesma transcrição do Whisper e uma única carga do modelo MLX. Os papéis são estimativas explicitadas ao modelo. As falas de referência ficam fora do pedido de texto. O ajuste usa a transcrição original para normalizar a origem da HDA. A revisão da versão com papéis usa o texto rotulado. Os arquivos da segunda versão começam com `com-papeis-` e a comparação de erros e avisos fica em ambos os relatórios.
+
+O alvo é aproximadamente 60 segundos de processamento por caso, com a síntese, a transcrição e as duas gerações incluídas. O relatório mede o total de parede, o tempo de cada etapa e o tempo de geração informado pelo MLX. O ensaio não espera os 2 a 3 minutos de reprodução. O tempo com modelos e vozes instalados ainda precisa ser medido.
 
 ## Ler o resultado
 
 O comando mostra uma pasta temporária exclusiva fora do repositório. Nela ficam `relatorio.json`, `relatorio.md` e uma pasta por caso com o WAV, transcrição, saída crua, saída ajustada, revisão e `resposta-site.json`. Os relatórios são atualizados a cada caso; os artefatos intermediários permanecem para conferência de falhas.
 
 - Os erros de transcrição verificam termos e frases clínicas selecionadas. Os erros de texto verificam campos contra o esperado, antes e depois das regras. Com uma falha anterior na transcrição, a causa do erro de texto pode ser indeterminada.
-- O resultado ajustado é validado por `nexa-core-text-v1` e o corpo do site inclui os campos vazios de assistência, a revisão de medicamentos e a origem ainda não verificada. O controle de fala usado no áudio não é entregue ao modelo. As travas de texto têm limitações sem identificação dos falantes.
+- O resultado ajustado é validado por `nexa-core-text-v1` e o corpo do site inclui os campos vazios de assistência, a revisão de medicamentos e a origem ainda não verificada. Os rótulos da síntese ficam fora do modelo. As travas de texto têm limitações quando os papéis são desconhecidos ou estimados. A regra de negativa de comorbidade omitida gera um aviso para conferência e mantém o campo original.
 - O tempo inclui a carga e a conclusão de cada etapa. A memória vem de `/usr/bin/time -l`; para MLX também é registrado o pico informado pelo gerador. A medição de RSS não cobre toda a memória unificada.
 - Uma falha técnica gera código de saída 1 e é registrada, sem executar as etapas seguintes daquele caso. Diferenças clínicas são registradas para conferência, mesmo que todos os processos terminem normalmente.
 
@@ -67,6 +88,8 @@ O `whisper-cli` carrega os pesos a cada trecho, sob o bloqueio de rede do macOS.
 ```sh
 /tmp/nbin/node --test tests/nexa-core-offline.test.mjs
 /tmp/nbin/node tests/nexa-core-offline.e2e.cjs
+/tmp/nbin/node --test tests/nexa-core-offline-longo.test.mjs
+/tmp/nbin/node tests/nexa-core-offline-longo.e2e.cjs
 /tmp/nbin/node --test tests/nexa-core-aovivo.test.mjs
 /tmp/nbin/node tests/nexa-core-aovivo.e2e.cjs
 ```
@@ -75,8 +98,8 @@ O E2E usa executáveis falsos, a chamada real do comando e as regras fixas reais
 
 ## Impacto e limites
 
-- **Data e Audit:** casos e versões inventados, sem identificação pessoal, grant ou autorização de treino. A saída crua e ajustada é guardada para o dono conferir. O relatório é de desenvolvimento, sem registrar dados de atendimento (A) ou auditoria clínica (B) e sem presumir elegibilidade de avaliação (C) ou treino (D).
+- **Data e Audit:** casos e versões inventados, sem identificação pessoal, grant ou autorização de treino. A saída crua e ajustada das duas versões, a transcrição original, os motivos da inferência e o áudio limpo (quando há ruído) são guardados para o dono conferir. O relatório é de desenvolvimento, sem registrar dados de atendimento (A) ou auditoria clínica (B) e sem presumir elegibilidade de avaliação (C) ou treino (D).
 - **Preservação:** uma pasta exclusiva por execução, sem sobrescrever ensaios anteriores. **Recuperação:** artefatos e relatórios parciais permitem investigar falhas; retomar automaticamente um ensaio ainda não existe.
 - **Exportação:** JSON e Markdown locais, sem exportação clínica, envio, assinatura ou alteração dos contratos de captura e direitos existentes.
-- **Core:** usa o esquema de documentação e o formato do corpo de resposta vigente. O ensaio ao vivo também usa o formato de evento do site e o núcleo guiado, com os históricos de respostas reconhecidas convertidos pelo `buildGuidedRecord` ao esquema `RadarGuidedRecordSchema`. Os históricos ao vivo e final são distintos, com o mesmo ID fictício de consulta, texto livre minimizado e respostas sem validação médica. Os tempos e o áudio são artefatos do ensaio. Exame, sinais vitais e avaliação pertencem ao médico. A separação de falantes, medição com modelos reais, integração do transporte local, autenticação, cabeçalhos e captura autorizada são lacunas. O ensaio ao vivo guarda os eventos e resultados parciais por trecho para investigação, com retomada manual a partir do WAV original.
+- **Core:** usa o esquema de documentação e o formato do corpo de resposta vigente. O ensaio ao vivo também usa o formato de evento do site e o núcleo guiado, com os históricos de respostas reconhecidas convertidos pelo `buildGuidedRecord` ao esquema `RadarGuidedRecordSchema`. Os históricos ao vivo e final são distintos, com o mesmo ID fictício de consulta, texto livre minimizado e respostas sem validação médica. Os tempos e o áudio são artefatos do ensaio. Exame, sinais vitais e avaliação pertencem ao médico. A inferência de papéis é experimental e não equivale à confirmação médica. A identificação acústica, medição com modelos reais, integração do transporte local, autenticação, cabeçalhos e captura autorizada são lacunas. O ensaio ao vivo guarda os eventos e resultados parciais por trecho para investigação, com retomada manual a partir do WAV original.
 - Gate C, flags, site, infraestrutura de dados e versão de publicação seguem sob as regras do proprietário.

@@ -21,6 +21,7 @@ export function revisar(o,fala){
  const perg=f.match(/alerg[^\n]*\n[^:\n]*:([^\n]*)/),disse=perg&&!/^\s*(?:nao|nenhuma|nunca|nego)\b/.test(perg[1]);
  if(disse&&/nega|nao relatad/.test(sem(o.alergias)))av.push('alergia respondida e não escrita');
  if(perg&&!disse&&/nao relatad/.test(sem(o.alergias)))av.push('negativa de alergia não escrita');
+ if(/nao relatad/.test(sem(o.comorbidades))&&comorbidadeNegada(f))av.push('negativa de comorbidade não escrita');
  // Negativas curtas: a pergunta do médico respondida com "não" precisa aparecer na HDA.
  for(const [re,nome] of [[/febre/,'febre'],[/falta de ar|dispneia/,'falta de ar'],[/vomit/,'vômito'],[/sangue/,'sangue'],[/dor no peito|dor toracica/,'dor no peito']])if(re.test(f)&&!re.test(sem(o.hda))&&!(nome==='falta de ar'&&/dispneia/.test(sem(o.hda))))av.push(`citado na conversa e ausente da HDA: ${nome}`);
  for(const l of ['direit','esquerd'])if(new RegExp(l).test(sem(o.hda+o.antecedentes))&&!new RegExp(l).test(f))av.push('lado não dito');
@@ -57,3 +58,20 @@ export function negativasLivres(o,fala){
    if(RESPOSTA_NAO.test(resposta)||/\b(?:nao|nem|sem|nega|nunca)\b/.test(resposta))negado=true;else afirmado=true});
   if(afirmado&&!negado)av.push(`negativa ao contrário do que foi dito: ${item.trim()}`)}
  return av}
+
+// Pergunta e resposta vizinhas, inclusive quando o reconhecimento junta as
+// duas na mesma linha. Perguntas sobre parentes não descrevem o paciente.
+function comorbidadeNegada(f){
+ const trechos=(f.match(/[^.!?\n]+[.!?]?/g)||[]).map(x=>{
+  const m=x.match(/^\s*(medico|paciente|acompanhante|mae|pai|incerto)\s*:\s*/);
+  return {papel:m?.[1],t:x.slice(m?.[0].length||0).trim()}
+ });
+ const parentes=/\b(?:familia(?:r|res)?|mae|pai|irma[oa]s?|avos?|tia?s?|tios?|filh[oa]s?|marido|esposa|parentes?)\b/;
+ return trechos.some(({papel,t},i)=>{
+  if(papel&&!['medico','incerto'].includes(papel))return false;
+  if(parentes.test(t)||!/\b(?:doencas?|comorbidades?|problemas? de saude|hipertensao|pressao alta|diabetes|asma)\b/.test(t))return false;
+  if(!/\?$/.test(t)&&!/^(?:e |voce |ele |ela |o senhor |a senhora )?(?:tem|possui|sofre de|alguma|algum|quais)\b/.test(t))return false;
+  const r=trechos[i+1];
+  return r&&r.papel!=='medico'&&/^(?:nao(?: (?:tenho|tem|possuo)(?: nenhum[a]?(?: doenca| comorbidade)?| nada)?)?|nenhum[a]?|nego|negativo)(?:,? (?:nenhum[a]?|nao tenho|nao tem|nada|nunca tive))?[.!]?$/.test(r.t);
+ });
+}
