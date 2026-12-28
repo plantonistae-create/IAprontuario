@@ -41,7 +41,8 @@ export function markdown(r) {
     return [c.id, contagem(c, 'texto_erros', total), contagem(v, 'texto_erros', total),
       n?.pedacos ?? '—', n?.aceitos ?? '—', n?.descartes ?? '—', n?.avisos ?? '—',
       c.geracao_segundos ?? '—', v.geracao_segundos ?? '—',
-      v.erro ? v.erro.etapa + ': ' + v.erro.mensagem : v.texto_erros?.map(e => e.campo + ': ' + (e.descricao || e.tem || e.nao)).join('; ') || '0'];
+      v.erro ? v.erro.etapa + ': ' + v.erro.mensagem : v.texto_erros?.map(e => e.campo + ': ' + (e.descricao || e.tem || e.nao)).join('; ') || '0',
+      v.revisao?.avisos?.join('; ') || '—'];
   });
   const audio = r.casos.filter(c => c.audio_segundos != null).map(c => [c.id, c.audio_segundos,
     c.ruido ? c.ruido.nivel + ' (' + c.ruido.snr_db_alvo + ' dB)' : 'Sem ruído', c.total_segundos ?? '—']);
@@ -70,7 +71,7 @@ export function markdown(r) {
       tabela(['Caso', 'Cru sem', 'Cru com', 'Ajustado sem', 'Ajustado com', 'Avisos sem', 'Avisos com', 'Geração sem (s)', 'Geração com (s)', 'Execução com papéis'], comparacao), ''] : []),
     ...(fatos.length ? ['## Prontuário por fatos com prova', '',
       'Mesma transcrição e mesmos critérios. Uma carga do modelo por caso para a consulta inteira e todos os pedaços. Os tempos de geração são informados pelo modelo; o tempo de carga está na etapa prontuário.', '',
-      tabela(['Caso', 'Erros inteiro', 'Erros fatos', 'Pedaços', 'Fatos aceitos', 'Descartes', 'Avisos', 'Geração inteiro (s)', 'Geração fatos (s)', 'Falhas dos fatos'], fatos), '',
+      tabela(['Caso', 'Erros inteiro', 'Erros fatos', 'Pedaços', 'Fatos aceitos', 'Descartes', 'Avisos', 'Geração inteiro (s)', 'Geração fatos (s)', 'Falhas dos fatos', 'O que conferir'], fatos), '',
       'Confira fatos-audit.json para as provas, motivos de descarte, avisos de cobertura e frases do prontuário. As provas são falas transcritas de consultas inventadas, sem confirmação médica.', ''] : []),
     '## Tempo e memória', '',
     ...(audio.length ? [tabela(['Caso', 'Áudio (s)', 'Ruído (SNR alvo)', 'Total (s)'], audio), ''] : []),

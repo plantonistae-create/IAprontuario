@@ -139,8 +139,10 @@ test('guided Radar: profile, vitals and answers with corrections become a verifi
 test('auditoria offline de fatos é estrita, sintética e verifica referências e provas', async () => {
   const { validateFactsOfflineAudit } = await import('../../core/schemas/radar-record.mjs');
   const { prontuarioPorFatos } = await import('../../tools/core-offline/fatos/montar.mjs');
-  const { auditoria } = prontuarioPorFatos([{ id: 'inventado#0', conversa: 'Tive tosse.\nTeve febre?\nNão.', saida: 'sintoma | sim | tosse | Tive tosse.' }]);
+  const { auditoria } = prontuarioPorFatos([{ id: 'inventado#0', conversa: 'Tive tosse.\nTeve febre?\nNão.', saida: 'sintoma | sim | tosse | 1\nsintoma | sim | febre | 2' }]);
   assert.equal(validateFactsOfflineAudit(auditoria).ok, true);
+  const febre = auditoria.fatos.find(f => f.fato === 'febre');
+  assert.deepEqual([febre.valor, febre.linha, febre.trecho, febre.pergunta], ['nao', 3, 'Não.', 'Teve febre?']);
   for (const alteracao of [
     a => { a.sintetico = false; }, a => { a.elegivel_treino = true; }, a => { a.elegivel_avaliacao = true; },
     a => { a.fatos[0].confirmado_pelo_medico = true; }, a => { a.fatos[0].extra = 'não permitido'; },

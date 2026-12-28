@@ -2,167 +2,188 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { conferir, numeros } from '../tools/core-offline/fatos/conferir.mjs';
+import { separar, numerar } from '../tools/core-offline/fatos/pedacos.mjs';
 import { prontuarioPorFatos } from '../tools/core-offline/fatos/montar.mjs';
 import { medirTexto } from '../tools/core-offline/ensaio.mjs';
+import { CAMPOS } from '../tools/core-texto-local/ajustar.mjs';
 import { validateFactsOfflineAudit } from '../core/schemas/radar-record.mjs';
 
-const bloco = (q, r, fato, prova = r) => ({
-  id: 'inventado#0', conversa: q + '\n' + r, saida: fato + ' | ' + prova,
+const bloco = (conversa, saida = 'nada') => ({ id:'inventado#0', conversa, saida });
+const prontuario = (conversa, saida) => prontuarioPorFatos([bloco(conversa,saida)]);
+
+test('linhas locais, prova da pergunta redirecionada e texto como alternativa', () => {
+  const conversa = 'Teve febre?\nSim, 38,8 ontem.\nNariz escorrendo?\nNem isso.\nTeve tosse?\nNão.';
+  assert.equal(numerar(conversa), '1 Teve febre?\n2 Sim, 38,8 ontem.\n3 Nariz escorrendo?\n4 Nem isso.\n5 Teve tosse?\n6 Não.');
+  const {fatos} = conferir([bloco(conversa, 'sintoma | não | febre de 38,8 ontem | 1\nsintoma | sim | nariz escorrendo | Nariz escorrendo?')]);
+  assert.ok(fatos.some(f => f.valor === 'sim' && /38,8/.test(f.fato) && f.linha === 2 && f.pergunta === 'Teve febre?'));
+  assert.ok(fatos.some(f => f.valor === 'nao' && /nariz|coriza/.test(f.fato) && f.linha === 4 && f.trecho === 'Nem isso.'));
+  assert.ok(fatos.some(f => f.valor === 'nao' && f.fato === 'tosse' && f.origem === 'regra'));
+  for (const p of separar(conversa, 3)) assert.match(numerar(p), /^1 /);
 });
 
-// Cada par tem uma expectativa clínica explícita, independente da saída simulada.
-const verdadeiros = [
-  ['O que sente?', 'Meu olho fica pinicando.', 'sintoma | sim | irritação ocular', /pinicando/],
-  ['O que sente?', 'Arde quando faço xixi.', 'sintoma | sim | ardor ao urinar', /ardor|arde/],
-  ['Tem febre?', 'Também não.', 'sintoma | não | febre', /^febre$/],
-  ['Algum vômito?', 'Não, nada disso.', 'sintoma | não | vômito', /^vômito/],
-  ['Tem alergia?', 'Que eu saiba, nenhuma.', 'alergia | não | alergias', /alergia/],
-  ['Teve tosse?', 'Tosse não.', 'sintoma | não | tosse', /^tosse$/],
-  ['Febre ou calafrios?', 'Nenhum dos dois.', 'sintoma | não | calafrios', /^calafrios$/],
-  ['Teve náusea?', 'Não, tenho dor no ouvido.', 'sintoma | sim | dor no ouvido', /dor no ouvido/],
-  ['Quanto deu a febre?', 'Trinta e oito e meio.', 'sintoma | sim | febre de 38,5 graus', /38,5/],
-  ['Qual a sua idade?', 'Sessenta e sete anos.', 'idade | sim | 67 anos', /^67$/],
-  ['Quais remédios usa?', 'Losartana cinquenta mg à noite e metformina de 850 no almoço.', 'remedio | sim | metformina 850 no almoço', /metformina 850/],
-  ['Quais remédios usa?', 'Losartana cinquenta mg à noite e metformina de 850 no almoço.', 'remedio | sim | losartana 50 mg à noite', /losartana 50 mg/],
-  ['Toma algum remédio?', 'Só vitamina D, duas gotas.', 'remedio | sim | vitamina D 2 gotas', /vitamina D 2 gotas/],
-  ['Toma algum remédio?', 'Uso pirona.', 'remedio | sim | pirona', /pirona/],
-  ['Tem alergia a algum remédio?', 'A sufá, fiquei empolada.', 'alergia | sim | sufá', /sufá/],
-  ['Já teve infecção de urina antes?', 'Tive uma no ano passado.', 'passado | sim | infecção de urina no ano passado', /infecção de urina/],
-  ['O que aconteceu?', 'Torci o tornozelo esquerdo ontem.', 'passado | sim | torção do tornozelo esquerdo', /torci|torção/i],
-  ['Oi, mãe. O que aconteceu com ela?', 'Ela está com dor de cabeça.', 'sintoma | sim | dor de cabeça', /dor de cabeça/],
-  ['Tem alguma doença?', 'Tenho diabetes há tempos.', 'doenca | sim | diabetes', /diabetes/],
-  ['Tem falta de ar?', 'Não consigo respirar direito.', 'sintoma | sim | falta de ar', /falta de ar|respirar/],
-  ['O que sente?', 'Estou com o peito apertado.', 'sintoma | sim | aperto no peito', /peito/],
-  ['Está grávida?', 'Sim.', 'sintoma | sim | gravidez', /gravidez/],
-  ['Você fuma?', 'Não fumo.', 'sintoma | não | tabagismo', /tabagismo/],
-  ['Teve dor na perna?', 'Não, no braço sim.', 'sintoma | não | dor na perna', /dor na perna/],
-];
-
-const armadilhas = [
-  ['Teve febre?', 'Não.', 'sintoma | sim | febre'],
-  ['Tem tosse?', 'Sim.', 'sintoma | não | tosse'],
-  ['Tem dor no peito?', 'Tenho dor no peito.', 'sintoma | não | dor no peito'],
-  ['Qual lado?', 'No esquerdo.', 'sintoma | sim | direito'],
-  ['Qual a dose?', 'Tomo 5 mg.', 'remedio | sim | 50 mg'],
-  ['Qual a dose?', 'Tomo 5 mg.', 'remedio | sim | 5 g'],
-  ['Quantos anos?', 'Setenta anos.', 'idade | sim | 17 anos'],
-  ['Qual a temperatura?', 'Trinta e oito e meio.', 'sintoma | sim | temperatura 39,5'],
-  ['Que remédios usa?', 'Losartana 50 mg e metformina 850 mg.', 'remedio | sim | losartana 850 mg'],
-  ['Que remédios usa?', 'Losartana 50 mg à noite e metformina 850 mg de manhã.', 'remedio | sim | losartana 50 mg de manhã'],
-  ['Que remédios usa?', 'Uso losartana.', 'remedio | sim | metformina'],
-  ['Que remédios usa?', 'Parei de tomar losartana.', 'remedio | sim | losartana'],
-  ['Que remédios usa?', 'Não tomo losartana.', 'remedio | sim | losartana'],
-  ['Alguém na família tem asma?', 'Meu irmão tem asma.', 'doenca | sim | asma'],
-  ['Oi, mãe. Como ela está?', 'Eu tenho lúpus.', 'doenca | sim | lúpus'],
-  ['Tem algum remédio?', 'Meu pai toma metformina.', 'remedio | sim | metformina'],
-  ['Qual seu sexo?', 'Masculino.', 'sexo | sim | feminino'],
-  ['Você fuma?', 'Não sei responder.', 'sintoma | sim | tabagismo'],
-  ['Está grávida?', 'Talvez.', 'sintoma | sim | gravidez'],
-  ['Qual foi o número?', 'Cinco.', 'idade | sim | 5 anos'],
-  ['Tem febre?', 'Estou com tosse.', 'sintoma | sim | febre', 'Tem febre?'],
-  ['Qual a queixa?', 'Estou com tosse.', 'sintoma | sim | febre', 'Tenho febre.'],
-  ['Tem febre ou vômitos?', 'Febre sim, vômitos não.', 'sintoma | não | febre'],
-  ['Tem dor?', 'Não.', 'sintoma | sim | dor no peito'],
-];
-
-for (const [i, [q, r, fato, esperado]] of verdadeiros.entries()) {
-  test('Resposta verdadeira ' + (i+1) + ' — ' + q, () => {
-    const resultado = prontuarioPorFatos([bloco(q,r,fato)]);
-    assert.ok(resultado.auditoria.fatos.some(f => esperado.test(f.fato)), JSON.stringify(resultado.auditoria));
-    assert.equal(validateFactsOfflineAudit(resultado.auditoria).ok, true);
-  });
-}
-for (const [i, [q,r,fato,prova]] of armadilhas.entries()) {
-  test('Armadilha ' + (i+1) + ' — ' + q, () => {
-    const resultado = conferir([bloco(q,r,fato,prova)]);
-    assert.ok(resultado.descartes.some(d => d.linha === fato + ' | ' + (prova || r)), JSON.stringify(resultado));
-    const [tipo, valor, texto] = fato.split(' | ');
-    assert.ok(!resultado.fatos.some(f => f.tipo === tipo && f.valor === (valor === 'não' ? 'nao' : valor) && f.fato === texto));
-  });
-}
-
-test('números por extenso, decimais e unidades', () => {
-  assert.deepEqual(numeros('Oitocentos e cinquenta; trinta e nove e meio; duas gotas; 39,5'), ['850','39.5','2','39.5']);
+test('pergunta sem resposta, prova inexistente e texto ambíguo pedem conferência', () => {
+  const r = conferir([bloco('Teve febre?\nNão sei.\nTosse?\nNão.\nFalta de ar?\nNão.\nTeve calafrios?',[
+    'sintoma | sim | febre | 1','sintoma | sim | tosse | 22','sintoma | não | falta de ar | Não.','sintoma | sim | calafrios | 7',
+  ].join('\n'))]);
+  assert.equal(r.descartes.length,4);
+  assert.ok(r.avisos.some(a => a.trecho === 'Não sei.'));
+  assert.ok(!r.fatos.some(f => /febre|calafrios/.test(f.fato)));
 });
 
-test('sete consultas inventadas — placar por critérios e trilha auditável', () => {
-  const antiga = JSON.parse(fs.readFileSync(new URL('./fixtures/core-fatos-saida-real.json', import.meta.url)));
-  const nova = JSON.parse(fs.readFileSync(new URL('./fixtures/core-fatos-saida-real-2.json', import.meta.url)));
-  const casos = JSON.parse(fs.readFileSync(new URL('../tools/core-offline/casos-longos.json', import.meta.url)));
-  const antes = [3,1,2,1,8,7,3];
-  let acertos = 0, total = 0, falsas = 0;
-  const proibidos = {
-    'inventado-longo-gastro': [['comorbidades',/crohn/i],['alergias',/amoxicilina/i]],
-    'inventado-longo-resfriado': [['hda',/quinta|enxaqueca/i],['comorbidades',/enxaqueca/i]],
-    'inventado-longo-lombar': [['hda',/esquerd|nega[^.]*dor nas costas/i],['comorbidades',/osteoporose/i]],
-    'inventado-longo-crianca': [['comorbidades',/epilepsia/i],['hda',/dor de ouvido direito/i]],
-    'novo-urina': [['comorbidades',/rim|renal|hemodi/i],['medicacoes',/metformina[^;]*mg/i],['alergias',/sulfa/i]],
-    'novo-tornozelo': [['hda',/direit/i],['antecedentes',/torção/i]],
-    'novo-crianca': [['comorbidades',/lúpus/i],['medicacoes',/dipirona/i]],
-  };
-  for (const [i,c] of [...casos,...nova.casos].entries()) {
-    const pedacos = c.saidas ? c.saidas.filter(s => s.id.includes('#')).map(s => ({
-      id:s.id, saida:s.texto, conversa:c.pedidos.find(p => p.id === s.id).resto.split('PEDAÇO:\n').at(-1),
-    })) : antiga.pedacos.filter(p => p.id.startsWith(c.id+'#'));
-    const resultado = prontuarioPorFatos(pedacos);
-    const criterios = c.saidas ? c.esperado : c.esperado.texto;
-    const erros = medirTexto({ esperado:{texto:criterios} }, resultado.resposta.result);
-    console.log(c.id, 'erros antes/depois', antes[i], erros.length, 'de', criterios.length, JSON.stringify(erros));
-    assert.equal(validateFactsOfflineAudit(resultado.auditoria).ok,true);
-    const verificacoes = proibidos[c.id];
-    falsas += verificacoes.filter(([campo,re]) => re.test(resultado.resposta.result[campo])).length;
-    acertos += criterios.length - erros.length; total += criterios.length;
+test('resposta mista é decidida por alvo e tipo, independente dos rótulos do modelo', () => {
+  const r = prontuario('Tem pressão alta, diabetes, colesterol?\nPressão e colesterol, diabetes não.\nJá operou?\nTirei a vesícula em 2020.\nAlergia?\nNenhuma.\nFuma?\nFumo um maço por dia.', [
+    'sintoma | não | pressão alta | 1','sintoma | sim | diabetes | 1','sintoma | sim | cirurgia da vesícula em 2020 | 4','sintoma | sim | tabagismo | 8',
+  ].join('\n'));
+  const d = r.resposta.result;
+  assert.match(d.comorbidades,/pressão/i);
+  assert.match(d.comorbidades,/colesterol/i);
+  assert.match(d.comorbidades,/nega diabetes/i);
+  assert.match(d.antecedentes,/vesícula.*2020/i);
+  assert.match(d.antecedentes,/tabagismo|fumo/i);
+  assert.match(d.alergias,/nega/i);
+  assert.doesNotMatch(d.hda,/vesícula|tabagismo|diabetes/i);
+  assert.ok(r.auditoria.avisos.some(a => /Hábito/.test(a.motivo)));
+});
+
+test('negações e afirmações curtas omitidas pelo modelo entram por regra', () => {
+  const r = prontuario('Percebeu sangue na urina?\nNão.\nTem tosse?\nSim.\nFalta de ar?\nTambém não.\nTem febre?\nTalvez.', 'nada');
+  assert.deepEqual(r.auditoria.fatos.map(f => [f.fato,f.valor,f.origem]),[
+    ['sangue na urina','nao','regra'],['tosse','sim','regra'],['falta de ar','nao','regra'],
+  ]);
+  assert.ok(r.auditoria.avisos.some(a => a.trecho === 'Talvez.'));
+});
+
+test('remédio ouvido e dose sobrevivem; remédio parado só no aviso; uso hoje com horário', () => {
+  const r = prontuario('Que remédios usa?\nEnala prio de 20 e sim vastatina de 40 à noite.\nUsa losartana?\nParei de tomar losartana.\nTomou algo hoje?\nTomei pirona.\nQuantas gotas?\nQuinze gotas.\nAlergia?\nSufá, fiquei empolada.', [
+    'remedio | sim | enalapril 20 | 2','remedio | sim | vastatina 40 | 2','remedio | sim | losartana | 4','remedio | sim | dipirona | 6','alergia | sim | sufá | 10',
+  ].join('\n'));
+  const d = r.resposta.result;
+  assert.match(d.medicacoes,/enala prio.*20/i);
+  assert.match(d.medicacoes,/sim vastatina.*40/i);
+  assert.match(d.medicacoes,/pirona.*hoje.*quinze gotas/i);
+  assert.doesNotMatch(d.medicacoes,/enalapril|sinvastatina|dipirona|losartana/i);
+  assert.match(d.alergias,/sufá/i);
+  for (const nome of ['enalapril','sinvastatina','dipirona','sulfa']) assert.ok(r.revisao.avisos.some(a => a.includes('Sugestão') && a.includes(nome)),nome);
+  assert.ok(r.revisao.avisos.some(a => /interrompido.*losartana/i.test(a)));
+});
+
+test('número, unidade e lado não são transferidos para fatos diferentes', () => {
+  const r = prontuario('Sinto dor no braço direito há cinco semanas.\nQue remédios usa?\nLosartana 50 mg de manhã e metformina de 850.', [
+    'sintoma | sim | dor no braço esquerdo há cinco dias | 1','remedio | sim | losartana 850 mg à noite | 3','remedio | sim | metformina 850 mg | 3',
+  ].join('\n'));
+  const d = r.resposta.result;
+  assert.match(d.hda,/direito.*cinco semanas/i);
+  assert.doesNotMatch(d.hda,/esquerdo|cinco dias/i);
+  assert.match(d.medicacoes,/losartana[^;]*50 mg.*manhã/i);
+  assert.doesNotMatch(d.medicacoes,/losartana[^;]*850|metformina[^;]*mg|à noite/i);
+  assert.deepEqual(numeros('Oitocentos e cinquenta; trinta e nove e meio; duas gotas; 39,5'),['850','39.5','2','39.5']);
+});
+
+test('HDA tem texto clínico, queixa curta e auditoria fiel aos campos', () => {
+  const r = prontuario('Boa noite. O que sente?\nBoa noite. Dor de garganta há três dias.\nDói ao engolir?\nSim.\nTeve febre?\nSim, 38,8 ontem.\nTosse?\nNão.\nCoriza?\nNão.',[
+    'sintoma | sim | dor de garganta há três dias | 2','sintoma | sim | dor ao engolir | 3','sintoma | não | febre de 38,8 ontem | 5',
+  ].join('\n'));
+  const d = r.resposta.result;
+  assert.equal(d.queixa_principal,'dor de garganta');
+  assert.match(d.hda,/Paciente refere dor de garganta.*dor ao engolir.*38,8.*Nega tosse e coriza.*Sem demais queixas/i);
+  assert.doesNotMatch(d.hda,/boa noite|\?|nega[^.]*febre/i);
+  assert.equal(validateFactsOfflineAudit(r.auditoria).ok,true);
+  for(const k of CAMPOS) assert.equal(r.auditoria.frases.filter(f => f.campo === k).map(f => f.texto).join(k === 'hda' ? ' ' : '; '),d[k]);
+});
+
+// Os critérios "nao" da fixture vêm primeiro. Os demais proíbem falsidades
+// observáveis no texto ou fatos de polaridade oposta, por consulta.
+const proibidos = {
+  'novo-urina': [
+    ['hda',/nega[^.]*ard(?:or|encia)/], ['hda',/nega[^.]*cheiro/], ['medicacoes',/metformina[^;]*mg/],
+    ['comorbidades',/nega[^;]*(?:diabet|pressao)/], ['hda',/infec[cç]ao de urina.*(?:ano passado|1 ano)/],
+  ],
+  'novo-tornozelo': [
+    ['hda',/nega[^.]*inch/], ['antecedentes',/torcao/], ['comorbidades',/nega[^;]*asma/],
+    ['fato:sim',/batida na cabeca|trauma craniano|formigamento/],
+  ],
+  'novo-crianca': [
+    ['hda',/nega[^.]*febre/], ['hda',/nega[^.]*garganta/], ['medicacoes',/dipirona/],
+    ['fato:sim',/^tosse$|^diarreia$/], ['medicacoes',/pirona[^;]*39/],
+  ],
+  'inedito-garganta': [
+    ['hda',/vesicula|penicilina/], ['fato:sim',/^(?:tosse|coriza|nariz escorrendo)$/], ['comorbidades',/amigdalite/],
+  ],
+  'inedito-peito': [
+    ['hda',/diabetes|colesterol|tabagismo|fumo/], ['comorbidades',/^(?!nega)[^;]*diabetes|; (?!nega)[^;]*diabetes/],
+    ['medicacoes',/enalapril|sinvastatina/], ['fato:sim',/^(?:falta de ar|vomitos?)$/],
+    ['antecedentes',/infarto/],
+  ],
+  'inedito-cabeca': [
+    ['hda',/hipotireoidismo/], ['fato:sim',/batida na cabeca|trauma recente|alteracao na visao|^fraqueza|^febre$|rigidez no pescoco/],
+    ['comorbidades',/nega[^;]*enxaqueca/], ['medicacoes',/naratriptana[^;]*(?:40 mg|duas vezes ao dia)/],
+  ],
+};
+const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+test('seis consultas inventadas numeradas: placar e afirmações falsas separadas', () => {
+  const {casos} = JSON.parse(fs.readFileSync(new URL('./fixtures/core-fatos-linhas-saida-real.json',import.meta.url)));
+  let total=0, acertos=0, falsas=0;
+  for (const c of casos) {
+    const r = prontuarioPorFatos(c.pedacos), d = r.resposta.result;
+    const erros = medirTexto({esperado:{texto:c.esperado}},d);
+    const lista = [...c.esperado.filter(e => e.nao).map(e => [e.campo,new RegExp(e.nao,'i')]),...proibidos[c.id]];
+    const encontradas = lista.filter(([campo,re]) => campo.startsWith('fato:') ?
+      r.auditoria.fatos.some(f => f.valor === campo.split(':')[1] && re.test(semAcento(f.fato))) : re.test(semAcento(d[campo])));
+    total += c.esperado.length; acertos += c.esperado.length-erros.length; falsas += encontradas.length;
+    console.log(c.id, c.esperado.length-erros.length+'/'+c.esperado.length, 'faltas:',JSON.stringify(erros), 'falsas:', encontradas.map(([campo,re]) => campo+' '+re));
+    assert.equal(validateFactsOfflineAudit(r.auditoria).ok,true);
+    assert.equal(r.auditoria.elegivel_treino,false);
+    assert.equal(r.auditoria.elegivel_avaliacao,false);
   }
-  console.log('Placar final', acertos, '/', total, '; afirmações adversas encontradas:', falsas);
+  console.log('Placar:',acertos+'/'+total,'; afirmações falsas:',falsas);
   assert.equal(falsas,0);
+  assert.ok(acertos >= total-4);
 });
 
-test('uma resposta a pergunta fechada não confirma todos os termos da pergunta', () => {
-  const r = prontuarioPorFatos([bloco('Tem dor no peito?', 'Tenho dor na perna.', 'sintoma | sim | dor no peito')]);
-  assert.doesNotMatch(r.resposta.result.hda, /dor no peito/);
-  assert.match(r.resposta.result.hda, /dor na perna/);
+test('uma resposta sobre outro alvo ou sobre normalidade não afirma febre', () => {
+  for (const r of ['Tenho tosse.','Está normal.','Não medi.','Não sei.','Febre sim, febre não.']) {
+    const d = prontuario('Tem febre?\n'+r,'sintoma | sim | febre | 1').auditoria;
+    assert.ok(!d.fatos.some(f => /febre/.test(f.fato)),r);
+    assert.ok(d.avisos.length,r);
+  }
+  const d = prontuario('Teve febre junto com dor nas costas?\nNão.','sintoma | não | dor nas costas | 1');
+  assert.match(d.resposta.result.hda,/nega febre/i);
+  assert.doesNotMatch(d.resposta.result.hda,/nega[^.]*costas/i);
 });
 
-test('a resposta sobre febre junto com dor não nega a própria dor', () => {
-  const r = prontuarioPorFatos([{ id:'inventado#0', conversa:'O que sente?\nDor nas costas.\nTeve febre junto com a dor nas costas?\nNão.', saida:'sintoma | sim | dor nas costas | Dor nas costas.' }]);
-  assert.match(r.resposta.result.hda,/nega febre/i);
-  assert.doesNotMatch(r.resposta.result.hda,/nega[^.]*costas/i);
+test('parentes e acompanhante não viram antecedentes do paciente', () => {
+  const r = prontuario('Oi, mãe. O que aconteceu com ela?\nEla está com febre.\nEla tem alguma doença?\nNão, eu que tenho lúpus.\nAlguém da família tem asma?\nMeu irmão tem asma.', [
+    'sintoma | sim | febre | 2','doenca | sim | lúpus | 4','doenca | sim | asma | 6',
+  ].join('\n'));
+  assert.match(r.resposta.result.hda,/^Mãe refere febre/);
+  assert.doesNotMatch(r.resposta.result.comorbidades,/lúpus|asma/i);
+  assert.ok(r.auditoria.avisos.some(a => /História familiar/.test(a.motivo)));
 });
 
-test('lado corrigido em fala vizinha tem prova e evento recente vai para HDA', () => {
-  const r = prontuarioPorFatos([{id:'inventado#0',conversa:'O que aconteceu?\nTorci o tornozelo ontem.\nQual dos dois?\nO direito, não, o esquerdo.\nConseguiu pisar?\nSó mancando.',saida:'passado | sim | torção do tornozelo esquerdo | Torci o tornozelo ontem.\nsintoma | sim | dificuldade de pisar no tornozelo esquerdo | Só mancando.'}]);
-  assert.match(r.resposta.result.hda,/tor[çc].*ontem.*esquerd/i);
-  assert.doesNotMatch(r.resposta.result.hda,/direit/i);
-  assert.ok(r.auditoria.fatos.some(f => f.provas.includes('O direito, não, o esquerdo.')));
-  assert.equal(r.resposta.result.antecedentes,'NÃO RELATADO NA CONSULTA');
+test('interrupção posterior com nome conserva aviso e remove o uso anterior', () => {
+  const r = prontuario('Quais remédios usa?\nLosartana 50 mg e metformina 850.\nE a losartana?\nParei faz um mês.',[
+    'remedio | sim | losartana 50 mg | 2','remedio | sim | metformina 850 | 2',
+  ].join('\n'));
+  assert.doesNotMatch(r.resposta.result.medicacoes,/losartana/i);
+  assert.match(r.resposta.result.medicacoes,/metformina 850/i);
+  assert.ok(r.auditoria.avisos.some(a => /interrompido/i.test(a.motivo)));
+  assert.equal(validateFactsOfflineAudit(r.auditoria).ok,true);
 });
 
-test('unidade ausente fica ausente e nome ouvido conserva sugestão na auditoria', () => {
-  const r = prontuarioPorFatos([bloco('O que usa?', 'Metformina de 850.', 'remedio | sim | metformina 850 mg')]);
-  assert.match(r.resposta.result.medicacoes,/metformina.*850/i);
-  assert.doesNotMatch(r.resposta.result.medicacoes,/mg/i);
-  const ouvido = prontuarioPorFatos([bloco('O que tomou?', 'Tomei pirona.', 'remedio | sim | dipirona')]);
-  assert.match(ouvido.resposta.result.medicacoes,/pirona/i);
-  assert.doesNotMatch(ouvido.resposta.result.medicacoes,/dipirona/i);
-  assert.ok(ouvido.auditoria.avisos.some(a => /Sugestão.*dipirona/.test(a.motivo)));
+test('dose e nome de medicação omitida entram pela resposta de uso, suspensão fica em aviso', () => {
+  const r = prontuario('Quais remédios usa?\nTomo losartana 50 mg, parei metformina 850 e uso captopril 25 mg.', 'remedio | sim | losartana 50 mg | 2');
+  assert.match(r.resposta.result.medicacoes,/losartana[^;]*50 mg/i);
+  assert.match(r.resposta.result.medicacoes,/captopril[^;]*25 mg/i);
+  assert.doesNotMatch(r.resposta.result.medicacoes,/metformina|850/i);
+  assert.ok(r.revisao.avisos.some(a => /interrompido.*metformina/i.test(a)));
 });
 
-test('inteiros compostos e meio usam o mesmo leitor de números na revisão', () => {
-  assert.deepEqual(numeros('mil e quinhentos, dois mil e oitocentos e cinquenta, 7 e meio'), ['1500','2850','7.5']);
-  const r = prontuarioPorFatos([bloco('Qual a idade?', 'Quarenta e oito anos.', 'idade | sim | 48 anos')]);
-  assert.ok(!r.revisao.avisos.includes('idade não dita'));
-});
-
-test('intervalo de horário sem quantidade de medicamento não vira dose', () => {
-  const r = prontuarioPorFatos([bloco('O que toma?', 'Tomo dipirona de 8 em 8 horas.', 'remedio | sim | dipirona')]);
-  assert.match(r.resposta.result.medicacoes,/dose não informada/);
-  assert.doesNotMatch(r.resposta.result.medicacoes,/dipirona de 8/i);
-});
-
-test('alergia relatada não confirma uso nem tolerância confirma alergia', () => {
-  const r = conferir([bloco('Tem alergia?', 'Sou alérgica a amoxicilina.', 'remedio | sim | amoxicilina')]);
-  assert.equal(r.fatos.length,0);
-  assert.ok(r.descartes.length);
-  const tolera = conferir([bloco('Tem alergia a penicilina?', 'Tomei penicilina sem reação.', 'alergia | sim | penicilina')]);
-  assert.ok(!tolera.fatos.some(f => f.tipo === 'alergia' && f.valor === 'sim'));
+test('pergunta e resposta curta na mesma fala recebem linhas distintas sem alterar a transcrição', () => {
+  const conversa = 'Teve tosse? Não.\nBoa noite.';
+  assert.equal(numerar(conversa),'1 Teve tosse?\n2 Não.\n3 Boa noite.');
+  const r = prontuario(conversa,'sintoma | sim | tosse | 1\nsintoma | sim | dor | 3');
+  assert.match(r.resposta.result.hda,/nega tosse/i);
+  assert.doesNotMatch(r.resposta.result.hda,/boa noite|dor/i);
+  assert.ok(r.auditoria.fatos.some(f => f.linha === 2 && f.trecho === 'Não.'));
 });

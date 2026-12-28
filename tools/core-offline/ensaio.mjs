@@ -9,7 +9,7 @@ import { SPEAKERS_OFFLINE_VERSION, SpeakersOfflineAuditSchema } from '../../core
 import { assertValid } from '../../core/schemas/engine.mjs';
 import { quemFalou, quemFalouPorVoz, segmentosSite, semVoz, comPapeis, medirQuemFalou } from './quem-falou.mjs';
 import { lerWav, somarRuido, niveisRuido } from './wav.mjs';
-import { separar } from './fatos/pedacos.mjs';
+import { separar, numerar } from './fatos/pedacos.mjs';
 import { prontuarioPorFatos } from './fatos/montar.mjs';
 
 const aqui = fileURLToPath(new URL('.', import.meta.url));
@@ -244,10 +244,10 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
         // Mesmo prefixo, mesmo modelo, uma carga para as duas entradas.
         const prefixo = fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
           '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
-        const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao.txt'), 'utf8') : '';
+        const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao-linhas.txt'), 'utf8') : '';
         // Instruções distintas no mesmo processo: o modo inteiro mantém exatamente
         // seu pedido usual, e todos os pedaços usam a instrução de fatos.
-        const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: prefixoFatos + p.conversa }))] : pedidos;
+        const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: prefixoFatos + numerar(p.conversa) }))] : pedidos;
         fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo: fatos ? '' : prefixo }), ...entradas.map(p => JSON.stringify(p))].join('\n') + '\n');
         rodar('prontuario', cfg.python, [join(aqui, '../core-texto-local/gerar.py'), cfg.modelo, arq('pedidos.jsonl'), arq('gerado.jsonl')]);
         gerados = fs.readFileSync(arq('gerado.jsonl'), 'utf8').trim().split('\n');

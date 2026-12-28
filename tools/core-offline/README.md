@@ -123,7 +123,7 @@ O E2E usa executáveis falsos, a chamada real do comando e as regras fixas reais
 /tmp/nbin/node tools/core-offline/ensaio.mjs tools/core-offline/casos-longos.json --fatos
 ```
 
-O modo opcional compara a consulta inteira com a extração em pedaços de cerca de oito linhas, preservando as perguntas e respostas juntas. Há uma só transcrição e uma só carga do modelo por caso. Cada entrada recebe sua instrução própria; os critérios e as falas de referência ficam fora do modelo. O texto final é montado por regras, validado pelo contrato existente e passa por `ajustar` e `revisar`.
+O modo opcional compara a consulta inteira com a extração em pedaços de cerca de oito linhas, preservando as perguntas e respostas juntas. Há uma só transcrição e uma só carga do modelo por caso. Cada entrada recebe sua instrução própria; os critérios e as falas de referência ficam fora do modelo. Cada pedaço tem numeração própria, a partir de 1. O número da prova aponta para a resposta; se apontar para a pergunta, o programa consulta a resposta seguinte. O programa decide afirmação ou negação e pode corrigir o tipo e recuperar alvos omitidos de perguntas fechadas. Dúvidas e nomes de remédios ouvidos com erro aparecem nos avisos (também no relatório Markdown). O texto final é montado por regras, validado pelo contrato existente e passa por `ajustar` e `revisar`.
 
 `pedidos.jsonl` e `gerado.jsonl` guardam as entradas e saídas na ordem da execução. `fatos-cru.json`, `fatos-ajustado.json`, `fatos-revisao.json` e `fatos-resposta-site.json` guardam os resultados dessa opção. `fatos-audit.json` guarda os fatos aceitos, as provas originais, o vínculo com cada frase, os descartes e os avisos de cobertura, além do resumo criptográfico da transcrição. A auditoria tem esquema próprio no módulo de esquemas do Core, restrito a desenvolvimento com consultas inventadas. Os avisos indicam o que conferir, inclusive a história familiar.
 
@@ -132,8 +132,10 @@ As regras são conservadoras. Uma prova textual não confirma quem falou nem gar
 Testes focados locais (sem modelos):
 
 ```sh
-/tmp/nbin/node --test tests/nexa-core-fatos.test.mjs
+/tmp/nbin/node --test tests/nexa-core-fatos.test.mjs tests/nexa-core-fatos-conferencia.test.mjs
 /tmp/nbin/node --test --test-name-pattern='auditoria offline de fatos' tests/core/radar-record.test.mjs
 ```
 
-O E2E `tests/nexa-core-fatos.e2e.cjs` usa processos falsos e a chamada real do CLI, com o sandbox e a medição do macOS.
+A fixture de regressão é `tests/fixtures/core-fatos-linhas-saida-real.json` (seis consultas inventadas). O teste `tests/nexa-core-fatos-conferencia.test.mjs` mede os critérios originais e, separadamente, os padrões proibidos por caso, começando pelos critérios `nao`. As duas fixtures anteriores, `core-fatos-saida-real.json` e `core-fatos-saida-real-2.json`, ficam preservadas como histórico do formato de prova copiada. Foram aposentadas do placar, pois suas saídas vieram de outra instrução, e reescrever os resultados do modelo invalidaria a comparação. A prova textual continua sendo aceita quando identifica uma única linha.
+
+Os E2E `tests/nexa-core-fatos.e2e.cjs` e `tests/nexa-core-fatos-conferencia.e2e.cjs` usam processos falsos e a chamada real do CLI, com o sandbox e a medição do macOS.

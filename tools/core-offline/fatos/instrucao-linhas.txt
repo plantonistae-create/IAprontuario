@@ -1,8 +1,8 @@
 Você lê um pedaço de uma consulta médica, com as linhas numeradas, e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:
 tipo | sim ou não | fato curto em linguagem de prontuário | número da linha da RESPOSTA
 
-tipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora, o que aconteceu), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (um por linha: nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), habito (fumo, álcool), idade (número).
-"não" quer dizer que o paciente NEGOU. Só use quando a resposta nega o que foi perguntado.
+tipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora, o que aconteceu), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (um por linha: nome como ouvido, dose, horário, se tomou hoje ou se parou), alergia (substância e reação), familia (doença de parente), habito (fumo, álcool), idade (número), sexo (só quando declarado).
+O programa decide se a resposta afirma ou nega. Nomeie o alvo da pergunta sem escrever “nega” dentro do fato. Nunca invente um nome, dose ou lado.
 O número é sempre o da linha em que o paciente ou acompanhante RESPONDE, nunca o da pergunta.
 Leia a resposta curta junto com a pergunta de cima. Se a resposta traz dois fatos, escreva duas linhas.
 Se a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Se não houver fato, escreva: nada
