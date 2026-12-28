@@ -365,7 +365,8 @@ function combo(){
 }
 // ── Sinais de alarme: sugeridos pela hipótese, pelo CID ou pelo sistema; só entram depois que o médico confere e toca em Inserir.
 let alarme=null
-const PRAZOS=[['Se persistir','EM CASO DE PERSISTÊNCIA DOS SINTOMAS'],['24 horas','SE NÃO HOUVER MELHORA EM 24 HORAS'],['48 horas','SE NÃO HOUVER MELHORA EM 48 HORAS'],['72 horas','SE NÃO HOUVER MELHORA EM 72 HORAS'],['7 dias','SE NÃO HOUVER MELHORA EM 7 DIAS']]
+const PRAZOS=[['Se persistir','EM CASO DE PERSISTÊNCIA DOS SINTOMAS'],['24 horas','SE NÃO HOUVER MELHORA EM 24 HORAS'],['48 horas','SE NÃO HOUVER MELHORA EM 48 HORAS'],['72 horas','SE NÃO HOUVER MELHORA EM 72 HORAS'],['7 dias','SE NÃO HOUVER MELHORA EM 7 DIAS'],['Queda da febre ou 5º dia','NO DIA EM QUE A FEBRE BAIXAR OU, SE NÃO BAIXAR, NO 5º DIA DA DOENÇA']]
+const PRAZO_N={'48h':2,'72h':3,'7d':4,dengue:5}
 const Al=()=>window.NexaAlarmesAlta
 const perfilRadar=()=>{try{return window.nexaRadarGuiado?.ativo?.()&&window.nexaRadarGuiado.estado().perfil||{}}catch{return {}}}
 const partesAl=t=>String(t||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)
@@ -374,6 +375,7 @@ function usaBase(base,de){
  const k=chaveAl(base),meu=k&&prefs.alarmes?.[k]
  const op=base.length&&base[0].sistema?Al()?.lista(base[0].sistema)||[]:Al()?.sinais(base,perfilRadar())||[]
  Object.assign(alarme,{base,de,opcoes:[...new Set([...op,...partesAl(meu)])],texto:meu||op.join(', '),meu:!!meu,busca:'',achados:[]})
+ if(!alarme.prazoMeu)alarme.prazo=PRAZO_N[Al()?.prazo(base)]||0
 }
 function abreAlarme(itens){
  alarme={itens,prazo:0,id:d}
@@ -387,7 +389,7 @@ function alarmeHtml(){
  return `<div class=between><span>${nome?`Para <b>${esc(nome)}</b> <small>(${esc(A.meu?'seu texto salvo':A.de)})</small>`:'<b>Sem hipótese definida.</b> <small>Escolha um CID ou um sistema, ou deixe genérico.</small>'}</span></div>
  ${A.opcoes.length?`<div class=row id=alarmeOps>${A.opcoes.map((x,n)=>b('alTroca:'+n,x,'sm '+(tem.has(clean(x))?'on':'ghost'),'',`aria-pressed="${tem.has(clean(x))}"`)).join('')}</div>`:''}
  <label>Sinais de alarme<textarea id=alarmeTxt rows=3 placeholder="Vazio entra como: sinais de alarme">${esc(A.texto)}</textarea></label>
- <div class=row><small>Reavaliar:</small>${PRAZOS.map(([t],n)=>b('alPrazo:'+n,t,'sm '+(n===A.prazo?'on':''))).join('')}</div>
+ <div class=row><small>Reavaliar:</small>${PRAZOS.map(([t],n)=>n===5&&A.prazo!==5&&Al()?.prazo(A.base)!=='dengue'?'':b('alPrazo:'+n,t,'sm '+(n===A.prazo?'on':''))).join('')}</div>
  <details ${nome?'':'open'}><summary>${nome?'Trocar CID ou sistema':'Escolher CID ou sistema'}</summary><div class=stack><input type=search id=alarmeCid autocomplete=off placeholder="Buscar CID ou diagnóstico" aria-label="Buscar CID ou diagnóstico" value="${esc(A.busca)}"><div class=row id=alarmeAchados></div><div class=row>${(Al()?.SISTEMAS||[]).map(([n],i)=>b('alSistema:'+i,n,'sm')).join('')}</div></div></details>
  <div class=between><div class=row>${b('alGenerico','Deixar genérico','link')}${A.base.length?`<label class=row><input type=checkbox id=alarmeSalva>Guardar este texto para ${esc(A.base.map(x=>x.nome).join(' + '))}</label>`:''}</div><button type=button class=primary id=alarmeOK data-a="alOK">Inserir</button></div>`
 }
@@ -727,8 +729,8 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'combo':return combo()
  case 'alOK':return confirmaAlarme()
  case 'alTroca':{leAlarme();const x=alarme.opcoes[i],l=partesAl(alarme.texto),n=l.findIndex(y=>clean(y)===clean(x));if(n>=0)l.splice(n,1);else l.push(x);alarme.texto=l.join(', ');return pintaAlarme()}
- case 'alPrazo':leAlarme();alarme.prazo=i;return pintaAlarme()
- case 'alGenerico':alarme.texto='';alarme.base=[];alarme.opcoes=[];return pintaAlarme()
+ case 'alPrazo':leAlarme();alarme.prazo=i;alarme.prazoMeu=true;return pintaAlarme()
+ case 'alGenerico':alarme.texto='';alarme.base=[];alarme.opcoes=[];if(!alarme.prazoMeu)alarme.prazo=0;return pintaAlarme()
  case 'alSistema':{const [n,c]=Al().SISTEMAS[i];usaBase([{nome:n,sistema:c}],'por sistema');return pintaAlarme()}
  case 'alCid':{const x=JSON.parse(decodeURIComponent(k));usaBase([x],'pelo CID');if(!alarme.opcoes.length)toast('Sem sugestão para este CID. Escolha o sistema ou escreva.');return pintaAlarme()}
  case 'procedure':pendingAct=i;return modal('Detalhar procedimento',suture.map((name,n)=>`<label>${name}<input id="detail${n}" value="${esc(d.acts[i].details?.[n])}"></label>`).join('')+b('detailOK','Salvar','primary'))
