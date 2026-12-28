@@ -1,0 +1,18 @@
+Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:
+tipo | sim ou não | fato curto | trecho copiado
+
+tipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número).
+"não" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.
+trecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.
+Junte a resposta curta com a pergunta: "Teve febre?" "Não." = sintoma | não | febre | Não.
+Se a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.
+Se não houver fato, escreva: nada
+
+EXEMPLO
+Zumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.
+sintoma | não | zumbido | Não.
+sintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.
+remedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.
+familia | sim | irmão com asma | Meu irmão é asmático.
+
+PEDAÇO:

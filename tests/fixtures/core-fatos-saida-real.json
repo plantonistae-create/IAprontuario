@@ -1,0 +1,121 @@
+{
+ "classe": "desenvolvimento",
+ "origem": "consultas inventadas lidas por voz de computador; saída do modelo local; nunca para treino nem avaliação",
+ "pedacos": [
+  {
+   "id": "inventado-longo-crianca#0",
+   "conversa": "Podem entrar juntos.\nQuem veio acompanhar a criança hoje?\nEu sou a mãe dele.\nTrouxe meu menino porque ele começou a reclamar muito do ouvido esta madrugada.\nMe conta o que aconteceu antes de ele acordar chorando.\nEle foi dormir bem e brincou o dia inteiro.\nAcordou umas quatro, pedindo para eu ficar do lado da cama.",
+   "saida": "nada"
+  },
+  {
+   "id": "inventado-longo-crianca#1",
+   "conversa": "E ele mostrou qual dos ouvidos estava incomodando?\nOu direito. Espera, filho, mostra aqui direito para o doutor.\nMãe, meu ouvido dói desse outro lado quando encosta, olha.\nAh, é o esquerdo mesmo, eu estou olhando de frente para ele.\nVocê consegue dormir virado para esse lado?\nEu tento, mas aí sinto uma dor bem e ruim e viro para o outro lado.\nMãe, você chegou a conferir a temperatura dele em casa?\nEu medi, deu 38,2 a 5 da manhã.",
+   "saida": "sintoma | sim | dor de ouvido esquerdo | Mãe, meu ouvido dói desse outro lado quando encosta, olha.\nsintoma | sim | dor de ouvido que piora ao dormir virado para o lado afetado | Eu tento, mas aí sinto uma dor bem e ruim e viro para o outro lado.\nsintoma | sim | febre de 38,2 | Eu medi, deu 38,2 a 5 da manhã."
+  },
+  {
+   "id": "inventado-longo-crianca#2",
+   "conversa": "Saiu algum líquido do ouvido esquerdo?\nNada, não ouvi mancha nem no travesseiro.\nEle vomitou enquanto estava com essa dor?\nNão.\nEle costuma ter alguma doença que precisa de acompanhamento?\nNão.\nO que ele está usando de medicamento nestes dias?\nEstou dando cetirizina, 5 miligramas, à noite desde terça, por causa de uma coceira que ele teve.",
+   "saida": "sintoma | não | líquido do ouvido esquerdo | Nada, não ouvi mancha nem no travesseiro.  \nremedio | sim | cetirizina 5 mg à noite | Estou dando cetirizina, 5 miligramas, à noite desde terça, por causa de uma coceira que ele teve."
+  },
+  {
+   "id": "inventado-longo-crianca#3",
+   "conversa": "Você já viu alguma reação dele depois de tomar o remédio?\nCom azitromicina ele ficou com os lábios inchados, há uns 2 anos.\nEstá anotado na carteirinha.\nE na família tem alguém com problema de audição?\nMinha mãe tem perda de audição e meu irmão tem epilepsia?\nO menino nunca teve nada disso.\nEle já passou por alguma cirurgia ou teve uma internação?\nOperou uma hérnia inguinal quando tinha 3 anos, do lado esquerdo, foi tudo tranquilo.\nEle esteve em piscina ou mergulhou nesses dias.\nE, lembrei de uma coisa, ontem ele começou a falar que o ouvido parecia tampado.",
+   "saida": "sintoma | sim | ouvido tampado | ontem ele começou a falar que o ouvido parecia tampado.  \nalergia | sim | azitromicina causa inchaço dos lábios | Com azitromicina ele ficou com os lábios inchados, há uns 2 anos.  \npassado | sim | cirurgia de hérnia inguinal esquerda aos 3 anos | Operou uma hérnia inguinal quando tinha 3 anos, do lado esquerdo, foi tudo tranquilo.  \nfamilia | sim | mãe com perda de audição e irmão com epilepsia | Minha mãe tem perda de audição e meu irmão tem epilepsia?"
+  },
+  {
+   "id": "inventado-longo-crianca#4",
+   "conversa": "Você está ouvindo o que estou falando deste lado?\nEstou ouvindo baixinho desse lado, parece que tem uma coisa dentro.\nMãe, quantos anos completos ele tem hoje?\nEle tem 6 anos, fez aniversário no mês passado.\nVou conferir a carteirinha que você trouxe.\nPode se sentar perto dele.\nClaro, ela está no fundo da mochila, junto com os documentos da escola.",
+   "saida": "nada"
+  },
+  {
+   "id": "inventado-longo-crianca#5",
+   "conversa": "Mãe, posso segurar meu brinquedo enquanto fico aqui?",
+   "saida": "nada"
+  },
+  {
+   "id": "inventado-longo-gastro#0",
+   "conversa": "Boa tarde, pode deixar a mochila aí. Me conta como foi o seu dia.\nEntão, eu acordei meio esquisita, com a barriga roncando, e depois não saí mais de perto do banheiro.\nIsso foi antes do café ou depois de comer?\nFoi antes, hoje uma seis, seis e pouco. Nem deu tempo de passar o café.\nQuantas vezes você precisou ir ao banheiro desde essa hora?\nUma cinco. Pera, teve mais uma quando cheguei aqui, então foram seis.\nE como estavam as fezes, mais líquidas ou ainda formadas?\nÁgua mesmo, quase sem nada, uma coisa bem diferente do meu normal.",
+   "saida": "sintoma | sim | evacuação líquida | Água mesmo, quase sem nada, uma coisa bem diferente do meu normal."
+  },
+  {
+   "id": "inventado-longo-gastro#1",
+   "conversa": "Você viu sangue no papel ou no vaso?\nNão, olhei direitinho porque fiquei encucada com isso.\nE chegou a colocar comida para fora?\nEu vomitei uma vez depois do suco, só isso.\nAntes disso era mais embrulho.\nSentiu febre ou calafrio em algum momento?\nCalafrio não, febre também não. Medi em casa e estava normal.\nMe mostre com a mão em que parte da barriga aperta.\nBem aqui no meio, perto do umbigo.\nVem aquela cólica e depois alivia.",
+   "saida": "sintoma | sim | cólica intermitente no meio da barriga | Vem aquela cólica e depois alivia.  \nsintoma | não | febre | febre também não.  \nsintoma | não | calafrio | Calafrio não.  \npassado | sim | histórico de vomito após suco | Eu vomitei uma vez depois do suco, só isso.  \nsintoma | sim | dor no meio da barriga perto do umbigo | Bem aqui no meio, perto do umbigo."
+  },
+  {
+   "id": "inventado-longo-gastro#2",
+   "conversa": "De zero a dez, quanto incomoda quando aperta mais?\nUm cinco.\nAgora mesmo quase não o estou sentindo, tá bem e mais tranquilo.\nMas alguém que comeu com você passou mal?\nMeu marido comeu a mesma marmita, mas está ótimo.\nEle tem doença de Crohn, aliás.\nE você, tem alguma doença que acompanha com o médico?\nNão.",
+   "saida": "sintoma | sim | dor de 5/10 | De zero a dez, quanto incomoda quando aperta mais?\nsintoma | sim | dor quase não sentida agora | Agora mesmo quase não o estou sentindo, tá bem e mais tranquilo.\nfamilia | sim | marido com doença de Crohn | Meu marido comeu a mesma marmita, mas está ótimo.\ndoenca | sim | doença de Crohn | Ele tem doença de Crohn, aliás.\ndoenca | não | | E você, tem alguma doença que acompanha com o médico?\nnada"
+  },
+  {
+   "id": "inventado-longo-gastro#3",
+   "conversa": "Já precisou operar a barriga alguma vez?\nTirei o apêndice faz quatro anos, fiquei dois dias no hospital.\nUsa algum medicamento atualmente, mesmo que seja vitamina?\nTomo sulfato ferroso, quarenta miligramas, um pela manhã.\nHoje ainda não o tomei.\nE alguma reação ruim que você já teve com remédio?\nCom a moxicilina eu fico cheia de manchas vermelhas.\nMe falaram para anotar isso.",
+   "saida": "passado | sim | apendicectomia há quatro anos | Tirei o apêndice faz quatro anos, fiquei dois dias no hospital.  \nremedio | sim | sulfato ferroso 40 mg pela manhã | Toma sulfato ferroso, quarenta miligramas, um pela manhã.  \nremedio | sim | sulfato ferroso 40 mg pela manhã | Hoje ainda não o tomei.  \nalergia | sim | reação a moxicilina | Com a moxicilina eu fico cheia de manchas vermelhas."
+  },
+  {
+   "id": "inventado-longo-gastro#4",
+   "conversa": "Chegou a viajar nos últimos quinze dias?\nE, eu esqueci de avisar que a cólica piora bem na hora de evacuar.\nCerto. Você conseguiu beber água depois daquele vômito?\nDei uns goles e ficou no estomago.\nO suco que não o caiu bem.\nQuantos anos você tem mesmo?\nTrinta e dois. Fiz agora há pouco.\nVou anotar o que você me contou.\nPode se sentar aqui na cadeira.\nTá, deixa só eu pegar a garrafinha que ficou dentro da bolsa.",
+   "saida": "sintoma | sim | cólica piora na evacuação | E, eu esqueci de avisar que a cólica piora bem na hora de evacuar.\nidade | sim | 32 anos | Trinta e dois.\npassado | sim | vômito recente | Certo. Você conseguiu beber água depois daquele vômito?\nsintoma | sim | vômito | Certo. Você conseguiu beber água depois daquele vômito?\nsintoma | sim | desconforto estomacal | Dei uns goles e ficou no estomago.\nsintoma | sim | desconforto estomacal | O suco que não o caiu bem."
+  },
+  {
+   "id": "inventado-longo-lombar#0",
+   "conversa": "Pode ficar em pé se estiver mais confortável.\nMe explica como essa dor apareceu.\nOntem fui tirar umas sacolas do porta-malas e, quando endireitei o corpo, senti uma fisgada nas costas.\nFoi uma batida ou você só estava fazendo força?\nNão bati em nada. A sacola nem era tão pesada, foi mais um jeito torto que eu peguei.\nOnde exatamente você sente a fisgada agora?\nAqui embaixo, na esquerda, opa, na direita, que é a mão que estou colocando aqui agora.",
+   "saida": "sintoma | sim | dor nas costas ao movimentar-se | Ontem fui tirar umas sacolas do porta-malas e, quando endireitei o corpo, senti uma fisgada nas costas.  \nsintoma | sim | dor nas costas localizada na esquerda e direita | Onde exatamente você sente a fisgada agora? AQUI EMBAIXO, NA ESQUERDA, OPA, NA DIREITA, QUE É A MÃO QUE ESTOU COLOCANDO AQUI AGORA."
+  },
+  {
+   "id": "inventado-longo-lombar#1",
+   "conversa": "Ela sai desse lugar e vai até algum ponto da perna?\nVai até a nádega direita, mas não o passa dali, não o sinto nada no pé.\nA dor fica constante quando você está parado?\nSe deito de lado, melhora bem e levantar do sofá é que está difícil, parece que trava tudo.\nQuanto dói de zero a dez quando tenta levantar?\nSete, talvez. Parado assim está um três, consigo conversar tranquilo.\nPercebeu fraqueza na perna ou algum formigamento?\nNada disso, consigo pisar firme, só fico andando meio devagar pelo incômodo.",
+   "saida": "sintoma | sim | dor constante ao parar | A dor fica constante quando você está parado?\nsintoma | sim | dor 7/10 ao levantar | Quanto dói de zero a dez quando tenta levantar?\nsintoma | sim | dor 3/10 ao parar | Parado assim está um três, consigo conversar tranquilo.\nsintoma | sim | dor localizada na nádega direita | Vai até a nádega direita, mas não o passa dali, não o sinto nada no pé.\nsintoma | sim | dificuldade ao levantar | Se deito de lado, melhora bem e levantar do sofá é que está difícil, parece que trava tudo.\nsintoma | sim | andar devagar por incômodo | Nada disso, consigo pisar firme, só fico andando meio devagar pelo incômodo."
+  },
+  {
+   "id": "inventado-longo-lombar#2",
+   "conversa": "Mudou alguma coisa para urinar ou controlar as fezes?\nNão, fui ao banheiro normalmente antes de pegar o carro.\nVocê teve febre junto com a dor nas costas?\nNão, não acredito que tenha tido.\nSó fiquei irritado porque não consegui dormir direito.\nTem algum problema de saúde que você trata há bastante tempo?\nNão.",
+   "saida": "sintoma | não | urina ou fezes alteradas | Mudou alguma coisa para urinar ou controlar as fezes? Não, fui ao banheiro normalmente antes de pegar o carro.\nsintoma | não | febre | Você teve febre junto com a dor nas costas? Não, não acredito que tenha tido.\nsintoma | sim | irritabilidade por insônia | Só fiquei irritado porque não consegui dormir direito.\ndoenca | não | problema crônico | Tem algum problema de saúde que você trata há bastante tempo? Não."
+  },
+  {
+   "id": "inventado-longo-lombar#3",
+   "conversa": "Já teve alguma fratura ou cirurgia na coluna?\nNa coluna não.\nQuebrei o punho há 12 anos, ou esquerdo, jogando futebol.\nAlguém da família teve problema de coluna importante?\nMeu pai tem osteoporose, mas ele é bem e mais velho e nunca tive aquilo.\nQue remédio você está usando para essa dor?\nAgora estou tomando dipirona, 1 grama, de 8 e 8 horas desde ontem.",
+   "saida": "sintoma | sim | dor | Agora estou tomando dipirona, 1 grama, de 8 e 8 horas desde ontem.  \npassado | sim | fratura no punho há 12 anos | Quebrei o punho há 12 anos, ou esquerdo, jogando futebol.  \nfamilia | sim | pai com osteoporose | Meu pai tem osteoporose, mas ele é bem e mais velho e nunca tive aquilo.  \nremedio | sim | dipirona 1 grama de 8 e 8 horas | Agora estou tomando dipirona, 1 grama, de 8 e 8 horas desde ontem."
+  },
+  {
+   "id": "inventado-longo-lombar#4",
+   "conversa": "Alguma vez um medicamento provocou alergia em você?\nDiclofenaco me deu placas no pescoço.\nFiquei até com medo de tomar outra coisa.\nVocê perdeu peso sem fazer dieta nos últimos meses?\nAh, esqueci de dizer, é pior quando espirro.\nSenti isso vindo para cá.\nJá aconteceu uma dor parecida em outro momento?\nNão ou tão ou forte.\nNunca fiquei assim sem conseguir calçar o sapato sozinho.\nVou anotar a localização da dor.",
+   "saida": "sintoma | sim | dor piora com espirro | Ah, esqueci de dizer, é pior quando espirro.  \nsintoma | sim | dor que vem da região da perna | Senti isso vindo para cá.  \nsintoma | sim | dor que não deixa calçar o sapato sozinho | Nunca fiquei assim sem conseguir calçar o sapato sozinho.  \nalergia | sim | reação a diclofenaco com placas no pescoço | Diclofenaco me deu placas no pescoço."
+  },
+  {
+   "id": "inventado-longo-lombar#5",
+   "conversa": "Qual a sua idade?\n41 anos.\nSe puder, prefiro continuar de pé por enquanto.",
+   "saida": "idade | sim | 41 anos | 41 anos.  \nsintoma | sim | deseja continuar de pé | Se puder, prefiro continuar de pé por enquanto."
+  },
+  {
+   "id": "inventado-longo-resfriado#0",
+   "conversa": "Fique à vontade, estou ouvindo. O que acabou trazendo você ao pronto-socorro?\nAh, doutor, meu nariz não para de escorrer e fiquei com uma dor de cabeça chata, que está atrapalhando o trabalho.\nEm que dia começou essa parte do nariz?\nNa quinta à noite. Não, foi na sexta antes de sair de casa, lembrei agora.\nHoje é domingo, então estamos falando de dois dias?\nIsso, foi dois dias atrás mesmo. A dor de cabeça apareceu só hoje de manhã.\nA dor fica em alguma região específica?\nPega a testa toda, dos dois lados, parece que tem um peso em cima.",
+   "saida": "sintoma | sim | escorrimento nasal desde quinta à noite | Na quinta à noite. Não, foi na sexta antes de sair de casa, lembrei agora.\nsintoma | sim | dor de cabeça começou hoje de manhã | A dor de cabeça apareceu só hoje de manhã.\nsintoma | sim | dor de cabeça em testa, dos dois lados | Pega a testa toda, dos dois lados, parece que tem um peso em cima."
+  },
+  {
+   "id": "inventado-longo-resfriado#1",
+   "conversa": "Começou de repente ou foi aumentando enquanto você estava acordado?\nFoi chegando devagar, eu fui arrumar o quarto e comecei a sentir mais forte.\nVocê sentiu enjoo ou incômodo quando acendeu a luz?\nNada de enjoo, e a claridade não muda a dor.\nVocê chegou a medir a temperatura em casa?\nNão medi, mas não me senti quente em nenhum momento.\nEstá tossindo junto com essa coriza?\nUm pouquinho, tosse seca principalmente quando falo bastante.\nDormi mal por causa do nariz.",
+   "saida": "sintoma | sim | dor que aumenta gradualmente | Foi chegando devagar, eu fui arrumar o quarto e comecei a sentir mais forte.  \nsintoma | não | febre | Não medi, mas não me senti quente em nenhum momento.  \nsintoma | sim | tosse seca com fala muito | Um pouquinho, tosse seca principalmente quando falo bastante.  \nsintoma | sim | sono ruim por nariz congestionado | Dormi mal por causa do nariz."
+  },
+  {
+   "id": "inventado-longo-resfriado#2",
+   "conversa": "E o fôlego para andar de um cômodo para outro, mudou?\nNão, isso está normal.\nVim andando desde o ponto de ônibus sem problema.\nTem alguma comorbidade ou doença que trata regularmente?\nTenho rinite desde pequeno, na verdade faz anos que tenho isso.\nFaz uso de algum remédio todos os dias?\nUso budesonida nasal, 50 microgramas por jato, um de cada lado à noite.",
+   "saida": "sintoma | não | fôlego normal | Não, isso está normal.\npassado | sim | rinite crônica | Tenho rinite desde pequeno, na verdade faz anos que tenho isso.\nremedio | sim | budesonida nasal 50 microgramas por jato | Uso budesonida nasal, 50 microgramas por jato, um de cada lado à noite."
+  },
+  {
+   "id": "inventado-longo-resfriado#3",
+   "conversa": "Algum outro medicamento que tomou hoje por causa da cabeça?\nTomei paracetamol, 750 miligramas, depois do almoço.\nMelhorou um pouco.\nVocê já teve reação alérgica a algum medicamento?\nIbuprofeno, meu rosto ficou inchado quando usei uma vez.\nNão o quis tomar hoje.\nNa sua família alguém costuma ter dor de cabeça?\nMinha irmã tem enxaqueca.\nEu nunca tive uma dor igual a dela.",
+   "saida": "sintoma | sim | dor de cabeça melhorou um pouco | Melhorou um pouco.  \nremedio | sim | paracetamol 750 mg depois do almoço | Tomei paracetamol, 750 miligramas, depois do almoço.  \nalergia | sim | reação a ibuprofeno | Ibuprofeno, meu rosto ficou inchado quando usei uma vez.  \nfamilia | sim | irmã com enxaqueca | Minha irmã tem enxaqueca."
+  },
+  {
+   "id": "inventado-longo-resfriado#4",
+   "conversa": "Já ficou internado ou operou alguma vez?\nNunca operei e nunca fiquei internado, tirando o dia em que nasci.\nNa sua casa tem alguém com sintomas?\nAparecidos agora?\nOpa, falando da cabeça, quando abaixo para amarrar o tênis fica um pouquinho pior.\nVocê está com alteração na visão enquanto a cabeça dói?\nNão, estou enxergando normal, inclusive trouxe meus óculos.\nVou conferir as informações aqui.",
+   "saida": "nada"
+  },
+  {
+   "id": "inventado-longo-resfriado#5",
+   "conversa": "Quantos anos completos você tem?\n28.\nPosso colocar minha jaqueta na cadeira do lado?\nPode deixar ali, sim.",
+   "saida": "idade | sim | 28 anos | 28.  \nfamilia | não | nada | nada"
+  }
+ ]
+}
