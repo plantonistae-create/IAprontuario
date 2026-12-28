@@ -1007,7 +1007,7 @@ function formatCopy(text){
  if(style===copies[1])return text.replace(/\n+/g,' · ')
  if(style===copies[2]){
   // Only known section titles. Never strip prefixes inside a physician's prose.
-  const titles=['QP','HDA','QUEIXA PRINCIPAL','HISTÓRIA DA DOENÇA ATUAL','HMP — HISTÓRIA MÓRBIDA PREGRESSA','COMORBIDADES','MEDICAÇÕES EM USO','ALERGIAS','SINAIS VITAIS','EXAME FÍSICO','AVALIAÇÃO / HIPÓTESE','CID CONFIRMADO','CONDUTAS','EXAMES','PRESCRIÇÃO','USO DE IA']
+  const titles=['QP','HDA','QUEIXA PRINCIPAL','HISTÓRIA DA DOENÇA ATUAL','HMP — HISTÓRIA MÓRBIDA PREGRESSA','COMORBIDADES','MEDICAÇÕES EM USO','ALERGIAS','SINAIS VITAIS','EXAME FÍSICO','AVALIAÇÃO / HIPÓTESE','CID CONFIRMADO','CID','CONDUTAS','EXAMES','PRESCRIÇÃO','USO DE IA']
   return text.split('\n\n').map(x=>{const title=titles.find(t=>x.startsWith(t+':\n'));return title?x.slice(title.length+2):x}).join('\n\n')
  }
  return text
