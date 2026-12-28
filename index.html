@@ -36,7 +36,7 @@ body:has(#loginGate:not([style*="none"])) #nexaMobileBottomNav{display:none!impo
 @media(prefers-reduced-motion:reduce){#nxBoot i{animation:none;background-position:50% 0}}
 </style>
 <script src="./nexa-abertura.js?v=2"></script>
-<script src="./nexa-modo-consulta.js?v=1"></script>
+<script src="./nexa-modo-consulta.js?v=2"></script>
 <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <style>
 :root,html[data-theme="light"]{
@@ -2613,17 +2613,17 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 
 
 </div>
-<link rel="stylesheet" href="./nexa-radar.css?v=20261227-consulta-ui">
+<link rel="stylesheet" href="./nexa-radar.css?v=20261227-avaliacao-ui">
 <link rel="stylesheet" href="./nexa-radar-dynamic-focus-v18.16.css?v=20261107-radar-silent-focus-p0">
 <script src="./nexa-radar-pathways.js?v=20261204-r33-engine"></script>
 <script src="./nexa-radar-engine.js?v=20261211-plantao"></script>
 <script src="./nexa-radar-cadence-s103.js?v=20261202-s103"></script>
 <script src="./nexa-radar-quick-answers-s103.js?v=20261202-s103c"></script>
 <script src="./nexa-radar3-gate.js?v=20261203-r3"></script>
-<script src="./nexa-radar-roteiros.js?v=20261227-consulta-ui"></script>
-<script src="./nexa-alarmes-alta.js?v=20261227-consulta-ui"></script>
-<script src="./nexa-radar-guiado-core.js?v=20261227-consulta-ui"></script>
-<script src="./nexa-radar-controller.js?v=20261227-consulta-ui"></script>
+<script src="./nexa-radar-roteiros.js?v=20261227-avaliacao-ui"></script>
+<script src="./nexa-alarmes-alta.js?v=20261227-avaliacao-ui"></script>
+<script src="./nexa-radar-guiado-core.js?v=20261227-avaliacao-ui"></script>
+<script src="./nexa-radar-controller.js?v=20261227-avaliacao-ui"></script>
 <script src="./nexa-assist-authority-v514.js?v=20261127-v517"></script>
 <script src="./nexa-core-audit-learning-v2.js?v=20261017"></script>
 <script src="./nexa-capture-v516.js?v=20261202-s103"></script>
@@ -2636,9 +2636,9 @@ html[data-nexa-theme="dark"] .nexa-radar-alerts{
 <script src="./nexa-remote-recovery-s914.js?v=20261202-s914"></script>
 <script src="./nexa-audio-storage-v524.js?v=20261126-v524"></script>
 <script src="./nexa-transcript-v524.js?v=20261126-v524"></script>
-<script src="./nexa-radar-capture-v524.js?v=20261227-consulta-ui"></script>
+<script src="./nexa-radar-capture-v524.js?v=20261227-avaliacao-ui"></script>
 <script src="./nexa-radar3.js?v=20261212-rec-scroll"></script>
-<script src="./nexa-radar-guiado.js?v=20261227-consulta-ui"></script>
+<script src="./nexa-radar-guiado.js?v=20261227-avaliacao-ui"></script>
 <script src="./nexa-radar-studio-core.js?v=20261212-studio"></script>
 <script src="./nexa-radar-studio-runtime.js?v=20261212-studio"></script>
 <script>
@@ -4453,10 +4453,14 @@ async function processAudio(){
     // Modo consulta: hipótese, CID, conduta e orientação da IA não entram. A avaliação nasce do que o médico disse.
     const consulta=window.NexaModoConsulta,generated=normalizeOutput(consulta?consulta.limpar(payload.fields||payload):payload.fields||payload);
     const ditas=consulta?.ativo()?consulta.ouvirHipoteses([realtimeTranscript,typeof payload.transcript==='string'?payload.transcript:''].filter(Boolean).join('\n')):[];
+    const falaOuvida=[realtimeTranscript,typeof payload.transcript==='string'?payload.transcript:''].filter(Boolean).join('\n');
     const originalNexaFields={...generated};delete originalNexaFields.exame_fisico;delete originalNexaFields.sinais_vitais;
     const parsed={...generated},current=collect();for(const [key,value] of Object.entries(current)){if(value!==prior[key])parsed[key]=value;}
     if(consulta?.ativo())parsed.conduta=current.conduta;
     const usaDitas=ditas.length>0&&!parsed.hipotese_diagnostica;if(usaDitas)parsed.hipotese_diagnostica=ditas.map(x=>x.nome).join('\n');
+    // O médico não disse hipótese: a avaliação leva só os sintomas da queixa, nunca um diagnóstico.
+    const sintomas=consulta?.ativo()&&!usaDitas&&!parsed.hipotese_diagnostica?consulta.ouvirSintomas(parsed.queixa_principal,falaOuvida):[];
+    if(sintomas.length)parsed.hipotese_diagnostica=sintomas.map(x=>x.nome).join('\n');
     // Exame físico e sinais vitais pertencem ao médico. O processamento não os preenche nem sobrescreve.
     parsed.exame_fisico=current.exame_fisico;
     parsed.sinais_vitais=current.sinais_vitais;
@@ -4471,11 +4475,16 @@ async function processAudio(){
     initHypothesisReview(consulta?.ativo()?'':parsed.hipotese_diagnostica||'');
     if(usaDitas){
       // Reconhecido na fala, ainda NÃO confirmado pelo médico. O registro diz se a transcrição atribuiu a fala a ele. A frase ouvida fica só na tela, nunca é salva.
-      hypothesisReview={...hypothesisReview,source:'speech_recognized',diagnosticos:ditas.map(({nome,cid})=>({nome,cid}))};
+      hypothesisReview={...hypothesisReview,source:'speech_recognized',cid_automatico:'fala',diagnosticos:ditas.map(({nome,cid})=>({nome,cid}))};
       lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'spoken_assessment_recognized',confirmed:false,speaker_labelled:ditas.map(x=>x.medico),source:consulta.VERSAO,previous_cids:[],resulting_cids:ditas.map(x=>x.cid)}];
       updateHypothesisReviewUI();
     }
-    window.dispatchEvent(new CustomEvent('nexa:hipoteses-ditas',{detail:{itens:usaDitas?ditas:[]}}));
+    if(sintomas.length){
+      hypothesisReview={...hypothesisReview,source:'complaint_symptoms',cid_automatico:'sintoma',diagnosticos:sintomas.map(({nome,cid})=>({nome,cid}))};
+      lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'complaint_symptoms_prefilled',confirmed:false,source:consulta.VERSAO,previous_cids:[],resulting_cids:sintomas.map(x=>x.cid)}];
+      updateHypothesisReviewUI();
+    }
+    window.dispatchEvent(new CustomEvent('nexa:hipoteses-ditas',{detail:{itens:usaDitas?ditas:[],sintomas:sintomas.map(x=>x.nome)}}));
     // Programmatic fill(parsed) does not emit input events. Explicitly persist
     // and confirm this structured note BEFORE discarding the recorded audio.
     let structuredSaved=false;
@@ -4636,7 +4645,7 @@ function updateHypothesisReviewUI(){
   try{syncHypothesisCards()}catch{}
 }
 function initHypothesisReview(ai=''){hypothesisReview={status:'pending',ai:String(ai||'').trim(),final:'',cid:'',source:''};if($('physicianCid'))$('physicianCid').value='';if($('physicianHypothesis'))$('physicianHypothesis').value='';if($('hypothesisEditPanel'))$('hypothesisEditPanel').style.display='none';updateHypothesisReviewUI()}
-function restoreHypothesisReview(saved,current=''){if(saved&&typeof saved==='object'){hypothesisReview={status:saved.status||'pending',ai:saved.ai||current||'',final:saved.final||'',cid:saved.cid||'',source:saved.source||'',...(Array.isArray(saved.diagnosticos)?{diagnosticos:saved.diagnosticos}:{})}}else{hypothesisReview={status:'pending',ai:current||'',final:'',cid:'',source:''}};updateHypothesisReviewUI()}
+function restoreHypothesisReview(saved,current=''){if(saved&&typeof saved==='object'){hypothesisReview={status:saved.status||'pending',ai:saved.ai||current||'',final:saved.final||'',cid:saved.cid||'',source:saved.source||'',cid_automatico:saved.cid_automatico||'',...(Array.isArray(saved.diagnosticos)?{diagnosticos:saved.diagnosticos}:{})}}else{hypothesisReview={status:'pending',ai:current||'',final:'',cid:'',source:''}};updateHypothesisReviewUI()}
 function invalidateHypothesisReview(){if(hypothesisInternalWrite)return;const current=ta('hipotese_diagnostica')?.value.trim()||'';if(['confirmed','altered','undefined'].includes(hypothesisReview.status)){hypothesisReview.status='pending';hypothesisReview.final='';hypothesisReview.cid='';hypothesisReview.source='';clearPlanOutputs();updateHypothesisReviewUI()}if(!document.body.dataset.nexaFlow&&!hypothesisReview.ai&&current)hypothesisReview.ai=current}
 const hypTa=ta('hipotese_diagnostica');if(hypTa)hypTa.addEventListener('input',invalidateHypothesisReview);
 
@@ -5815,11 +5824,12 @@ window.nexaClinicalBridge18101={
     ai:String(hypothesisReview?.ai||'').trim(),
     suggested_cid:String(lastProcessedMeta?.suggestedCid||'').trim(),
     confirmed_cid:String(hypothesisReview?.cid||'').trim(),
-    status:String(hypothesisReview?.status||'pending')
+    status:String(hypothesisReview?.status||'pending'),
+    cid_automatico:String(hypothesisReview?.cid_automatico||'')   // 'sintoma' ou 'fala': posto pelo NEXA; vazio depois que o médico mexe na lista
   }),
   // Principal primeiro, depois os complementares. Escolha do médico; o CID confirmado continua sendo o do principal.
   diagnosticos:()=>structuredClone(hypothesisReview?.diagnosticos||[]),
-  setDiagnosticos:lista=>{const antes=(hypothesisReview?.diagnosticos||[]).map(x=>x.cid||'');hypothesisReview={...hypothesisReview,diagnosticos:(lista||[]).map(x=>({nome:String(x?.nome||'').trim().slice(0,160),cid:String(x?.cid||'').trim().toUpperCase().slice(0,12)})).filter(x=>x.nome)};lastProcessedMeta=lastProcessedMeta||{};lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'physician_diagnoses_changed',source:'commercial41',previous_cids:antes,resulting_cids:hypothesisReview.diagnosticos.map(x=>x.cid)}];updateHypothesisReviewUI();nexaPersistSessionSoon()},
+  setDiagnosticos:lista=>{const antes=(hypothesisReview?.diagnosticos||[]).map(x=>x.cid||'');hypothesisReview={...hypothesisReview,cid_automatico:'',diagnosticos:(lista||[]).map(x=>({nome:String(x?.nome||'').trim().slice(0,160),cid:String(x?.cid||'').trim().toUpperCase().slice(0,12)})).filter(x=>x.nome)};lastProcessedMeta=lastProcessedMeta||{};lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'physician_diagnoses_changed',source:'commercial41',previous_cids:antes,resulting_cids:hypothesisReview.diagnosticos.map(x=>x.cid)}];updateHypothesisReviewUI();nexaPersistSessionSoon()},
   setSuggestedCid:cid=>{lastProcessedMeta=lastProcessedMeta||{};lastProcessedMeta.suggestedCid=String(cid||'').trim().toUpperCase();nexaPersistSessionSoon();return lastProcessedMeta.suggestedCid},
   setAssessment:(text,cid='')=>{
     const value=String(text||'').trim(),code=String(cid||'').trim().toUpperCase(),field=ta('hipotese_diagnostica');
@@ -5998,8 +6008,8 @@ flat();updateWorkflow();
 
 
 
-<script src="./nexa-hotfix.js?v=20261227-consulta"></script>
+<script src="./nexa-hotfix.js?v=20261227-avaliacao"></script>
 <script src="./nexa-account-prefs.js?v=1"></script>
-<script src="./nexa-commercial-41.js?v=41h"></script>
+<script src="./nexa-commercial-41.js?v=41i"></script>
 <script src="./nexa-atualizar.js?v=1"></script>
 </body></html>
