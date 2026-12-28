@@ -48,9 +48,10 @@ const kind=process.argv[2]||'chromium',largura=Number(process.argv[3])||1440,fot
   assert.match(await p.evaluate(()=>window.nexaContinuousSoap1811.composeSoap()),new RegExp('CID: '+d[1].cid+', '+d[0].cid))})
  await t('preferências: textos do médico valem no exame e no plano, e o combo é dele',async()=>{
   await nav('prefs');await a('Page','nav:exames').click();await p.fill('#ce41Page [data-edexame="0"]','Meu estado geral');await a('Page','salvaExames').click();await foto('meus-exames')
-  await a('Page','nav:prefs').click();await a('Page','nav:condutas').click();await p.locator('#ce41Page [data-edcond="9"] textarea').fill('Minhas duvidas');await p.locator('#ce41Page [data-edcombo="6"]').check();await a('Page','salvaCondutas').click();await foto('minhas-condutas')
-  const g=await p.evaluate(()=>JSON.parse(Object.entries(localStorage).find(([k])=>k.startsWith('nexa.commercial41.'))[1]));const s=JSON.stringify(g);assert.ok(s.length);assert.equal(await p.locator('#ce41Page [data-edcombo="6"]').isChecked(),true)
-  await nav('mic');await sleep(900);assert.match(await a('Exam','normal:0').getAttribute('title'),/MEU ESTADO GERAL/i);assert.match(await a('Acts','combo').getAttribute('data-tip'),/MINHAS D[UÚ]VIDAS/i)})
+  await a('Page','nav:prefs').click();await a('Page','nav:condutas').click();await p.locator('#ce41Page [data-edcond="9"] textarea').fill('Minhas duvidas');await a('Page','salvaCondutas').click();await foto('minhas-condutas')
+  await a('Page','nav:combo').click();await a('Page','cbNova').click();await p.locator('#ce41Page [data-cbtexto="3"]').fill('Entrego orientacoes por escrito');await a('Page','cbMove:3:-1').click();await p.locator('#ce41Page #cbInclui').selectOption({label:'Alta'});await a('Page','salvaCombo').click();await foto('meu-combo')
+  assert.deepEqual(await p.evaluate(()=>[...document.getElementById('ce41Page').shadowRoot.querySelectorAll('[data-cbtexto]')].map(x=>x.value.slice(0,12))),['ORIENTO RETO','PACIENTE REF','Entrego orie','Minhas duvid','CONCEDO ALTA'])
+  await nav('mic');await sleep(900);assert.match(await a('Exam','normal:0').getAttribute('title'),/MEU ESTADO GERAL/i);assert.match(await a('Acts','combo').getAttribute('data-tip'),/ENTREGO ORIENTACOES POR ESCRITO\nMINHAS D[UÚ]VIDAS\nCONCEDO ALTA/i)})
  await t('primeiro acesso: a tela de personalizar existe e pode ser pulada',async()=>{
   await p.evaluate(()=>{});await nav('home');await sleep(600);assert.equal(await p.locator('#ce41Convite').count(),0,'quem já salvou não é convidado')})
  await t('diagnósticos, exame e plano sobrevivem à recarga, com registro de quem mudou',async()=>{

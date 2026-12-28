@@ -584,27 +584,51 @@ function filtraEdicao(q){for(const el of sheets.get('Page').querySelectorAll('.e
 function lerRascunho(){
  const r=sheets.get('Page');if(!rascunho||!r)return
  for(const el of r.querySelectorAll('[data-edcond]')){const i=Number(el.dataset.edcond);rascunho.condutas[i]={n:el.querySelector('input:not([type=checkbox])').value.trim()||names[i],t:el.querySelector('textarea').value.trim()||phrases[i]}}
- rascunho.combo=rascunho.combo.filter(k=>!r.querySelector(`[data-edcombo="${k}"]`)||r.querySelector(`[data-edcombo="${k}"]`).checked)
- for(const c of r.querySelectorAll('[data-edcombo]:checked')){const k=/^\d+$/.test(c.dataset.edcombo)?Number(c.dataset.edcombo):c.dataset.edcombo;if(!rascunho.combo.includes(k))rascunho.combo.push(k)}
 }
 function condutasPage(){
- rascunho??={ordem:(ordemActs()||naFrente()).slice(),condutas:Object.fromEntries(names.map((_,i)=>[i,{n:nameOf(i),t:textOf(i)}])),combo:comboItens().slice()}
- const R=rascunho,marca=k=>`<label class=row><input type=checkbox data-edcombo="${k}" ${R.combo.includes(k)?'checked':''}>No combo de alta</label>`
- return heading('Minhas condutas','Nome do botão, texto que entra no prontuário e o que faz parte do combo de alta.',b('nav:prefs','Voltar','sm'))+`<section class="box stack"><div class=row>${b('template','Nova conduta','sm','add')}</div>
+ rascunho??={ordem:(ordemActs()||naFrente()).slice(),condutas:Object.fromEntries(names.map((_,i)=>[i,{n:nameOf(i),t:textOf(i)}]))}
+ const R=rascunho
+ return heading('Minhas condutas','Nome do botão e texto que entra no prontuário.',b('nav:prefs','Voltar','sm'))+`<section class="box stack"><div class=row>${b('template','Nova conduta','sm','add')}${b('nav:combo','Montar combo de alta','sm')}</div>
  <input type=search id=persBusca placeholder="Buscar conduta" aria-label="Buscar conduta">
- ${prefs.templates.filter(t=>t.type==='Conduta').map(t=>linhaEd(t.id,t.name+' '+t.text,`<div class=between><b>${esc(t.name)}</b><div class=row>${b('template:'+t.id,'Editar','sm')}${b('removeTpl:'+t.id,'Excluir','sm danger')}</div></div><p class=flow>${esc(t.text)}</p>${marca(t.id)}`)).join('')}
- ${R.ordem.map((i,j)=>linhaEd(i,R.condutas[i].n+' '+R.condutas[i].t,`<div data-edcond="${i}"><div class=row><input class=grow maxlength=40 aria-label="Nome do botão" value="${esc(R.condutas[i].n)}">${b('cdMove:'+i+':-1','↑','sm','',(j?'':'disabled ')+'aria-label="Subir"')}${b('cdMove:'+i+':1','↓','sm','',(j<R.ordem.length-1?'':'disabled ')+'aria-label="Descer"')}</div><textarea rows=2 aria-label="Texto da conduta">${esc(R.condutas[i].t)}</textarea>${marca(i)}</div>`)).join('')}
+ ${prefs.templates.filter(t=>t.type==='Conduta').map(t=>linhaEd(t.id,t.name+' '+t.text,`<div class=between><b>${esc(t.name)}</b><div class=row>${b('template:'+t.id,'Editar','sm')}${b('removeTpl:'+t.id,'Excluir','sm danger')}</div></div><p class=flow>${esc(t.text)}</p>`)).join('')}
+ ${R.ordem.map((i,j)=>linhaEd(i,R.condutas[i].n+' '+R.condutas[i].t,`<div data-edcond="${i}"><div class=row><input class=grow maxlength=40 aria-label="Nome do botão" value="${esc(R.condutas[i].n)}">${b('cdMove:'+i+':-1','↑','sm','',(j?'':'disabled ')+'aria-label="Subir"')}${b('cdMove:'+i+':1','↓','sm','',(j<R.ordem.length-1?'':'disabled ')+'aria-label="Descer"')}</div><textarea rows=2 aria-label="Texto da conduta">${esc(R.condutas[i].t)}</textarea></div>`)).join('')}
  <div class="between edSalvar"><small>[N] vira a pergunta do número de dias.</small><div class=row>${b('cdOriginal','Voltar ao original','link')}${b('salvaCondutas','Salvar condutas','primary')}</div></div></section>`
+}
+// Combo de alta do médico: frases na ordem dele. Frase nova vira modelo pessoal, com o mesmo registro das outras condutas.
+let comboRasc=null
+const chaveCombo=k=>/^\d+$/.test(k)?Number(k):k
+function lerCombo(){
+ const r=sheets.get('Page');if(!comboRasc||!r)return
+ for(const el of r.querySelectorAll('[data-cbtexto]')){const x=comboRasc[Number(el.dataset.cbtexto)];if(x)x.t=el.value}
+}
+const novoCombo=()=>comboItens().map(k=>({k,n:sourceFor(k).label,t:sourceFor(k).text}))
+function comboPage(){
+ comboRasc??=novoCombo()
+ const C=comboRasc,usados=new Set(C.map(x=>x.k)),livres=[...prefs.templates.filter(t=>t.type==='Conduta').map(t=>t.id),...naFrente()].filter(k=>!usados.has(k)&&!placeholders(textoDe(k)).length)
+ return heading('Meu combo de alta','As frases que entram no plano com um toque, nesta ordem.',b('nav:prefs','Voltar','sm'))+`<section class="box stack">
+ ${C.map((x,j)=>`<div class="item edItem"><div class=between><b>${j+1}. ${esc(x.n)}</b><div class=row>${b('cbMove:'+j+':-1','↑','sm','',(j?'':'disabled ')+'aria-label="Subir"')}${b('cbMove:'+j+':1','↓','sm','',(j<C.length-1?'':'disabled ')+'aria-label="Descer"')}${ib('cbTira:'+j,'close','Tirar '+x.n)}</div></div><textarea rows=2 data-cbtexto="${j}" aria-label="Frase ${j+1}" placeholder="Escreva a frase">${esc(x.t)}</textarea></div>`).join('')||'<small>Combo vazio. Escreva uma frase ou inclua uma conduta.</small>'}
+ <div class=row>${b('cbNova','Escrever frase nova','','add')}<select id=cbInclui aria-label="Incluir conduta pronta" style="width:auto"><option value="">Incluir conduta pronta…</option>${livres.map(k=>`<option value="${esc(k)}">${esc(sourceFor(k).label)}</option>`).join('')}</select></div>
+ <div class="between edSalvar"><small>Mudar uma frase aqui muda também o botão dela. Não inclua dados de pacientes.</small><div class=row>${b('cbOriginal','Voltar ao original','link')}${b('salvaCombo','Salvar combo','primary')}</div></div></section>`
+}
+function salvaCombo(){
+ lerCombo();const l=comboRasc.map(x=>({...x,t:x.t.trim()})).filter(x=>x.t)
+ if(!l.length)return toast('Inclua ao menos uma frase.')
+ if(l.some(x=>placeholders(x.t).length))return toast('O combo entra com um toque: tire os campos entre colchetes.')
+ for(const x of l){
+  if(typeof x.k==='number'){if(x.t!==textOf(x.k)){const c={...(prefs.condutas?.[x.k]||{})};if(x.t===phrases[x.k])delete c.t;else c.t=x.t;prefs.condutas={...(prefs.condutas||{}),[x.k]:c};if(!Object.keys(c).length)delete prefs.condutas[x.k]}}
+  else{const t=prefs.templates.find(y=>y.id===x.k);if(t)t.text=x.t;else prefs.templates.push({id:x.k,name:x.t.slice(0,40),type:'Conduta',text:x.t})}
+ }
+ prefs.combo=l.map(x=>x.k);comboRasc=null;save();shell()
 }
 const naFrente=()=>[...categories.Frequentes,...names.map((_,i)=>i).filter(i=>!categories.Frequentes.includes(i))]
 function salvaCondutas(){
  lerRascunho();const c={}
  for(const [i,x] of Object.entries(rascunho.condutas)){const y={};if(x.n!==names[i])y.n=x.n;if(x.t!==phrases[i])y.t=x.t;if(Object.keys(y).length)c[i]=y}
- prefs.condutas=c;prefs.combo=rascunho.combo;prefs.ordemCondutas=rascunho.ordem;rascunho=null;save();shell()
+ prefs.condutas=c;prefs.ordemCondutas=rascunho.ordem;rascunho=null;save();shell()
 }
 function comecarPage(){
  return heading('Deixe o NEXA com a sua cara','Leva poucos minutos. Você pode mudar tudo depois em Preferências.')+`<section class="box stack">
- <div class=grid>${[['exames','Exame físico','O texto que entra quando você toca em Normal','pulse'],['condutas','Condutas','Suas frases, a ordem e o combo de alta','library'],['site','Locais de trabalho','SOAP ou contínuo em cada lugar','site']].map(([k,t,x,i])=>`<button class=tile data-a="nav:${k}"><span class=ico>${icon(i)}</span><b>${t}</b><small>${x}</small></button>`).join('')}</div>
+ <div class=grid>${[['exames','Exame físico','O texto que entra quando você toca em Normal','pulse'],['condutas','Condutas','Suas frases e a ordem delas','library'],['combo','Combo de alta','O que entra com um toque na alta','check'],['site','Locais de trabalho','SOAP ou contínuo em cada lugar','site']].map(([k,t,x,i])=>`<button class=tile data-a="nav:${k}"><span class=ico>${icon(i)}</span><b>${t}</b><small>${x}</small></button>`).join('')}</div>
  <div class=row>${b('guiaOk','Concluir','primary')}<small>Se preferir, comece com os textos prontos do NEXA.</small></div></section>`
 }
 // Conta sem nada salvo: convite no Início; quem acabou de criar a senha cai direto na tela.
@@ -688,8 +712,13 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'salvaExames':return salvaExames()
  case 'exOriginal':{const x={...(prefs.exames?.[exVar]||{})};delete x[i];prefs.exames={...prefs.exames,[exVar]:x};save();return shell()}
  case 'salvaCondutas':return salvaCondutas()
+ case 'salvaCombo':return salvaCombo()
+ case 'cbNova':lerCombo();comboRasc.push({k:uid(),n:'Frase minha',t:''});shell();sheets.get('Page').querySelector(`[data-cbtexto="${comboRasc.length-1}"]`)?.focus();return
+ case 'cbTira':lerCombo();comboRasc.splice(i,1);return shell()
+ case 'cbMove':{lerCombo();const m=i+Number(j);if(m>=0&&m<comboRasc.length)comboRasc.splice(m,0,...comboRasc.splice(i,1));return shell()}
+ case 'cbOriginal':comboRasc=COMBO.map(k=>({k,n:names[k],t:phrases[k]}));return shell()
  case 'cdMove':{lerRascunho();const o=rascunho.ordem,n=o.indexOf(i),m=n+Number(j);if(m<0||m>=o.length)return;o.splice(m,0,...o.splice(n,1));return shell()}
- case 'cdOriginal':if(!confirm('Voltar nomes, textos, ordem e combo ao original?'))return;delete prefs.condutas;delete prefs.combo;delete prefs.ordemCondutas;rascunho=null;save();return shell()
+ case 'cdOriginal':if(!confirm('Voltar nomes, textos e ordem ao original?'))return;delete prefs.condutas;delete prefs.ordemCondutas;rascunho=null;save();return shell()
  case 'guiaOk':prefs.guia=1;save();return navigate('home')
  case 'savePrefs':
    prefs.mode=$('pMode').value;prefs.copy=$('pCopy').value;prefs.caps=$('pCaps').value
@@ -747,7 +776,7 @@ const aberto=async(id,texto)=>{
  return {item,conta:c&&Number.isInteger(c.rev)&&safePrefs(c.base)?c:null}
 }
 async function load(id){
- reset();owner=id;ready=false;baseline=null;unavailable=false;prefs=blank();conta=null;gravado=null;ultima=0;contaNova=false;rascunho=null
+ reset();owner=id;ready=false;baseline=null;unavailable=false;prefs=blank();conta=null;gravado=null;ultima=0;contaNova=false;rascunho=null;comboRasc=null
  const gen=revision
  document.body.classList.remove('commercial41')
  if(!id)return
@@ -849,7 +878,7 @@ function prefsPage(){
  return heading('Preferências','Padrões para atendimentos sem local definido.')+`<section class="box stack"><label>Documentação<select id=pMode>${options(modes,prefs.mode)}</select></label>
  <label>Estilo de cópia<select id=pCopy>${options(copies,prefs.copy)}</select></label><label>Texto da documentação<select id=pCaps>${capsOptions(prefs.caps||'upper')}</select></label>${rad}
  <div class=row>${b('savePrefs','Salvar preferências','primary')}${b('go:site','Locais de trabalho')}${b('templates','Meus modelos')}</div>
- <h3>Exames físicos e condutas</h3><p>Edite os textos, a ordem e o combo de alta.</p><div class=row>${b('nav:exames','Editar exames físicos')}${b('nav:condutas','Editar condutas')}</div>
+ <h3>Exames físicos e condutas</h3><p>Edite os textos, a ordem e o combo de alta.</p><div class=row>${b('nav:exames','Editar exames físicos')}${b('nav:condutas','Editar condutas')}${b('nav:combo','Meu combo de alta')}</div>
  <h3>Ordem do exame físico</h3><div class=between>Global ${b('orderGlobal','Organizar','sm')}</div>
  ${prefs.sites.filter(s=>!s.archived).map(s=>`<div class=between><div>${esc(s.name)}<small>${validOrder(s.examOrder)?'Ordem própria':'Herda a ordem global'}</small></div>${b('orderSite:'+s.id,'Organizar','sm')}</div>`).join('')}
  <small>Preferências da sua conta, em qualquer computador. O local ativo é lembrado em cada computador. Os locais podem ter padrões próprios. Não inclua dados de pacientes.</small></section>
@@ -992,6 +1021,7 @@ function boot(){
   syncFields()
   const t=e.target
   if(t.dataset.comp)modify(Number(t.dataset.comp),t.value)
+  if(t.id==='cbInclui'&&t.value){lerCombo();const k=chaveCombo(t.value);comboRasc.push({k,n:sourceFor(k).label,t:sourceFor(k).text});return shell()}
   if(t.id==='variant'){variant=t.selectedIndex;render()}
   if(t.id==='vital'&&t.value!==d.f[6]){update(6,t.value.trim());depois()}
   if(t.dataset.extexto){const i=Number(t.dataset.extexto),v=t.value.trim().replace(/\s*\n\s*/g,' ');if(v!==linhaDe(i)){patch(7,()=>{if(v)d.exam[i]={geral:{Modelo:v}};else delete d.exam[i]});depois()}}
@@ -1036,10 +1066,10 @@ function boot(){
 // ───────── Casca Commercial 4.1 ─────────
 // Apresentação aprovada (menu, topo, início, atendimento, revisão) sobre os controles reais do aplicativo.
 // Nenhum controle clínico é recriado: gravação, Radar, transcrição, histórico e cópia continuam sendo os botões nativos.
-const pageTitles={home:'Início',mic:'Atendimento',history:'Histórico',library:'Biblioteca clínica',site:'Locais de trabalho',prefs:'Preferências',help:'Suporte',review:'Atendimento',exames:'Preferências',condutas:'Preferências',comecar:'Primeiros passos'}
+const pageTitles={home:'Início',mic:'Atendimento',history:'Histórico',library:'Biblioteca clínica',site:'Locais de trabalho',prefs:'Preferências',help:'Suporte',review:'Atendimento',exames:'Preferências',condutas:'Preferências',combo:'Preferências',comecar:'Primeiros passos'}
 const navOrder=['home','mic','history','library','site','prefs','help']
 const navIcon={home:'home',mic:'mic',history:'history',library:'library',site:'site',prefs:'prefs',help:'help'}
-const ownPages=['library','site','prefs','help','exames','condutas','comecar']
+const ownPages=['library','site','prefs','help','exames','condutas','combo','comecar']
 let page='',shellReady=false
 const homeOpen=()=>document.body.classList.contains('doctor-home-open')
 const phase=()=>document.body.dataset.r3Phase||''
@@ -1061,6 +1091,7 @@ function drawer(on){document.documentElement.classList.toggle('ce41-drawer',!!on
 function showPage(k){
  if(!ownPages.includes(k))return navigate(k)
  if(k!=='condutas')rascunho=null
+ if(k!=='combo')comboRasc=null
  page=k;closeBox();drawer(false);shell();scrollTo(0,0)
  const host=sheets.get('Page')?.host;if(host)host.scrollTop=0
 }
@@ -1136,7 +1167,7 @@ async function conclude(){
 }
 const radarOn=()=>{try{return gate()?.capability('radar')?!!(defaults().radar??gate().isOn()):false}catch{return false}}
 function sidebar(){
- const w=where(),on=w==='review'?'mic':['exames','condutas'].includes(w)?'prefs':w
+ const w=where(),on=w==='review'?'mic':['exames','condutas','combo'].includes(w)?'prefs':w
  const items=navOrder.map(k=>b('nav:'+k,pageTitles[k],k===on?'on':'',navIcon[k])).join('')
  const admin=privileged()?b('nav:admin','Auditoria e administração','','eye'):''
  const name=window.currentProf?.name||''
@@ -1156,6 +1187,7 @@ function pageHtml(k){
  if(k==='help')return helpPage()
  if(k==='exames')return examesPage()
  if(k==='condutas')return condutasPage()
+ if(k==='combo')return comboPage()
  if(k==='comecar')return comecarPage()
  return libraryPage()+toolsBox()
 }
