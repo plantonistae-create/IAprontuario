@@ -25,7 +25,7 @@ garganta:'dificuldade para respirar|dificuldade para engolir líquidos ou saliva
 ouvido:'inchaço ou vermelhidão atrás da orelha|dor de cabeça intensa|rigidez no pescoço|boca torta|tontura intensa|febre persistente',
 tontura:'desmaio|fraqueza ou fala enrolada|visão dupla|dificuldade para andar|dor de cabeça intensa|dor no peito ou palpitação|vômito com sangue ou fezes pretas',
 pa:'dor no peito|falta de ar|dor de cabeça intensa|alteração da visão|fraqueza ou fala enrolada|confusão',
-membro:'dor que aumenta mesmo com a medicação|dedos frios, roxos ou dormentes|perda de força ou de movimento|inchaço progressivo|febre|falta de ar',
+membro:'dor que aumenta mesmo com a medicação|dedos frios ou roxos ou dormentes|perda de força ou de movimento|inchaço progressivo|febre|falta de ar',
 pele:'vermelhidão que aumenta|febre ou calafrios|dor muito forte|bolhas ou área escura|saída de pus|confusão ou queda do estado geral',
 olho:'piora ou perda da visão|dor intensa no olho|dor de cabeça com vômitos|incômodo intenso com a luz|inchaço ao redor do olho|secreção com pus',
 sangramento:'sangramento que encharca um absorvente por hora|tontura ou desmaio|dor pélvica intensa|febre|suspeita de gravidez',
@@ -52,7 +52,7 @@ agitacao:'nova agitação ou agressividade|confusão|febre|corpo rígido|convuls
 exposicao:'febre|manchas na pele|vômitos após a medicação|pele ou olhos amarelados|dor pélvica|pensamentos de se machucar|risco à própria segurança',
 febread:'falta de ar|confusão ou sonolência|rigidez no pescoço|vômitos que não param|pouca urina|manchas na pele|pele ou olhos amarelados|febre persistente',
 gestante:'sangramento|perda de líquido|contrações regulares|redução dos movimentos do bebê|dor de cabeça intensa|alteração da visão|dor abdominal|febre|convulsão',
-queimadura:'febre|dor que aumenta|vermelhidão ao redor|pus ou mau cheiro|dedos frios, roxos ou dormentes|falta de ar ou rouquidão',
+queimadura:'febre|dor que aumenta|vermelhidão ao redor|pus ou mau cheiro|dedos frios ou roxos ou dormentes|falta de ar ou rouquidão',
 dente:'inchaço no rosto ou no pescoço|febre|dificuldade para abrir a boca|dificuldade para engolir ou respirar|dor que não melhora com a medicação',
 // Grupos usados só pelo CID (fora das 48 queixas)
 _resp:'piora da falta de ar|falta de ar em repouso|chiado que não melhora com a medicação|dor no peito|febre persistente ou que volta|tosse com sangue|confusão ou sonolência|lábios arroxeados',
