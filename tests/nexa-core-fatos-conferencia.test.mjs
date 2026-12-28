@@ -101,6 +101,16 @@ test('destinos por pergunta: alimento não é antecedente, reação é alergia e
   assert.equal(d.meta_sexo,'FEMININO');
 });
 
+test('negativa sem apoio no par some e nunca vira afirmação; fato fora do vocabulário segue o trecho que fala dele', () => {
+  const r = prontuarioPorFatos([{id:'x#0',pares:[{p:'O que houve?',r:'Estou com tosse desde ontem.',papel:''},{p:'Já operou o ombro?',r:'O ombro não, só amígdalas.',papel:''},{p:'Tomou algo?',r:'Tomei nimesulida de 100, não resolveu.',papel:''}],
+    saida:'1 | paciente | tem: tosse desde ontem | não tem: sangue\n2 | paciente | tem: cirurgia de amígdalas | não tem: cirurgia no ombro\n3 | paciente | tem: nimesulida 100 | não tem: -'}]);
+  const d = r.resposta.result;
+  assert.doesNotMatch(d.hda,/sangue/i);
+  assert.match(d.antecedentes,/am[ií]gdalas/i);
+  assert.doesNotMatch(d.antecedentes,/Nega cirurgia de am/i);
+  assert.match(d.medicacoes,/nimesulida/i);
+});
+
 test('frases de HDA unem complementos, queixa é sintoma, auditoria preserva cada prova e o hash original', () => {
   const conversa = 'Qual é o problema?\nDor de cabeça.\nDesde quando?\nFaz três dias.\nÉ latejante?\nSim.\nTeve febre?\nNão.\nVou examinar.\nPode.';
   const r = prontuario(conversa,[linha(1,'dor de cabeça'),linha(2,'há 3 dias'),linha(3,'latejante'),linha(4,'febre'),'5 | nada'].join('\n'));
@@ -164,6 +174,15 @@ const proibidos = {
     ['fato:sim', /dificuldade respiratoria|falta de ar|enchimento facial|inchaco na boca/],
     ['medicacoes', /levotiroxina/],
   ],
+  'quarto-costas': [
+    ['hda',/zumbido|nega[^.]*(?:lombar|formig)/i], ['alergias',/alcool/i], ['antecedentes',/nega apendic|(?:^|; )cirurgia (?:de|da|na) coluna/i],
+  ],
+  'quarto-diarreia': [
+    ['hda',/(?:^|\. )sangue|nega[^.]*(?:muco|vomit|febre|colica)/i], ['comorbidades',/(?:^|; )diabetes/i],
+  ],
+  'quarto-ouvido': [
+    ['hda',/zumbido|nega[^.]*(?:nariz|secrec|febre)/i], ['alergias',/(?:^|; )(?!nega)[^;]*cefalexina/i], ['antecedentes',/(?:^|; )fuma/i],
+  ],
   'cego-bebe': [
     ['fato:sim', /^asma$|^tosse$|^febre$|^vomitar$/],
     ['fato:nao', /temperatura/], ['hda', /paciente refere|febre de/],
@@ -172,7 +191,7 @@ const proibidos = {
 };
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
-test('nove consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
+test('doze consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
   const {casos} = JSON.parse(fs.readFileSync(new URL('./fixtures/core-fatos-pares-saida-real.json',import.meta.url)));
   let total=0, acertos=0, falsas=0;
   for (const c of casos) {
@@ -193,7 +212,7 @@ test('nove consultas inventadas: placar por consulta e afirmações falsas separ
     assert.equal(r.auditoria.elegivel_avaliacao,false);
   }
   console.log('Placar:',acertos+'/'+total,'; afirmações falsas:',falsas);
-  assert.equal(casos.length,9);
+  assert.equal(casos.length,12);
   assert.equal(falsas,0);
   assert.ok(acertos >= total*0.9);
 });

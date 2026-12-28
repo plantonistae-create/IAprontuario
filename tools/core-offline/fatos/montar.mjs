@@ -4,14 +4,14 @@ import { reviewMedicationVolume } from '../../../supabase/functions/_shared/nexa
 import { FACTS_AUDIT_VERSION, FactsOfflineAuditSchema } from '../../../core/schemas/radar-record.mjs';
 import { assertValid } from '../../../core/schemas/engine.mjs';
 import { sha256 } from '../../../core/lib/util.mjs';
-import { conferir, normal, numeros, provaMedicamento } from './conferir.mjs';
+import { conferir, normal, numeros, provaMedicamento, radicais } from './conferir.mjs';
 
 const AUSENTE = 'NÃO RELATADO NA CONSULTA';
 const base = () => Object.fromEntries(CAMPOS.map(k => [k, k === 'meta_idade_anos' ? '' : k === 'meta_sexo' ? 'INDETERMINADO' : AUSENTE]));
 const limpar = t => t.trim().replace(/[.;]+$/, '');
 const minuscula = t => t[0].toLocaleLowerCase('pt-BR') + t.slice(1);
 function queixa(f) {
-  const texto = limpar(f.fato).replace(/^(?:paciente refere |paciente relata |eu |estou com |sinto |tenho |minha |meu |um[a]? |apareceram |começou com )+/i,'')
+  const texto = limpar(f.fato).replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^(?:paciente refere |paciente relata |eu |estou com |sinto |tenho |minha |meu |um[a]? |apareceram |começou com )+/i,'')
     .replace(/^torceu o |^torci o /i,'torção do ').replace(/^garganta dolorosa/i,'dor de garganta')
     .split(/[,;.]|\b(?:desde|h[aá]|faz|ontem|hoje|anteontem|come[cç]ou|jogando|do lado|quando|que)(?=\s|$)/i)[0].trim().replace(/\s+(?:de|da|do|no|na|em|com|e|que|para)$/i,'');
   if (/^(?:ja |já )?(?:tem|faz|desde|ha|há|uma?|duas?|\d+)\b/i.test(texto)) return '';
@@ -22,9 +22,10 @@ const dose = /\b(?:mg|mcg|g|ml|ui|miligramas?|microgramas?|gramas?|mililitros?|g
 const horario = /(?:[àa] noite|(?:de|pela) manhã|[àa] tarde|(?:no|depois do) almoço|antes de dormir|de \d+ (?:em|e) \d+ horas|\d+ vezes ao dia)\b/i;
 function detalhe(f) {
   let t = limpar(f.fato).replace(/\b(?:desde )?anteontem\b/gi, 'há 2 dias');
-  if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/^torceu o pé/i,'torção do pé').replace(/^reclama (?:da|de) /i, 'queixa na ').replace(/^vomitou\b/i, 'vômitos').replace(/^(?:eu )?torci\b/i, 'torção de').replace(/^torção de o\b/i, 'torção do').replace(/lado esquerda/g, 'lado esquerdo');
+  if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/^torceu o pé/i,'torção do pé').replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^vomitou\b/i, 'vômitos').replace(/^(?:eu )?torci\b/i, 'torção de').replace(/^torção de o\b/i, 'torção do').replace(/lado esquerda/g, 'lado esquerdo');
   if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/\bcomeçou\b/gi, 'com início').replace(/\bcom fala muito\b/gi, 'ao falar bastante').replace(/\bcólica piora\b/gi, 'cólica com piora').replace(/\bevacuação líquida\b/gi, 'fezes líquidas');
-  if (f.valor === 'nao') return t.replace(/^nega\s+/i, '');
+  if (f.valor === 'nao') return t.replace(/^nega\s+/i, '').replace(/^bateu a cabeça/i,'batida na cabeça').replace(/^fumar?$|^fuma\b.*/i,'tabagismo')
+    .replace(/^vomit(?:ar|ou)$/i,'vômitos').replace(/^já teve isso antes$/i,'episódio semelhante anterior');
   if (f.tipo === 'sintoma' && /^(?:vai|irradia) até\b/i.test(f.trecho)) t = t.replace(/\blocalizada na\b/i, 'até a').replace(/\blocalizada no\b/i, 'até o');
   if (f.tipo === 'passado') {
     const lados = [...new Set(normal(f.trecho).match(/\b(?:direit[oa]|esquerd[oa])\b/g) || [])];
@@ -48,7 +49,12 @@ export function montar(conferencia) {
   const incluir = (campo, texto, fontes = []) => {
     frases.push({ campo, texto, fatos: fontes.map(f => f.id), provas: [...new Set(fontes.flatMap(f => f.provas))] });
   };
-  const positivos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim');
+  // Um sintoma já contido em outra frase não se repete no texto. Ele continua
+  // na auditoria, com a própria prova.
+  const quando = t => normal(t).match(/\b(?:anteontem|ontem|hoje|agora|quando|ao|sempre|desde|manha|tarde|noite|madrugada)\b/g) || [];
+  const contido = (a, b) => quando(a.fato).every(w => quando(b.fato).includes(w)) && [...radicais(a.fato)].every(w => radicais(b.fato).has(w)) && numeros(a.fato).every(n => numeros(b.fato).includes(n));
+  const positivos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim').filter((f, i, todos) =>
+    !todos.some((o, k) => k !== i && contido(f, o) && (!contido(o, f) || k < i)));
   const negativos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'nao');
   if (positivos.length) {
     const principal = positivos.find(f => queixa(f) && !/^(?:desde quando|ha quanto tempo|faz quanto tempo)/i.test(normal(f.pergunta || '')));
