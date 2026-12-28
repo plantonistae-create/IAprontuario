@@ -33,10 +33,16 @@ const kind=process.argv[2]||'chromium',largura=Number(process.argv[3])||1440,fot
   await a('Exam','custom:0').click();const tx=p.locator('#ce41Exam [data-extexto="0"]');await tx.fill('REG, desidratado +/4+');await tx.blur();await sleep(500);assert.match(await campo('exame_fisico'),/ESTADO GERAL: REG, DESIDRATADO/);await a('Exam','custom:0').click()
   await a('Exam','drop:3').click();assert.doesNotMatch(await campo('exame_fisico'),/CARDIO/)})
  await t('plano: combo de alta sem repetir, atestado com um toque, lista acompanha o texto',async()=>{
-  await a('Acts','combo').click();const x=await plano();assert.equal(x.split('\n').length,4,x);assert.match(x,/ALARME.*\n.*COMPREENS.*\n.*D[UÚ]VIDAS/);await a('Acts','combo').click();assert.equal(await plano(),x)
-  await a('Acts','act:9').click();assert.equal(await plano(),x)
+  await a('Acts','combo').click();const txt=p.locator('#ce41Panel #alarmeTxt');assert.match(await txt.inputValue(),/sangue nas fezes/,'sinais da hipótese do Radar');await foto('sinais-alarme')
+  await a('Panel','alTroca:0').click();assert.doesNotMatch(await txt.inputValue(),/sangue nas fezes/);await a('Panel','alPrazo:2').click()
+  await a('Panel','alOK').click();const x=await plano();assert.equal(x.split('\n').length,4,x);assert.match(x,/HIPÓTESE DIAGNÓSTICA.*\n.*VÔMITOS QUE NÃO PARAM, .*OU PIORA CLÍNICA, E REAVALIAÇÃO SE NÃO HOUVER MELHORA EM 48 HORAS\.\n.*COMPREENS/)
+  await a('Acts','combo').click();assert.equal(await plano(),x);await a('Acts','act:8').click();assert.equal(await plano(),x)
+  await a('Acts','undoAct').click();assert.doesNotMatch(await plano(),/ALARME|VÔMITOS/);await a('Acts','combo').click();await p.locator('#ce41Panel details summary').click();await p.locator('#ce41Panel #alarmeCid').fill('J06');await p.locator('#ce41Panel #alarmeAchados button').first().click();assert.match(await txt.inputValue(),/falta de ar/)
+  await p.locator('#ce41Panel details summary').click();await a('Panel','alSistema:0').click();assert.match(await txt.inputValue(),/fala enrolada/);await a('Panel','alGenerico').click();await foto('sinais-generico');await a('Panel','alOK').click();assert.match(await plano(),/EM CASO DE SINAIS DE ALARME OU PIORA CLÍNICA, E REAVALIAÇÃO EM CASO DE PERSISTÊNCIA/)
+  await a('Acts','undoAct').click();await a('Acts','combo').click();await p.locator('#ce41Panel #alarmeSalva').check();await txt.fill('meu sinal de teste, febre');await txt.press('Enter');assert.match(await plano(),/EM CASO DE MEU SINAL DE TESTE, FEBRE OU PIORA/)
+  await a('Acts','undoAct').click();await a('Acts','combo').click();assert.equal(await txt.inputValue(),'meu sinal de teste, febre','lembra o texto do médico');await a('Panel','alOK').click();const y=await plano()
   await a('Acts','act:7').click();await a('Panel','dias:2').click();assert.match(await plano(),/POR 2 DIA/)
-  await p.locator('#conductRecordText').fill(x);await sleep(600);assert.doesNotMatch(await p.evaluate(()=>document.getElementById('ce41Acts').shadowRoot.querySelector('.actlist, #act41').innerText),/POR 2 DIA/i);await foto('plano')})
+  await p.locator('#conductRecordText').fill(y);await sleep(600);assert.doesNotMatch(await p.evaluate(()=>document.getElementById('ce41Acts').shadowRoot.querySelector('.actlist, #act41').innerText),/POR 2 DIA/i);await foto('plano')})
  await t('avaliação: principal e complementares, CID separado, SOAP e contínuo',async()=>{
   await p.locator('#ce41Dx #dxBusca').fill('ivas');await p.locator('#ce41Dx #dxBusca').press('Enter');await p.locator('#ce41Dx #dxBusca').fill('cefal');await p.locator('#ce41Dx #dxBusca').press('Enter')
   assert.match(await campo('hipotese_diagnostica'),/IVAS[\s\S]*CEFALEIA/i);const d=await p.evaluate(()=>window.nexaClinicalBridge18101.diagnosticos());assert.equal(d.length,2);assert.ok(d[0].cid&&d[1].cid)
@@ -48,9 +54,9 @@ const kind=process.argv[2]||'chromium',largura=Number(process.argv[3])||1440,fot
   assert.match(await p.evaluate(()=>window.nexaContinuousSoap1811.composeSoap()),new RegExp('CID: '+d[1].cid+', '+d[0].cid))})
  await t('preferências: textos do médico valem no exame e no plano, e o combo é dele',async()=>{
   await nav('prefs');await a('Page','nav:exames').click();await p.fill('#ce41Page [data-edexame="0"]','Meu estado geral');await a('Page','salvaExames').click();await foto('meus-exames')
-  await a('Page','nav:prefs').click();await a('Page','nav:condutas').click();await p.locator('#ce41Page [data-edcond="9"] textarea').fill('Minhas duvidas');await a('Page','salvaCondutas').click();await foto('minhas-condutas')
+  await a('Page','nav:prefs').click();await a('Page','nav:condutas').click();await p.locator('#ce41Page [data-edcond="10"] textarea').fill('Minhas duvidas');await a('Page','salvaCondutas').click();await foto('minhas-condutas')
   await a('Page','nav:combo').click();await a('Page','cbNova').click();await p.locator('#ce41Page [data-cbtexto="3"]').fill('Entrego orientacoes por escrito');await a('Page','cbMove:3:-1').click();await p.locator('#ce41Page #cbInclui').selectOption({label:'Alta'});await a('Page','salvaCombo').click();await foto('meu-combo')
-  assert.deepEqual(await p.evaluate(()=>[...document.getElementById('ce41Page').shadowRoot.querySelectorAll('[data-cbtexto]')].map(x=>x.value.slice(0,12))),['ORIENTO RETO','PACIENTE REF','Entrego orie','Minhas duvid','CONCEDO ALTA'])
+  assert.deepEqual(await p.evaluate(()=>[...document.getElementById('ce41Page').shadowRoot.querySelectorAll('[data-cbtexto]')].map(x=>x.value.slice(0,12))),['ORIENTO HIPÓ','ORIENTO RETO','Entrego orie','Minhas duvid','CONCEDO ALTA'])
   await nav('mic');await sleep(900);assert.match(await a('Exam','normal:0').getAttribute('title'),/MEU ESTADO GERAL/i);assert.match(await a('Acts','combo').getAttribute('data-tip'),/ENTREGO ORIENTACOES POR ESCRITO\nMINHAS D[UÚ]VIDAS\nCONCEDO ALTA/i)})
  await t('primeiro acesso: a tela de personalizar existe e pode ser pulada',async()=>{
   await p.evaluate(()=>{});await nav('home');await sleep(600);assert.equal(await p.locator('#ce41Convite').count(),0,'quem já salvou não é convidado')})
