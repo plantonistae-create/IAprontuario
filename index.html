@@ -4335,7 +4335,7 @@ window.addEventListener('nexa:encounter-synced',()=>{void nexaCaptureFields('phy
 document.addEventListener('visibilitychange',()=>{if(document.hidden)grab('hidden')});
 window.addEventListener('pagehide',()=>grab('pagehide'));window.addEventListener('beforeunload',()=>grab('beforeunload'))})();   // server-confirmed autosave = a physician-reviewed state; recorded only when the content changed
 window.addEventListener('nexa:audio-backup-state',e=>{const d=e.detail||{};if(d.state==='verified'&&d.sessionId&&d.digest)void nexaCapture('audio_ref',{session_id:d.sessionId,manifest_digest:d.digest},d.encounterId)});
-function nexaCaptureHeader(){try{return window.nexaCaptureV516?.configured?.()||nexaCaptureAsk()||window.nexaTranscricao?.ativa()?{'x-nexa-capture-transcript':'1'}:{}}catch{return{}}}
+function nexaCaptureHeader(){try{return window.nexaCaptureV516?.configured?.()||nexaCaptureAsk()||window.nexaTranscricao?.permitida()?{'x-nexa-capture-transcript':'1'}:{}}catch{return{}}}
 /* S9.1: the local-only PILOT also sends the opt-in header (the deployed CORS allow-list already lists x-nexa-capture-transcript; verified against the hosted function). Non-pilot users: never sent. */
 function nexaCaptureAsk(){try{return nexaPilotActive()&&window.nexaCaptureV516?.localOnlyActive?.()===true}catch{return false}}
 function nexaEncounterHeader(){try{if(!nexaAuthorityScope())return{};const id=String(window.nexaEncounterAutosave18101?.currentEncounterId?.()||'');return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)?{'x-nexa-encounter-id':id}:{}}catch{return{}}}

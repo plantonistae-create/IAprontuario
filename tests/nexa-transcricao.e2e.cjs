@@ -13,7 +13,7 @@ const width=Number(process.argv[2])||1440,mobile=width<700
   await novoAtendimento(p)
   if(autorizada)await p.waitForFunction(()=>window.nexaTranscricao.ativa());else assert.equal(await p.evaluate(()=>window.nexaTranscricao.ativa()),false)
   assert.equal(/guarda da transcrição/.test(await p.evaluate(()=>document.getElementById('consent').closest('label').textContent)),autorizada)
-  await p.locator('#consent').check();await p.locator('#recBtn').click();await p.waitForFunction(()=>window.nexaRadarTransport.recording());await p.waitForTimeout(1200)
+  if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+width+autorizada+'.png'});await p.locator('#consent').check();await p.locator('#recBtn').click();await p.waitForFunction(()=>window.nexaRadarTransport.recording());await p.waitForTimeout(1200)
   await p.locator('#ce41EndProcess').click();await p.waitForFunction(()=>window.lastProcessedMeta?.originalNexaFields&&document.querySelector('[data-key=medicacoes] textarea').value)
   if(autorizada){await p.waitForFunction(()=>window.__t.length>0);const [a]=await p.evaluate(()=>window.__t);assert.match(a.p_texto,/FALA SINTÉTICA/);assert.match(a.p_consulta,/^[0-9a-f-]{36}$/)}
   else{await p.waitForTimeout(800);assert.equal(await p.evaluate(()=>window.__t.length),0);assert.equal(await p.evaluate(()=>window.__pediu),null)}

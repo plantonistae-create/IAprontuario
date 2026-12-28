@@ -2,26 +2,32 @@
  * O texto fica apenas na memória até a consulta existir no servidor; nunca vai para o disco deste computador, para o prontuário nem para o log. */
 (()=>{
 'use strict'
-let dono=null,ligada=false,conferida=false,enviando=false,textoOriginal=null
+let dono=null,ligada=false,conferida=false,enviando=false,avisado=false
 const fila=new Map(),conta=()=>String(window.currentProf?.id||'')
 const banco=()=>{try{return sb}catch{return null}}
 const ativa=()=>ligada&&!!dono&&dono===conta()
-/* Quem marca o consentimento precisa ver que a transcrição será guardada. */
+/* Quem marca o consentimento precisa ver que a transcrição será guardada. A tela remonta o rótulo: por isso a linha é conferida de novo a cada uso. */
+const caixa=()=>document.getElementById('consent'),rotulo=()=>caixa()?.closest('label')
 function aviso(){
- const span=document.getElementById('consent')?.closest('label')?.querySelector('span');if(!span)return
- textoOriginal??=span.textContent
- span.textContent=ativa()?'Confirmo que o paciente foi informado da gravação, do uso de inteligência artificial para documentar esta consulta e da guarda da transcrição para melhorar o NEXA, e concordou.':textoOriginal
+ const alvo=rotulo()?.querySelector('span'),linha=rotulo()?.querySelector('[data-nexa-transcricao]')
+ if(!ativa()){linha?.remove();return}
+ if(linha||!alvo)return
+ const nova=document.createElement('small');nova.dataset.nexaTranscricao='';nova.textContent='Inclui a guarda da transcrição completa por 180 dias, para melhorar o NEXA.';alvo.append(nova)
 }
+/* Só vale para o atendimento em que a caixa foi marcada com essa linha à vista. */
+const visivel=()=>{const l=rotulo()?.querySelector('[data-nexa-transcricao]');return !!l&&l.getClientRects().length>0}
+document.addEventListener('change',e=>{if(e.target===caixa())avisado=caixa().checked&&ativa()&&visivel()},true)
+const permitida=()=>ativa()&&avisado&&caixa()?.checked===true
 async function trocarConta(){
- const id=conta();if(id===dono&&(conferida||!id))return
- if(id!==dono){dono=id;ligada=conferida=false;fila.clear();aviso()}
+ const id=conta();if(id===dono&&(conferida||!id)){aviso();return}
+ if(id!==dono){dono=id;ligada=conferida=avisado=false;fila.clear();aviso()}
  if(!id)return
  try{const r=await banco().rpc('nexa_transcricao_ativa',{p_owner:id});if(dono===id&&!r.error){conferida=true;ligada=r.data===true}}catch{}
  aviso()
 }
 /* Tira o texto da resposta: nada mais no aplicativo passa a depender dele. */
 function receber(payload,consulta){
- const texto=payload?.transcript;if(typeof texto!=='string'||!ativa())return
+ const texto=payload?.transcript;if(typeof texto!=='string'||!permitida())return
  delete payload.transcript
  if(!texto.trim()||!consulta)return
  fila.set(consulta,{dono,texto,origem:payload.transcript_source||'server_transcription'});void enviar()
@@ -39,6 +45,7 @@ window.addEventListener('nexa:commercial-account',()=>void trocarConta())
 window.addEventListener('nexa:encounter-started',()=>void trocarConta())
 window.addEventListener('nexa:encounter-synced',()=>void enviar())
 window.addEventListener('online',()=>void enviar())
-window.nexaTranscricao=Object.freeze({ativa,receber,pendentes:()=>fila.size})
+window.nexaTranscricao=Object.freeze({ativa,permitida,receber,pendentes:()=>fila.size})
+new MutationObserver(()=>{if(ativa()&&caixa()&&!rotulo()?.querySelector('[data-nexa-transcricao]'))aviso()}).observe(document.body,{childList:true,subtree:true})
 void trocarConta()
 })()
