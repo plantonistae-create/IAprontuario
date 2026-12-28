@@ -116,7 +116,8 @@ test('negativa sem apoio no par some e nunca vira afirmação; fato fora do voca
   assert.doesNotMatch(d.hda,/sangue/i);
   assert.match(d.antecedentes,/am[ií]gdalas/i);
   assert.doesNotMatch(d.antecedentes,/Nega cirurgia de am/i);
-  assert.match(d.medicacoes,/nimesulida/i);
+  assert.match(d.hda,/nimesulida.*não resolveu/i);
+  assert.doesNotMatch(d.medicacoes,/nimesulida/i);
 });
 
 test('frases de HDA unem complementos, queixa é sintoma, auditoria preserva cada prova e o hash original', () => {
@@ -216,7 +217,7 @@ const proibidos = {
     ['hda',/nega[^.]*(?:sangr|dorm|dobrar)/i], ['comorbidades',/press/i], ['alergias',/anestesia/i],
   ],
   'quinto-asma': [
-    ['hda',/nega[^.]*(?:falta de ar|tosse)/i], ['alergias',/nega|remedio/i], ['comorbidades',/nega/i],
+    ['hda',/nega[^.]*(?:falta de ar|tosse)/i], ['medicacoes',/salbutamol/i], ['alergias',/nega|remedio/i], ['comorbidades',/nega/i],
   ],
   'quarto-costas': [
     ['hda',/zumbido|nega[^.]*(?:lombar|formig)/i], ['alergias',/alcool/i], ['antecedentes',/nega apendic|(?:^|; )cirurgia (?:de|da|na) coluna/i],
@@ -251,11 +252,14 @@ test('vinte e quatro consultas inventadas: placar por consulta e afirmações fa
   let total=0, acertos=0, falsas=0;
   for (const c of casos) {
     const r = prontuarioPorFatos(c.blocos), d = r.resposta.result;
-    const erros = medirTexto({esperado:{texto:c.esperado}},d);
+    // A tentativa de alívio relatada durante a queixa passa a ser HDA.
+    const criterios = c.esperado.map(e => c.id === 'quinto-asma' && e.campo === 'medicacoes' &&
+      e.tem?.startsWith('salbutamol') ? {...e,campo:'hda'} : e);
+    const erros = medirTexto({esperado:{texto:criterios}},d);
     const [n, minimo] = antes[c.id];
-    const antigos = n-medirTexto({esperado:{texto:c.esperado.slice(0,n)}},d).length;
+    const antigos = n-medirTexto({esperado:{texto:criterios.slice(0,n)}},d).length;
     assert.ok(antigos >= minimo, c.id+': perdeu pontos nos critérios originais');
-    assert.deepEqual(medirTexto({esperado:{texto:c.esperado.slice(n)}},d),[],c.id+': critérios novos');
+    assert.deepEqual(medirTexto({esperado:{texto:criterios.slice(n)}},d),[],c.id+': critérios novos');
     assert.ok(proibidos[c.id],c.id);
     const lista = [...c.esperado.filter(e => e.nao).map(e => [e.campo,new RegExp(e.nao,'i')]),...proibidos[c.id]];
     const encontradas = lista.filter(([campo,re]) => campo.startsWith('fato:') ?

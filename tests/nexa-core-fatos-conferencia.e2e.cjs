@@ -32,7 +32,7 @@ const { spawnSync } = require('node:child_process');
         { campo:'hda', tem:'^mae refere' }, { campo:'hda', tem:'pinicando' },
         { campo:'hda', tem:'nega[^.]*vomit' }, { campo:'medicacoes', tem:'vitamina d 2 gotas' },
         { campo:'comorbidades', nao:'lupus' }, { campo:'alergias', tem:'nega' },
-        { campo:'medicacoes', tem:'pirona.*15 gotas' }, { campo:'medicacoes', nao:'(?<!\\[)dipirona' },
+        { campo:'hda', tem:'fez uso de[^.]*pirona[^.]*(?:15|quinze) gotas' }, { campo:'medicacoes', nao:'(?<!\\[)dipirona' },
       ] },
     };
     const casos = join(pasta,'casos.json');

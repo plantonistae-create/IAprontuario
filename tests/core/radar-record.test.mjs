@@ -231,3 +231,20 @@ test('auditoria offline de fatos preserva tempo ligado e termo clínico incerto 
   hda[1].provas.pop();
   assert.equal(validateFactsOfflineAudit(recuperado).ok,false);
 });
+
+test('auditoria offline de fatos conserva a resposta corrigida e a anterior na serialização', async () => {
+  const { validateFactsOfflineAudit } = await import('../../core/schemas/radar-record.mjs');
+  const { prontuarioPorFatos } = await import('../../tools/core-offline/fatos/montar.mjs');
+  const r = prontuarioPorFatos([
+    { id:'inventado#0', pares:'1 P: Teve febre? R: Sim.', saida:'1 | paciente | tem: febre | não tem: -' },
+    { id:'inventado#1', pares:'1 P: Teve febre? R: Na verdade, não.', saida:'1 | paciente | tem: - | não tem: febre' },
+  ]);
+  const recuperado = JSON.parse(JSON.stringify(r.auditoria));
+  assert.equal(validateFactsOfflineAudit(recuperado).ok,true);
+  const frase = recuperado.frases.find(f => f.campo === 'hda' && /Nega febre/.test(f.texto));
+  assert.deepEqual(frase.provas,['Teve febre?','Sim.','Na verdade, não.']);
+  assert.deepEqual(recuperado.fatos.filter(f => frase.fatos.includes(f.id)).map(f => f.valor),['sim','nao']);
+  assert.ok(recuperado.avisos.some(a => a.fatos?.length === 2 && a.provas.includes('Na verdade, não.')));
+  frase.provas.splice(1,1);
+  assert.equal(validateFactsOfflineAudit(recuperado).ok,false);
+});

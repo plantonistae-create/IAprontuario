@@ -18,6 +18,7 @@ function nominal(t) {
     .replace(/^(?:caí|cai|caiu)(?=\s|$)/i,'queda').replace(/^(?:escorreguei|escorregou)\b/i,'escorregão')
     .replace(/^(?:cortei|cortou)\s+(os?|as?)\b/i,(_,a) => 'corte '+em(a))
     .replace(/^(?:bati|bateu)\s+(?:com\s+)?(os?|as?)\b/i,(_,a) => 'batida '+em(a))
+    .replace(/^(?:torci|torceu)$/i,'torção')
     .replace(/^(?:torci|torceu)\s+(os?|as?)\b/i,(_,a) => 'torção d'+a.toLowerCase())
     .replace(/^travei\b/i,'travou').replace(/^tropecei\b/i,'tropeçou');
 }
@@ -51,11 +52,11 @@ function terceiraPessoa(t, f) {
     }
     if (!literal(frase)) return frase;
     // Se não souber conjugar uma fala literal, conserva as palavras entre aspas.
-    const nominal = /^(?:[oa]s?|uma?|\d+|dor|febre|tosse|dedo|lado|corte|sangue|xixi|h[aá]|faz)\b/i.test(frase);
+    const nominal = /^(?:[oa]s?|uma?|\d+|dor|febre|tosse|enjoo|cansaço|dedo|lado|corte|sangue|xixi|h[aá]|faz)\b/i.test(frase);
     const primeiraPessoa = /^eu\b/i.test(frase) || /(?:ei|[uú]i|[ií]|ç[oô])$/i.test(verbo);
     const incerta = inicio && !nominal && normal(limpar(f.trecho)) === normal(frase) &&
       (f.origem === 'regra' || /[oíi]$/i.test(verbo) && frase.includes(' '));
-    return primeiraPessoa || incerta ? '“'+frase+'”' : frase;
+    return primeiraPessoa && !nominal || incerta ? '“'+frase+'”' : frase;
   };
   const texto = converter(t);
   if (texto.startsWith('“')) return texto;
@@ -89,9 +90,27 @@ function detalhe(f) {
 // fechamento e os campos vazios são convenções do contrato, sem fato clínico.
 export function montar(conferencia) {
   const { transcricao, mae, acompanhante } = conferencia;
-  const fatos = conferencia.fatos.filter(f => !conferencia.interrompidos.has(f.id));
+  const historia = conferencia.corrigidos;
+  const ordem = f => historia.get(f.id)?.[0] || f.id;
+  const ativos = conferencia.fatos.filter(f => !conferencia.interrompidos.has(f.id)).sort((a,b) => ordem(a)-ordem(b));
+  const repetidos = new Map(), alvosDeTempo = new Set(conferencia.tempos.values());
+  const fatos = ativos.filter(f => {
+    if (conferencia.tempos.has(f.id) || alvosDeTempo.has(f.id) || conferencia.falasIncertas.has(f.id)) return true;
+    const anterior = ativos.find(a => a.id !== f.id && ordem(a) < ordem(f) && a.tipo === f.tipo &&
+      a.valor === f.valor && normal(a.fato) === normal(f.fato) && !conferencia.tempos.has(a.id) && !conferencia.falasIncertas.has(a.id));
+    if (!anterior) return true;
+    if (!repetidos.has(anterior.id)) repetidos.set(anterior.id,[]);
+    repetidos.get(anterior.id).push(f.id);
+    return false;
+  });
+  const fontesDe = fontes => {
+    const ids = new Set(fontes.map(f => f.id));
+    for (const id of ids) for (const outro of [...(historia.get(id) || []), ...(repetidos.get(id) || [])]) ids.add(outro);
+    return conferencia.fatos.filter(f => ids.has(f.id));
+  };
   const cru = base(), frases = [], avisos = [...conferencia.avisos];
   const incluir = (campo, texto, fontes = []) => {
+    fontes = fontesDe(fontes);
     frases.push({ campo, texto, fatos: fontes.map(f => f.id), provas: [...new Set(fontes.flatMap(f => f.provas))] });
   };
   // Um sintoma já contido em outra frase não se repete no texto. Ele continua
@@ -108,10 +127,20 @@ export function montar(conferencia) {
     quando(a.fato).every(w => quando(b.fato).includes(w)) && [...palavras(a,b)].every(w => palavras(b,a).has(w)) && numeros(a.fato).every(n => numeros(b.fato).includes(n));
   const comTempo = new Set(conferencia.tempos.values());
   const positivos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim').filter((f, i, todos) =>
-    !todos.some((o, k) => k !== i && !comTempo.has(f.id) && contido(f, o) && (!contido(o, f) || comTempo.has(o.id) || k < i)));
+    !todos.some((o, k) => k !== i && !historia.has(f.id) && !comTempo.has(f.id) && contido(f, o) && (!contido(o, f) || comTempo.has(o.id) || k < i)));
   const negativos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'nao');
   if (positivos.length) {
-    const principal = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim').find(f => !conferencia.tempos.has(f.id) && !conferencia.falasIncertas.has(f.id) && queixa(f) && !/^(?:desde quando|ha quanto tempo|faz quanto tempo)/i.test(normal(f.pergunta || '')));
+    const candidatos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim' && !conferencia.tratamentos.has(f.id) &&
+      !conferencia.tempos.has(f.id) && !conferencia.falasIncertas.has(f.id) && queixa(f) &&
+      !/^(?:desde quando|ha quanto tempo|faz quanto tempo)/i.test(normal(f.pergunta || '')));
+    const primeiro = candidatos[0];
+    const posicao = f => {
+      const palavras = [...normal(f.trecho).matchAll(/[a-z]+/g)];
+      const rs = radicais(queixa(f));
+      return palavras.find(p => rs.has(p[0].slice(0,4)))?.index ?? Infinity;
+    };
+    const principal = primeiro && candidatos.filter(f => f.pedaco === primeiro.pedaco && f.linha === primeiro.linha)
+      .sort((a,b) => posicao(a)-posicao(b))[0];
     incluir('queixa_principal', principal ? queixa(principal) : AUSENTE, principal ? [principal] : []);
     const sujeito = conferencia.sujeitoHda || (mae ? 'Mãe' : acompanhante ? 'Acompanhante' : 'Paciente');
     for (const [i,f] of positivos.entries()) {
@@ -120,8 +149,8 @@ export function montar(conferencia) {
         const anterior = frases.find(a => a.campo === 'hda' && a.fatos.includes(alvo));
         if (anterior) {
           anterior.texto = anterior.texto.replace(/\.$/,'')+', '+f.fato+'.';
-          anterior.fatos.push(f.id);
-          anterior.provas = [...new Set([...anterior.provas,...f.provas])];
+          anterior.fatos.push(...fontesDe([f]).map(a => a.id));
+          anterior.provas = [...new Set([...anterior.provas,...fontesDe([f]).flatMap(a => a.provas)])];
         } else incluir('hda','Tempo informado: '+f.fato+'.',[f]);
         continue;
       }
@@ -140,13 +169,13 @@ export function montar(conferencia) {
       const t = /^(?:vai para|irradia)/i.test(normal(f.pergunta || '')) && /^vai para /i.test(f.trecho) ? limpar(f.trecho).replace(/^vai para /i,'com irradiação para ') : detalhe(f);
       const texto = i === 0 ? minuscula(t) : t[0].toUpperCase()+t.slice(1);
       const complemento = /^(?:qual (?:o )?dedo|qual (?:a )?m[aã]o|qual (?:o )?lado|desde quando|ha quanto tempo|faz quanto tempo|qual dos dois|e (?:latej|apert|continua)|esta (?:latej|apert)|vai para|melhorou|piora|quanto deu|como e|de 0 a 10|de zero a dez|doi para|tosse seca ou)/i.test(normal(f.pergunta || ''));
-      if (i > 0 && complemento) {
+      if (i > 0 && complemento && !conferencia.tratamentos.has(f.id)) {
         const anterior = frases.filter(a => a.campo === 'hda').at(-1);
         anterior.texto = anterior.texto.replace(/\.$/,'')+', '+minuscula(t)+'.';
-        anterior.fatos.push(f.id);
-        anterior.provas = [...new Set([...anterior.provas,...f.provas])];
+        anterior.fatos.push(...fontesDe([f]).map(a => a.id));
+        anterior.provas = [...new Set([...anterior.provas,...fontesDe([f]).flatMap(a => a.provas)])];
       } else {
-        const convertido = t !== limpar(f.fato) && [...verbos.values()].some(v => normal(t) === normal(v) || normal(t).startsWith(normal(v)+' '));
+        const convertido = conferencia.tratamentos.has(f.id) || t !== limpar(f.fato) && [...verbos.values()].some(v => normal(t) === normal(v) || normal(t).startsWith(normal(v)+' '));
         incluir('hda', (i === 0 ? sujeito+(convertido ? ' ' : /^(?:ele|ela)\b/i.test(t) ? ' refere que ' : ' refere ') : '')+texto+'.', [f]);
       }
     }
@@ -165,8 +194,8 @@ export function montar(conferencia) {
         if (anterior && anteriorFato?.pedaco === f.pedaco && anteriorFato.linha === f.linha-1 &&
             fatos.filter(a => a.tipo === 'remedio' && a.pedaco === f.pedaco && a.linha === f.linha-1).length === 1) {
           anterior.texto = anterior.texto.replace(/ \(dose não informada\)$/,'')+', '+minuscula(detalhe(f));
-          anterior.fatos.push(f.id);
-          anterior.provas = [...new Set([...anterior.provas,...f.provas])];
+          anterior.fatos.push(...fontesDe([f]).map(a => a.id));
+          anterior.provas = [...new Set([...anterior.provas,...fontesDe([f]).flatMap(a => a.provas)])];
         }
         continue;
       }
@@ -210,7 +239,7 @@ export function montar(conferencia) {
       // Preserve as frases anteriores se o ajuste alterar o campo.
       avisos.push({ motivo: 'Campo alterado pela revisão: ' + campo, fatos: partes.flatMap(f => f.fatos) });
       for (const f of partes) audit.splice(audit.indexOf(f), 1);
-      audit.push({ campo, texto: docs[campo], fatos: [], provas: [] });
+      audit.push({ campo, texto: docs[campo], fatos: [...new Set(partes.flatMap(f => f.fatos))], provas: [...new Set(partes.flatMap(f => f.provas))] });
     }
   }
   const resposta = { schema_version: TEXT_API_CONTRACT, result: docs };

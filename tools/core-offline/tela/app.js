@@ -187,15 +187,25 @@ function mostrarResultado(r) {
     grupos.get(grupo).push(aviso);
   }
   $('avisos').hidden = !grupos.size && !detalhes.length;
-  for (const [grupo, avisos] of grupos) {
+  const mostrarLista = (pai, avisos) => {
     const ul = elemento('ul');
-    for (const a of avisos) ul.append(elemento('li', a));
-    $('lista-avisos').append(elemento('h3', grupo), ul);
+    for (const a of avisos.slice(0, 3)) ul.append(elemento('li', a));
+    pai.append(ul);
+    if (avisos.length > 3) {
+      const d = elemento('details'), restantes = elemento('ul');
+      d.append(elemento('summary', 'Ver mais'), restantes);
+      for (const a of avisos.slice(3)) restantes.append(elemento('li', a));
+      pai.append(d);
+    }
+  };
+  for (const [grupo, avisos] of grupos) {
+    $('lista-avisos').append(elemento('h3', grupo));
+    mostrarLista($('lista-avisos'), avisos);
   }
   if (detalhes.length) {
-    const d = elemento('details'), ul = elemento('ul');
-    d.append(elemento('summary', 'Detalhes da conferência (' + detalhes.length + ')'), ul);
-    for (const a of detalhes) ul.append(elemento('li', a));
+    const d = elemento('details');
+    d.append(elemento('summary', 'Detalhes da conferência (' + detalhes.length + ')'));
+    mostrarLista(d, detalhes);
     $('lista-avisos').append(d);
   }
 }

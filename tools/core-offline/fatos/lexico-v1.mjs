@@ -20,7 +20,7 @@ export const MEDICAMENTOS = [
   'enoxaparina', 'heparina', 'clopidogrel', 'apixabana', 'dabigatrana',
   'amiodarona', 'digoxina', 'metoprolol', 'bisoprolol', 'valsartana', 'olmesartana',
   'clortalidona', 'glimepirida', 'gliclazida', 'dapagliflozina', 'empagliflozina',
-  'claritromicina', 'clindamicina', 'metronidazol', 'nitrofurantoina', 'levofloxacino',
+  'claritromicina', 'clindamicina', 'metronidazol', 'nitrofurantoina', 'levofloxacino', 'norfloxacino',
   'doxiciclina', 'gentamicina', 'aciclovir', 'fluconazol', 'nistatina',
   'ipratropio', 'montelucaste', 'desloratadina', 'fexofenadina', 'dexclorfeniramina',
   'simeticona', 'loperamida', 'lactulose', 'domperidona', 'colchicina', 'alopurinol',
