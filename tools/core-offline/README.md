@@ -103,3 +103,24 @@ O E2E usa executáveis falsos, a chamada real do comando e as regras fixas reais
 - **Exportação:** JSON e Markdown locais, sem exportação clínica, envio, assinatura ou alteração dos contratos de captura e direitos existentes.
 - **Core:** usa o esquema de documentação e o formato do corpo de resposta vigente. O ensaio ao vivo também usa o formato de evento do site e o núcleo guiado, com os históricos de respostas reconhecidas convertidos pelo `buildGuidedRecord` ao esquema `RadarGuidedRecordSchema`. Os históricos ao vivo e final são distintos, com o mesmo ID fictício de consulta, texto livre minimizado e respostas sem validação médica. Os tempos e o áudio são artefatos do ensaio. Exame, sinais vitais e avaliação pertencem ao médico. A inferência de papéis é experimental e não equivale à confirmação médica. A identificação acústica, medição com modelos reais, integração do transporte local, autenticação, cabeçalhos e captura autorizada são lacunas. O ensaio ao vivo guarda os eventos e resultados parciais por trecho para investigação, com retomada manual a partir do WAV original.
 - Gate C, flags, site, infraestrutura de dados e versão de publicação seguem sob as regras do proprietário.
+
+## Prontuário por fatos com prova
+
+```sh
+/tmp/nbin/node tools/core-offline/ensaio.mjs tools/core-offline/casos-longos.json --fatos
+```
+
+O modo opcional compara a consulta inteira com a extração em pedaços de cerca de oito linhas, preservando as perguntas e respostas juntas. Há uma só transcrição e uma só carga do modelo por caso. Cada entrada recebe sua instrução própria; os critérios e as falas de referência ficam fora do modelo. O texto final é montado por regras, validado pelo contrato existente e passa por `ajustar` e `revisar`.
+
+`pedidos.jsonl` e `gerado.jsonl` guardam as entradas e saídas na ordem da execução. `fatos-cru.json`, `fatos-ajustado.json`, `fatos-revisao.json` e `fatos-resposta-site.json` guardam os resultados dessa opção. `fatos-audit.json` guarda os fatos aceitos, as provas originais, o vínculo com cada frase, os descartes e os avisos de cobertura, além do resumo criptográfico da transcrição. A auditoria tem esquema próprio no módulo de esquemas do Core, restrito a desenvolvimento com consultas inventadas. Os avisos indicam o que conferir, inclusive a história familiar.
+
+As regras são conservadoras. Uma prova textual não confirma quem falou nem garante interpretação clínica. Uma resposta de saúde sem fato aceito gera aviso; o vocabulário e a interpretação de correções são limitados, sobretudo quando a transcrição perde palavras. O prontuário por fatos não é integrado à captura ou ao transporte clínico, e a exportação clínica continua desativada. Os arquivos do ensaio permitem conferência e recuperação manual dos resultados. Nenhum caso é elegível para avaliação formal ou treino.
+
+Testes focados locais (sem modelos):
+
+```sh
+/tmp/nbin/node --test tests/nexa-core-fatos.test.mjs
+/tmp/nbin/node --test --test-name-pattern='auditoria offline de fatos' tests/core/radar-record.test.mjs
+```
+
+O E2E `tests/nexa-core-fatos.e2e.cjs` usa processos falsos e a chamada real do CLI, com o sandbox e a medição do macOS.

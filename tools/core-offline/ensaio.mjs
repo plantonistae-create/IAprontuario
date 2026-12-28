@@ -7,6 +7,8 @@ import { documentationSchema, TEXT_API_CONTRACT, validateCoreTextResponse } from
 import { funcoes, markdown } from './relatorio.mjs';
 import { quemFalou, comPapeis, medirQuemFalou } from './quem-falou.mjs';
 import { lerWav, somarRuido, niveisRuido } from './wav.mjs';
+import { separar } from './fatos/pedacos.mjs';
+import { prontuarioPorFatos } from './fatos/montar.mjs';
 
 const aqui = fileURLToPath(new URL('.', import.meta.url));
 const lab = join(homedir(), 'nexa-core-lab');
@@ -130,6 +132,8 @@ function erros(regras, obter) {
   });
 }
 
+export const medirTexto = (caso, docs) => erros(caso.esperado.texto, e => normal(docs[e.campo]));
+
 function lerDocumentacao(linha, id, caso) {
   if (linha?.id !== id || typeof linha.texto !== 'string') throw new Error('Resposta local sem o caso esperado.');
   caso.saida_modelo = linha.texto;
@@ -159,11 +163,11 @@ function respostaSite(docs, revisao, transcript, cfg) {
   };
 }
 
-export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identificar = false, ruido = null }) {
+export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identificar = false, ruido = null, fatos = false }) {
   if (ruido !== null && !Object.hasOwn(niveisRuido, ruido)) throw Error('Escolha ruído leve ou forte.');
   validarCasos(casos);
   const rel = { schema: 'nexa-core-offline/1', sintetico: true, elegivel_avaliacao: false, elegivel_treino: false,
-    classe: 'desenvolvimento', identificar, ruido, funcoes, casos: [] };
+    classe: 'desenvolvimento', identificar, ruido, ...(fatos ? { fatos: true } : {}), funcoes, casos: [] };
   const salvar = () => {
     gravar(join(pasta, 'relatorio.json'), rel);
     fs.writeFileSync(join(pasta, 'relatorio.md'), markdown(rel));
@@ -213,42 +217,80 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
         fs.writeFileSync(arq('transcricao-com-papeis.txt'), texto);
         pedidos.push({ id: c.id + '-com-papeis', resto: texto });
       }
-      etapa = 'prontuario';
-      // Mesmo prefixo, mesmo modelo, uma carga para as duas entradas.
-      const prefixo = fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
-        '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
-      fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo }), ...pedidos.map(p => JSON.stringify(p))].join('\n') + '\n');
-      rodar('prontuario', cfg.python, [join(aqui, '../core-texto-local/gerar.py'), cfg.modelo, arq('pedidos.jsonl'), arq('gerado.jsonl')]);
-      const gerados = fs.readFileSync(arq('gerado.jsonl'), 'utf8').trim().split('\n');
-      if (gerados.length !== pedidos.length) throw Error('Quantidade de respostas fora do esperado.');
-      for (const [i, pedido] of pedidos.entries()) {
-        const variante = i > 0;
-        const resultado = variante ? (r.com_quem_falou = { campos_nao_atendidos: [...campos] }) : r;
-        const nome = base => arq(variante ? 'com-papeis-' + base : base);
-        const passo = base => variante ? base + '_com_papeis' : base;
+      const pedacos = fatos ? separar(r.transcricao).map((conversa, i) => ({ id: c.id + '#' + i, conversa })) : [];
+      let gerados = [];
+      try {
+        etapa = 'prontuario';
+        // Mesmo prefixo, mesmo modelo, uma carga para as duas entradas.
+        const prefixo = fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
+          '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
+        const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao.txt'), 'utf8') : '';
+        // Instruções distintas no mesmo processo: o modo inteiro mantém exatamente
+        // seu pedido usual, e todos os pedaços usam a instrução de fatos.
+        const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: prefixoFatos + p.conversa }))] : pedidos;
+        fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo: fatos ? '' : prefixo }), ...entradas.map(p => JSON.stringify(p))].join('\n') + '\n');
+        rodar('prontuario', cfg.python, [join(aqui, '../core-texto-local/gerar.py'), cfg.modelo, arq('pedidos.jsonl'), arq('gerado.jsonl')]);
+        gerados = fs.readFileSync(arq('gerado.jsonl'), 'utf8').trim().split('\n');
+        if (gerados.length !== entradas.length) throw Error('Quantidade de respostas fora do esperado.');
+        for (const [i, pedido] of pedidos.entries()) {
+          const variante = i > 0;
+          const resultado = variante ? (r.com_quem_falou = { campos_nao_atendidos: [...campos] }) : r;
+          const nome = base => arq(variante ? 'com-papeis-' + base : base);
+          const passo = base => variante ? base + '_com_papeis' : base;
+          try {
+            etapa = passo('prontuario');
+            const docs = lerDocumentacao(JSON.parse(gerados[i]), pedido.id, resultado);
+            resultado.core_text_cru = envelope(docs);
+            resultado.texto_cru_erros = medirTexto(c, docs);
+            gravar(nome('cru.json'), resultado.core_text_cru);
+            resultado.campos_nao_atendidos = [...campos];
+            // A normalização de origem recebe a fala original. Os papéis
+            // estimados servem ao modelo e à revisão consultiva.
+            rodar(passo('ajustar'), process.execPath, [join(aqui, 'etapa-texto.mjs'), 'ajustar', nome('cru.json'), arq('transcricao.txt'), nome('ajustado.json')]);
+            const ajustado = validateCoreTextResponse(ler(nome('ajustado.json')));
+            resultado.core_text_ajustado = envelope(ajustado);
+            resultado.texto_erros = medirTexto(c, ajustado);
+            resultado.campos_nao_atendidos = [...new Set(resultado.texto_erros.map(e => e.campo))];
+            rodar(passo('revisar'), process.execPath, [join(aqui, 'etapa-texto.mjs'), 'revisar', nome('ajustado.json'), arq(variante ? 'transcricao-com-papeis.txt' : 'transcricao.txt'), nome('revisao.json')]);
+            const revisao = ler(nome('revisao.json'));
+            if (!Array.isArray(revisao?.avisos) || !Array.isArray(revisao.medication_review?.alerts) ||
+              typeof revisao.medication_review.requires_review !== 'boolean') throw new Error('Revisão inválida.');
+            resultado.revisao = revisao;
+            resultado.resposta_site = respostaSite(ajustado, revisao, r.transcricao, cfg);
+            gravar(nome('resposta-site.json'), resultado.resposta_site);
+          } catch (e) {
+            resultado.erro = { etapa, mensagem: e.message };
+          }
+        }
+      } catch (e) {
+        r.erro = { etapa, mensagem: e.message };
+      }
+      if (fatos) {
+        const v = r.por_fatos = {};
         try {
-          etapa = passo('prontuario');
-          const docs = lerDocumentacao(JSON.parse(gerados[i]), pedido.id, resultado);
-          resultado.core_text_cru = envelope(docs);
-          resultado.texto_cru_erros = erros(c.esperado.texto, e => normal(docs[e.campo]));
-          gravar(nome('cru.json'), resultado.core_text_cru);
-          resultado.campos_nao_atendidos = [...campos];
-          // A normalização de origem recebe a fala original. Os papéis
-          // estimados servem ao modelo e à revisão consultiva.
-          rodar(passo('ajustar'), process.execPath, [join(aqui, 'etapa-texto.mjs'), 'ajustar', nome('cru.json'), arq('transcricao.txt'), nome('ajustado.json')]);
-          const ajustado = validateCoreTextResponse(ler(nome('ajustado.json')));
-          resultado.core_text_ajustado = envelope(ajustado);
-          resultado.texto_erros = erros(c.esperado.texto, e => normal(ajustado[e.campo]));
-          resultado.campos_nao_atendidos = [...new Set(resultado.texto_erros.map(e => e.campo))];
-          rodar(passo('revisar'), process.execPath, [join(aqui, 'etapa-texto.mjs'), 'revisar', nome('ajustado.json'), arq(variante ? 'transcricao-com-papeis.txt' : 'transcricao.txt'), nome('revisao.json')]);
-          const revisao = ler(nome('revisao.json'));
-          if (!Array.isArray(revisao?.avisos) || !Array.isArray(revisao.medication_review?.alerts) ||
-            typeof revisao.medication_review.requires_review !== 'boolean') throw new Error('Revisão inválida.');
-          resultado.revisao = revisao;
-          resultado.resposta_site = respostaSite(ajustado, revisao, r.transcricao, cfg);
-          gravar(nome('resposta-site.json'), resultado.resposta_site);
+          etapa = 'prontuario_fatos';
+          const saidas = gerados.slice(pedidos.length).map(JSON.parse);
+          if (saidas.length !== pedacos.length || saidas.some((s, i) => s.id !== pedacos[i].id || typeof s.texto !== 'string')) throw Error('Respostas dos pedaços fora do esperado.');
+          etapa = 'conferir_montar_fatos';
+          const t0 = performance.now();
+          const audit = prontuarioPorFatos(pedacos.map((p, i) => ({ ...p, saida: saidas[i].texto })));
+          r.etapas[etapa] = { sucesso: true, segundos: Number(((performance.now() - t0) / 1000).toFixed(3)) };
+          gravar(arq('fatos-audit.json'), audit.auditoria);
+          gravar(arq('fatos-cru.json'), audit.cru);
+          gravar(arq('fatos-ajustado.json'), audit.resposta);
+          gravar(arq('fatos-revisao.json'), audit.revisao);
+          v.core_text_cru = audit.cru;
+          v.core_text_ajustado = audit.resposta;
+          v.texto_cru_erros = medirTexto(c, audit.cru.result);
+          v.texto_erros = medirTexto(c, audit.resposta.result);
+          v.campos_nao_atendidos = [...new Set(v.texto_erros.map(e => e.campo))];
+          v.revisao = audit.revisao;
+          v.contagem = { pedacos: pedacos.length, aceitos: audit.auditoria.fatos.length, descartes: audit.auditoria.descartes.length, avisos: audit.auditoria.avisos.length };
+          v.geracao_segundos = saidas.every(s => typeof s.segundos === 'number') ? saidas.reduce((n, s) => n + s.segundos, 0) : null;
+          v.resposta_site = respostaSite(audit.resposta.result, audit.revisao, r.transcricao, cfg);
+          gravar(arq('fatos-resposta-site.json'), v.resposta_site);
         } catch (e) {
-          resultado.erro = { etapa, mensagem: e.message };
+          v.erro = { etapa, mensagem: e.message };
         }
       }
     } catch (e) {
@@ -262,14 +304,15 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
 
 function main() {
   const args = process.argv.slice(2);
-  let entrada, identificar = false, ruido = null;
+  let entrada, identificar = false, ruido = null, fatos = false;
   while (args.length) {
     const arg = args.shift();
     if (arg === '--quem-falou') identificar = true;
+    else if (arg === '--fatos') fatos = true;
     else if (arg === '--ruido') ruido = Object.hasOwn(niveisRuido, args[0]) ? args.shift() : 'leve';
     else if (arg.startsWith('--ruido=')) ruido = arg.slice('--ruido='.length);
     else if (!arg.startsWith('--') && !entrada) entrada = arg;
-    else throw Error('Uso: ensaio.mjs [casos.json] [--quem-falou] [--ruido=leve|forte]');
+    else throw Error('Uso: ensaio.mjs [casos.json] [--quem-falou] [--fatos] [--ruido=leve|forte]');
   }
   if (ruido !== null && !Object.hasOwn(niveisRuido, ruido)) throw Error('Escolha ruído leve ou forte.');
   const casos = validarCasos(ler(resolve(entrada || join(aqui, 'casos.json'))));
@@ -285,8 +328,8 @@ function main() {
     fs.writeFileSync(join(pasta, 'relatorio.md'), markdown(r));
     throw e;
   }
-  const rel = ensaiar({ casos, pasta, cfg, identificar, ruido });
-  const concluidos = rel.casos.filter(c => !c.erro && !c.com_quem_falou?.erro).length;
+  const rel = ensaiar({ casos, pasta, cfg, identificar, ruido, fatos });
+  const concluidos = rel.casos.filter(c => !c.erro && !c.com_quem_falou?.erro && (!fatos || c.por_fatos?.resposta_site)).length;
   if (concluidos !== casos.length) process.exitCode = 1;
   console.log(concluidos + '/' + casos.length + ' casos concluídos. Leia relatorio.md.');
 }

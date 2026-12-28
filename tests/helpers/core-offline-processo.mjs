@@ -21,6 +21,9 @@ if (etapa === 'audio') {
 } else if (etapa === 'transcricao') {
   const prefixo = args[args.indexOf('-of') + 1];
   let texto = 'Uso levotiroxina, vinte e cinco microgramas. Não tive febre.';
+  if (!basename(prefixo).startsWith('trecho-') && fs.readFileSync(args[1], 'utf8').startsWith('{')) {
+    texto = JSON.parse(fs.readFileSync(args[1], 'utf8')).conversaFatosFalsa;
+  }
   if (basename(prefixo).startsWith('trecho-')) {
     const n = Number(basename(prefixo).split('-').at(-1));
     const wav = fs.readFileSync(args[args.indexOf('-f') + 1]);
@@ -32,10 +35,26 @@ if (etapa === 'audio') {
   }
   fs.writeFileSync(prefixo + '.json', JSON.stringify({
     params: { language: 'pt', translate: false },
-    transcription: [{ text: texto }],
+    transcription: texto.split('\n').map(text => ({ text })),
   }));
 } else {
   const [prefixo, ...pedidos] = fs.readFileSync(args[2], 'utf8').trim().split('\n').map(JSON.parse);
+  if (prefixo.prefixo === '') {
+    const { conversaFatosFalsa } = JSON.parse(fs.readFileSync(join(args[1], 'fatos-falsos.json'), 'utf8'));
+    const instrucao = fs.readFileSync(new URL('../../tools/core-offline/fatos/instrucao.txt', import.meta.url), 'utf8');
+    const [inteiro, ...pedacos] = pedidos;
+    if (!inteiro.resto.endsWith(conversaFatosFalsa) || pedacos.length < 2 || pedacos.map(p => p.resto.slice(instrucao.length)).join('\n') !== conversaFatosFalsa ||
+      pedacos.some((p, i) => p.id !== inteiro.id + '#' + i || !p.resto.startsWith(instrucao)) || pedidos.some(p => Object.keys(p).join(',') !== 'id,resto' || p.resto.includes('Referência inventada'))) throw Error('Pedidos dos fatos incorretos.');
+    const docs = { queixa_principal: 'Dor no peito', hda: 'Dor no peito.', comorbidades: 'NÃO RELATADO NA CONSULTA', antecedentes: 'NÃO RELATADO NA CONSULTA', medicacoes: 'NÃO RELATADO NA CONSULTA', alergias: 'NÃO RELATADO NA CONSULTA', meta_sexo: 'INDETERMINADO', meta_idade_anos: '' };
+    const saidas = pedacos.map(p => ({ id: p.id, segundos: 0.1, texto: [
+      p.resto.slice(instrucao.length).includes('Estou com dor no peito desde ontem.') ? 'sintoma | sim | dor no peito desde ontem | Estou com dor no peito desde ontem.' : '',
+      p.resto.slice(instrucao.length).includes('Uso levotiroxina') ? 'remedio | sim | levotiroxina 25 mcg pela manhã | Uso levotiroxina, vinte e cinco microgramas pela manhã.' : '',
+      p.resto.slice(instrucao.length).includes('45 anos.') ? 'idade | sim | 45 anos | 45 anos.' : '',
+    ].filter(Boolean).join('\n') || 'nada' }));
+    fs.writeFileSync(args[3], [{ id: inteiro.id, texto: JSON.stringify(docs), segundos: 0.1 }, ...saidas].map(x => JSON.stringify(x)).join('\n') + '\n');
+    console.log('memória máxima MB 12');
+    process.exit(0);
+  }
   const texto = 'Uso levotiroxina, vinte e cinco microgramas. Não tive febre.';
   if (!prefixo.prefixo || pedidos.length < 1 || pedidos.length > 2 || pedidos[0].resto !== texto ||
       pedidos.some(p => Object.keys(p).join(',') !== 'id,resto') ||

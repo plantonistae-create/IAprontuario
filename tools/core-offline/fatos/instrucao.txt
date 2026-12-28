@@ -1,7 +1,7 @@
 Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:
 tipo | sim ou não | fato curto | trecho copiado
 
-tipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número).
+tipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).
 "não" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.
 trecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.
 Junte a resposta curta com a pergunta: "Teve febre?" "Não." = sintoma | não | febre | Não.

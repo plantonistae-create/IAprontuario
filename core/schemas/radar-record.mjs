@@ -140,3 +140,51 @@ export const RadarGuidedRecordSchema = defineSchema({
   },
 });
 export const validateRadarGuidedRecord = (o) => validate(RadarGuidedRecordSchema, o);
+
+// Auditoria do ensaio local de documentação por fatos. Registro separado do
+// Radar consultivo, aceito apenas para consultas inventadas de desenvolvimento.
+// A cadeia clínica e a captura do Radar continuam com os contratos anteriores.
+export const FACTS_AUDIT_VERSION = 'nexa-core-offline-facts-audit-v1';
+const TextoFato = { type: 'string', maxLength: 20000 };
+const RefFato = { type: 'integer', min: 1 };
+const RefsFatos = { type: 'array', items: RefFato };
+const ProvasFatos = { type: 'array', items: T(20000) };
+const FatoOfflineSchema = defineSchema({ nested: true, name: 'offline-fact', version: 'nexa-core-offline-fact-v1', fields: {
+  id: RefFato, tipo: { type: 'enum', values: ['sintoma', 'doenca', 'passado', 'remedio', 'alergia', 'familia', 'idade', 'sexo'] },
+  valor: { type: 'enum', values: ['sim', 'nao'] }, fato: T(20000), origem: { type: 'enum', values: ['modelo', 'regra'] },
+  pedaco: T(200), linha: RefFato, trecho: T(20000), pergunta: TN(20000), provas: { ...ProvasFatos, minItems: 1 },
+  confirmado_pelo_medico: { type: 'boolean', equals: false },
+} });
+const FraseOfflineSchema = defineSchema({ nested: true, name: 'offline-fact-sentence', version: 'nexa-core-offline-fact-sentence-v1', fields: {
+  campo: { type: 'enum', values: ['queixa_principal', 'hda', 'comorbidades', 'antecedentes', 'medicacoes', 'alergias', 'meta_sexo', 'meta_idade_anos'] },
+  texto: TextoFato, fatos: RefsFatos, provas: ProvasFatos,
+} });
+const DescarteOfflineSchema = defineSchema({ nested: true, name: 'offline-fact-rejection', version: 'nexa-core-offline-fact-rejection-v1', fields: {
+  pedaco: T(200), linha: T(20000), motivo: T(500),
+} });
+const AvisoOfflineSchema = defineSchema({ nested: true, name: 'offline-fact-notice', version: 'nexa-core-offline-fact-notice-v1', fields: {
+  motivo: T(20000), pedaco: { ...T(200), required: false }, linha: { ...RefFato, required: false },
+  trecho: { ...T(20000), required: false }, fatos: { ...RefsFatos, required: false }, provas: { ...ProvasFatos, required: false },
+} });
+export const FactsOfflineAuditSchema = defineSchema({ name: 'offline-facts-audit', version: FACTS_AUDIT_VERSION, fields: {
+  sintetico: { type: 'boolean', equals: true }, classe: { type: 'string', equals: 'desenvolvimento' },
+  elegivel_avaliacao: { type: 'boolean', equals: false }, elegivel_treino: { type: 'boolean', equals: false },
+  confirmado_pelo_medico: { type: 'boolean', equals: false }, transcricao_sha256: { type: 'sha256' },
+  fatos: { type: 'array', items: { type: 'schema', schema: FatoOfflineSchema } },
+  frases_cruas: { type: 'array', items: { type: 'schema', schema: FraseOfflineSchema } },
+  frases: { type: 'array', items: { type: 'schema', schema: FraseOfflineSchema } },
+  descartes: { type: 'array', items: { type: 'schema', schema: DescarteOfflineSchema } },
+  avisos: { type: 'array', items: { type: 'schema', schema: AvisoOfflineSchema } },
+}, refine(o, err) {
+  const fatos = new Map(o.fatos.map(f => [f.id, f]));
+  if (fatos.size !== o.fatos.length) err('fatos', 'DUPLICATE_FACT');
+  o.fatos.forEach((f, i) => { if (!f.provas.includes(f.trecho) || f.pergunta && !f.provas.includes(f.pergunta)) err(`fatos[${i}].provas`, 'MISSING_EVIDENCE'); });
+  for (const campo of ['frases', 'frases_cruas', 'avisos']) o[campo].forEach((f, i) => {
+    if ((f.fatos || []).some(id => !fatos.has(id))) err(`${campo}[${i}].fatos`, 'UNKNOWN_FACT');
+    if (f.provas && campo !== 'avisos') {
+      const provas = new Set((f.fatos || []).flatMap(id => fatos.get(id)?.provas || []));
+      if (f.provas.some(p => !provas.has(p)) || [...provas].some(p => !f.provas.includes(p))) err(`${campo}[${i}].provas`, 'EVIDENCE_MISMATCH');
+    }
+  });
+} });
+export const validateFactsOfflineAudit = o => validate(FactsOfflineAuditSchema, o);

@@ -66,3 +66,25 @@ export const casoFalso = {
     texto: [{ campo: 'medicacoes', tem: 'levotiroxina.*25 mcg' }, { campo: 'hda', tem: 'nega febre' }],
   },
 };
+
+export const conversaFatosFalsa = [
+  'O que está sentindo?', 'Estou com dor no peito desde ontem.',
+  'Teve febre?', 'Não.', 'Teve tosse?', 'Não.',
+  'Tem alguma comorbidade?', 'Não.', 'Usa algum medicamento?',
+  'Uso levotiroxina, vinte e cinco microgramas pela manhã.',
+  'Já passou por cirurgia?', 'Nunca.', 'Qual a sua idade?', '45 anos.',
+].join('\n');
+export const casoFatosFalso = {
+  id: 'inventado-fatos-teste',
+  falas: [{ quem: 'paciente', texto: 'Referência inventada que não entra no modelo.' }],
+  esperado: { transcricao: [{ tipo: 'sintoma', tem: 'dor no peito' }], texto: [
+    { campo: 'hda', tem: 'dor no peito' }, { campo: 'hda', tem: 'nega febre e tosse' },
+    { campo: 'medicacoes', tem: 'levotiroxina.*25 mcg' }, { campo: 'meta_idade_anos', tem: '^45$' },
+  ] },
+};
+export function prepararFalsosFatos(pasta) {
+  const env = prepararFalsos(pasta);
+  fs.writeFileSync(env.NEXA_WHISPER_MODEL, JSON.stringify({ conversaFatosFalsa }));
+  fs.writeFileSync(join(env.NEXA_TEXT_MODEL, 'fatos-falsos.json'), JSON.stringify({ conversaFatosFalsa }));
+  return { ...env, NEXA_PATHS: join(pasta, 'ausente.txt') };
+}
