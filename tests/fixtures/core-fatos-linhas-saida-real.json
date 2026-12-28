@@ -1,0 +1,520 @@
+{
+ "classe": "desenvolvimento",
+ "origem": "consultas inventadas lidas por voz de computador; saída do modelo local; nunca para treino nem avaliação",
+ "casos": [
+  {
+   "id": "novo-urina",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "ard|disur|urin|xixi"
+    },
+    {
+     "campo": "hda",
+     "tem": "ard|disuria"
+    },
+    {
+     "campo": "hda",
+     "tem": "2 dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*sangue|nega[^.]*hematuria"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:costas|lombar)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao alta|hipertens"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "diabet"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "rim|renal|hemodi"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "losartana[^,;]*50|losartana.*cinquenta"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "metformina.*(?:850|oitocent)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "sulfa"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "cesar"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^58$"
+    }
+   ],
+   "pedacos": [
+    {
+     "id": "novo-urina/novo-urina#0",
+     "numerado": "1 Bom dia, pode sentar. O que te trouxe hoje?\n2 Bom dia, é que está ardendo muito para fazer xixi, desde anteontem.\n3 E está indo mais vezes ao banheiro?\n4 Nossa, toda hora, e sai só um pouquinho.\n5 Percebeu sangue na urina?\n6 Não, sangue não, só está com um cheiro forte.\n7 Teve febre?\n8 Não.",
+     "saida": "sintoma | sim | ardor ao urinar desde anteontem | 2  \nsintoma | sim | frequência urinária aumentada | 3  \nsintoma | sim | urina com cheiro forte | 6  \nsintoma | não | febre | 7"
+    },
+    {
+     "id": "novo-urina/novo-urina#1",
+     "numerado": "1 Dor nas costas?\n2 Também não.\n3 Algum corrimento?\n4 Não, nada disso.\n5 Já teve infecção de urina antes?\n6 Tive uma no ano passado, tratei em casa mesmo.\n7 A senhora tem alguma doença?\n8 Tenho pressão alta e diabetes.",
+     "saida": "sintoma | não | dor nas costas | 2  \nsintoma | não | corrimento | 4  \npassado | sim | infecção de urina no ano passado | 6  \ndoenca | sim | pressão alta e diabetes | 8"
+    },
+    {
+     "id": "novo-urina/novo-urina#2",
+     "numerado": "1 E toma o quê?\n2 Losartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.\n3 Tem alergia a algum remédio?\n4 Sufá, fiquei toda empolada quando tomei.\n5 Já operou alguma coisa?\n6 Fiz duas cesáreas.\n7 Está grávida ou com atraso?\n8 Não, já passei da menopausa.",
+     "saida": "remedio | sim | losartana 50 mg de manhã e noite | 2  \nremedio | sim | metformina 850 no almoço | 2  \nalergia | sim | reação a sufá | 4  \npassado | sim | duas cesáreas | 6  \nidade | sim | já passou da menopausa | 8"
+    },
+    {
+     "id": "novo-urina/novo-urina#3",
+     "numerado": "1 Quantos anos a senhora tem?\n2 58.\n3 Alguém na família com problema de rim?\n4 Minha irmã faz hemodiálise.\n5 Certo.\n6 Vou pedir o exame de urina.\n7 Tá bom, doutor.",
+     "saida": "idade | sim | 58 | 2\nfamilia | sim | irmã com insuficiência renal | 4"
+    }
+   ]
+  },
+  {
+   "id": "novo-tornozelo",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "tornozelo|torc|entorse|pe "
+    },
+    {
+     "campo": "queixa_principal",
+     "nao": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "nao": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "1 dia|ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "incha|edema"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:6|seis)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*formigamento"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "asma"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "5 anos|cinco anos"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "salbutamol"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^24$"
+    }
+   ],
+   "pedacos": [
+    {
+     "id": "novo-tornozelo/novo-tornozelo#0",
+     "numerado": "1 Oi, tudo bem? Me fala o que aconteceu.\n2 Eu torci o pé jogando bola ontem à noite.\n3 Qual dos dois?\n4 O direito, não, minha nossa, o esquerdo.\n5 Virou para dentro ou para fora?\n6 Para dentro, e na hora eu ouvi um estalo.\n7 Conseguiu pisar depois?\n8 Consegui dar uns passos, mas mancando.",
+     "saida": "sintoma | sim | torceu o pé esquerdo ontem à noite | 2  \nsintoma | sim | dor com estalo no pé esquerdo | 6  \nsintoma | sim | dificuldade de caminhar após o acidente | 8"
+    },
+    {
+     "id": "novo-tornozelo/novo-tornozelo#1",
+     "numerado": "1 Enchou?\n2 Enchou bastante do lado de fora.\n3 De 0 a 10, quanto dói?\n4 Os 6 quando piso, parado quase não dói.\n5 Bateu a cabeça?\n6 Não.\n7 Está com formigamento no pé?\n8 Não, está normal.",
+     "saida": "sintoma | sim | dor de 6 quando pisa | 4  \nsintoma | sim | dor quase não presente em repouso | 4  \npassado | sim | acidente com batida na cabeça | 6  \nsintoma | não | formigamento no pé | 8"
+    },
+    {
+     "id": "novo-tornozelo/novo-tornozelo#2",
+     "numerado": "1 Já tinha machucado esse pé antes?\n2 Quebrei esse tornozelo faz 5 anos, usei gesso.\n3 Tem algum problema de saúde?\n4 Tenho asma, mas está controlada.\n5 Usa bombinha?\n6 Só quando ataca, ou salbutamol.\n7 Tomou alguma coisa para a dor?\n8 Tomei um ibuprofeno de 600 hoje cedo e ajudou.",
+     "saida": "sintoma | sim | dor no pé | 1  \npassado | sim | quebra de tornozelo com gesso há 5 anos | 2  \ndoenca | sim | asma controlada | 4  \nremedio | sim | salbutamol | 6  \nremedio | sim | ibuprofeno 600 de manhã | 8"
+    },
+    {
+     "id": "novo-tornozelo/novo-tornozelo#3",
+     "numerado": "1 Alergia a medicamento?\n2 Que eu saiba, nenhuma.\n3 Fuma?\n4 Não.\n5 Qual a sua idade?\n6 24.\n7 Vamos fazer um raio-x, então.\n8 Beleza, obrigado.",
+     "saida": "alergia | sim | nenhuma | 2  \nidade | sim | 24 | 6"
+    }
+   ]
+  },
+  {
+   "id": "novo-crianca",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "^(?:mae|acompanhante) refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "1 dia|ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "39|trinta e nove"
+    },
+    {
+     "campo": "hda",
+     "tem": "garganta"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|duas) (?:vezes|episod)|vomit"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*tosse"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*diarreia"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "lupus"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "vitamina d"
+    },
+    {
+     "campo": "alergias",
+     "tem": "leite"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "bronquiolite"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^2$"
+    }
+   ],
+   "pedacos": [
+    {
+     "id": "novo-crianca/novo-crianca#0",
+     "numerado": "1 Oi, mãe. O que está acontecendo com ela?\n2 Doutor, ela está com febre desde ontem e não quer comer nada.\n3 Quanto deu a febre?\n4 Trinta e nove e meio de madrugada. Dei de pirona e baixou.\n5 Quantas gotas?\n6 Quinze gotas.\n7 Ela está tossindo?\n8 Não, tosse não, mas reclama da garganta.",
+     "saida": "sintoma | sim | febre desde ontem | 2  \nsintoma | sim | febre de 39,5 graus | 4  \nsintoma | sim | perda de apetite | 2  \nremedio | sim | pirona | 4  \nsintoma | sim | reclama da garganta | 8"
+    },
+    {
+     "id": "novo-crianca/novo-crianca#1",
+     "numerado": "1 Vomitou?\n2 Vomitou duas vezes hoje.\n3 Diarreia?\n4 Não.\n5 Apareceu mancha no corpo?\n6 Não ouvi nenhuma.\n7 Está fazendo xixi direitinho?\n8 Está, a fralda está pesada como sempre.",
+     "saida": "sintoma | sim | vômito duas vezes hoje | 2  \nsintoma | não | diarreia | 4  \nsintoma | não | mancha no corpo | 6  \npassado | sim | xixi direitinho, fralda pesada | 8"
+    },
+    {
+     "id": "novo-crianca/novo-crianca#2",
+     "numerado": "1 Ela tem alguma doença?\n2 Não, é saudável, eu que tenho lúpus.\n3 Usa algum remédio todo dia?\n4 Só vitamina D, duas gotas.\n5 Alergia?\n6 Há o leite de vaca, da diarreia nela.\n7 Já ficou internada?\n8 Ficou, com quatro meses, por bronquiolite.",
+     "saida": "doenca | sim | lúpus | 2  \nremedio | sim | vitamina D 2 gotas | 4  \nalergia | sim | leite de vaca causa diarreia | 6  \npassado | sim | internação por bronquiolite | 8"
+    },
+    {
+     "id": "novo-crianca/novo-crianca#3",
+     "numerado": "1 Quantos anos ela tem?\n2 Dois anos.\n3 Alguém doente em casa?\n4 O irmão dela teve garganta inflamada semana passada.\n5 Vou examinar a garganta dela.\n6 Tá bom.",
+     "saida": "idade | sim | 2 anos | 2  \nfamilia | sim | irmão com garganta inflamada | 4"
+    }
+   ]
+  },
+  {
+   "id": "inedito-garganta",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "garganta|odinofag"
+    },
+    {
+     "campo": "hda",
+     "tem": "3 dias|tres dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "engol|odinofag|deglut"
+    },
+    {
+     "campo": "hda",
+     "tem": "38[.,]8|trinta e oito e oito"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*tosse"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:nariz|coriza|escorr)"
+    },
+    {
+     "campo": "hda",
+     "tem": "caroco|linfonod|nodul"
+    },
+    {
+     "campo": "hda",
+     "nao": "amigdalite"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "nega|nenhum|sem"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "anticoncep"
+    },
+    {
+     "campo": "alergias",
+     "tem": "penicilina"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "vesicula|colecist"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^31$"
+    }
+   ],
+   "pedacos": [
+    {
+     "id": "inedito-garganta/inedito-garganta#0",
+     "numerado": "1 Boa noite. Qual é o problema?\n2 Boa noite. Minha garganta está me matando, faz três dias.\n3 Dói para encolher?\n4 Dói demais, até água.\n5 Febre você teve?\n6 Tive, chegou a 38 e 8 ontem.\n7 E tosse?\n8 Tosse não o tenho.",
+     "saida": "sintoma | sim | garganta dolorosa há três dias | 2  \nsintoma | sim | dor intensa que chega a água | 4  \nsintoma | sim | febre de 38,8 ontem | 6  \nsintoma | sim | dor ao encolher | 3"
+    },
+    {
+     "id": "inedito-garganta/inedito-garganta#1",
+     "numerado": "1 Nariz escorrendo?\n2 Nem isso.\n3 Senti o caroço no pescoço?\n4 Senti sim, dos dois lados.\n5 Está conseguindo beber líquido?\n6 Pouco, mas estou.\n7 Toma remédio de uso contínuo?\n8 Só o anticoncepcional.",
+     "saida": "sintoma | sim | nariz escorrendo | 1  \nsintoma | sim | caroço no pescoço dos dois lados | 4  \nsintoma | sim | dificuldade para beber líquido | 5  \nremedio | sim | anticoncepcional | 8"
+    },
+    {
+     "id": "inedito-garganta/inedito-garganta#2",
+     "numerado": "1 Tomou alguma coisa para isso?\n2 Dipirona de 1 grama, umas três vezes ontem.\n3 Tem alguma alergia?\n4 A penicilina, me deu falta de ar quando era criança.\n5 Doença crônica, alguma?\n6 Nenhuma.\n7 Cirurgia?\n8 Tirei a vesícula em 2020.",
+     "saida": "remedio | sim | dipirona 1 grama 3 vezes ontem | 2  \nalergia | sim | penicilina causa falta de ar | 4  \npassado | sim | cirurgia da vesícula em 2020 | 8"
+    },
+    {
+     "id": "inedito-garganta/inedito-garganta#3",
+     "numerado": "1 Idade?\n2 31.\n3 Alguém perto de você está assim?\n4 Meu namorado teve a migdalite na semana retrasada.\n5 Abre a boca para eu ver, por favor.\n6 Tá.",
+     "saida": "idade | sim | 31 | 2"
+    }
+   ]
+  },
+  {
+   "id": "inedito-peito",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "peito|torac"
+    },
+    {
+     "campo": "hda",
+     "tem": "2 horas|duas horas"
+    },
+    {
+     "campo": "hda",
+     "tem": "braco esquerdo"
+    },
+    {
+     "campo": "hda",
+     "tem": "suou|suor|sudorese|suei|suar"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:suou|suor|sudorese)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:falta de ar|dispneia)"
+    },
+    {
+     "campo": "hda",
+     "tem": "enjoo|nausea"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:enjoo|nausea)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*v[oô]mit"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao|hipertens"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "colesterol|dislip"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "infarto"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "enalapril.*(?:20|vinte)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "sinvastatina.*(?:40|quarenta)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega|nenhum"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^63$"
+    }
+   ],
+   "pedacos": [
+    {
+     "id": "inedito-peito/inedito-peito#0",
+     "numerado": "1 Pode falar, o que o senhor está sentindo?\n2 Um aperto no peito, doutor, começou faz umas duas horas.\n3 Vai para algum lugar?\n4 Vai para o braço esquerdo.\n5 Estava fazendo o quê?\n6 Subindo a escada do prédio.\n7 Melhorou quando parou?\n8 Aliviou um pouco, mas não o passou.",
+     "saida": "sintoma | sim | aperto no peito começou duas horas atrás | 2  \nsintoma | sim | aperto no peito vai para o braço esquerdo | 4  \nsintoma | sim | aperto no peito piora com atividade física | 6  \nsintoma | sim | aperto no peito melhora um pouco ao parar | 8"
+    },
+    {
+     "id": "inedito-peito/inedito-peito#1",
+     "numerado": "1 Suou frio?\n2 Suei bastante.\n3 Falta de ar?\n4 Não, respirar está bem.\n5 Náusea, vômito?\n6 Enjoo sim, vomitar não.\n7 Já teve isso antes?\n8 Nunca.",
+     "saida": "sintoma | sim | suor frio | 2  \nsintoma | sim | enjoo | 6  \npassado | não | histórico de sintomas | 8"
+    },
+    {
+     "id": "inedito-peito/inedito-peito#2",
+     "numerado": "1 Tem pressão alta, diabetes, colesterol?\n2 Pressão e colesterol, diabetes não.\n3 O que toma?\n4 Enala prio de 20, uma vez por dia, e sim vastatina de 40 à noite.\n5 Tomas?\n6 Tomava, parei faz um ano.\n7 Alergia?\n8 Nenhuma.",
+     "saida": "sintoma | sim | pressão alta | 1  \nsintoma | sim | colesterol alto | 1  \ndoenca | sim | diabetes | 1  \nremedio | sim | enala prio 20 uma vez por dia | 4  \nremedio | sim | vastatina 40 à noite | 4  \npassado | sim | tomava remédio faz um ano | 6  \nfamilia | nada  \nalergia | nada  \nhabito | nada  \nidade | nada"
+    },
+    {
+     "id": "inedito-peito/inedito-peito#3",
+     "numerado": "1 O senhor fuma?\n2 Fumo maço por dia há 30 anos.\n3 Alguém na família com infarto?\n4 Meu pai morreu de infarto com 52.\n5 Quantos anos o senhor tem?\n6 63.\n7 Vamos fazer um eletro agora.\n8 Certo.\n9 Certo.",
+     "saida": "habito | sim | fumo maço por dia | 2  \nidade | sim | 63 anos | 6"
+    }
+   ]
+  },
+  {
+   "id": "inedito-cabeca",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "cabeca|cefaleia"
+    },
+    {
+     "campo": "queixa_principal",
+     "nao": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "latej|puls"
+    },
+    {
+     "campo": "hda",
+     "tem": "luz|fotofob"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:luz|fotofob)"
+    },
+    {
+     "campo": "hda",
+     "tem": "vomit"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*vis"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*fraqueza"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "enxaqueca"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "hipotireo"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "propranolol.*(?:40|quarenta)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "dipirona"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "nega|nunca|sem"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^37$"
+    }
+   ],
+   "pedacos": [
+    {
+     "id": "inedito-cabeca/inedito-cabeca#0",
+     "numerado": "1 Oi, me conta.\n2 Estou com uma dor de cabeça forte do lado direito desde cedo.\n3 É latejante ou aperta?\n4 Lateja.\n5 A luz incomoda?\n6 Incomoda muito, e barulho também.\n7 Vomitou?\n8 Vomitei uma vez.",
+     "saida": "sintoma | sim | dor de cabeça forte do lado direito desde cedo | 2  \nsintoma | sim | dor de cabeça latejante | 4  \nsintoma | sim | dor de cabeça incomodada por luz e barulho | 6  \nsintoma | sim | náusea com vômito uma vez | 8"
+    },
+    {
+     "id": "inedito-cabeca/inedito-cabeca#1",
+     "numerado": "1 Alteração na visão?\n2 Não.\n3 Fraqueza em braço ou perna?\n4 Também não.\n5 Febre, rigidez no pescoço?\n6 Não, nenhum dos dois.\n7 Costuma ter dor de cabeça?\n8 Tenho enxaqueca desde a adolescência.",
+     "saida": "sintoma | não | alteração na visão | 2  \nsintoma | não | fraqueza em braço ou perna | 4  \nsintoma | não | febre ou rigidez no pescoço | 6  \nsintoma | sim | enxaqueca desde a adolescência | 8"
+    },
+    {
+     "id": "inedito-cabeca/inedito-cabeca#2",
+     "numerado": "1 Bateu a cabeça recentemente?\n2 Não o bati.\n3 Usa alguma medicação?\n4 Propranolol, 40 miligramas, duas vezes ao dia.\n5 Tomou algo hoje?\n6 Tomei naratriptana, mas vomitei logo depois.\n7 Alergia a alguma coisa?\n8 Dipirona, minha boca inchou.",
+     "saida": "sintoma | sim | batida na cabeça recentemente | 1  \npassado | sim | trauma recente (batida na cabeça) | 1  \nremedio | sim | propranolol 40 mg duas vezes ao dia | 4  \nremedio | sim | naratriptana tomado hoje | 6  \nalergia | sim | dipirona causa inchaço na boca | 8"
+    },
+    {
+     "id": "inedito-cabeca/inedito-cabeca#3",
+     "numerado": "1 Já fez cirurgia?\n2 Nunca fiz.\n3 Pode estar grávida?\n4 Não, ouzo de um.\n5 Sua idade?\n6 Trinta e sete.\n7 E a sua mãe, tem enxaqueca também?\n8 Tem, e hipotireoidismo.",
+     "saida": "passado | não | cirurgia | 2  \nidade | sim | 37 | 6  \nfamilia | sim | mãe com enxaqueca e hipotireoidismo | 8"
+    }
+   ]
+  }
+ ]
+}
