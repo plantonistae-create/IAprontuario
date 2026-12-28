@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { NEXA_AI_CAPABILITIES } from "../supabase/functions/_shared/nexa-ai-capability.mjs";
 
 const routes = [
   {
@@ -42,15 +43,18 @@ test("all migrated routes use the central capability layer without changing endp
   }
 });
 
-test("only Radar advertises the NEXA Core adapter; other capabilities remain unported", async () => {
+test("Radar and consultation advertise NEXA Core adapters; other capabilities remain unported", async () => {
   const registry = await readFile("supabase/functions/_shared/nexa-ai-capability.mjs","utf8");
   const realtimeRadar = await readFile("supabase/functions/realtime-radar/index.ts","utf8");
   assert.match(registry, /"nexa-core": Object\.freeze/);
   assert.match(realtimeRadar, /requestCoreRadar\(/);
   assert.match(realtimeRadar, /if\(radarProvider==='nexa-core'\)/);
   assert.match(registry,/UNSUPPORTED_PROVIDER/);
-  const consultation=registry.split('"consultation.processing"')[1].split('"realtime.call"')[0];
-  assert.equal(consultation.includes('"nexa-core"'),false);
+  const processing = await readFile("supabase/functions/process-consultation/index.ts", "utf8");
+  assert.match(processing, /requestCoreText\(/);
+  assert.deepEqual(Object.keys(NEXA_AI_CAPABILITIES).filter(capability =>
+    Object.hasOwn(NEXA_AI_CAPABILITIES[capability].providers, "nexa-core")
+  ), ["consultation.processing", "realtime.radar"]);
 });
 
 test("observability schema contains no clinical payload fields", async () => {
