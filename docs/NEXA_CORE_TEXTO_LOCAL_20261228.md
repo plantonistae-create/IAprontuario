@@ -15,7 +15,7 @@ As contagens já incluem as regras fixas (`ajustar`), que levaram o 8B de 3 para
 
 **Erros graves vistos:** alergia a dipirona perdida; dose e horário de losartana inventados; idade inventada; "nega falta de ar" para quem tinha; "nega alergias" sem ninguém ter perguntado.
 
-**Travas (`revisar`)** comparam o texto com a conversa e avisam, sem completar nada. Foram ampliadas depois de ver estes resultados, então o número é otimista: de 13 consultas com falha nas instruções curtas, 1 não gerou aviso.
+**Travas (`revisar`)** comparam o texto com a conversa e avisam, sem completar nada. Foram ampliadas depois de ver estes resultados, então o número é otimista: das 12 consultas com falha nas instruções curtas, 1 não gerou aviso. Elas também avisam demais: foram 32 avisos em 26 consultas, e nem todos apontam erro.
 
 **O que isto decide**
 1. As travas e regras fixas servem para qualquer modelo, inclusive o atual.
