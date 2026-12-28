@@ -2,8 +2,10 @@
 cd -- "${0:A:h}" || exit 1
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 NODE="$(command -v node)"
-if [[ -z "$NODE" && -x /tmp/nbin/node ]]; then
-  NODE=/tmp/nbin/node
+# Sem Node próprio, usa o que já vem no app do ChatGPT.
+CHATGPT=/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node
+if [[ -z "$NODE" && -x "$CHATGPT" ]]; then
+  NODE="$CHATGPT"
 fi
 if [[ -z "$NODE" ]]; then
   print 'Node não encontrado no Mac. O gerador precisa do Node já instalado.'
