@@ -3081,6 +3081,598 @@
      "saida": "1 | pai | tem: asma | não tem: -"
     }
    ]
+  },
+  {
+   "id": "sexto-barriga",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Boa noite. Qual a queixa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Dor na barriga, começou ontem perto do umbigo."
+    },
+    {
+     "quem": "médico",
+     "texto": "E agora, onde está doendo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Agora desceu para o lado direito, embaixo."
+    },
+    {
+     "quem": "médico",
+     "texto": "A dor é forte?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "De zero a dez, uns oito."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vomitou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vomitei três vezes."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está com fome?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não consigo nem olhar para comida."
+    },
+    {
+     "quem": "médico",
+     "texto": "Febre?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Senti calafrio, mas não medi."
+    },
+    {
+     "quem": "médico",
+     "texto": "Evacuou hoje?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não fui ao banheiro hoje."
+    },
+    {
+     "quem": "médico",
+     "texto": "Arde para urinar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não arde."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quando foi a última menstruação?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Faz duas semanas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Corre risco de estar grávida?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, uso injeção todo mês."
+    },
+    {
+     "quem": "médico",
+     "texto": "Doença ou remédio de uso contínuo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomo sertralina de cinquenta para ansiedade."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Buscopan me dá coceira."
+    },
+    {
+     "quem": "médico",
+     "texto": "Operou alguma vez?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Só as amígdalas, quando criança."
+    },
+    {
+     "quem": "médico",
+     "texto": "Idade?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vinte e dois."
+    },
+    {
+     "quem": "médico",
+     "texto": "Deita aqui para eu apertar a barriga."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tá."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "barriga|abdom"
+    },
+    {
+     "campo": "hda",
+     "tem": "ontem|1 dia"
+    },
+    {
+     "campo": "hda",
+     "tem": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:8|oito)"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:3|tres) vezes|vomit"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:vomit|dor)"
+    },
+    {
+     "campo": "hda",
+     "tem": "comida|apetite|inapet|come"
+    },
+    {
+     "campo": "hda",
+     "tem": "calafrio"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:refere|\\. )febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:ard|disuria|urin)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "ansiedade"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "sertralina.*(?:50|cinquenta)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "buscopan|escopolamina"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "amigdala"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^22$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "sexto-barriga#0",
+     "pares": "1 P: Boa noite. Qual a queixa? R: Dor na barriga, começou ontem perto do umbigo.\n2 P: E agora, onde está doendo? R: Agora desceu para o lado direito, embaixo.\n3 P: A dor é forte? R: De zero a dez, usou oito.\n4 P: Vomitou? R: Vomitei três vezes.\n5 P: Está com fome? R: Não consigo nem olhar para a comida.\n6 P: Febre? R: Senti calafrio, mas não o medi.",
+     "saida": "1 | paciente | tem: dor abdominal localizada no lado direito, embaixo, há 1 dia | não tem: -\n2 | paciente | tem: dor abdominal localizada no lado direito, embaixo | não tem: desceu para o lado direito, embaixo\n3 | paciente | tem: dor abdominal com intensidade de 8/10 | não tem: -\n4 | paciente | tem: vômito 3 vezes | não tem: -\n5 | paciente | tem: anorexia | não tem: fome\n6 | paciente | tem: calafrio | não tem: febre"
+    },
+    {
+     "id": "sexto-barriga#1",
+     "pares": "1 P: Evacuou hoje? R: Não fui ao banheiro hoje.\n2 P: Arde para urinar? R: Não arde.\n3 P: Quando foi a última menstruação? R: Faz duas semanas.\n4 P: Corre risco de estar grávida? R: Não, uso injeção todo mês.\n5 P: Doença ou remédio de uso contínuo? R: Tomo sertralina de 50 para ansiedade.\n6 P: Alergia? R: Buscou pão me dá coceira.",
+     "saida": "1 | paciente | tem: - | não tem: evacuação intestinal hoje  \n2 | paciente | tem: - | não tem: ardência ao urinar  \n3 | paciente | tem: - | não tem: data da última menstruação  \n4 | paciente | tem: - | não tem: gravidez  \n5 | paciente | tem: sertralina 50 para ansiedade | não tem: -  \n6 | paciente | tem: alergia a pão | não tem: -"
+    },
+    {
+     "id": "sexto-barriga#2",
+     "pares": "1 P: Operou alguma vez? R: Só as amígdalas, quando criança.\n2 P: Idade? R: Vinte e dois. Deita aqui para eu apertar a barriga. Tá.",
+     "saida": "1 | paciente | tem: - | não tem: operações cirúrgicas  \n2 | paciente | tem: 22 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "sexto-pressao",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Bom dia, seu Antônio. O que houve?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Minha pressão deu dezoito por dez na farmácia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está sentindo alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Uma dor de cabeça na nuca, desde ontem."
+    },
+    {
+     "quem": "médico",
+     "texto": "Dor no peito?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "No peito não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Falta de ar ou inchaço nas pernas?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Incha a perna no fim do dia, falta de ar não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Visão embaçada?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, enxergo normal."
+    },
+    {
+     "quem": "médico",
+     "texto": "O senhor toma remédio para pressão?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomo losartana de cem, mas acabou faz cinco dias."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem outra doença?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho diabetes e já tive um AVC."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ficou com alguma sequela?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "A mão direita ficou mais fraca."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa mais algum remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Metformina de oitocentos e cinquenta, duas vezes, e AAS."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não que eu saiba."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fuma?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Fumei trinta anos, larguei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém na família é hipertenso?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Meus irmãos todos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Que idade o senhor tem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Setenta e um."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou medir de novo."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Pode medir."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "press|cefal|dor de cabeca|nuca"
+    },
+    {
+     "campo": "hda",
+     "tem": "18|dezoito"
+    },
+    {
+     "campo": "hda",
+     "tem": "cabeca|cefal|nuca"
+    },
+    {
+     "campo": "hda",
+     "tem": "ontem|1 dia"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:dor no peito|peito|dor torac)"
+    },
+    {
+     "campo": "hda",
+     "tem": "inch|edema"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:inch|edema)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:falta de ar|dispn)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "diabet"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "avc|derrame"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "metformina.*850"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "aas|acetilsal"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "tabag|fum"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^71$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "sexto-pressao#0",
+     "pares": "1 P: Bom dia, seu Antônio. O que houve? R: Minha pressão deu 18 por 10 na farmácia.\n2 P: Está sentindo alguma coisa? R: Uma dor de cabeça na nuca, desde ontem.\n3 P: Dor no peito? R: No peito não.\n4 P: Falta de ar ou inchaço nas pernas? R: Incha a perna no fim do dia, falta de ar não.\n5 P: Visão embaçada? R: Não, enxergo normal.\n6 P: O senhor toma remédio para pressão? R: Tomo losartana de 100, mas acabou faz 5 dias.",
+     "saida": "1 | paciente | tem: pressão arterial 18x10 | não tem: -\n2 | paciente | tem: dor de cabeça na nuca há 1 dia | não tem: -\n3 | paciente | tem: - | não tem: dor no peito\n4 | paciente | tem: inchaço na perna no fim do dia | não tem: falta de ar\n5 | paciente | tem: - | não tem: visão embaçada\n6 | paciente | tem: losartana 100, há 5 dias | não tem: -"
+    },
+    {
+     "id": "sexto-pressao#1",
+     "pares": "1 P: Tem outra doença? R: Tenho diabetes e já tive um AVC.\n2 P: Ficou com alguma sequela? R: A mão direita ficou mais fraca.\n3 P: Usa mais algum remédio? R: Metformina de 850, duas vezes, e AAS.\n4 P: Tem alergia? R: Não o que eu saiba.\n5 P: Fuma? R: Fumei 30 anos, larguei.\n6 P: Alguém na família é hipertenso? R: Meus irmãos todos.",
+     "saida": "1 | paciente | tem: diabetes; histórico de acidente vascular cerebral | não tem: -\n2 | paciente | tem: fraqueza na mão direita | não tem: -\n3 | paciente | tem: metformina 850, duas vezes; aas | não tem: -\n4 | paciente | tem: - | não tem: alergia\n5 | paciente | tem: histórico de tabagismo de 30 anos | não tem: -\n6 | irmãos | tem: hipertensão | não tem: -"
+    },
+    {
+     "id": "sexto-pressao#2",
+     "pares": "1 P: Que idade o senhor tem? R: 71.\n2 P: Vou medir de novo. R: Pode medir.",
+     "saida": "1 | nada | tem: - | não tem: -  \n2 | nada | tem: - | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "sexto-vomito",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, papai. O que ele tem?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Ele não para de vomitar desde a madrugada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantas vezes?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Mais de cinco."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem diarreia também?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Começou agora de manhã, bem aguada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Viu sangue?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Sangue não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está com febre?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Está quentinho, deu trinta e sete e nove."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ele está aceitando líquido?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Vomita tudo que bebe."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fez xixi hoje?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Só uma vez, bem pouquinho."
+    },
+    {
+     "quem": "médico",
+     "texto": "Deu remédio?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Dei ondansetrona de quatro, mas ele vomitou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguma doença?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Ele é saudável."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Tem alergia a ovo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já foi internado?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Nunca foi."
+    },
+    {
+     "quem": "médico",
+     "texto": "Mais alguém em casa ficou doente?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Eu tive a mesma coisa na semana passada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Que idade ele tem?"
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Quatro anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou examinar a barriga dele."
+    },
+    {
+     "quem": "acompanhante",
+     "texto": "Certo."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "^(?:pai|acompanhante) refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "madrugada|hoje"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:5|cinco)"
+    },
+    {
+     "campo": "hda",
+     "tem": "diarreia|aguad"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:vomit|diarreia)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*sangue"
+    },
+    {
+     "campo": "hda",
+     "tem": "37,9"
+    },
+    {
+     "campo": "hda",
+     "tem": "xixi|urin|diurese|1 vez|uma vez"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "ondansetrona"
+    },
+    {
+     "campo": "alergias",
+     "tem": "ovo"
+    },
+    {
+     "campo": "alergias",
+     "nao": "nega"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "nega[^;]*intern"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^4$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "sexto-vomito#0",
+     "pares": "1 P: Oi, papai. O que ele tem? R: Ele não para de vomitar desde a madrugada.\n2 P: Quantas vezes? R: Mais de cinco.\n3 P: Tem dia cheia também? R: Começou agora de manhã, bem aguada.\n4 P: Viu sangue? R: Sangue não.\n5 P: Está com febre? R: Está quentinho, deu 37 e 9.\n6 P: Ele está aceitando líquido? R: Vomita tudo que bebe.",
+     "saida": "1 | paciente | tem: vômito contínuo desde a madrugada | não tem: sangue  \n2 | paciente | tem: vômito mais de cinco vezes | não tem: -  \n3 | paciente | tem: vômito com início hoje de manhã, com agüentamento | não tem: -  \n4 | paciente | tem: febre de 37,9 °C | não tem: sangue  \n5 | paciente | tem: vômito com líquido | não tem: -"
+    },
+    {
+     "id": "sexto-vomito#1",
+     "pares": "1 P: Fez xixi hoje? R: Só uma vez, bem e pouquinho.\n2 P: Deu remédio? R: Dei um dancetrona de quatro, mas ele vomitou.\n3 P: Alguma doença? R: Ele é saudável.\n4 P: Tem alergia? R: Tem alergia a ovo.\n5 P: Já foi internado? R: Nunca foi.\n6 P: Mas alguém em casa ficou doente? R: Eu tive a mesma coisa na semana passada.",
+     "saida": "1 | paciente | tem: micção uma vez, pouquinho | não tem: -\n2 | paciente | tem: dancetrona 4 | não tem: -\n3 | paciente | tem: - | não mesmo: doença\n4 | paciente | tem: alergia a ovo | não tem: -\n5 | paciente | tem: - | não tem: internação\n6 | paciente | tem: doença | não tem: -"
+    },
+    {
+     "id": "sexto-vomito#2",
+     "pares": "1 P: Que idade ele tem? R: Quatro anos.\n2 P: Vou examinar a barriga dele. R: Certo.",
+     "saida": "1 | nada | tem: - | não tem: -  \n2 | nada | tem: - | não tem: -"
+    }
+   ]
   }
  ]
 }
