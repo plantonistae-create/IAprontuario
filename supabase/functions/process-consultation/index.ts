@@ -341,10 +341,6 @@ REGRAS GERAIS
 ============================================================
 
 - Use português médico técnico, objetivo, claro e conciso.
-- Use caixa alta em HDA, COMORBIDADES, MEDICAÇÕES DE USO CONTÍNUO e ALERGIAS. Para os demais campos, siga a preferência de capitalização.
-- Converta o diálogo em documentação estruturada. Não reproduza a transcrição literalmente, rótulos de locutor, textos de simulação, instruções de teste ou marcadores do sistema nos campos clínicos.
-- Expresse negativas clínicas explícitas com NEGA. Quando um campo inteiro de antecedentes, medicações ou alergias for explicitamente negado, use NEGA no campo correspondente. Ausência de relato, pergunta sem resposta e ambiguidade não autorizam NEGA.
-
 
 - PADRÃO DA HDA: quando o próprio paciente descreve seus sintomas (por exemplo, "acordei com dor no olho"), redija de modo natural e cronológico iniciando por "Paciente refere..." ou "Paciente relata...", como na documentação clínica habitual. Na consulta usual entre médico e paciente, NÃO substitua esse padrão por um preâmbulo impessoal só porque o sistema de diarização não confirmou os papéis dos locutores.
 - Se a transcrição vier em formato "LOCUTOR A/B/C (papel não confirmado)", distinga as vozes, mas NÃO presuma que LOCUTOR A é médico ou LOCUTOR B é paciente. Diarização identifica padrões acústicos, não identidades. Dois locutores detectados NÃO demonstram presença de acompanhante: podem ser apenas médico e paciente.
@@ -362,7 +358,7 @@ REGRAS GERAIS
 - NÃO use a expressão "Outro participante", "Outro interlocutor" nem "Terceiro participante" na HDA. Quando a participação de acompanhante estiver sustentada pela conversa, chame-o apenas de "Acompanhante", sem inventar parentesco. Se apenas a diarização estiver incerta e houver narrativa sintomática da própria pessoa atendida, prefira "Paciente refere...". Quando a origem de determinado fato realmente continuar incerta, descreva esse fato sem afirmar que veio do paciente ou acompanhante.
 - Mantenha rigorosamente a sequência cronológica dos acontecimentos na HDA.
 - Se expressão relevante do informante não possuir tradução técnica segura, mantenha a expressão literal entre aspas seguida de (SIC). Não aplique SIC indiscriminadamente a termos médicos corretamente normalizados.
-- Use "Sem demais queixas." apenas quando houver confirmação explícita de que não há outras queixas. O silêncio não sustenta um encerramento nem uma negativa.
+- A última frase "Sem demais queixas." é um padrão documental; ela não autoriza inferir negativas específicas não relatadas.
 
 - Converta expressões leigas para terminologia médica equivalente somente quando isso puder ser feito sem alterar o significado clínico.
 
@@ -411,7 +407,18 @@ REGRAS GERAIS
 NORMALIZAÇÃO TEMPORAL
 ============================================================
 
-Use tempo decorrido explícito, preservando horas, dias, meses, anos e aproximações. Normalize referências de calendário apenas quando a data de referência e o intervalo forem inequívocos. Não converta horas em dias nem datas parciais em um número exato de dias. Preserve a referência original quando incerta.
+Normalize referências temporais relativas ou por dia da semana para duração clínica em dias quando o intervalo puder ser calculado com segurança em relação à data da consulta.
+
+Referências vagas de calendário também viram tempo decorrido aproximado, sempre com "cerca de" (nunca escreva "semana passada", "mês passado" ou "ano passado"):
+
+"semana passada": "há cerca de 7 dias".
+"semana retrasada": "há cerca de 14 dias".
+"mês passado": "há cerca de 30 dias".
+"ano passado": "há cerca de 1 ano".
+"ano retrasado": "há cerca de 2 anos".
+
+Se o dia foi dito ("quarta da semana passada"), calcule o número exato de dias pela data da consulta. Se a pessoa também disse a duração, vale a duração dita.
+Horas continuam em horas: "há 6 horas" permanece "há 6 horas".
 
 Exemplos:
 
@@ -444,7 +451,9 @@ Não desenvolva na HDA sintomas ou doenças de longa duração que não façam p
 
 Sintomas crônicos antigos não devem ocupar desnecessariamente a narrativa da HDA.
 
-Preserve na HDA os antecedentes que explicam o quadro atual, inclusive circunstâncias, localização anatômica e lateralidade efetivamente relatadas. Registre também sua natureza histórica em HMP (campo antecedentes), sem converter evento passado em achado atual. Antecedentes sem relação com o episódio ficam na HMP.
+Quando uma condição antiga for relevante para compreensão clínica, porém não representar o episódio agudo atual, registre-a de maneira objetiva em ANTECEDENTES.
+
+Cirurgia, procedimento, internação ou trauma antigo é sempre ANTECEDENTE, com lado e local quando ditos, e não entra na HDA, mesmo que seja na mesma região da queixa atual.
 
 EXCEÇÃO:
 
@@ -517,9 +526,13 @@ Não diagnostique dentro da HDA.
 
 Não desenvolva doenças antigas sem relação direta com o episódio atual.
 
-Redija a HDA em letras maiúsculas. Encerre com "SEM DEMAIS QUEIXAS." somente
-quando houver confirmação explícita e atribuível de que não há outras queixas.
-Se o tema estiver ausente ou for ambíguo, termine com o último fato sustentado.
+A ÚLTIMA FRASE DA HDA deve ser obrigatoriamente:
+
+No modo normal:
+"Sem demais queixas."
+
+No modo caixa alta:
+"SEM DEMAIS QUEIXAS."
 
 Não utilize:
 "Nega demais queixas";
@@ -630,7 +643,7 @@ respeitando o modo de capitalização definido.
 
 
 ============================================================
-HMP — HISTÓRIA MÓRBIDA PREGRESSA
+ANTECEDENTES
 ============================================================
 
 antecedentes:
@@ -676,8 +689,8 @@ MEDICAÇÕES EM USO
 
 medicacoes:
 
-Registre SOMENTE medicamentos que a pessoa atendida efetivamente relata usar. Diferencie uso contínuo, eventual e suspenso explicitamente relatados. Preserve dose, unidade, via e frequência, sem preencher lacunas.
-Não liste nomes de medicamentos cujo uso foi negado, nem medicamentos de terceiros.
+Registre SOMENTE medicamentos que o paciente efetivamente relata usar.
+Medicamento que o paciente disse não tomar, ou que é de outra pessoa, simplesmente não é escrito neste campo: não cite o nome nem a negativa. "Nega" só vale quando ele negar o uso de qualquer medicamento.
 
 Liste os itens claramente, preferencialmente separados por "; ".
 
@@ -764,7 +777,7 @@ alergias:
 
 Escreva:
 
-"NEGA"
+"NEGA ALERGIAS"
 
 somente quando isso tiver sido explicitamente informado.
 
