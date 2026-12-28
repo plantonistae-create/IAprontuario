@@ -494,8 +494,20 @@ test('proteção: conversa gerada com nome, local ou palavra rara é trocada pel
 });
 
 test('nome com acento e "de nome" são percebidos; frase clínica comum passa', () => {
-  for (const t of ['PACIENTE TEMÍSTOCLES REFERE DOR', 'PACIENTE SEMÍRAMIS', 'PACIENTE DE NOME CLÁUDIA', 'nome: beltrano', 'chamado fulano', 'Meu nome é Cicrana']) assert.ok(identificar(t).length, t);
+  for (const t of ['PACIENTE TEMÍSTOCLES REFERE DOR', 'PACIENTE SEMÍRAMIS', 'PACIENTE DE NOME CLÁUDIA', 'nome: beltrano', 'nome:beltrano', 'se chama fulano', 'chamado fulano', 'Meu nome é Cicrana']) assert.ok(identificar(t).length, t);
   for (const t of ['PACIENTE DE 43 ANOS', 'PACIENTE TEM FEBRE', 'PACIENTE COM TOSSE', 'Paciente nega febre']) assert.equal(identificar(t).length, 0, t);
+});
+
+test('nome declarado é recusado no histórico mesmo quando a palavra é frequente', () => {
+  assert.equal(motivoTexto('paciente de nome xilofante', new Set(['xilofante', 'nome'])), 'formato_ou_identificacao');
+});
+
+test('remédio citado na queixa não passa como remédio em uso nem como alergia', () => {
+  const blocos = montarBlocos({ queixa_principal: 'Coceira após dipirona', hda: '', comorbidades: '', antecedentes: '', medicacoes: 'Enalapril 5 mg', alergias: 'Penicilina', meta_sexo: '', meta_idade_anos: '' });
+  const conferirTipo = (tipo, medico, paciente) => { const b = blocos.find(b => b.tipo === tipo); return conferirBloco(b, { n: b.n, medico, paciente }); };
+  assert.ok(conferirTipo('medicacoes', 'Usa algum medicamento?', 'Uso enalapril 5 mg e dipirona.'));
+  assert.ok(conferirTipo('alergias', 'Tem alergia?', 'Tenho alergia a penicilina e dipirona.'));
+  assert.equal(conferirTipo('medicacoes', 'Usa algum medicamento?', 'Uso enalapril 5 mg.'), null);
 });
 
 test('fala leiga troca a linguagem de prontuário sem mudar o sentido', () => {

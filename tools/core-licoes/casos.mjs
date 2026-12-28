@@ -9,7 +9,8 @@ export const MAX_CAMPO = 3000;
 export class EntradaInvalida extends Error {}
 
 const padroesIdentificacao = [
-  ['Possível nome próprio depois de paciente, dona ou seu', /(?<!\p{L})(?:paciente[ \t]+(?:de|com)[ \t]+nome|nome(?:[ \t]+d[aeo][ \t]+(?:paciente|m[aã]e|pai))?[ \t]*[:=]|(?:se[ \t]+)?cham(?:ad[oa]|a-se)|me[ \t]+chamo|meu[ \t]+nome[ \t]+[eé])[ \t]+\p{L}/iu],
+  // Rótulo próprio: vale também para o histórico, que ignora só os padrões de "nome próprio" abaixo.
+  ['Possível identificação por nome', /(?<!\p{L})(?:nome(?:[ \t]+d[aeo][ \t]+(?:paciente|m[aã]e|pai))?[ \t]*[:=][ \t]*|(?:paciente[ \t]+(?:de|com)[ \t]+nome|se[ \t]+chama|chama-se|chamad[oa]|me[ \t]+chamo|(?:meu|seu)[ \t]+nome[ \t]+[eé])[ \t]+)\p{L}/iu],
   ['Possível nome próprio depois de paciente, dona ou seu', /\b(?:(?:paciente|Paciente|PACIENTE)[ \t]+(?!(?:REFERE|RELATA|APRESENTA|INFORMA|NEGA|AFIRMA|TEM|TEVE|SENTE|DE|COM|SEM|USA|TOMA)(?![\p{L}\p{M}'’-]))|(?:dona|Dona|DONA|seu|Seu|SEU)[ \t]+)(?:chamad[oa][ \t]+)?\p{Lu}[\p{L}'’-]+/u],
   ['Possível nome próprio depois de paciente, dona ou seu', /\b(?:paciente|dona|seu)[ \t]+(?:ana|maria|jo[aã]o|jos[eé]|joana|joaquim|pedro|paulo|lucas|carlos|francisco|ant[oô]nio|fernanda|juliana|mariana|beatriz|roberto|j[uú]lia|gabriel)\b/iu],
   ['Possível CPF', /(?<!\d)\d{3}[.\s-]?\d{3}[.\s-]?\d{3}[-.\s]?\d{2}(?!\d)/u],

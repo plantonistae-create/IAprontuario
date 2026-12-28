@@ -255,8 +255,9 @@ export function conferirBloco(bloco, fala) {
   const naResposta = termos(resposta, tipo);
   // Assunto da queixa pode ser retomado. Na pergunta, palavra comum não é fato novo;
   // em remédio e alergia, qualquer termo desconhecido continua recusado.
-  const novos = extras.filter(t => !bloco.contexto?.includes(t)
-    && (naResposta.includes(t) || acrescimos.test(t) || ['medicacoes', 'alergias'].includes(tipo)));
+  const restrito = ['medicacoes', 'alergias'].includes(tipo);
+  const novos = extras.filter(t => restrito
+    || (!bloco.contexto?.includes(t) && (naResposta.includes(t) || acrescimos.test(t))));
   if (novos.some(t => acrescimos.test(t))) return 'fato_a_mais';
   if (novos.length) return tipo === 'medicacoes' ? 'medicamento_a_mais' : tipo === 'alergias' ? 'alergia_a_mais' : 'fato_a_mais';
   if (falta(esperado.termos, atual.termos)) return 'fato_ausente';
