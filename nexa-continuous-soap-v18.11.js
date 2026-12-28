@@ -222,7 +222,8 @@ function syncNavigation(){
 
 function mount(){
  if(mounted)return true;
- const host=$('nexaStageHost'),radar=q('.nexa-stage-view[data-stage="radar"]',host),summary=q('.nexa-stage-view[data-stage="summary"]',host),hyp=q('.nexa-stage-view[data-stage="hypothesis"]',host),plan=q('.nexa-stage-view[data-stage="plan"]',host);
+ const host=$('nexaStageHost');if(!host)return false;   // a tela ainda não montou: tenta de novo no próximo ciclo
+ const radar=q('.nexa-stage-view[data-stage="radar"]',host),summary=q('.nexa-stage-view[data-stage="summary"]',host),hyp=q('.nexa-stage-view[data-stage="hypothesis"]',host),plan=q('.nexa-stage-view[data-stage="plan"]',host);
  if(!host||!radar||!summary||!hyp||!plan||!$('examPhysicalBlock')||!field('hipotese_diagnostica')||!$('conductBlock'))return false;
  style();
  const sideRadar=q('.nexa-side-item[data-desk-stage="radar"]');
