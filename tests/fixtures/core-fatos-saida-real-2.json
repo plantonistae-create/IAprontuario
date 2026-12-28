@@ -1,0 +1,481 @@
+{
+ "classe": "desenvolvimento",
+ "origem": "consultas inventadas lidas por voz de computador; saída do modelo local; nunca para treino nem avaliação",
+ "casos": [
+  {
+   "id": "novo-urina",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "ard|disur|urin|xixi"
+    },
+    {
+     "campo": "hda",
+     "tem": "ard|disuria"
+    },
+    {
+     "campo": "hda",
+     "tem": "2 dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*sangue|nega[^.]*hematuria"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:costas|lombar)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao alta|hipertens"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "diabet"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "rim|renal|hemodi"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "losartana[^,;]*50|losartana.*cinquenta"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "metformina.*(?:850|oitocent)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "sulfa"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "cesar"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^58$"
+    }
+   ],
+   "transcricao": "Bom dia, pode sentar. O que te trouxe hoje?\nBom dia, é que está ardendo muito para fazer xixi, desde anteontem.\nE está indo mais vezes ao banheiro?\nNossa, toda hora, e sai só um pouquinho.\nPercebeu sangue na urina?\nNão, sangue não, só está com um cheiro forte.\nTeve febre?\nNão.\nDor nas costas?\nTambém não.\nAlgum corrimento?\nNão, nada disso.\nJá teve infecção de urina antes?\nTive uma no ano passado, tratei em casa mesmo.\nA senhora tem alguma doença?\nTenho pressão alta e diabetes.\nE toma o quê?\nLosartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.\nTem alergia a algum remédio?\nSufá, fiquei toda empolada quando tomei.\nJá operou alguma coisa?\nFiz duas cesáreas.\nEstá grávida ou com atraso?\nNão, já passei da menopausa.\nQuantos anos a senhora tem?\n58.\nAlguém na família com problema de rim?\nMinha irmã faz hemodiálise.\nCerto.\nVou pedir o exame de urina.\nTá bom, doutor.",
+   "pedidos": [
+    {
+     "id": "novo-urina",
+     "resto": "Você transforma a conversa de uma consulta em campos de prontuário, em português. Use SOMENTE o que foi dito. Nunca invente dose, idade, sexo, lado, data ou sintoma. O médico pergunta; só a resposta vira fato.\n\nAntes de escrever, leia CADA resposta curta (\"não\", \"nenhum\", \"também não\") junto com a pergunta: \"Febre?\" + \"Não\" = nega febre.\n\nCAMPOS\nqueixa_principal: o sintoma principal em poucas palavras.\nhda: um parágrafo. Sintomas de hoje, há quanto tempo, lado, intensidade, o que piora ou melhora, e TODOS os sintomas negados (\"Nega febre e falta de ar.\"). Se quem fala é acompanhante, comece com \"Mãe refere\" ou \"Acompanhante refere\", nunca \"Paciente refere\". NÃO ponha na hda: cirurgia antiga, remédio de uso contínuo, alergia, hipótese ou diagnóstico. Termine sempre com \"Sem demais queixas.\"\ncomorbidades: doenças crônicas do paciente. \"Pressão alta\" = hipertensão arterial.\nantecedentes: cirurgias, internações e traumas antigos, com lado, local e há quanto tempo.\nmedicacoes: só o que o PACIENTE usa hoje, com a dose dita. Sem dose dita, escreva \"dose não informada\". Não escreva remédio de outra pessoa, nem remédio que ele parou ou não toma. Se disse que não usa nenhum: \"Nega\".\nalergias: a substância e a reação ditas. Se disse que não tem: \"Nega alergias\". Alergia dita nunca pode faltar.\nmeta_sexo: MASCULINO, FEMININO ou INDETERMINADO. Só se foi dito; na dúvida, INDETERMINADO.\nmeta_idade_anos: número em anos só se foi dito; senão \"\".\n\nAssunto que ninguém perguntou nem falou, em comorbidades, antecedentes, medicacoes ou alergias: \"NÃO RELATADO NA CONSULTA\". Isso é diferente de \"Nega\".\n\nTEMPO: ontem = há 1 dia; anteontem = há 2 dias; semana passada = há cerca de 7 dias; mês passado = há cerca de 30 dias; ano passado = há cerca de 1 ano. Horas continuam em horas.\nCORREÇÃO: se a pessoa se corrigir, vale só a última versão.\n\nEXEMPLO\nConversa: MÉDICO: O que sente? PACIENTE: Tontura desde ontem. MÉDICO: Zumbido? PACIENTE: Não. MÉDICO: Alergia? PACIENTE: A iodo, me dá coceira. MÉDICO: Já operou? PACIENTE: Tirei a vesícula ano passado.\nResposta: {\"queixa_principal\":\"Tontura\",\"hda\":\"Paciente refere tontura há 1 dia. Nega zumbido. Sem demais queixas.\",\"comorbidades\":\"NÃO RELATADO NA CONSULTA\",\"antecedentes\":\"Colecistectomia há cerca de 1 ano\",\"medicacoes\":\"NÃO RELATADO NA CONSULTA\",\"alergias\":\"Iodo (coceira)\",\"meta_sexo\":\"INDETERMINADO\",\"meta_idade_anos\":\"\"}\n\nResponda só com o JSON das 8 chaves, nesta ordem. CONVERSA:\n\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\nBom dia, pode sentar. O que te trouxe hoje?\nBom dia, é que está ardendo muito para fazer xixi, desde anteontem.\nE está indo mais vezes ao banheiro?\nNossa, toda hora, e sai só um pouquinho.\nPercebeu sangue na urina?\nNão, sangue não, só está com um cheiro forte.\nTeve febre?\nNão.\nDor nas costas?\nTambém não.\nAlgum corrimento?\nNão, nada disso.\nJá teve infecção de urina antes?\nTive uma no ano passado, tratei em casa mesmo.\nA senhora tem alguma doença?\nTenho pressão alta e diabetes.\nE toma o quê?\nLosartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.\nTem alergia a algum remédio?\nSufá, fiquei toda empolada quando tomei.\nJá operou alguma coisa?\nFiz duas cesáreas.\nEstá grávida ou com atraso?\nNão, já passei da menopausa.\nQuantos anos a senhora tem?\n58.\nAlguém na família com problema de rim?\nMinha irmã faz hemodiálise.\nCerto.\nVou pedir o exame de urina.\nTá bom, doutor."
+    },
+    {
+     "id": "novo-urina#0",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nBom dia, pode sentar. O que te trouxe hoje?\nBom dia, é que está ardendo muito para fazer xixi, desde anteontem.\nE está indo mais vezes ao banheiro?\nNossa, toda hora, e sai só um pouquinho.\nPercebeu sangue na urina?\nNão, sangue não, só está com um cheiro forte.\nTeve febre?\nNão."
+    },
+    {
+     "id": "novo-urina#1",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nDor nas costas?\nTambém não.\nAlgum corrimento?\nNão, nada disso.\nJá teve infecção de urina antes?\nTive uma no ano passado, tratei em casa mesmo.\nA senhora tem alguma doença?\nTenho pressão alta e diabetes."
+    },
+    {
+     "id": "novo-urina#2",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nE toma o quê?\nLosartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.\nTem alergia a algum remédio?\nSufá, fiquei toda empolada quando tomei.\nJá operou alguma coisa?\nFiz duas cesáreas.\nEstá grávida ou com atraso?\nNão, já passei da menopausa."
+    },
+    {
+     "id": "novo-urina#3",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nQuantos anos a senhora tem?\n58.\nAlguém na família com problema de rim?\nMinha irmã faz hemodiálise.\nCerto.\nVou pedir o exame de urina.\nTá bom, doutor."
+    }
+   ],
+   "saidas": [
+    {
+     "id": "novo-urina",
+     "texto": "{\"queixa_principal\":\"Dor ao urinar\",\"hda\":\"Acompanhante refere ardência ao urinar há 2 dias. Nega febre, dor nas costas, corrimento, sangue na urina. Nega zumbido. Sem demais queixas.\",\"comorbidades\":\"Hipertensão arterial, diabetes mellitus\",\"antecedentes\":\"Infecção urinária há cerca de 1 ano; duas cesáreas\",\"medicacoes\":\"Losartana 50 mg (2x/dia), metformina 850 mg (1x/dia)\",\"alergias\":\"Sufá (reação: coceira)\",\"meta_sexo\":\"FEMININO\",\"meta_idade_anos\":\"58\"}"
+    },
+    {
+     "id": "novo-urina#0",
+     "texto": "sintoma | sim | ardor ao urinar desde anteontem | está ardendo muito para fazer xixi, desde anteontem.  \nsintoma | sim | frequência urinária aumentada | toda hora, e sai só um pouquinho.  \nsintoma | não | sangue na urina | sangue não.  \nsintoma | não | febre | Não."
+    },
+    {
+     "id": "novo-urina#1",
+     "texto": "sintoma | não | dor nas costas | Também não.  \nsintoma | não | corrimento | Não, nada disso.  \npassado | sim | infecção de urina no ano passado | Tive uma no ano passado, tratei em casa mesmo.  \ndoenca | sim | pressão alta e diabetes | Tenho pressão alta e diabetes."
+    },
+    {
+     "id": "novo-urina#2",
+     "texto": "remedio | sim | losartana 50 mg de manhã e de noite | Losartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.  \nremedio | sim | metformina 850 no almoço | Losartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.  \nalergia | sim | reação a sufá | Tem alergia a algum remédio? Sufá, fiquei toda empolada quando tomei.  \npassado | sim | duas cesáreas | Já operou alguma coisa? Fiz duas cesáreas.  \nidade | sim | passou da menopausa | Está grávida ou com atraso? Não, já passei da menopausa."
+    },
+    {
+     "id": "novo-urina#3",
+     "texto": "idade | sim | 58 anos | 58.  \nfamilia | sim | irmã com insuficiência renal | Minha irmã faz hemodiálise."
+    }
+   ],
+   "descartes_na_versao_de_hoje": [
+    {
+     "pedaco": "novo-urina#0",
+     "linha": "sintoma | sim | ardor ao urinar desde anteontem | está ardendo muito para fazer xixi, desde anteontem.",
+     "motivo": "Conteúdo sem apoio nas palavras da conversa."
+    },
+    {
+     "pedaco": "novo-urina#0",
+     "linha": "sintoma | sim | frequência urinária aumentada | toda hora, e sai só um pouquinho.",
+     "motivo": "Conteúdo sem apoio nas palavras da conversa."
+    },
+    {
+     "pedaco": "novo-urina#0",
+     "linha": "sintoma | não | sangue na urina | sangue não.",
+     "motivo": "Negativa sem resposta inequívoca."
+    },
+    {
+     "pedaco": "novo-urina#1",
+     "linha": "sintoma | não | dor nas costas | Também não.",
+     "motivo": "Negativa sem resposta inequívoca."
+    },
+    {
+     "pedaco": "novo-urina#1",
+     "linha": "sintoma | não | corrimento | Não, nada disso.",
+     "motivo": "Negativa sem resposta inequívoca."
+    },
+    {
+     "pedaco": "novo-urina#1",
+     "linha": "passado | sim | infecção de urina no ano passado | Tive uma no ano passado, tratei em casa mesmo.",
+     "motivo": "Antecedente sem indicação de episódio antigo."
+    },
+    {
+     "pedaco": "novo-urina#2",
+     "linha": "remedio | sim | losartana 50 mg de manhã e de noite | Losartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.",
+     "motivo": "Mais de um medicamento na prova; confira a associação."
+    },
+    {
+     "pedaco": "novo-urina#2",
+     "linha": "remedio | sim | metformina 850 no almoço | Losartana, 50 miligramas, de manhã e de noite, e metformina de 850 no almoço.",
+     "motivo": "Mais de um medicamento na prova; confira a associação."
+    },
+    {
+     "pedaco": "novo-urina#2",
+     "linha": "idade | sim | passou da menopausa | Está grávida ou com atraso? Não, já passei da menopausa.",
+     "motivo": "Afirmação contrariada ou incerta na resposta."
+    },
+    {
+     "pedaco": "novo-urina#3",
+     "linha": "familia | sim | irmã com insuficiência renal | Minha irmã faz hemodiálise.",
+     "motivo": "Conteúdo sem apoio nas palavras da conversa."
+    }
+   ]
+  },
+  {
+   "id": "novo-tornozelo",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "tornozelo|torc|entorse|pe "
+    },
+    {
+     "campo": "queixa_principal",
+     "nao": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "nao": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "1 dia|ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "incha|edema"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:6|seis)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*formigamento"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "asma"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "5 anos|cinco anos"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "salbutamol"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^24$"
+    }
+   ],
+   "transcricao": "Oi, tudo bem? Me fala o que aconteceu.\nEu torci o pé jogando bola ontem à noite.\nQual dos dois?\nO direito, não, minha nossa, o esquerdo.\nVirou para dentro ou para fora?\nPara dentro, e na hora eu ouvi um estalo.\nConseguiu pisar depois?\nConsegui dar uns passos, mas mancando.\nEnchou?\nEnchou bastante do lado de fora.\nDe 0 a 10, quanto dói?\nOs 6 quando piso, parado quase não dói.\nBateu a cabeça?\nNão.\nEstá com formigamento no pé?\nNão, está normal.\nJá tinha machucado esse pé antes?\nQuebrei esse tornozelo faz 5 anos, usei gesso.\nTem algum problema de saúde?\nTenho asma, mas está controlada.\nUsa bombinha?\nSó quando ataca, ou salbutamol.\nTomou alguma coisa para a dor?\nTomei um ibuprofeno de 600 hoje cedo e ajudou.\nAlergia a medicamento?\nQue eu saiba, nenhuma.\nFuma?\nNão.\nQual a sua idade?\n24.\nVamos fazer um raio-x, então.\nBeleza, obrigado.",
+   "pedidos": [
+    {
+     "id": "novo-tornozelo",
+     "resto": "Você transforma a conversa de uma consulta em campos de prontuário, em português. Use SOMENTE o que foi dito. Nunca invente dose, idade, sexo, lado, data ou sintoma. O médico pergunta; só a resposta vira fato.\n\nAntes de escrever, leia CADA resposta curta (\"não\", \"nenhum\", \"também não\") junto com a pergunta: \"Febre?\" + \"Não\" = nega febre.\n\nCAMPOS\nqueixa_principal: o sintoma principal em poucas palavras.\nhda: um parágrafo. Sintomas de hoje, há quanto tempo, lado, intensidade, o que piora ou melhora, e TODOS os sintomas negados (\"Nega febre e falta de ar.\"). Se quem fala é acompanhante, comece com \"Mãe refere\" ou \"Acompanhante refere\", nunca \"Paciente refere\". NÃO ponha na hda: cirurgia antiga, remédio de uso contínuo, alergia, hipótese ou diagnóstico. Termine sempre com \"Sem demais queixas.\"\ncomorbidades: doenças crônicas do paciente. \"Pressão alta\" = hipertensão arterial.\nantecedentes: cirurgias, internações e traumas antigos, com lado, local e há quanto tempo.\nmedicacoes: só o que o PACIENTE usa hoje, com a dose dita. Sem dose dita, escreva \"dose não informada\". Não escreva remédio de outra pessoa, nem remédio que ele parou ou não toma. Se disse que não usa nenhum: \"Nega\".\nalergias: a substância e a reação ditas. Se disse que não tem: \"Nega alergias\". Alergia dita nunca pode faltar.\nmeta_sexo: MASCULINO, FEMININO ou INDETERMINADO. Só se foi dito; na dúvida, INDETERMINADO.\nmeta_idade_anos: número em anos só se foi dito; senão \"\".\n\nAssunto que ninguém perguntou nem falou, em comorbidades, antecedentes, medicacoes ou alergias: \"NÃO RELATADO NA CONSULTA\". Isso é diferente de \"Nega\".\n\nTEMPO: ontem = há 1 dia; anteontem = há 2 dias; semana passada = há cerca de 7 dias; mês passado = há cerca de 30 dias; ano passado = há cerca de 1 ano. Horas continuam em horas.\nCORREÇÃO: se a pessoa se corrigir, vale só a última versão.\n\nEXEMPLO\nConversa: MÉDICO: O que sente? PACIENTE: Tontura desde ontem. MÉDICO: Zumbido? PACIENTE: Não. MÉDICO: Alergia? PACIENTE: A iodo, me dá coceira. MÉDICO: Já operou? PACIENTE: Tirei a vesícula ano passado.\nResposta: {\"queixa_principal\":\"Tontura\",\"hda\":\"Paciente refere tontura há 1 dia. Nega zumbido. Sem demais queixas.\",\"comorbidades\":\"NÃO RELATADO NA CONSULTA\",\"antecedentes\":\"Colecistectomia há cerca de 1 ano\",\"medicacoes\":\"NÃO RELATADO NA CONSULTA\",\"alergias\":\"Iodo (coceira)\",\"meta_sexo\":\"INDETERMINADO\",\"meta_idade_anos\":\"\"}\n\nResponda só com o JSON das 8 chaves, nesta ordem. CONVERSA:\n\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\nOi, tudo bem? Me fala o que aconteceu.\nEu torci o pé jogando bola ontem à noite.\nQual dos dois?\nO direito, não, minha nossa, o esquerdo.\nVirou para dentro ou para fora?\nPara dentro, e na hora eu ouvi um estalo.\nConseguiu pisar depois?\nConsegui dar uns passos, mas mancando.\nEnchou?\nEnchou bastante do lado de fora.\nDe 0 a 10, quanto dói?\nOs 6 quando piso, parado quase não dói.\nBateu a cabeça?\nNão.\nEstá com formigamento no pé?\nNão, está normal.\nJá tinha machucado esse pé antes?\nQuebrei esse tornozelo faz 5 anos, usei gesso.\nTem algum problema de saúde?\nTenho asma, mas está controlada.\nUsa bombinha?\nSó quando ataca, ou salbutamol.\nTomou alguma coisa para a dor?\nTomei um ibuprofeno de 600 hoje cedo e ajudou.\nAlergia a medicamento?\nQue eu saiba, nenhuma.\nFuma?\nNão.\nQual a sua idade?\n24.\nVamos fazer um raio-x, então.\nBeleza, obrigado."
+    },
+    {
+     "id": "novo-tornozelo#0",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nOi, tudo bem? Me fala o que aconteceu.\nEu torci o pé jogando bola ontem à noite.\nQual dos dois?\nO direito, não, minha nossa, o esquerdo.\nVirou para dentro ou para fora?\nPara dentro, e na hora eu ouvi um estalo.\nConseguiu pisar depois?\nConsegui dar uns passos, mas mancando."
+    },
+    {
+     "id": "novo-tornozelo#1",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nEnchou?\nEnchou bastante do lado de fora.\nDe 0 a 10, quanto dói?\nOs 6 quando piso, parado quase não dói.\nBateu a cabeça?\nNão.\nEstá com formigamento no pé?\nNão, está normal."
+    },
+    {
+     "id": "novo-tornozelo#2",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nJá tinha machucado esse pé antes?\nQuebrei esse tornozelo faz 5 anos, usei gesso.\nTem algum problema de saúde?\nTenho asma, mas está controlada.\nUsa bombinha?\nSó quando ataca, ou salbutamol.\nTomou alguma coisa para a dor?\nTomei um ibuprofeno de 600 hoje cedo e ajudou."
+    },
+    {
+     "id": "novo-tornozelo#3",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nAlergia a medicamento?\nQue eu saiba, nenhuma.\nFuma?\nNão.\nQual a sua idade?\n24.\nVamos fazer um raio-x, então.\nBeleza, obrigado."
+    }
+   ],
+   "saidas": [
+    {
+     "id": "novo-tornozelo",
+     "texto": "{\"queixa_principal\":\"Torção no pé\",\"hda\":\"Paciente refere torção no pé esquerdo há 1 dia. Nega formigamento. Nega febre e falta de ar. Enchou bastante do lado de fora. Dói 6 quando pisa, parado quase não dói. Consegui dar uns passos, mas mancando. Sem demais queixas.\",\"comorbidades\":\"Asma controlada\",\"antecedentes\":\"Fratura de tornozelo há cerca de 5 anos\",\"medicacoes\":\"Ibuprofeno 600 mg (dose não informada)\",\"alergias\":\"Nega alergias\",\"meta_sexo\":\"FEMININO\",\"meta_idade_anos\":\"24\"}"
+    },
+    {
+     "id": "novo-tornozelo#0",
+     "texto": "sintoma | sim | dor no pé esquerdo | Eu torci o pé jogando bola ontem à noite.  \nsintoma | sim | dor com estalo no pé esquerdo | na hora eu ouvi um estalo.  \nsintoma | sim | dificuldade de caminhar no pé esquerdo | Consegui dar uns passos, mas mancando."
+    },
+    {
+     "id": "novo-tornozelo#1",
+     "texto": "sintoma | sim | dor no pé ao pisar | Os 6 quando piso, parado quase não dói.  \npassado | não | | Bateu a cabeça? Não.  \nsintoma | não | formigamento no pé | Não, está normal."
+    },
+    {
+     "id": "novo-tornozelo#2",
+     "texto": "sintoma | sim | dor | Tomei um ibuprofeno de 600 hoje cedo e ajudou.  \npassado | sim | quebra de tornozelo com gesso há 5 anos | Quebrei esse tornozelo faz 5 anos, usei gesso.  \ndoenca | sim | asma controlada | Tenho asma, mas está controlada.  \nremedio | sim | salbutamol | Só quando ataca, ou salbutamol."
+    },
+    {
+     "id": "novo-tornozelo#3",
+     "texto": "familia | não | nenhuma alergia | Que eu saiba, nenhuma.  \nidade | sim | 24 anos | 24.  \nsexo | não | não mencionado |  \nremedio | não | não mencionado |  \nsintoma | não | nenhuma queixa |  \npassado | não | nenhuma cirurgia ou internação |  \ndoenca | não | nenhuma doença crônica |  \nalergia | não | nenhuma alergia |  \nfamilia | não | nenhuma doença de parente |"
+    }
+   ],
+   "descartes_na_versao_de_hoje": [
+    {
+     "pedaco": "novo-tornozelo#0",
+     "linha": "sintoma | sim | dor no pé esquerdo | Eu torci o pé jogando bola ontem à noite.",
+     "motivo": "Número, dose, idade ou lado sem prova."
+    },
+    {
+     "pedaco": "novo-tornozelo#0",
+     "linha": "sintoma | sim | dor com estalo no pé esquerdo | na hora eu ouvi um estalo.",
+     "motivo": "Número, dose, idade ou lado sem prova."
+    },
+    {
+     "pedaco": "novo-tornozelo#0",
+     "linha": "sintoma | sim | dificuldade de caminhar no pé esquerdo | Consegui dar uns passos, mas mancando.",
+     "motivo": "Resposta não confirma o fato."
+    },
+    {
+     "pedaco": "novo-tornozelo#1",
+     "linha": "sintoma | sim | dor no pé ao pisar | Os 6 quando piso, parado quase não dói.",
+     "motivo": "Conteúdo sem apoio nas palavras da conversa."
+    },
+    {
+     "pedaco": "novo-tornozelo#1",
+     "linha": "passado | não | | Bateu a cabeça? Não.",
+     "motivo": "Formato inválido."
+    },
+    {
+     "pedaco": "novo-tornozelo#1",
+     "linha": "sintoma | não | formigamento no pé | Não, está normal.",
+     "motivo": "Negativa sem resposta inequívoca."
+    },
+    {
+     "pedaco": "novo-tornozelo#3",
+     "linha": "familia | não | nenhuma alergia | Que eu saiba, nenhuma.",
+     "motivo": "Negativa sem resposta inequívoca."
+    },
+    {
+     "pedaco": "novo-tornozelo#3",
+     "linha": "sexo | não | não mencionado |",
+     "motivo": "Formato inválido."
+    },
+    {
+     "pedaco": "novo-tornozelo#3",
+     "linha": "remedio | não | não mencionado |",
+     "motivo": "Formato inválido."
+    },
+    {
+     "pedaco": "novo-tornozelo#3",
+     "linha": "sintoma | não | nenhuma queixa |",
+     "motivo": "Formato inválido."
+    },
+    {
+     "pedaco": "novo-tornozelo#3",
+     "linha": "passado | não | nenhuma cirurgia ou internação |",
+     "motivo": "Formato inválido."
+    },
+    {
+     "pedaco": "novo-tornozelo#3",
+     "linha": "doenca | não | nenhuma doença crônica |",
+     "motivo": "Formato inválido."
+    },
+    {
+     "pedaco": "novo-tornozelo#3",
+     "linha": "alergia | não | nenhuma alergia |",
+     "motivo": "Formato inválido."
+    },
+    {
+     "pedaco": "novo-tornozelo#3",
+     "linha": "familia | não | nenhuma doença de parente |",
+     "motivo": "Formato inválido."
+    }
+   ]
+  },
+  {
+   "id": "novo-crianca",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "^(?:mae|acompanhante) refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "1 dia|ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "39|trinta e nove"
+    },
+    {
+     "campo": "hda",
+     "tem": "garganta"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|duas) (?:vezes|episod)|vomit"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*tosse"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*diarreia"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "lupus"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "vitamina d"
+    },
+    {
+     "campo": "alergias",
+     "tem": "leite"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "bronquiolite"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^2$"
+    }
+   ],
+   "transcricao": "Oi, mãe. O que está acontecendo com ela?\nDoutor, ela está com febre desde ontem e não quer comer nada.\nQuanto deu a febre?\nTrinta e nove e meio de madrugada. Dei de pirona e baixou.\nQuantas gotas?\nQuinze gotas.\nEla está tossindo?\nNão, tosse não, mas reclama da garganta.\nVomitou?\nVomitou duas vezes hoje.\nDiarreia?\nNão.\nApareceu mancha no corpo?\nNão ouvi nenhuma.\nEstá fazendo xixi direitinho?\nEstá, a fralda está pesada como sempre.\nEla tem alguma doença?\nNão, é saudável, eu que tenho lúpus.\nUsa algum remédio todo dia?\nSó vitamina D, duas gotas.\nAlergia?\nHá o leite de vaca, da diarreia nela.\nJá ficou internada?\nFicou, com quatro meses, por bronquiolite.\nQuantos anos ela tem?\nDois anos.\nAlguém doente em casa?\nO irmão dela teve garganta inflamada semana passada.\nVou examinar a garganta dela.\nTá bom.",
+   "pedidos": [
+    {
+     "id": "novo-crianca",
+     "resto": "Você transforma a conversa de uma consulta em campos de prontuário, em português. Use SOMENTE o que foi dito. Nunca invente dose, idade, sexo, lado, data ou sintoma. O médico pergunta; só a resposta vira fato.\n\nAntes de escrever, leia CADA resposta curta (\"não\", \"nenhum\", \"também não\") junto com a pergunta: \"Febre?\" + \"Não\" = nega febre.\n\nCAMPOS\nqueixa_principal: o sintoma principal em poucas palavras.\nhda: um parágrafo. Sintomas de hoje, há quanto tempo, lado, intensidade, o que piora ou melhora, e TODOS os sintomas negados (\"Nega febre e falta de ar.\"). Se quem fala é acompanhante, comece com \"Mãe refere\" ou \"Acompanhante refere\", nunca \"Paciente refere\". NÃO ponha na hda: cirurgia antiga, remédio de uso contínuo, alergia, hipótese ou diagnóstico. Termine sempre com \"Sem demais queixas.\"\ncomorbidades: doenças crônicas do paciente. \"Pressão alta\" = hipertensão arterial.\nantecedentes: cirurgias, internações e traumas antigos, com lado, local e há quanto tempo.\nmedicacoes: só o que o PACIENTE usa hoje, com a dose dita. Sem dose dita, escreva \"dose não informada\". Não escreva remédio de outra pessoa, nem remédio que ele parou ou não toma. Se disse que não usa nenhum: \"Nega\".\nalergias: a substância e a reação ditas. Se disse que não tem: \"Nega alergias\". Alergia dita nunca pode faltar.\nmeta_sexo: MASCULINO, FEMININO ou INDETERMINADO. Só se foi dito; na dúvida, INDETERMINADO.\nmeta_idade_anos: número em anos só se foi dito; senão \"\".\n\nAssunto que ninguém perguntou nem falou, em comorbidades, antecedentes, medicacoes ou alergias: \"NÃO RELATADO NA CONSULTA\". Isso é diferente de \"Nega\".\n\nTEMPO: ontem = há 1 dia; anteontem = há 2 dias; semana passada = há cerca de 7 dias; mês passado = há cerca de 30 dias; ano passado = há cerca de 1 ano. Horas continuam em horas.\nCORREÇÃO: se a pessoa se corrigir, vale só a última versão.\n\nEXEMPLO\nConversa: MÉDICO: O que sente? PACIENTE: Tontura desde ontem. MÉDICO: Zumbido? PACIENTE: Não. MÉDICO: Alergia? PACIENTE: A iodo, me dá coceira. MÉDICO: Já operou? PACIENTE: Tirei a vesícula ano passado.\nResposta: {\"queixa_principal\":\"Tontura\",\"hda\":\"Paciente refere tontura há 1 dia. Nega zumbido. Sem demais queixas.\",\"comorbidades\":\"NÃO RELATADO NA CONSULTA\",\"antecedentes\":\"Colecistectomia há cerca de 1 ano\",\"medicacoes\":\"NÃO RELATADO NA CONSULTA\",\"alergias\":\"Iodo (coceira)\",\"meta_sexo\":\"INDETERMINADO\",\"meta_idade_anos\":\"\"}\n\nResponda só com o JSON das 8 chaves, nesta ordem. CONVERSA:\n\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\nOi, mãe. O que está acontecendo com ela?\nDoutor, ela está com febre desde ontem e não quer comer nada.\nQuanto deu a febre?\nTrinta e nove e meio de madrugada. Dei de pirona e baixou.\nQuantas gotas?\nQuinze gotas.\nEla está tossindo?\nNão, tosse não, mas reclama da garganta.\nVomitou?\nVomitou duas vezes hoje.\nDiarreia?\nNão.\nApareceu mancha no corpo?\nNão ouvi nenhuma.\nEstá fazendo xixi direitinho?\nEstá, a fralda está pesada como sempre.\nEla tem alguma doença?\nNão, é saudável, eu que tenho lúpus.\nUsa algum remédio todo dia?\nSó vitamina D, duas gotas.\nAlergia?\nHá o leite de vaca, da diarreia nela.\nJá ficou internada?\nFicou, com quatro meses, por bronquiolite.\nQuantos anos ela tem?\nDois anos.\nAlguém doente em casa?\nO irmão dela teve garganta inflamada semana passada.\nVou examinar a garganta dela.\nTá bom."
+    },
+    {
+     "id": "novo-crianca#0",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nOi, mãe. O que está acontecendo com ela?\nDoutor, ela está com febre desde ontem e não quer comer nada.\nQuanto deu a febre?\nTrinta e nove e meio de madrugada. Dei de pirona e baixou.\nQuantas gotas?\nQuinze gotas.\nEla está tossindo?\nNão, tosse não, mas reclama da garganta."
+    },
+    {
+     "id": "novo-crianca#1",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nVomitou?\nVomitou duas vezes hoje.\nDiarreia?\nNão.\nApareceu mancha no corpo?\nNão ouvi nenhuma.\nEstá fazendo xixi direitinho?\nEstá, a fralda está pesada como sempre."
+    },
+    {
+     "id": "novo-crianca#2",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nEla tem alguma doença?\nNão, é saudável, eu que tenho lúpus.\nUsa algum remédio todo dia?\nSó vitamina D, duas gotas.\nAlergia?\nHá o leite de vaca, da diarreia nela.\nJá ficou internada?\nFicou, com quatro meses, por bronquiolite."
+    },
+    {
+     "id": "novo-crianca#3",
+     "resto": "Você lê um pedaço de uma consulta médica e anota os fatos ditos sobre a saúde do PACIENTE. Uma linha por fato, neste formato exato:\ntipo | sim ou não | fato curto | trecho copiado\n\ntipos: sintoma (o que sente agora: local, lado, tempo, intensidade, o que piora ou melhora), doenca (doença crônica do paciente), passado (cirurgia, internação ou trauma antigo), remedio (nome, dose e horário do que o paciente usa), alergia (substância e reação), familia (doença de parente), idade (número), sexo (masculino ou feminino apenas se dito explicitamente).\n\"não\" quer dizer que o paciente NEGOU. Só use quando houver pergunta sobre aquilo e resposta negativa, ou o paciente disser que não tem.\ntrecho copiado: as palavras exatas da RESPOSTA, sem mudar nada.\nJunte a resposta curta com a pergunta: \"Teve febre?\" \"Não.\" = sintoma | não | febre | Não.\nSe a pessoa se corrigir, anote só a versão corrigida. Pergunta sem resposta não é fato. Conversa sem relação com saúde não é fato.\nSe não houver fato, escreva: nada\n\nEXEMPLO\nZumbido no ouvido? Não. Começou quando? Ontem cedo, foi uma tontura. Toma remédio? Losartana, 50 de manhã. Meu irmão é asmático.\nsintoma | não | zumbido | Não.\nsintoma | sim | tontura desde ontem cedo | Ontem cedo, foi uma tontura.\nremedio | sim | losartana 50 de manhã | Losartana, 50 de manhã.\nfamilia | sim | irmão com asma | Meu irmão é asmático.\n\nPEDAÇO:\nQuantos anos ela tem?\nDois anos.\nAlguém doente em casa?\nO irmão dela teve garganta inflamada semana passada.\nVou examinar a garganta dela.\nTá bom."
+    }
+   ],
+   "saidas": [
+    {
+     "id": "novo-crianca",
+     "texto": "{\"queixa_principal\":\"Febre\",\"hda\":\"Acompanhante refere febre há 1 dia. Nega tosse. Nega diarreia. Nega mancha no corpo. Nega xixi com dificuldade. Nega vomito. Nega febre e falta de ar. Sem demais queixas.\",\"comorbidades\":\"NÃO RELATADO NA CONSULTA\",\"antecedentes\":\"Internação por bronquiolite há cerca de 7 dias\",\"medicacoes\":\"Vitamina D (2 gotas)\",\"alergias\":\"Leite de vaca (diarreia)\",\"meta_sexo\":\"FEMININO\",\"meta_idade_anos\":\"2\"}"
+    },
+    {
+     "id": "novo-crianca#0",
+     "texto": "sintoma | sim | febre desde ontem | ela está com febre desde ontem  \nsintoma | sim | febre de 39,5 graus | Trinta e nove e meio de madrugada  \nremedio | sim | pirona | Dei de pirona  \nremedio | sim | quinze gotas | Quinze gotas  \nsintoma | sim | reclama da garganta | reclama da garganta"
+    },
+    {
+     "id": "novo-crianca#1",
+     "texto": "sintoma | sim | vomitou duas vezes hoje | Vomitou duas vezes hoje.  \nsintoma | não | diarreia | Não.  \nsintoma | não | mancha no corpo | Não ouvi nenhuma.  \nsintoma | sim | xixi direitinho | Está, a fralda está pesada como sempre."
+    },
+    {
+     "id": "novo-crianca#2",
+     "texto": "doenca | sim | lúpus | é saudável, eu que tenho lúpus.  \nremedio | sim | vitamina D 2 gotas | Só vitamina D, duas gotas.  \nalergia | sim | leite de vaca | Há o leite de vaca, da diarreia nela.  \npassado | sim | internação por bronquiolite | Ficou, com quatro meses, por bronquiolite."
+    },
+    {
+     "id": "novo-crianca#3",
+     "texto": "idade | sim | 2 anos | Dois anos.  \nfamilia | sim | irmão com garganta inflamada semana passada | O irmão dela teve garganta inflamada semana passada."
+    }
+   ],
+   "descartes_na_versao_de_hoje": [
+    {
+     "pedaco": "novo-crianca#0",
+     "linha": "sintoma | sim | febre de 39,5 graus | Trinta e nove e meio de madrugada",
+     "motivo": "Número, dose, idade ou lado sem prova."
+    },
+    {
+     "pedaco": "novo-crianca#0",
+     "linha": "remedio | sim | pirona | Dei de pirona",
+     "motivo": "Uso de medicamento sem prova."
+    },
+    {
+     "pedaco": "novo-crianca#0",
+     "linha": "remedio | sim | quinze gotas | Quinze gotas",
+     "motivo": "Uso de medicamento sem prova."
+    },
+    {
+     "pedaco": "novo-crianca#1",
+     "linha": "sintoma | não | mancha no corpo | Não ouvi nenhuma.",
+     "motivo": "Negativa sem resposta inequívoca."
+    },
+    {
+     "pedaco": "novo-crianca#1",
+     "linha": "sintoma | sim | xixi direitinho | Está, a fralda está pesada como sempre.",
+     "motivo": "Resposta não confirma o fato."
+    },
+    {
+     "pedaco": "novo-crianca#2",
+     "linha": "doenca | sim | lúpus | é saudável, eu que tenho lúpus.",
+     "motivo": "Afirmação contrariada ou incerta na resposta."
+    },
+    {
+     "pedaco": "novo-crianca#2",
+     "linha": "remedio | sim | vitamina D 2 gotas | Só vitamina D, duas gotas.",
+     "motivo": "Dose ou medida sem prova na resposta."
+    }
+   ]
+  }
+ ]
+}
