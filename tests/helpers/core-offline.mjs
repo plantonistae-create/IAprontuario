@@ -82,9 +82,9 @@ export const casoFatosFalso = {
     { campo: 'medicacoes', tem: 'levotiroxina.*25 mcg' }, { campo: 'meta_idade_anos', tem: '^45$' },
   ] },
 };
-export function prepararFalsosFatos(pasta) {
+export function prepararFalsosFatos(pasta, conversa = conversaFatosFalsa, linhas = null) {
   const env = prepararFalsos(pasta);
-  fs.writeFileSync(env.NEXA_WHISPER_MODEL, JSON.stringify({ conversaFatosFalsa }));
-  fs.writeFileSync(join(env.NEXA_TEXT_MODEL, 'fatos-falsos.json'), JSON.stringify({ conversaFatosFalsa }));
+  fs.writeFileSync(env.NEXA_WHISPER_MODEL, JSON.stringify({ conversaFatosFalsa: conversa }));
+  fs.writeFileSync(join(env.NEXA_TEXT_MODEL, 'fatos-falsos.json'), JSON.stringify({ conversaFatosFalsa: conversa, linhas }));
   return { ...env, NEXA_PATHS: join(pasta, 'ausente.txt') };
 }

@@ -1,3 +1,4 @@
+import { numeros } from './numeros.mjs';
 // Regras fixas do Core sobre o texto já escrito. Só mexe no que tem resposta única; nunca acrescenta fato clínico.
 export const CAMPOS=['queixa_principal','hda','comorbidades','antecedentes','medicacoes','alergias','meta_sexo','meta_idade_anos'];
 const TEMPO=[[/\b(?:desde a |na )?semana passada\b/gi,'há cerca de 7 dias'],[/\b(?:desde a |na )?semana retrasada\b/gi,'há cerca de 14 dias'],[/\b(?:desde o |no )?m[eê]s passado\b/gi,'há cerca de 30 dias'],[/\b(?:desde o |no )?ano passado\b/gi,'há cerca de 1 ano'],[/\b(?:desde o |no )?ano retrasado\b/gi,'há cerca de 2 anos']];
@@ -10,10 +11,8 @@ export function ajustar(o,fala){const r={...o};
  return r}
 // Travas: comparam o texto com a conversa e avisam. Nada é completado por adivinhação; o que não foi dito é retirado e avisado.
 const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const EXT={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,quinze:15,vinte:20,trinta:30,quarenta:40,cinquenta:50,cem:100};
-const numeros=t=>new Set([...(sem(t).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>x.replace(',','.')),...sem(t).split(/[^a-z]+/).filter(x=>EXT[x]).map(x=>String(EXT[x]))]);
 export function revisar(o,fala){
- const f=sem(fala),nf=numeros(fala),av=[];
+ const f=sem(fala),nf=new Set(numeros(f)),av=[];
  for(const m of o.medicacoes.matchAll(/(\d+(?:[.,]\d+)?)\s?(?:mg|mcg|g|ml|ui|gotas|comprimidos?)\b/gi))if(!nf.has(m[1].replace(',','.')))av.push(`dose não dita: ${m[0]}`);
  if(/\b[0-3]-[0-3]-[0-3]\b/.test(o.medicacoes)&&!/manha|noite|tarde|vez|hora|almoco|dia/.test(f))av.push('horário de remédio não dito');
  if(o.meta_idade_anos&&!nf.has(o.meta_idade_anos))av.push('idade não dita');

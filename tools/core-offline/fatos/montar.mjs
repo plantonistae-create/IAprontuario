@@ -5,7 +5,7 @@ import { FACTS_AUDIT_VERSION, FactsOfflineAuditSchema } from '../../../core/sche
 import { assertValid } from '../../../core/schemas/engine.mjs';
 import { DRUGS } from '../../../core/lexicon/pt-br.mjs';
 import { sha256 } from '../../../core/lib/util.mjs';
-import { conferir, normal, numeros } from './conferir.mjs';
+import { conferir, normal, numeros, provaMedicamento } from './conferir.mjs';
 
 const AUSENTE = 'NÃO RELATADO NA CONSULTA';
 const base = () => Object.fromEntries(CAMPOS.map(k => [k, k === 'meta_idade_anos' ? '' : k === 'meta_sexo' ? 'INDETERMINADO' : AUSENTE]));
@@ -13,9 +13,10 @@ const limpar = t => t.trim().replace(/[.;]+$/, '');
 const minuscula = t => t[0].toLocaleLowerCase('pt-BR') + t.slice(1);
 const lista = itens => itens.length < 2 ? itens.join('') : itens.slice(0, -1).join(', ') + ' e ' + itens.at(-1);
 const dose = /\b(?:mg|mcg|g|ml|ui|miligramas?|microgramas?|gramas?|mililitros?|gotas?|comprimidos?)\b/i;
-const horario = /(?:[àa] noite|(?:de|pela) manhã|[àa] tarde|depois do almoço|antes de dormir|de \d+ (?:em|e) \d+ horas|\d+ vezes ao dia)\b/i;
+const horario = /(?:[àa] noite|(?:de|pela) manhã|[àa] tarde|(?:no|depois do) almoço|antes de dormir|de \d+ (?:em|e) \d+ horas|\d+ vezes ao dia)\b/i;
 function detalhe(f) {
-  let t = limpar(f.fato);
+  let t = limpar(f.fato).replace(/\b(?:desde )?anteontem\b/gi, 'há 2 dias');
+  if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/^reclama (?:da|de) /i, 'queixa na ').replace(/^vomitou\b/i, 'vômitos').replace(/^(?:eu )?torci\b/i, 'torção de').replace(/^torção de o\b/i, 'torção do').replace(/lado esquerda/g, 'lado esquerdo');
   if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/\bcomeçou\b/gi, 'com início').replace(/\bcom fala muito\b/gi, 'ao falar bastante').replace(/\bcólica piora\b/gi, 'cólica com piora').replace(/\bevacuação líquida\b/gi, 'fezes líquidas');
   if (f.valor === 'nao') return t.replace(/^nega\s+/i, '');
   if (f.tipo === 'sintoma' && /^(?:vai|irradia) até\b/i.test(f.trecho)) t = t.replace(/\blocalizada na\b/i, 'até a').replace(/\blocalizada no\b/i, 'até o');
@@ -24,16 +25,24 @@ function detalhe(f) {
     if (lados.length === 1 && !/\b(?:direit|esquerd)/.test(normal(t))) t += ' (lado ' + (lados[0].startsWith('direit') ? 'direito' : 'esquerdo') + ')';
   }
   if (f.tipo === 'remedio') {
-    const nomes = DRUGS.filter(n => new RegExp('\\b' + n + '\\b').test(normal(f.trecho)));
-    if (nomes.length > 1) return t;
-    const d = f.trecho.match(/\b(?:\d+(?:[,.]\d+)?|[\p{L}]+(?: e [\p{L}]+)*)\s+(?:mg|mcg|g|ml|ui|miligramas?|microgramas?|gramas?|mililitros?|gotas?|comprimidos?)\b/iu)?.[0];
-    if (!dose.test(t)) t += d && numeros(d).length ? ' ' + d : ' (dose não informada)';
-    const h = f.trecho.match(horario)?.[0];
+    const prova = provaMedicamento(t, f.trecho);
+    const d = prova.match(/\b(?:\d+(?:[,.]\d+)?|[\p{L}]+(?: e [\p{L}]+)*)\s+(?:mg|mcg|g|ml|ui|miligramas?|microgramas?|gramas?|mililitros?|gotas?|comprimidos?)\b/iu)?.[0];
+    if (!dose.test(t) && !numeros(t).length) {
+      const nome = DRUGS.find(n => new RegExp('\\b' + n + '\\b').test(normal(t)));
+      const aposNome = nome ? normal(prova).split(nome).at(1)?.trim() : '';
+      const semUnidade = aposNome?.match(/^,?\s*(?:de )?(\d+(?:[,.]\d+)?)\b(?!\s+(?:em|e|horas?|vezes?|dias?|semanas?|meses?))/)?.[0].replace(/^,\s*/,'');
+      t += d && numeros(d).length ? ' ' + d : semUnidade ? ' ' + semUnidade : ' (dose não informada)';
+    }
+    const h = prova.match(horario)?.[0];
     if (h && !horario.test(t)) t += ', ' + h;
   }
   if (f.tipo === 'alergia' && DRUGS.filter(n => new RegExp('\\b' + n + '\\b').test(normal(f.trecho))).length <= 1 && !/inch|edema|mancha|placa|coceira|urticaria|anafilax/i.test(normal(t))) {
     const reacao = f.trecho.match(/\b(?:lábios|rosto|olhos|língua|pele) (?:ficou |ficaram )?inchad[oa]s?\b|\b(?:manchas|placas)(?: (?:vermelhas|roxas))?(?: no [\p{L}]+)?\b|\b(?:coceira|urticária|anafilaxia)\b/iu)?.[0];
     if (reacao) t += ' (' + reacao + ')';
+    else if (!DRUGS.some(n => new RegExp('\\b' + n + '\\b').test(normal(f.trecho)))) {
+      const ditas = f.trecho.split(/[,;]/).slice(1).join(',').trim();
+      if (ditas && !normal(t).includes(normal(limpar(ditas)))) t += ' (relato: “' + limpar(ditas) + '”)';
+    }
   }
   return t;
 }
@@ -49,8 +58,14 @@ export function montar(conferencia) {
   const positivos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim');
   const negativos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'nao');
   if (positivos.length) {
-    incluir('queixa_principal', limpar(positivos[0].fato), [positivos[0]]);
-    positivos.forEach((f, i) => incluir('hda', (i ? 'Refere ' : mae ? 'Mãe refere ' : acompanhante ? 'Acompanhante refere ' : 'Paciente refere ') + minuscula(detalhe(f)) + '.', [f]));
+    incluir('queixa_principal', limpar(positivos[0].fato).replace(/^(?:eu )?torci o\b/i,'torção do'), [positivos[0]]);
+    const sujeito = mae ? 'Mãe' : acompanhante ? 'Acompanhante' : 'Paciente';
+    const trechos = f => conferencia.avisos.some(a => a.pedaco === f.pedaco && a.linha === f.linha && /trecho preservado|queixa preservada/.test(a.motivo));
+    incluir('hda', sujeito + ' refere ' + lista(positivos.map(f => {
+      const t = detalhe(f);
+      const literal = limpar(f.fato);
+      return trechos(f) && !/^(?:torção|vômitos|queixa na)\b/i.test(t) ? '“' + literal + '”' : minuscula(t);
+    })) + '.', positivos);
   }
   if (negativos.length) incluir('hda', 'Nega ' + lista(negativos.map(f => minuscula(detalhe(f)))) + '.', negativos);
   if (positivos.length || negativos.length) incluir('hda', 'Sem demais queixas.');

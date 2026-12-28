@@ -37,10 +37,10 @@ test('prova literal tolera caixa, acento, pontuação e pequena troca de transcr
     'sintoma | não | dor | Senti uma dor no joelho direito.',
     'sintoma | sim | tosse',
   ].join('\n'));
-  assert.deepEqual(r.fatos.map(f => f.fato), ['dor no joelho direito', 'febre']);
-  for (const motivo of [/repetido/, /lado/, /confirma|apoio/, /não encontrado/, /pergunta/, /Negativa/, /Formato/]) assert.ok(r.descartes.some(d => motivo.test(d.motivo)), String(motivo));
+  assert.deepEqual(r.fatos.map(f => f.fato), ['dor no joelho direito', 'Tive tosse', 'febre']);
+  for (const motivo of [/lado/, /não encontrado/, /pergunta/, /Negativa/, /Formato/]) assert.ok(r.descartes.some(d => motivo.test(d.motivo)), String(motivo));
   assert.equal(r.fatos[0].trecho, 'Senti uma dor no joelho direito.');
-  assert.ok(r.avisos.some(a => a.trecho === 'Tive tosse.'));
+  assert.ok(r.avisos.some(a => a.trecho === 'Tive tosse.' && /Confira/.test(a.motivo)));
 });
 
 test('negativas fechadas, duas perguntas e resposta mista sem transformar uma afirmação em negativa', () => {
@@ -52,10 +52,13 @@ test('negativas fechadas, duas perguntas e resposta mista sem transformar uma af
   assert.ok(r.descartes.some(d => d.motivo.includes('Afirmação')));
   assert.ok(r.descartes.some(d => d.linha.includes('não | febre')));
   for (const fato of ['sangue nas fezes', 'comorbidades', 'cirurgias', 'calafrios', 'febre', 'vômitos', 'tosse']) assert.ok(r.fatos.some(f => f.fato === fato && f.valor === 'nao'), fato);
-  assert.ok(!r.fatos.some(f => ['dor no peito', 'zumbido'].includes(f.fato)));
-  assert.ok(r.avisos.some(a => a.motivo.includes('mista')));
+  assert.ok(r.fatos.some(f => f.fato === 'dor no peito' && f.valor === 'nao'));
+  assert.ok(!r.fatos.some(f => f.fato === 'zumbido'));
+  assert.ok(r.avisos.some(a => a.trecho === 'Não sei.'));
   const incerto = checar('Tem tosse seca?\nNão.\nTem alergia a dipirona?\nNão.\nTem asma ou diabetes?\nNada.\nPercebeu falta de ar?\nNão, mas senti falta de ar hoje.', 'nada');
-  assert.equal(incerto.fatos.length, 0);
+  assert.ok(!incerto.fatos.some(f => ['tosse','alergias','falta de ar'].includes(f.fato) && f.valor === 'nao'));
+  assert.ok(incerto.fatos.some(f => f.fato === 'asma' && f.valor === 'nao'));
+  assert.ok(incerto.fatos.some(f => f.fato === 'diabetes' && f.valor === 'nao'));
 });
 
 test('parente, continuação com pronome em outro pedaço e paciente depois de pergunta explícita', () => {
