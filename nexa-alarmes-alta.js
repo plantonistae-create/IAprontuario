@@ -125,6 +125,7 @@ pele:['NHS: celulite',N+'cellulitis/'],_ferida:['NHS: cortes',N+'cuts-and-grazes
 olho:['NHS: olho vermelho',N+'red-eye/'],convulsao:['NHS: convulsão',N+'what-to-do-if-someone-has-a-seizure-fit/'],glicemia:['NHS: cetoacidose e hipoglicemia',N+'diabetic-ketoacidosis/'],corrimento:['NHS: doença inflamatória pélvica',N+'pelvic-inflammatory-disease-pid/'],articular:['NHS: artrite séptica',N+'septic-arthritis/'],
 membro:['NHS: fratura e entorse',N+'broken-arm-or-wrist/'],pa:['NHS: pressão alta',N+'high-blood-pressure/'],_trauma:['NHS: costela quebrada',N+'broken-or-bruised-ribs/'],tontura:['NHS: desmaio',N+'fainting/']
 }
-const api={VERSAO,S,SISTEMAS,PRAZO,prazo,FONTES,porCid,sinais,lista}
+const fontesDe=itens=>{const l=[...new Set(chavesDe(itens))];return l.length&&l.every(k=>FONTES[k])?l.map(k=>FONTES[k]):[]}
+const api={VERSAO,S,SISTEMAS,PRAZO,prazo,FONTES,porCid,sinais,lista,fontesDe}
 root.NexaAlarmesAlta=api;if(typeof module==='object'&&module.exports)module.exports=api
 })(typeof window!=='undefined'?window:globalThis)

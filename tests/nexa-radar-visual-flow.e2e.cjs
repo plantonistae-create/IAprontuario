@@ -31,7 +31,7 @@ async function openNewCase(page){
   await page.waitForFunction(()=>document.body.dataset.nexaClinicalPhase==='consult'&&document.getElementById('nexaR3'));
 }
 async function chromiumFlow(browser,port,viewport){
-  const page=await browser.newPage({viewport,permissions:['microphone']});page.setDefaultTimeout(24000);
+  const page=await browser.newPage({viewport,permissions:['microphone']});await page.addInitScript(()=>{window.NEXA_MODO_CONSULTA=false}); /* Radar 3.3: código legado, fora da tela do médico */page.setDefaultTimeout(24000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.addInitScript(()=>{
     window.__nexaVisualScrolls=[];
@@ -115,7 +115,7 @@ async function chromiumFlow(browser,port,viewport){
 }
 
 async function webkitSmoke(browser,port,viewport){
-  const page=await browser.newPage({viewport});page.setDefaultTimeout(22000);
+  const page=await browser.newPage({viewport});await page.addInitScript(()=>{window.NEXA_MODO_CONSULTA=false}); /* Radar 3.3: código legado, fora da tela do médico */page.setDefaultTimeout(22000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
   await openNewCase(page);

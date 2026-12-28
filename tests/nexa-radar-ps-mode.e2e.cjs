@@ -36,7 +36,7 @@ function seconds(value){const parts=String(value||'0:0').split(':').map(Number);
 async function assertNoOverflow(page,label){const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=1,label+' must not overflow horizontally')}
 const snap=page=>page.evaluate(()=>JSON.stringify({facts:window.nexaRadar.state.facts,ledger:window.nexaRadar.snapshot().ledger}));
 async function chromiumFlow(browser,port,viewport){
-  const page=await browser.newPage({viewport,permissions:['microphone']});page.setDefaultTimeout(26000);
+  const page=await browser.newPage({viewport,permissions:['microphone']});await page.addInitScript(()=>{window.NEXA_MODO_CONSULTA=false}); /* Radar 3.3: código legado, fora da tela do médico */page.setDefaultTimeout(26000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
   await openCase(page);
@@ -94,7 +94,7 @@ async function chromiumFlow(browser,port,viewport){
   await page.close();
 }
 async function webkitSmoke(browser,port,viewport){
-  const page=await browser.newPage({viewport});page.setDefaultTimeout(24000);
+  const page=await browser.newPage({viewport});await page.addInitScript(()=>{window.NEXA_MODO_CONSULTA=false}); /* Radar 3.3: código legado, fora da tela do médico */page.setDefaultTimeout(24000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
   await openCase(page);

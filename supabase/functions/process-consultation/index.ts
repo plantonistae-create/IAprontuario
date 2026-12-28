@@ -838,90 +838,27 @@ function assistancePrompt(
 ) {
 
   return `
-ETAPA 2 — ASSISTÊNCIA CLÍNICA.
+ETAPA 2 — HIPÓTESE DITA PELO MÉDICO.
 
-Esta etapa é SEPARADA da documentação factual.
+Esta etapa é SEPARADA da documentação factual e é apenas TRANSCRIÇÃO. Você não é um apoio diagnóstico.
 
 ${caseInstruction(caseMode)}
 
-Com base exclusivamente na transcrição e na documentação abaixo, gere conteúdo AUXILIAR que exige revisão profissional.
-
-
-============================================================
-HIPÓTESE DIAGNÓSTICA
-============================================================
-
 hipotese_diagnostica:
 
-Indique a hipótese diagnóstica mais provável com CID-10 ao final.
+Copie somente o diagnóstico ou a hipótese que o MÉDICO disse em voz alta nesta consulta, um por linha, na ordem em que foram ditos.
 
-Não invente informações clínicas para sustentar diagnóstico.
+Se o médico falou com dúvida, termine a linha com "?".
 
-Se o quadro for insuficiente ou inespecífico, utilize:
+Se o médico não disse nenhuma hipótese, devolva "" (vazio). Vazio é a resposta correta e esperada.
 
-"QUADRO INESPECÍFICO, HIPÓTESE A ESCLARECER (R69)"
+NUNCA deduza, sugira, complete ou corrija hipótese a partir dos sintomas, do exame ou da documentação.
 
+Não use o que o paciente ou o acompanhante acha que tem, diagnósticos antigos, antecedentes, doenças de familiares nem perguntas.
 
-============================================================
-CID
-============================================================
+meta_cid, orientacoes_alta e sugestoes_perguntas:
 
-meta_cid:
-
-Retorne apenas o código CID-10 correspondente à hipótese principal.
-
-
-============================================================
-ORIENTAÇÕES DE ALTA
-============================================================
-
-orientacoes_alta:
-
-Produza orientações em linguagem compreensível ao paciente.
-
-Podem incluir:
-
-- cuidados gerais;
-- medidas domiciliares pertinentes;
-- acompanhamento recomendado;
-- sinais de alerta;
-- situações que justificam retorno ao serviço de emergência.
-
-Não presuma que essas orientações serão entregues ao paciente sem revisão médica.
-
-
-============================================================
-SUGESTÕES DE PERGUNTAS
-============================================================
-
-sugestoes_perguntas:
-
-Identifique perguntas clinicamente relevantes que poderiam complementar a avaliação e que não tenham sido respondidas na consulta.
-
-Para queixas dolorosas, considere especialmente lacunas relevantes do Decálogo da Dor quando essas informações puderem alterar avaliação ou conduta.
-
-Não gere perguntas apenas para completar burocraticamente todos os itens.
-
-Se não houver lacuna clinicamente relevante:
-
-"NENHUMA LACUNA RELEVANTE IDENTIFICADA"
-
-
-============================================================
-SEGURANÇA
-============================================================
-
-Não invente:
-
-sintomas;
-achados;
-exames;
-sinais vitais;
-antecedentes;
-respostas terapêuticas;
-ou qualquer informação não presente nos dados recebidos.
-
-Esta etapa NÃO altera os fatos documentais.
+Devolva sempre "" (vazio). Não gere CID, conduta, orientação, prescrição nem pergunta.
 
 
 ============================================================
@@ -1348,6 +1285,7 @@ async function processOpenAI(
       ...assist
     },
     medication_review: reviewMedicationVolume(transcript, docs.medicacoes),
+    assessment_source: "model_extracted_unverified",   // saída do modelo: não prova quem falou; o aplicativo não a usa como avaliação
     final_transcript: transcript,   // internal: removed by shapeResult() unless the caller opted in
 
     provider:
@@ -1705,6 +1643,7 @@ async function processGemini(
       ...assist
     },
     medication_review: reviewMedicationVolume(transcript, docs.medicacoes),
+    assessment_source: "model_extracted_unverified",   // saída do modelo: não prova quem falou; o aplicativo não a usa como avaliação
     final_transcript: transcript,
 
     provider:

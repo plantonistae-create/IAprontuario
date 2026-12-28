@@ -363,7 +363,7 @@ function combo(){
  if(prontos.length)entra(prontos)
  const resta=faltam.find(x=>placeholders(x.text).length);if(resta)act(resta.source)
 }
-// ── Sinais de alarme: sugeridos pela hipótese, pelo CID ou pelo sistema; só entram depois que o médico confere e toca em Inserir.
+// ── Sinais de alarme: lista da fonte para o diagnóstico que o médico definiu, para o CID ou para o sistema; só entram depois que o médico confere e toca em Inserir.
 let alarme=null
 // O prazo vem da patologia, já escrito num campo que o médico pode apagar e reescrever (pedido do proprietário, 27/12/2026).
 const PRAZOS={'48h':'SE NÃO HOUVER MELHORA EM 48 HORAS','72h':'SE NÃO HOUVER MELHORA EM 72 HORAS','7d':'SE NÃO HOUVER MELHORA EM 7 DIAS',dengue:'NO DIA EM QUE A FEBRE BAIXAR OU, SE NÃO BAIXAR, NO 5º DIA DA DOENÇA'},PRAZO0='EM CASO DE PERSISTÊNCIA DOS SINTOMAS'
@@ -381,8 +381,7 @@ function usaBase(base,de){
 }
 function abreAlarme(itens){
  alarme={itens,prazo:cx(PRAZO0),id:d}
- const meus=dx(),rad=meus.length?[]:doRadar()
- usaBase(meus.length?meus:rad,meus.length?'da sua avaliação':rad.length?'do Radar':'')
+ const meus=dx();usaBase(meus,meus.length?'da sua avaliação':'')
  if(!alarme.opcoes.length)usaBase([],'')
  modal('Sinais de alarme',`<div id=alarmeBox class=stack>${alarmeHtml()}</div>`);$('alarmeOK')?.focus({preventScroll:true})
 }
@@ -390,11 +389,12 @@ function alarmeHtml(){
  const A=alarme,tem=new Set(partesAl(A.texto).map(clean)),nome=A.base.map(x=>x.nome+(x.cid?' · '+x.cid:'')).join(' + ')
  return `<div class=between><span>${nome?`Para <b>${esc(nome)}</b> <small>(${esc(A.meu?'seu texto salvo':A.de)})</small>`:'<b>Sem hipótese definida.</b> <small>Escolha um CID ou um sistema, ou deixe genérico.</small>'}</span></div>
  ${A.opcoes.length?`<div class=row id=alarmeOps>${A.opcoes.map((x,n)=>b('alTroca:'+n,x,'sm '+(tem.has(clean(x))?'on':'ghost'),'',`aria-pressed="${tem.has(clean(x))}"`)).join('')}</div>`:''}
- <label>Sinais de alarme<textarea id=alarmeTxt rows=3 placeholder="${esc(cx('Vazio entra como: sinais de alarme'))}">${esc(A.texto)}</textarea></label>
+ ${nome&&!A.meu?`<small id=alarmeFonte>${fonteAl(A.base)}</small>`:''}<label>Sinais de alarme<textarea id=alarmeTxt rows=3 placeholder="${esc(cx('Vazio entra como: sinais de alarme'))}">${esc(A.texto)}</textarea></label>
  <label>Reavaliação<input id=alarmePrazo autocomplete=off value="${esc(A.prazo)}"></label>
  <details ${nome?'':'open'}><summary>${nome?'Trocar CID ou sistema':'Escolher CID ou sistema'}</summary><div class=stack><input type=search id=alarmeCid autocomplete=off placeholder="Buscar CID ou diagnóstico" aria-label="Buscar CID ou diagnóstico" value="${esc(A.busca)}"><div class=row id=alarmeAchados></div><div class=row>${(Al()?.SISTEMAS||[]).map(([n],i)=>b('alSistema:'+i,n,'sm')).join('')}</div></div></details>
  <div class=between><div class=row>${b('alGenerico','Deixar genérico','link')}${A.base.length?`<label class=row><input type=checkbox id=alarmeSalva>Guardar este texto para ${esc(A.base.map(x=>x.nome).join(' + '))}</label>`:''}</div><button type=button class=primary id=alarmeOK data-a="alOK">Inserir</button></div>`
 }
+const fonteAl=base=>{const a=Al(),l=a?.fontesDe?.(base)||[];return l.length?'Fonte: '+l.map(f=>`<a href="${esc(f[1])}" target=_blank rel="noopener noreferrer">${esc(f[0])}</a>`).join('; '):'Lista ainda sem fonte oficial localizada. Confira antes de inserir.'}
 const leAlarme=()=>{if($('alarmeTxt'))alarme.texto=$('alarmeTxt').value;const x=$('alarmePrazo')?.value.trim();if(x!==undefined&&x!==alarme.prazo){alarme.prazo=x;alarme.prazoMeu=true}}
 const pintaAlarme=()=>{const s=$('alarmeSalva')?.checked;$('alarmeBox').innerHTML=alarmeHtml();if(s&&$('alarmeSalva'))$('alarmeSalva').checked=true}
 function confirmaAlarme(){
@@ -412,7 +412,7 @@ function conduct(){
  return `<div class=comboBar>${b('combo','Combo de alta','primary','check',`data-tip="${esc(comboItens().map(k=>cs(textoDe(k))).join('\n'))}"`)}<small>${esc(comboItens().map(k=>sourceFor(k).label).join(' + '))}</small></div>
  ${shelf()}${templateButtons('Conduta')}
  <div>${d.acts.map((x,i)=>`<div class="between item"><div class="grow quickLine">${esc(cs(x.text))}</div><div class=row>${x.source===11?b('procedure:'+i,'Detalhar','sm'):''}${b('editAct:'+i,'Editar','sm')}${b('up:'+i,'↑','sm','',i?'aria-label="Subir"':'disabled')}${ib('deleteAct:'+i,'close','Remover')}</div></div>`).join('')}</div>
- ${d.edited[9]?reconcile(9,composeActs()):''}<div class=between>${b('undoAct','Desfazer','sm','undo')}${copyB(9,'Copiar condutas')}</div>`
+ ${d.edited[9]?reconcile(9,composeActs()):''}${fraseIA()?`<small id=fraseIA>Entra no fim da cópia do plano: “${esc(cs(fraseIA()))}”</small>`:''}<div class=between>${b('undoAct','Desfazer','sm','undo')}${copyB(9,'Copiar condutas')}</div>`
 }
 function addAct(item,params={}){
  const {text,source,status}=item
@@ -581,19 +581,28 @@ function organize(scope,id){
  }
 }
 // ───────── Avaliação: um diagnóstico principal e quantos complementares o médico quiser ─────────
-// Só entra o que o médico toca ou digita. O texto original do NEXA fica guardado em hypothesisReview.ai.
+// Só entra o que o médico disse na consulta, toca ou digita (modo consulta, 27/12/2026): o NEXA não sugere diagnóstico.
 const DX={avc:'AVC',toracica:'Dor torácica',alergia:'Reação alérgica',convulsao:'Crise convulsiva',dispneia:'Dispneia',tce:'TCE',cefaleia:'Cefaleia',febreinf:'Febre',dengue:'Suspeita de dengue',gripal:'IVAS',geca:'GECA',dorabd:'Dor abdominal',lombar:'Lombalgia',colica:'Cólica renal',itu:'ITU',garganta:'Faringite aguda',ouvido:'Otalgia',tontura:'Tontura',pa:'HAS',membro:'Dor em membro',pele:'Celulite',olho:'Queixa ocular',sangramento:'Sangramento uterino anormal',mental:'Ansiedade',malestar:'Mal-estar e fadiga',palpita:'Palpitações',hemdig:'Hemorragia digestiva',ictericia:'Icterícia',azia:'Dispepsia',vomitos:'Náuseas e vômitos',constip:'Constipação',glicemia:'Hiperglicemia',corrimento:'Corrimento vaginal',ist:'IST',testiculo:'Dor testicular',articular:'Monoartrite',cervical:'Cervicalgia',epistaxe:'Epistaxe',sinusite:'Sinusite aguda',lesaopele:'Lesão de pele',intox:'Intoxicação',peconhento:'Acidente por animal peçonhento',agitacao:'Agitação',exposicao:'Exposição a doença transmissível',febread:'Febre',gestante:'Gestação',queimadura:'Queimadura',dente:'Odontalgia'}
 const ponte=()=>window.nexaClinicalBridge18101
 const dx=()=>{try{return ponte()?.diagnosticos?.()||[]}catch{return []}}
 const guardaDx=l=>{ponte()?.setDiagnosticos?.(l);const c=byId('physicianCid');if(c)c.value=l[0]?.cid||''}
 const textoDx=l=>cs(join(l.map(x=>x.nome)))
-const doRadar=()=>{let e;try{e=window.nexaRadarGuiado?.ativo?.()&&window.nexaRadarGuiado.estado()}catch{}const P=window.NexaRadarGuiadoCore?.PROTOCOLOS||{}
- return (e?.hipoteses||[]).filter(h=>P[h]).map(h=>({id:h,nome:DX[h]||P[h].nome,cid:P[h].cid||''}))}
+// Botões fixos do médico: sempre a mesma lista dele, em qualquer paciente. Nunca muda pelo que foi dito ou respondido.
+const DXPADRAO=[['IVAS','J06.9','gripal'],['Gastroenterite aguda','A09','geca'],['Cefaleia','R51','cefaleia'],['Lombalgia','M54.5','lombar'],['ITU','N39.0','itu'],['Faringite aguda','J02.9','garganta'],['Dor abdominal','R10.4','dorabd'],['HAS','I10','pa']].map(([nome,cid,id])=>({nome,cid,id}))
+const meusDx=()=>Array.isArray(prefs?.diagnosticos)?prefs.diagnosticos:DXPADRAO
+// O que o NEXA ouviu o médico dizer nesta consulta. Só na tela: a frase não é salva.
+let ditas=[]
+window.addEventListener('nexa:hipoteses-ditas',e=>{ditas=e.detail?.itens||[];schedule()})
+window.addEventListener('nexa:consultation-reset',()=>{ditas=[]})
+const semDuvida=t=>clean(t).replace('?','')
+const fontesDx=l=>{const P=window.NexaRadarGuiadoCore,M=window.NexaModoConsulta?.DIAG||[],ids=new Set(l.map(x=>M.find(y=>semDuvida(y.nome)===semDuvida(x.nome))?.id||Object.values(P?.PROTOCOLOS||{}).find(p=>x.cid&&p.cid===x.cid)?.id).filter(Boolean)),v=new Map()
+ for(const id of ids)for(const k of P?.PROTOCOLOS?.[id]?.f||[]){const f=P.FONTES[k];if(f)v.set(f[1],f[0])}
+ return [...v]}
 function dxHtml(){
- const l=dx(),tem=x=>l.some(y=>clean(y.nome).replace('?','')===clean(x.nome).replace('?','')),sug=doRadar().filter(x=>!tem(x))
+ const l=dx(),tem=x=>l.some(y=>semDuvida(y.nome)===semDuvida(x.nome)),meus=meusDx().filter(x=>!tem(x)),ouvi=ditas.filter(x=>x.frase&&tem(x)),fontes=fontesDx(l)
  const linha=(x,i)=>`<div class=dxRow><small>${i?'Complementar':'Principal'}</small><b>${esc(cs(x.nome))}</b>${x.cid?b('dxCid:'+i,x.cid,'sm soft','copy',`title="Copiar este CID"`):'<small>sem CID</small>'}<div class=exBt>${i?b('dxPrincipal:'+i,'Tornar principal','sm ghost'):''}${b('dxDuvida:'+i,'?','sm '+(/\?$/.test(x.nome)?'on':'ghost'),'','title="Marcar como interrogada" aria-label="Interrogada"')}${ib('dxTira:'+i,'close','Remover '+x.nome)}</div></div>`
- return `${l.map(linha).join('')}${sug.length?`<div class=row><small>Do Radar:</small>${sug.map(x=>b('dxPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome+(x.cid?' · '+x.cid:''),'sm','add')).join('')}</div>`:''}
- <input type=search id=dxBusca autocomplete=off placeholder="${l.length?'Incluir diagnóstico complementar':'Buscar diagnóstico ou CID'}" aria-label="Buscar diagnóstico ou CID" value="${esc(dxBusca)}"><div class=row id=dxAchados>${dxLista()}</div>`
+ return `${l.map(linha).join('')}${ouvi.map(x=>`<small class=dxOuvi>${x.medico?'Você disse':'Ouvido na consulta'}: “${esc(x.frase)}” Confira.</small>`).join('')}<div class=row id=dxMeus>${meus.map(x=>b('dxPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome,'sm','add')).join('')}${b('nav:diagnosticos','Editar meus botões','link sm')}</div>
+ <input type=search id=dxBusca autocomplete=off placeholder="${l.length?'Incluir diagnóstico complementar':'Buscar diagnóstico ou CID'}" aria-label="Buscar diagnóstico ou CID" value="${esc(dxBusca)}"><div class=row id=dxAchados>${dxLista()}</div>${fontes.length?`<details id=dxFontes><summary>Consultar diretriz</summary>${fontes.map(([u,t])=>`<p><a href="${esc(u)}" target=_blank rel="noopener noreferrer">${esc(t)}</a></p>`).join('')}</details>`:''}`
 }
 const dxBt=x=>b('dxPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome+(x.cid?' · '+x.cid:' · sem CID'),'sm')
 const dxLista=()=>dxBusca.trim().length<2?'':dxAchados.map(dxBt).join('')+dxBt({nome:dxBusca.trim(),cid:''})
@@ -676,6 +685,17 @@ function salvaCombo(){
  }
  prefs.combo=l.map(x=>x.k);comboRasc=null;save();shell()
 }
+// Meus diagnósticos: os botões fixos da Avaliação, escolhidos e ordenados pelo médico.
+let dxPrefBusca=''
+function diagnosticosPage(){
+ const l=meusDx()
+ return heading('Meus diagnósticos','Os botões que aparecem na Avaliação, sempre os mesmos e nesta ordem.',b('nav:prefs','Voltar','sm'))+`<section class="box stack">
+ ${l.map((x,j)=>`<div class="item between"><div><b>${esc(x.nome)}</b> <small>${esc(x.cid||'sem CID')}</small></div><div class=row>${b('mdMove:'+j+':-1','↑','sm','',(j?'':'disabled ')+'aria-label="Subir"')}${b('mdMove:'+j+':1','↓','sm','',(j<l.length-1?'':'disabled ')+'aria-label="Descer"')}${ib('mdTira:'+j,'close','Tirar '+x.nome)}</div></div>`).join('')||'<small>Nenhum botão.</small>'}
+ <input type=search id=mdBusca autocomplete=off placeholder="Incluir diagnóstico ou CID" aria-label="Incluir diagnóstico ou CID" value="${esc(dxPrefBusca)}"><div class=row id=mdAchados></div>
+ <div class=row>${b('mdOriginal','Voltar ao original','link')}</div></section>`
+}
+const buscaMeusDx=()=>procuraDx(dxPrefBusca.trim(),l=>{const el=sheets.get('Page')?.getElementById('mdAchados');if(el)el.innerHTML=l.map(x=>b('mdPoe:'+encodeURIComponent(JSON.stringify(x)).replace(/:/g,'%3A'),x.nome+(x.cid?' · '+x.cid:''),'sm','add')).join('')})
+function guardaMeusDx(l){prefs.diagnosticos=l.slice(0,24).map(x=>({nome:String(x.nome).slice(0,160),cid:String(x.cid||'').slice(0,12),...(x.id?{id:x.id}:{})}));save();shell()}
 const naFrente=()=>[...categories.Frequentes,...names.map((_,i)=>i).filter(i=>!categories.Frequentes.includes(i))]
 function salvaCondutas(){
  lerRascunho();const c={}
@@ -764,6 +784,10 @@ case 'archive':case 'remove':if(a==='remove'){if(!confirm('Remover este local? O
  case 'insert':if(t?.type==='Conduta')return act(k)
    if(t?.type==='Exame'){d.edited[7]=true;update(7,join([d.f[7],t.text]));return render()}
    return
+ case 'mdPoe':{const x=JSON.parse(decodeURIComponent(k));dxPrefBusca='';return meusDx().some(y=>clean(y.nome)===clean(x.nome))?shell():guardaMeusDx([...meusDx(),x])}
+ case 'mdTira':return guardaMeusDx(meusDx().filter((_,n)=>n!==i))
+ case 'mdMove':{const l=meusDx().slice(),q=i+Number(j);if(l[q])[l[i],l[q]]=[l[q],l[i]];return guardaMeusDx(l)}
+ case 'mdOriginal':delete prefs.diagnosticos;save();return shell()
  case 'dxPoe':return poeDx(JSON.parse(decodeURIComponent(k)))
  case 'dxTira':return trocaDx(dx().filter((_,n)=>n!==i))
  case 'dxPrincipal':{const l=dx();l.unshift(...l.splice(i,1));return trocaDx(l)}
@@ -824,7 +848,7 @@ function stale(){reset();toast('O atendimento mudou. Confira o registro atual an
 function safePrefs(x){
  return x&&Array.isArray(x.sites)&&Array.isArray(x.templates)&&Array.isArray(x.fav)&&modes.includes(x.mode)&&copies.includes(x.copy)&&(x.caps===undefined||capsList.includes(x.caps))&&
  [...x.sites,...x.templates].every(t=>/^[0-9a-f-]{36}$/.test(t.id)&&typeof t.name==='string')&&
- ['exames','condutas'].every(k=>x[k]===undefined||x[k]&&typeof x[k]==='object'&&!Array.isArray(x[k])&&Object.values(x[k]).every(o=>o&&typeof o==='object'&&Object.values(o).every(t=>typeof t==='string')))&&(x.alarmes===undefined||x.alarmes&&typeof x.alarmes==='object'&&Object.values(x.alarmes).every(t=>typeof t==='string'))&&['combo','ordemCondutas'].every(k=>x[k]===undefined||Array.isArray(x[k]))&&
+ ['exames','condutas'].every(k=>x[k]===undefined||x[k]&&typeof x[k]==='object'&&!Array.isArray(x[k])&&Object.values(x[k]).every(o=>o&&typeof o==='object'&&Object.values(o).every(t=>typeof t==='string')))&&(x.alarmes===undefined||x.alarmes&&typeof x.alarmes==='object'&&Object.values(x.alarmes).every(t=>typeof t==='string'))&&(x.diagnosticos===undefined||Array.isArray(x.diagnosticos)&&x.diagnosticos.every(t=>t&&typeof t.nome==='string'&&typeof t.cid==='string'))&&['combo','ordemCondutas'].every(k=>x[k]===undefined||Array.isArray(x[k]))&&
  x.sites.every(s=>modes.includes(s.mode)&&copies.includes(s.copy)&&(s.caps===undefined||capsList.includes(s.caps)))&&x.templates.every(t=>typeof t.text==='string')
 }
 /* Cópia deste navegador (lacrada) + cópia da conta. "conta" = última versão igual nos dois lados; null = ainda não sincronizou. */
@@ -939,7 +963,7 @@ function prefsPage(){
  return heading('Preferências','Padrões para atendimentos sem local definido.')+`<section class="box stack"><label>Documentação<select id=pMode>${options(modes,prefs.mode)}</select></label>
  <label>Estilo de cópia<select id=pCopy>${options(copies,prefs.copy)}</select></label><label>Texto da documentação<select id=pCaps>${capsOptions(prefs.caps||'upper')}</select></label>${rad}
  <div class=row>${b('savePrefs','Salvar preferências','primary')}${b('go:site','Locais de trabalho')}${b('templates','Meus modelos')}</div>
- <h3>Exames físicos e condutas</h3><p>Edite os textos, a ordem e o combo de alta.</p><div class=row>${b('nav:exames','Editar exames físicos')}${b('nav:condutas','Editar condutas')}${b('nav:combo','Meu combo de alta')}</div>
+ <h3>Exames físicos e condutas</h3><p>Edite os textos, a ordem e o combo de alta.</p><div class=row>${b('nav:exames','Editar exames físicos')}${b('nav:condutas','Editar condutas')}${b('nav:combo','Meu combo de alta')}${b('nav:diagnosticos','Meus diagnósticos')}</div>
  <h3>Ordem do exame físico</h3><div class=between>Global ${b('orderGlobal','Organizar','sm')}</div>
  ${prefs.sites.filter(s=>!s.archived).map(s=>`<div class=between><div>${esc(s.name)}<small>${validOrder(s.examOrder)?'Ordem própria':'Herda a ordem global'}</small></div>${b('orderSite:'+s.id,'Organizar','sm')}</div>`).join('')}
  <small>Preferências da sua conta, em qualquer computador. O local ativo é lembrado em cada computador. Os locais podem ter padrões próprios. Não inclua dados de pacientes.</small></section>
@@ -981,7 +1005,7 @@ function formatCopy(text){
  if(style===copies[1])return text.replace(/\n+/g,' · ')
  if(style===copies[2]){
   // Only known section titles. Never strip prefixes inside a physician's prose.
-  const titles=['QP','HDA','QUEIXA PRINCIPAL','HISTÓRIA DA DOENÇA ATUAL','HMP — HISTÓRIA MÓRBIDA PREGRESSA','COMORBIDADES','MEDICAÇÕES EM USO','ALERGIAS','SINAIS VITAIS','EXAME FÍSICO','AVALIAÇÃO / HIPÓTESE','CID CONFIRMADO','CONDUTAS','EXAMES','PRESCRIÇÃO']
+  const titles=['QP','HDA','QUEIXA PRINCIPAL','HISTÓRIA DA DOENÇA ATUAL','HMP — HISTÓRIA MÓRBIDA PREGRESSA','COMORBIDADES','MEDICAÇÕES EM USO','ALERGIAS','SINAIS VITAIS','EXAME FÍSICO','AVALIAÇÃO / HIPÓTESE','CID CONFIRMADO','CONDUTAS','EXAMES','PRESCRIÇÃO','USO DE IA']
   return text.split('\n\n').map(x=>{const title=titles.find(t=>x.startsWith(t+':\n'));return title?x.slice(title.length+2):x}).join('\n\n')
  }
  return text
@@ -1092,6 +1116,7 @@ function boot(){
   if(e.target.id==='persBusca'){filtraEdicao(e.target.value);return}
   if(withinVisit()&&e.target.id==='examSearch'){exBusca=e.target.value;$('exLista').innerHTML=listaExame();return}
   if(e.target.id==='alarmeCid'&&alarme){alarme.busca=e.target.value;buscaAlarme();return}
+  if(e.target.id==='mdBusca'){dxPrefBusca=e.target.value;buscaMeusDx();return}
   if(withinVisit()&&e.target.id==='dxBusca'){dxBusca=e.target.value;buscaDx();return}
   if(e.target.id!=='search')return
   filter=e.target.value
@@ -1129,10 +1154,10 @@ function boot(){
 // ───────── Casca Commercial 4.1 ─────────
 // Apresentação aprovada (menu, topo, início, atendimento, revisão) sobre os controles reais do aplicativo.
 // Nenhum controle clínico é recriado: gravação, Radar, transcrição, histórico e cópia continuam sendo os botões nativos.
-const pageTitles={home:'Início',mic:'Atendimento',history:'Histórico',library:'Biblioteca clínica',site:'Locais de trabalho',prefs:'Preferências',help:'Suporte',review:'Atendimento',exames:'Preferências',condutas:'Preferências',combo:'Preferências',comecar:'Primeiros passos'}
+const pageTitles={home:'Início',mic:'Atendimento',history:'Histórico',library:'Biblioteca clínica',site:'Locais de trabalho',prefs:'Preferências',help:'Suporte',review:'Atendimento',exames:'Preferências',condutas:'Preferências',combo:'Preferências',diagnosticos:'Preferências',comecar:'Primeiros passos'}
 const navOrder=['home','mic','history','library','site','prefs','help']
 const navIcon={home:'home',mic:'mic',history:'history',library:'library',site:'site',prefs:'prefs',help:'help'}
-const ownPages=['library','site','prefs','help','exames','condutas','combo','comecar']
+const ownPages=['library','site','prefs','help','exames','condutas','combo','diagnosticos','comecar']
 let page='',shellReady=false
 const homeOpen=()=>document.body.classList.contains('doctor-home-open')
 const phase=()=>document.body.dataset.r3Phase||''
@@ -1230,18 +1255,18 @@ async function conclude(){
 }
 const radarOn=()=>{try{return gate()?.capability('radar')?!!(defaults().radar??gate().isOn()):false}catch{return false}}
 function sidebar(){
- const w=where(),on=w==='review'?'mic':['exames','condutas','combo'].includes(w)?'prefs':w
+ const w=where(),on=w==='review'?'mic':['exames','condutas','combo','diagnosticos'].includes(w)?'prefs':w
  const items=navOrder.map(k=>b('nav:'+k,pageTitles[k],k===on?'on':'',navIcon[k])).join('')
  const admin=privileged()?b('nav:admin','Auditoria e administração','','eye'):''
  const name=window.currentProf?.name||''
  return `<aside class=side>${brand}${items}${admin}<div class=bottom><div class="row item"><span class=avatar>${esc((name[0]||'N').toUpperCase())}</span><div><b>${esc(name)}</b><small>Médico</small></div></div>${b('nav:logout','Sair','','out')}</div></aside>`
 }
 function helpPage(){
- const faq=[['Como começar?','Em Início, toque em Novo atendimento. Confirme o consentimento do paciente, escolha Contínuo ou SOAP Rápido e inicie a gravação.'],['Como encerrar?','Toque em Encerrar e depois em Transcrever e estruturar. Revise cada campo antes de copiar ou concluir.'],['O microfone não funciona','Permita o microfone para este site nas configurações do navegador e confira a entrada de áudio do dispositivo.'],['Onde está meu atendimento?','Histórico reúne as consultas salvas nesta conta. Uma consulta interrompida pode ser recuperada ao abrir o NEXA novamente.'],['Por que não vejo o Radar?','O Radar depende da liberação da sua conta e da escolha feita para o local ou para a consulta. Ele é apenas consultivo e nunca escreve no prontuário.'],['Como copiar?','Use Copiar ao lado de cada campo, a cópia por seção ou a barra inferior da revisão. A Cópia personalizada escolhe os campos.']]
+ const faq=[['Como começar?','Em Início, toque em Novo atendimento. Informe o paciente sobre a gravação e o uso de IA, marque o consentimento, escolha Contínuo ou SOAP Rápido e inicie a gravação.'],['Como encerrar?','Toque em Encerrar e depois em Transcrever e estruturar. Revise cada campo antes de copiar ou concluir.'],['O microfone não funciona','Permita o microfone para este site nas configurações do navegador e confira a entrada de áudio do dispositivo.'],['Onde está meu atendimento?','Histórico reúne as consultas salvas nesta conta. Uma consulta interrompida pode ser recuperada ao abrir o NEXA novamente.'],['Por que não vejo o Radar?','O Radar depende da liberação da sua conta e da escolha feita para o local ou para a consulta. Ele é apenas consultivo e nunca escreve no prontuário.'],['Como copiar?','Use Copiar ao lado de cada campo, a cópia por seção ou a barra inferior da revisão. A Cópia personalizada escolhe os campos.']]
  return heading('Suporte','Ajuda rápida para o uso diário.')+`<div class="box stack">${faq.map(([t,f])=>`<details><summary>${esc(t)}</summary><p>${esc(f)}</p></details>`).join('')}</div>`
 }
 function toolsBox(){
- const list=[['protocols','Protocolos','Biblioteca de protocolos clínicos','library'],['calc','Calculadoras','Escores e doses','pulse'],['models','Meu estilo','Modelos e preferências de escrita','prefs'],['radio','Radiologia','Apoio à leitura de imagem','eye'],['ecg','ECG','Apoio à leitura do traçado','pulse']]
+ const list=[['protocols','Protocolos','Biblioteca de protocolos clínicos','library'],['calc','Calculadoras','Escores de protocolos','pulse'],['models','Meu estilo','Modelos e preferências de escrita','prefs']]
  return `<div class=between><h2>Ferramentas clínicas</h2></div><div class="grid">${list.map(([k,t,s,i])=>`<button class=tile data-a="tool:${k}"><div class="between full"><span class=ico>${icon(i)}</span>${icon('arrow')}</div><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>`
 }
 function pageHtml(k){
@@ -1251,6 +1276,7 @@ function pageHtml(k){
  if(k==='exames')return examesPage()
  if(k==='condutas')return condutasPage()
  if(k==='combo')return comboPage()
+ if(k==='diagnosticos')return diagnosticosPage()
  if(k==='comecar')return comecarPage()
  return libraryPage()+toolsBox()
 }
@@ -1303,9 +1329,9 @@ function liveDecor(){
  let box=byId('ce41Live')
  if(!box){
    box=document.createElement('div');box.id='ce41Live'
-   box.innerHTML=`<div id=ce41PreTitle><h1>Novo atendimento</h1><p>Confirme o consentimento do paciente e inicie a gravação.</p></div><div class=ce41-between><span class=ce41-chip id=ce41LivePill></span><div class=ce41-seg id=ce41Seg></div></div><div class=ce41-recbox><div class=ce41-between><div class=ce41-row><span class=ce41-ico>${icon('mic')}</span><div><b id=ce41RecState></b><small id=ce41RecSub></small></div><span id=ce41TimerSlot></span></div><div class="ce41-row" id=ce41Actions></div></div><div class=ce41-between><small id=ce41RecHint></small><div class=ce41-row id=ce41Minor></div></div></div>`
+   box.innerHTML=`<div id=ce41PreTitle><h1>Novo atendimento</h1><p>Informe o paciente sobre a gravação e o uso de IA e inicie.</p><button type=button id=ce41SemIA>Paciente não autorizou: atender sem IA</button></div><div class=ce41-between><span class=ce41-chip id=ce41LivePill></span><div class=ce41-seg id=ce41Seg></div></div><div class=ce41-recbox><div class=ce41-between><div class=ce41-row><span class=ce41-ico>${icon('mic')}</span><div><b id=ce41RecState></b><small id=ce41RecSub></small></div><span id=ce41TimerSlot></span></div><div class="ce41-row" id=ce41Actions></div></div><div class=ce41-between><small id=ce41RecHint></small><div class=ce41-row id=ce41Minor></div></div></div>`
    body.prepend(box)
-   box.addEventListener('click',e=>{const t=e.target.closest('[data-ce41-mode]');if(t)setFlowMode(t.dataset.ce41Mode)})
+   box.addEventListener('click',e=>{if(e.target.closest('#ce41SemIA')){void ponte()?.atenderSemIA?.().then(ok=>{if(!ok)toast('Encerre a gravação antes.')});return}const t=e.target.closest('[data-ce41-mode]');if(t)setFlowMode(t.dataset.ce41Mode)})
  }
  // Os botões nativos do topo passam a morar na caixa de gravação (mesmos elementos, mesmos manipuladores).
  const timer=document.querySelector('#nfTop .nf-timer')||document.querySelector('#ce41TimerSlot .nf-timer')
@@ -1329,7 +1355,8 @@ function liveDecor(){
  document.body.dataset.ce41Rec=rec?'on':paused?'paused':'off'
 }
 // Copia uma parte do SOAP sem rolar a tela. O ✓ some se aquela parte mudar depois.
-const PARTES={S:()=>flow().composeS(),O:()=>join([d.f[6]&&'SINAIS VITAIS: '+d.f[6],d.f[7]]),A:()=>d.f[8],cid:()=>dx().map(x=>x.cid).filter(Boolean).join(', '),P:()=>{const t=flow().composeP();return /\n\n(EXAMES|PRESCRIÇÃO):/.test(t)?t:d.f[9]}}
+const PARTES={S:()=>flow().composeS(),O:()=>join([d.f[6]&&'SINAIS VITAIS: '+d.f[6],d.f[7]]),A:()=>d.f[8],cid:()=>dx().map(x=>x.cid).filter(Boolean).join(', '),P:()=>{const t=flow().composeP();return /\n\n(EXAMES|PRESCRIÇÃO):/.test(t)?t:join([d.f[9],fraseIA()])}}
+const fraseIA=()=>ponte()?.fraseIA?.()||''
 async function copiaParte(k){
  if(!withinVisit())return stale()
  syncFields();const id=d,t=formatCopy(PARTES[k]()||'')

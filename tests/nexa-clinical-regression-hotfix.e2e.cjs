@@ -142,8 +142,8 @@ function parseTimer(v){const m=String(v||'').match(/^(\d+):(\d{2})$/);return m?(
     assert.match(await page.locator('.field[data-key="antecedentes"] textarea').inputValue(),/antecedentes/i);
     assert.match(await page.locator('.field[data-key="medicacoes"] textarea').inputValue(),/uso/i);
     assert.match(await page.locator('.field[data-key="alergias"] textarea').inputValue(),/alergias/i);
-    assert.match(await page.locator('.field[data-key="hipotese_diagnostica"] textarea').inputValue(),/cefaleia/i);
-    assert.match(await page.locator('#conductRecordText').inputValue(),/reavaliar/i);
+    assert.equal(await page.locator('.field[data-key="hipotese_diagnostica"] textarea').inputValue(),'','modo consulta: hipótese da IA não entra');await page.locator('.field[data-key="hipotese_diagnostica"] textarea').fill('cefaleia');
+    assert.equal(await page.locator('#conductRecordText').inputValue(),'','modo consulta: conduta da IA não entra');
 
     if(n===1){
       const phase1Baseline=await page.evaluate(()=>({

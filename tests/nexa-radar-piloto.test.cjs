@@ -103,16 +103,18 @@ test('vitais da criança mudam com a idade',()=>{
   assert.equal(k('pa','65x40','lactente','3-6m'),'baixo');assert.equal(k('pa','75x40','crianca','4-6a'),'baixo');assert.equal(k('pa','100x60','crianca','4-6a'),'','sem percentil');assert.equal(k('pa','142x80','crianca','8-12a'),'alto')
   for(const f of Object.values(P.IDADES))for(const x of f)for(const l of[x[2],x[3]])assert.deepEqual([...l].sort((a,b)=>a-b),l,x[0])
 })
-test('avisos combinados aparecem só com os dados juntos',()=>{
-  const e=conversa(['Estou com tosse.'],{sexo:'M',faixa:'adulto'});e.vitais={t:'38,5'};assert.deepEqual(P.combinados(e),[]);e.vitais.pa='85x50';assert.match(P.combinados(e).join(),/sepse/)
-  const n=P.novoEstado();n.perfil={faixa:'lactente',idade:'0-3m'};n.vitais={t:'37,8'};assert.match(P.combinados(n).join(),/3 meses/)
-  const g=P.novoEstado();g.perfil={...ADULTO,gestante:'sim'};g.vitais={pa:'14x9'};assert.match(P.combinados(g).join(),/pré-eclâmpsia/)
-  const h=conversa(['Estou com dor no peito.'],ADULTO);h.vitais={pa:'19x11'};P.gravar(h,'faltaar',{v:'Sim',origem:'clique'});assert.match(P.combinados(h).join(),/emergência hipertensiva/)
+test('modo consulta: roteiros sem conduta nem "pensar em"; motor sem aviso combinado, conclusão ou CID na tela',()=>{
+  for(const p of Object.values(P.PROTOCOLOS)){assert.equal(p.conduta,undefined,p.id);assert.equal(p.pensar,undefined,p.id);assert.ok(P.nomeQueixa(p.id),'falta nome da queixa: '+p.id);assert.doesNotMatch(P.nomeQueixa(p.id),/aguda|infec|síndrome|gastroenter|IVAS|\b[A-Z]\d\d\b/i)}
+  for(const k of ['combinados','alarmes','textoConduta'])assert.equal(P[k],undefined,k)
+  const e=conversa(['Estou com tosse.'],{sexo:'M',faixa:'adulto'});e.vitais={t:'38,5',pa:'85x50'};assert.ok(!Object.keys(P.retrato(e)).some(k=>k.startsWith('aviso|')))
 })
-test('antes de liberar: separa alarmes; alarme positivo aparece; conduta proposta fica num canto, com fonte, e nunca vai para o prontuário',()=>{
+test('vitais: só a faixa de referência; criança depende da idade; pressão infantil sem número inventado',()=>{
+  assert.equal(P.referencia('fc',{faixa:'adulto'}),'51 a 90');assert.equal(P.referencia('sat',{faixa:'adulto'}),'96 a 100');assert.equal(P.referencia('sat',{faixa:'adulto',co2:'sim'}),'88 a 92')
+  assert.notEqual(P.referencia('fc',{faixa:'lactente',idade:'0-3m'}),P.referencia('fc',{faixa:'adulto'}));assert.equal(P.referencia('pas',{faixa:'lactente',idade:'0-3m'}),'');assert.equal(P.referencia('fc',{}),'')
+})
+test('ainda não respondido: separa os alarmes do roteiro e tira o que já foi respondido',()=>{
   const e=conversa(['Estou com diarreia.']);const a=P.antesDeLiberar(e);assert.ok(a.alarmes.includes('Sangue, muco ou pus nas fezes'));assert.ok(a.vitais.includes('Sat'))
-  P.gravar(e,'sangue',{v:'Sim',origem:'clique'});P.gravar(e,'liquido',{v:'Não',origem:'clique'});const al=P.alarmes(e).join();assert.match(al,/Sangue/);assert.match(al,/beber: Não/)
-  const c=P.textoConduta(e);assert.equal(c.length,1);assert.ok(c[0].texto&&c[0].fontes.length&&c[0].fontes.every(f=>/^https:/.test(f[1])))
+  P.gravar(e,'sangue',{v:'Sim',origem:'clique'});P.gravar(e,'liquido',{v:'Não',origem:'clique'});assert.ok(!P.antesDeLiberar(e).alarmes.includes('Sangue, muco ou pus nas fezes'))
   const tela=require('node:fs').readFileSync(require('node:path').join(__dirname,'../nexa-radar-guiado.js'),'utf8');assert.deepEqual([...new Set(tela.match(/\$\('nexa[A-Z]\w*'\)/g))].sort(),["$('nexaR3')","$('nexaRG')","$('nexaRGStyle')","$('nexaRGTroca')","$('nexaVitalSigns')"],'único campo do prontuário tocado: sinais vitais digitados');assert.ok(!/fetch\(|XMLHttpRequest|WebSocket/.test(tela))
 })
 test('expressões que enganam: pé da barriga não é pé; peito do pé não é tórax',()=>{
@@ -124,16 +126,13 @@ test('roteiros aprovados em 25/12/2026 ficam como o médico deixou, na tela e na
   for(const[id,l]of Object.entries(A))assert.equal(P.PROTOCOLOS[id].perguntas.map(q=>q.id).join(' '),l,id)
   const e=P.novoEstado();P.alternarHipotese(e,'geca');assert.deepEqual(P.emFoco(e).map(q=>q.id),['tempo','febre','evac','sangue','vomito'])
 })
-test('pergunta tirada que alimenta aviso: nunca é perguntada, mas vale se for dita',()=>{
-  const b=conversa(['Meu bebê está com febre.'],{sexo:'M',faixa:'lactente',idade:'0-3m'});assert.deepEqual(b.hipoteses,['febreinf']);assert.match(P.combinados(b).join(),/3 meses/);assert.ok(!P.abertas(b).some(q=>q.id==='febre'))
+test('pergunta tirada: nunca é perguntada, mas vale se for dita',()=>{
+  const b=conversa(['Meu bebê está com febre.'],{sexo:'M',faixa:'lactente',idade:'0-3m'});assert.deepEqual(b.hipoteses,['febreinf']);assert.ok(!P.abertas(b).some(q=>q.id==='febre'))
   assert.ok(!P.antesDeLiberar(b).alarmes.includes('Febre'))
   const a=conversa(['Fiquei todo empolado.']);assert.deepEqual(P.abertas(a).slice(-2).map(q=>q.id),['desmaio','vomito'],'devolvidas ficam no fim')
-  P.gravar(a,'urtica',{v:'Sim',origem:'clique'});P.ouvir(a,'Eu desmaiei em casa.');assert.match(P.combinados(a).join(),/anafilaxia/);assert.match(P.alarmes(a).join(),/Desmaio/)
+  P.gravar(a,'urtica',{v:'Sim',origem:'clique'});P.ouvir(a,'Eu desmaiei em casa.');assert.equal(a.respostas.desmaio?.v,'Sim')
 })
 
-test('AVC: trombólise até 4h30, janela estendida só com imagem; 6 h é da trombectomia',()=>{
-  const t=P.PROTOCOLOS.avc.conduta;assert.match(t,/Trombólise venosa até 4h30/);assert.match(t,/De 4h30 a 9 h.*só com imagem/);assert.match(t,/Trombectomia[^.]*até 6 h/)
-})
 test('frases: separa o turno da transcrição sem perder a pergunta nem o decimal',()=>{
   assert.deepEqual(P.frases('Tem febre? Não. Deu 38.5 ontem.\nSim'),['Tem febre?','Não.','Deu 38.5 ontem.','Sim']);assert.deepEqual(P.frases(''),[])
   assert.deepEqual(P.frases('Teve falta de ar?Não.Tem alergia?'),['Teve falta de ar?','Não.','Tem alergia?'])
@@ -168,7 +167,7 @@ test('escuta: duas perguntas e respectivas respostas no mesmo turno, sem falso a
     assert.equal(v(e,'faltaar'),'Não');assert.equal(e.respostas.faltaar.confirmar,undefined)
     assert.equal(v(e,'alergia'),'Sim');assert.equal(e.respostas.alergia.extra,'Amoxicilina');assert.equal(e.respostas.alergia.confirmar,true)
     assert.ok(!e.historico.some(h=>h.id==='faltaar'&&h.antes?.v==='Sim'))
-    assert.ok(!P.alarmes(e).some(a=>a.includes('Falta de ar')))
+    assert.notEqual(e.respostas.faltaar?.v,'Sim')
   })
   emFormatos('gripal',['teve falta de ar?','não tem alergia?'],e=>{
     assert.equal(v(e,'faltaar'),'Não');assert.equal(v(e,'alergia'),undefined);assert.deepEqual(e.pendente.ids,['alergia'])

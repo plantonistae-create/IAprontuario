@@ -89,6 +89,7 @@
     q('nexaDestinationCancelChangeBtn')?.addEventListener('click',()=>{q('nexaDestinationChangePanel').style.display='none'});
     q('nexaDestinationRefreshBtn')?.addEventListener('click',()=>requestRecommendation('manual-refresh'));
     root.querySelectorAll('[data-nexa-destination-choice]').forEach(btn=>btn.addEventListener('click',()=>setPhysicianFinal(btn.dataset.nexaDestinationChoice)));
+    if(consulta()){for(const id of ['nexaDestinationRecommendation','nexaDestinationReason','nexaDestinationConfirmBtn','nexaDestinationRefreshBtn'])q(id)?.remove();root.querySelector('.clinical-validation-note')?.remove();const m=q('nexaDestinationChangeBtn');if(m)m.textContent='Definir destino'}
     render();
     return root;
   }
@@ -103,7 +104,7 @@
     }
     if(rec)rec.textContent=state.recommended?`Recomendação da IA: ${LABELS[state.recommended]}`:'Aguardando recomendação da IA.';
     if(reason)reason.textContent=(state.reason||'')+(state.recommendation_stale?' · Contexto mudou; recomendação pode precisar ser atualizada.':'');
-    let caution=q('nexaRadarDecisionCaution');if(!caution&&rec){caution=document.createElement('div');caution.id='nexaRadarDecisionCaution';rec.after?.(caution);}if(caution){caution.hidden=!window.radarState?.dispositionCaution;caution.textContent='Radar: há lacunas críticas, informações de segurança não esclarecidas ou achados que exigem reavaliação. Uma sugestão de alta exige revisão desses pontos; a decisão permanece médica.';}
+    let caution=q('nexaRadarDecisionCaution');if(!caution&&rec){caution=document.createElement('div');caution.id='nexaRadarDecisionCaution';rec.after?.(caution);}if(caution){caution.hidden=consulta()||!window.radarState?.dispositionCaution;caution.textContent='Radar: há lacunas críticas, informações de segurança não esclarecidas ou achados que exigem reavaliação. Uma sugestão de alta exige revisão desses pontos; a decisão permanece médica.';}
     if(fin)fin.innerHTML=state.final?`<strong>DECISÃO MÉDICA FINAL: ${LABELS[state.final]}</strong>`:'<span class="hint">Nenhum desfecho final confirmado.</span>';
     if(confirm)confirm.disabled=!state.recommended;
     document.body?.setAttribute('data-nexa-destination-status',state.status);
@@ -139,6 +140,7 @@
   }
 
   function setRecommendation(destination,source='ai',reason=''){
+    if(consulta())return false;
     destination=normalizeDestination(destination);if(!destination)return false;
     state.recommended=destination;state.reason=String(reason||'');state.recommendation_stale=false;
     if(!['confirmed','altered'].includes(state.status)){state.status='recommended';state.source=source}
@@ -184,7 +186,9 @@
     for(const c of candidates){const d=normalizeDestination(typeof c==='object'?(c?.recommended||c?.value||c?.destination||c?.destino):c);if(d)return {destination:d,reason:typeof c==='object'?String(c.reason||c.rationale||''):''}}
     return null;
   }
+  const consulta=()=>window.NexaModoConsulta?.ativo?.()===true;   // o destino é só do médico: nada é pedido à IA nem aceito dela
   async function requestRecommendation(trigger='context'){
+    if(consulta())return false;
     if(!lastProcessSeen&&trigger!=='manual-refresh')return false;
     const context=contextText();if(context.length<20)return false;
     if(activeController)try{activeController.abort('superseded')}catch{}
