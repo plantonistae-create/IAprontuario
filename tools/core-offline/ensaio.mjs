@@ -237,17 +237,17 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
         fs.writeFileSync(arq('transcricao-com-papeis.txt'), texto);
         pedidos.push({ id: c.id + '-com-papeis', resto: texto });
       }
-      const pedacos = fatos ? separar(r.transcricao).map((conversa, i) => ({ id: c.id + '#' + i, conversa })) : [];
+      const pedacos = fatos ? separar(r.quem_falou ? comPapeis(r.quem_falou.linhas) : r.transcricao).map((pares, i) => ({ id: c.id + '#' + i, pares })) : [];
       let gerados = [];
       try {
         etapa = 'prontuario';
         // Mesmo prefixo, mesmo modelo, uma carga para as duas entradas.
         const prefixo = fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
           '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
-        const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao-linhas.txt'), 'utf8') : '';
+        const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao-pares.txt'), 'utf8') : '';
         // Instruções distintas no mesmo processo: o modo inteiro mantém exatamente
         // seu pedido usual, e todos os pedaços usam a instrução de fatos.
-        const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: prefixoFatos + numerar(p.conversa) }))] : pedidos;
+        const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: prefixoFatos + numerar(p.pares) }))] : pedidos;
         fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo: fatos ? '' : prefixo }), ...entradas.map(p => JSON.stringify(p))].join('\n') + '\n');
         rodar('prontuario', cfg.python, [join(aqui, '../core-texto-local/gerar.py'), cfg.modelo, arq('pedidos.jsonl'), arq('gerado.jsonl')]);
         gerados = fs.readFileSync(arq('gerado.jsonl'), 'utf8').trim().split('\n');
@@ -293,7 +293,7 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
           if (saidas.length !== pedacos.length || saidas.some((s, i) => s.id !== pedacos[i].id || typeof s.texto !== 'string')) throw Error('Respostas dos pedaços fora do esperado.');
           etapa = 'conferir_montar_fatos';
           const t0 = performance.now();
-          const audit = prontuarioPorFatos(pedacos.map((p, i) => ({ ...p, saida: saidas[i].texto })));
+          const audit = prontuarioPorFatos(pedacos.map((p, i) => ({ ...p, saida: saidas[i].texto })), r.transcricao);
           r.etapas[etapa] = { sucesso: true, segundos: Number(((performance.now() - t0) / 1000).toFixed(3)) };
           gravar(arq('fatos-audit.json'), audit.auditoria);
           gravar(arq('fatos-cru.json'), audit.cru);

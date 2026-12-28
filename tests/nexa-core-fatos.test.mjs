@@ -3,20 +3,30 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { separar } from '../tools/core-offline/fatos/pedacos.mjs';
+import { separar, montarPares, numerar } from '../tools/core-offline/fatos/pedacos.mjs';
 import { configurar, ensaiar, executarLocal } from '../tools/core-offline/ensaio.mjs';
 import { prepararFalsosFatos, iniciarFalso, casoFatosFalso } from './helpers/core-offline.mjs';
 import { validateFactsOfflineAudit } from '../core/schemas/radar-record.mjs';
 
-test('pedaços mantêm todas as linhas e a pergunta junto da resposta', () => {
-  const conversa = ['Oi.', 'Bom dia.', 'Como começou?', 'Ontem.', 'Estava em casa.', 'Certo.', 'Teve febre?', 'Não.', 'E tosse?', 'Sim.', 'Mais alguma coisa? Não.', 'Obrigado.'].join('\n');
-  const partes = separar(conversa, 7);
-  assert.ok(partes.length > 1);
-  assert.equal(partes.join('\n'), conversa);
-  assert.ok(partes.some(p => p.includes('Teve febre?\nNão.')));
-  assert.ok(partes.every((p, i) => i === partes.length-1 || !p.endsWith('?')));
-  assert.equal(separar(Array(25).fill('Uma fala completa.').join('\n')).length, 3);
+test('seis pares por bloco; falas médicas e respostas curtas ficam juntas', () => {
+  const conversa = ['O que sente?', 'Dor.', 'Desde quando?', 'Ontem.', 'Teve febre?', 'Não.', 'Tosse?', 'Sim.', 'Tem alergia?', 'Não.', 'Idade?', '45.', 'Vou escutar o pulmão.', 'Pode.'].join('\n');
+  const partes = separar(conversa);
+  assert.deepEqual(partes.map(p => p.length), [6,1]);
+  assert.equal(partes.flat().flatMap(p => [p.p,p.r]).join('\n'), conversa);
+  assert.equal(numerar(partes[1]), '1 P: Vou escutar o pulmão. R: Pode.');
   assert.deepEqual(separar(''), []);
+  assert.deepEqual(montarPares('Teve tosse? Não.'), [{p:'Teve tosse?',r:'Não.',papel:''}]);
+});
+
+test('papéis prevalecem sobre pontuação e fala médica sem pergunta abre outro par', () => {
+  const conversa = 'MÉDICO: O que sente\nMÃE: Ele está com dor.\nMÉDICO: Vou examinar.\nMÃE: Pode.\nPACIENTE: Dói aqui?';
+  const pares = montarPares(conversa);
+  assert.deepEqual(pares, [
+    {p:'O que sente',r:'Ele está com dor.',papel:'mae'},
+    {p:'Vou examinar.',r:'Pode.',papel:'mae'},
+    {p:'',r:'Dói aqui?',papel:'paciente'},
+  ]);
+  assert.match(numerar(pares), /R: mae: Ele está/);
 });
 
 test('ensaio com falsos: inteiro e vários pedaços no mesmo processo, provas e placar', t => {

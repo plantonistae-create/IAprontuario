@@ -4,7 +4,7 @@ número | de quem | tem: ... | não tem: ...
 de quem: paciente, ou o parente citado (mãe, pai, irmão, bebê...). Se quem responde é a mãe falando do filho atendido, o filho é o paciente; quando ela diz "eu tenho", é a mãe.
 tem: o que a pessoa tem, sente, usa ou aconteceu, em linguagem curta de prontuário, com tempo, lado, dose, número e reação que foram ditos. Vários itens separados por ponto e vírgula. Se não houver, um traço.
 não tem: o que foi perguntado e a resposta nega, ou que a pessoa diz não ter. Se não houver, um traço.
-Use só o que está no par. "Não passa" quer dizer que continua. Par sem informação de saúde: número | nada
+Use só o que está no par. "Não passa" quer dizer que continua. Inclua idade (anos ou meses), sexo, gestação, amamentação, alergia, remédios, doenças, antecedentes e hábitos quando informados. Os papéis nas falas são estimativas. Não complete dados com outros pares. Mesmo que a resposta seja curta, escreva a linha correspondente; par sem informação de saúde: número | nada
 
 EXEMPLO
 1 P: O que houve? R: Um zumbido que não para, faz dois dias.

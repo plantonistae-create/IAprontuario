@@ -3,7 +3,6 @@ import { TEXT_API_CONTRACT, validateCoreTextResponse } from '../../../supabase/f
 import { reviewMedicationVolume } from '../../../supabase/functions/_shared/nexa-medication-review.mjs';
 import { FACTS_AUDIT_VERSION, FactsOfflineAuditSchema } from '../../../core/schemas/radar-record.mjs';
 import { assertValid } from '../../../core/schemas/engine.mjs';
-import { DRUGS } from '../../../core/lexicon/pt-br.mjs';
 import { sha256 } from '../../../core/lib/util.mjs';
 import { conferir, normal, numeros, provaMedicamento } from './conferir.mjs';
 
@@ -12,9 +11,11 @@ const base = () => Object.fromEntries(CAMPOS.map(k => [k, k === 'meta_idade_anos
 const limpar = t => t.trim().replace(/[.;]+$/, '');
 const minuscula = t => t[0].toLocaleLowerCase('pt-BR') + t.slice(1);
 function queixa(f) {
-  return limpar(f.fato).replace(/^(?:eu |estou com |sinto |tenho |minha |meu |um[a]? )+/i,'')
+  const texto = limpar(f.fato).replace(/^(?:paciente refere |paciente relata |eu |estou com |sinto |tenho |minha |meu |um[a]? |apareceram |começou com )+/i,'')
     .replace(/^torceu o |^torci o /i,'torção do ').replace(/^garganta dolorosa/i,'dor de garganta')
-    .split(/[,;.]|\b(?:desde|h[aá]|faz|ontem|hoje|anteontem|come[cç]ou|jogando|do lado)(?=\s|$)/i)[0].trim().split(/\s+/).slice(0,6).join(' ');
+    .split(/[,;.]|\b(?:desde|h[aá]|faz|ontem|hoje|anteontem|come[cç]ou|jogando|do lado|quando|que)(?=\s|$)/i)[0].trim().replace(/\s+(?:de|da|do|no|na|em|com|e|que|para)$/i,'');
+  if (/^(?:ja |já )?(?:tem|faz|desde|ha|há|uma?|duas?|\d+)\b/i.test(texto)) return '';
+  return texto;
 }
 const lista = itens => itens.length < 2 ? itens.join('') : itens.slice(0, -1).join(', ') + ' e ' + itens.at(-1);
 const dose = /\b(?:mg|mcg|g|ml|ui|miligramas?|microgramas?|gramas?|mililitros?|gotas?|comprimidos?)\b/i;
@@ -35,21 +36,14 @@ function detalhe(f) {
     const h = prova.match(horario)?.[0];
     if (h && !horario.test(t)) t += ', ' + h;
   }
-  if (f.tipo === 'alergia' && DRUGS.filter(n => new RegExp('\\b' + n + '\\b').test(normal(f.trecho))).length <= 1 && !/inch|edema|mancha|placa|coceira|urticaria|anafilax/i.test(normal(t))) {
-    const reacao = f.trecho.match(/\b(?:lábios|rosto|olhos|língua|pele) (?:ficou |ficaram )?inchad[oa]s?\b|\b(?:manchas|placas)(?: (?:vermelhas|roxas))?(?: no [\p{L}]+)?\b|\b(?:coceira|urticária|anafilaxia)\b/iu)?.[0];
-    if (reacao) t += ' (' + reacao + ')';
-    else if (!DRUGS.some(n => new RegExp('\\b' + n + '\\b').test(normal(f.trecho)))) {
-      const ditas = f.trecho.split(/[,;]/).slice(1).join(',').trim();
-      if (ditas && !normal(t).includes(normal(limpar(ditas)))) t += ' (relato: “' + limpar(ditas) + '”)';
-    }
-  }
   return t;
 }
 
 // Cada unidade de texto tem seus IDs e as provas originais. As frases de
 // fechamento e os campos vazios são convenções do contrato, sem fato clínico.
 export function montar(conferencia) {
-  const { fatos, transcricao, mae, acompanhante } = conferencia;
+  const { transcricao, mae, acompanhante } = conferencia;
+  const fatos = conferencia.fatos.filter(f => !conferencia.interrompidos.has(f.id));
   const cru = base(), frases = [], avisos = [...conferencia.avisos];
   const incluir = (campo, texto, fontes = []) => {
     frases.push({ campo, texto, fatos: fontes.map(f => f.id), provas: [...new Set(fontes.flatMap(f => f.provas))] });
@@ -57,24 +51,46 @@ export function montar(conferencia) {
   const positivos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim');
   const negativos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'nao');
   if (positivos.length) {
-    incluir('queixa_principal', queixa(positivos[0]) || AUSENTE, [positivos[0]]);
-    const sujeito = mae ? 'Mãe' : acompanhante ? 'Acompanhante' : 'Paciente';
+    const principal = positivos.find(f => queixa(f) && !/^(?:desde quando|ha quanto tempo|faz quanto tempo)/i.test(normal(f.pergunta || '')));
+    incluir('queixa_principal', principal ? queixa(principal) : AUSENTE, principal ? [principal] : []);
+    const sujeito = conferencia.sujeitoHda || (mae ? 'Mãe' : acompanhante ? 'Acompanhante' : 'Paciente');
     for (const [i,f] of positivos.entries()) {
-      const t = detalhe(f);
-      const trecho = conferencia.avisos.some(a => a.pedaco === f.pedaco && a.linha === f.linha && a.motivo.startsWith('Confira o trecho preservado:') && normal(f.trecho).includes(normal(limpar(f.fato))));
-      const texto = trecho ? '“'+limpar(f.fato)+'”' : i === 0 ? minuscula(t) : t[0].toUpperCase()+t.slice(1);
-      if (i === 1 && !trecho && /^dor ao /i.test(t)) {
-        const anterior = frases.at(-1);
-        anterior.texto = anterior.texto.replace(/\.$/,'')+', com '+minuscula(t)+'.';
+      const t = /^(?:vai para|irradia)/i.test(normal(f.pergunta || '')) && /^vai para /i.test(f.trecho) ? limpar(f.trecho).replace(/^vai para /i,'com irradiação para ') : detalhe(f);
+      const texto = i === 0 ? minuscula(t) : t[0].toUpperCase()+t.slice(1);
+      const complemento = /^(?:desde quando|ha quanto tempo|faz quanto tempo|qual dos dois|e (?:latej|apert|continua)|esta (?:latej|apert)|vai para|melhorou|piora|quanto deu|como e|de 0 a 10|de zero a dez|doi para|tosse seca ou)/i.test(normal(f.pergunta || ''));
+      if (i > 0 && complemento) {
+        const anterior = frases.filter(a => a.campo === 'hda').at(-1);
+        anterior.texto = anterior.texto.replace(/\.$/,'')+', '+minuscula(t)+'.';
         anterior.fatos.push(f.id);
         anterior.provas = [...new Set([...anterior.provas,...f.provas])];
       } else incluir('hda', (i === 0 ? sujeito+' refere ' : '')+texto+'.', [f]);
     }
   }
-  if (negativos.length) incluir('hda', 'Nega ' + lista(negativos.map(f => minuscula(detalhe(f)))) + '.', negativos);
+  if (negativos.length) {
+    const inicio = !positivos.length && mae ? 'Mãe refere ausência de ' :
+      !positivos.length && acompanhante ? 'Acompanhante refere ausência de ' : 'Nega ';
+    incluir('hda', inicio + lista(negativos.map(f => minuscula(detalhe(f)))) + '.', negativos);
+  }
   if (positivos.length || negativos.length) incluir('hda', 'Sem demais queixas.');
   for (const [tipo, campo] of [['doenca', 'comorbidades'], ['passado', 'antecedentes'], ['remedio', 'medicacoes'], ['alergia', 'alergias']]) {
-    for (const f of fatos.filter(f => f.tipo === tipo)) incluir(campo, (f.valor === 'nao' ? 'Nega ' : '') + detalhe(f), [f]);
+    for (const f of fatos.filter(f => f.tipo === tipo)) {
+      if (tipo === 'remedio' && /^(?:\d+|uma?|duas?|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte)\s+(?:gotas?|comprimidos?|mg|ml)/i.test(normal(f.fato))) {
+        const anterior = frases.filter(a => a.campo === campo).at(-1);
+        const anteriorFato = fatos.find(a => a.id === anterior?.fatos.at(-1));
+        if (anterior && anteriorFato?.pedaco === f.pedaco && anteriorFato.linha === f.linha-1 &&
+            fatos.filter(a => a.tipo === 'remedio' && a.pedaco === f.pedaco && a.linha === f.linha-1).length === 1) {
+          anterior.texto = anterior.texto.replace(/ \(dose não informada\)$/,'')+', '+minuscula(detalhe(f));
+          anterior.fatos.push(f.id);
+          anterior.provas = [...new Set([...anterior.provas,...f.provas])];
+        }
+        continue;
+      }
+      if (tipo === 'remedio' && f.valor === 'nao' && fatos.some(a => a.tipo === 'remedio' && a.valor === 'sim')) {
+        avisos.push({ motivo: 'Medicação negada: '+f.fato, fatos: [f.id], provas: f.provas });
+        continue;
+      }
+      incluir(campo, (f.valor === 'nao' ? 'Nega ' : '') + detalhe(f), [f]);
+    }
   }
   for (const [tipo, campo] of [['idade', 'meta_idade_anos'], ['sexo', 'meta_sexo']]) {
     const dados = fatos.filter(f => f.tipo === tipo && f.valor === 'sim');
@@ -88,17 +104,18 @@ export function montar(conferencia) {
     else incluir(campo, cru[campo]);
   }
   const docs = ajustar(cru, transcricao);
+  docs.alergias = cru.alergias;
   // ajustar acrescenta o fechamento da HDA mesmo quando ela está vazia.
   if (!positivos.length && !negativos.length) docs.hda = AUSENTE;
   const audit = frases.map(f => {
     if (f.campo === 'hda' && (f.texto === 'Sem demais queixas.' || f.texto === AUSENTE)) return f;
-    const a = ajustar({ ...base(), [f.campo]: f.texto }, transcricao)[f.campo];
+    const a = f.campo === 'alergias' ? f.texto : ajustar({ ...base(), [f.campo]: f.texto }, transcricao)[f.campo];
     return { ...f, texto: f.campo === 'hda' ? a.replace(/ Sem demais queixas\.$/, '') : a };
   });
   for (const campo of CAMPOS) {
     const partes = audit.filter(f => f.campo === campo);
     if (partes.map(f => f.texto).join(campo === 'hda' ? ' ' : '; ') !== docs[campo]) {
-      // Ex.: a trava de alergia retirou a negativa. Preserve as frases antes do ajuste separadamente.
+      // Preserve as frases anteriores se o ajuste alterar o campo.
       avisos.push({ motivo: 'Campo alterado pela revisão: ' + campo, fatos: partes.flatMap(f => f.fatos) });
       for (const f of partes) audit.splice(audit.indexOf(f), 1);
       audit.push({ campo, texto: docs[campo], fatos: [], provas: [] });
@@ -110,8 +127,8 @@ export function montar(conferencia) {
     revisao: { avisos: [...revisar(docs, transcricao), ...avisos.map(a => a.motivo)], medication_review: reviewMedicationVolume(transcricao, docs.medicacoes) } };
 }
 
-export function prontuarioPorFatos(pedacos) {
-  const conferencia = conferir(pedacos);
+export function prontuarioPorFatos(pedacos, transcricao) {
+  const conferencia = conferir(pedacos, transcricao);
   const { cru, resposta, frases_cruas, frases, avisos, revisao } = montar(conferencia);
   const auditoria = assertValid(FactsOfflineAuditSchema, { schema_version: FACTS_AUDIT_VERSION, sintetico: true, classe: 'desenvolvimento',
     elegivel_avaliacao: false, elegivel_treino: false, confirmado_pelo_medico: false, transcricao_sha256: sha256(conferencia.transcricao),

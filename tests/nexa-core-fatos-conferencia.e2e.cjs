@@ -18,13 +18,13 @@ const { spawnSync } = require('node:child_process');
       'Não, eu que tenho lúpus.', 'Tem alergia?', 'Que eu saiba, nenhuma.', 'Tomou algo hoje?', 'Dei pirona, quinze gotas.',
     ].join('\n');
     const linhas = [
-      'sintoma | sim | irritação auricular | Ela está com o ouvido pinicando desde ontem.',
-      'sintoma | sim | febre 38,5 graus | Sim, trinta e oito e meio.',
-      'sintoma | sim | vômitos | Teve vômitos?',
-      'remedio | sim | vitamina D 2 gotas | Só vitamina D, duas gotas.',
-      'doenca | sim | lúpus | Não, eu que tenho lúpus.',
-      'alergia | não | alergias | Que eu saiba, nenhuma.',
-      'remedio | sim | dipirona | Dei pirona, quinze gotas.',
+      'paciente | tem: ouvido pinicando desde ontem | não tem: -',
+      'paciente | tem: febre 38,5 graus | não tem: -',
+      'paciente | tem: vômitos | não tem: -',
+      'paciente | tem: vitamina D 2 gotas | não tem: -',
+      'paciente | tem: lúpus | não tem: doença',
+      'paciente | tem: - | não tem: alergias',
+      'paciente | tem: dipirona 15 gotas | não tem: -',
     ];
     const caso = {
       id: 'inventado-conferencia-e2e', falas: [{ quem:'mãe', texto:'Referência inventada.' }],
@@ -32,7 +32,7 @@ const { spawnSync } = require('node:child_process');
         { campo:'hda', tem:'^mae refere' }, { campo:'hda', tem:'pinicando' },
         { campo:'hda', tem:'nega[^.]*vomit' }, { campo:'medicacoes', tem:'vitamina d 2 gotas' },
         { campo:'comorbidades', nao:'lupus' }, { campo:'alergias', tem:'nega' },
-        { campo:'medicacoes', tem:'pirona.*quinze gotas.*hoje' }, { campo:'medicacoes', nao:'dipirona' },
+        { campo:'medicacoes', tem:'pirona.*15 gotas' }, { campo:'medicacoes', nao:'dipirona' },
       ] },
     };
     const casos = join(pasta,'casos.json');
@@ -48,10 +48,10 @@ const { spawnSync } = require('node:child_process');
     const dir = join(saida,caso.id);
     const audit = JSON.parse(fs.readFileSync(join(dir,'fatos-audit.json'),'utf8'));
     assert.equal(validateFactsOfflineAudit(audit).ok,true);
-    assert.ok(audit.descartes.some(d => d.linha.includes('lúpus')));
+    assert.ok(audit.fatos.some(f => f.tipo === 'familia' && f.fato.includes('lúpus')));
     assert.ok(audit.fatos.some(f => f.valor === 'nao' && /vômito/.test(f.fato) && f.trecho === 'Também não.' && f.pergunta === 'Teve vômitos?'));
     assert.ok(audit.avisos.some(a => /Polaridade corrigida/.test(a.motivo)));
-    assert.ok(audit.avisos.some(a => /Confira o trecho/.test(a.motivo)));
+    assert.ok(audit.avisos.some(a => /Confira o nome ouvido/.test(a.motivo)));
     assert.ok(audit.fatos.every(f => !f.confirmado_pelo_medico));
     const markdown = fs.readFileSync(join(saida,'relatorio.md'),'utf8');
     assert.match(markdown,/Prontuário por fatos com prova/);
