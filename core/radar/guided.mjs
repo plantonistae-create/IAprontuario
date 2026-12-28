@@ -11,7 +11,7 @@ const measured = (s) => /^\d{1,3}([.,]\d+)?(\s?(°C|\/10|%))?$/.test(s);
 const structured = (x) => {
   if (x.tipo !== 'resposta') return true;
   const q = guiado.BANCO[x.ref];
-  return CODED.has(x.valor) || (!!q && ((q.tipo === 'num' && /^\d{1,3}([.,]\d+)?$/.test(x.valor)) || (q.tipo === 'tempo' && guiado.ehTempo(x.valor)) || (q.ops || []).some((o) => o[0] === x.valor)));
+  return CODED.has(x.valor) || (!!q && ((q.tipo === 'num' && /^\d{1,3}([.,]\d+)?$/.test(x.valor)) || (q.tipo === 'tempo' && guiado.ehTempo(x.valor)) || (q.dor && /^(10|\d)\/10$/.test(x.valor)) || (q.ops || []).some((o) => o[0] === x.valor)));
 };
 
 /** Single minimisation rule for every path that shows or exports a guided entry. */
