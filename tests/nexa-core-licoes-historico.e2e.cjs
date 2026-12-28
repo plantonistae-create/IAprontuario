@@ -7,14 +7,22 @@ const { chromium } = require('./helpers/radar3-harness.cjs');
 
 (async () => {
   const { iniciarServidor } = await import('../tools/core-licoes/servidor.mjs');
-  const { conversaFiel, conversaNatural, fetchContaFalsa } = await import('./helpers/core-licoes-historico.mjs');
+  const { gerarConversasFalsas, fetchContaFalsa } = await import('./helpers/core-licoes-historico.mjs');
   const { fonteInventada } = await import('../tools/core-licoes/historico.mjs');
   const chamadas = [];
   let rodada = 0;
-  const gerar = async ({ fatos }) => ({ casos: fatos.map((fato, i) => ({
-    conversa: rodada === 0 && i === 0 ? conversaNatural :
-      rodada === 0 ? conversaFiel(fato).replace('2,5 mg', '') : conversaFiel(fato),
-  })) });
+  const gerar = async pedido => {
+    const { casos } = await gerarConversasFalsas(pedido);
+    if (rodada === 0) {
+      const i = pedido.roteiros[0].findIndex(b => b.tipo === 'medicacoes');
+      casos[0].blocos[i].paciente = 'Uso enalapril.';
+      casos[1].blocos = [];
+    } else {
+      const i = pedido.roteiros[0].findIndex(b => b.tipo === 'medicacoes');
+      casos[0].blocos[i].paciente = 'Uso enalapril 25 mg.';
+    }
+    return { casos };
+  };
   const pasta = await mkdtemp(join(tmpdir(), 'nexa-historico-e2e-'));
   const arquivo = join(pasta, 'casos.jsonl');
   let app, browser;
@@ -34,7 +42,9 @@ const { chromium } = require('./helpers/radar3-harness.cjs');
     await p.getByRole('button', { name: 'Ler histórico e gerar casos' }).click();
     await p.getByRole('heading', { name: 'Conferência do médico' }).waitFor();
     assert.equal(await p.locator('#senha-conta').inputValue(), '');
-    assert.match(await p.locator('#mensagem').textContent(), /1 recusada: 1 sem dose/);
+    assert.match(await p.locator('#mensagem').textContent(), /1 recusada: 1 com formato inválido/);
+    assert.match(await p.locator('#contador').textContent(), /1 de 10 falas escritas pelo programa/);
+    assert.match(await p.locator('#conversa').inputValue(), /Uso Enalapril 2,5 mg/);
     assert.match(await p.locator('#consultas-lidas').textContent(), /2 consultas lidas/);
     assert.match(await p.locator('#resumo-erros').textContent(), /História da doença atual.*outro.*menos de 3/);
     const resumo = JSON.parse(await readFile(join(pasta, 'resumo-erros.json'), 'utf8'));
@@ -54,14 +64,20 @@ const { chromium } = require('./helpers/radar3-harness.cjs');
     assert.equal(await p.locator('#medicacoes').inputValue(), 'Enalapril 2,5 mg');
     assert.equal(await p.locator('#meta_idade_anos').inputValue(), '43');
     await assert.rejects(stat(arquivo), { code: 'ENOENT' });
+    assert.match(await p.locator('#contador').textContent(), /1 de 10 falas escritas pelo programa/);
+    assert.doesNotMatch(await p.locator('#conversa').inputValue(), /25 mg/);
     await p.locator('#aprovar').click();
     await p.waitForFunction(() => document.getElementById('contador').textContent.includes('Caso 2 de 2'));
+    assert.match(await p.locator('#contador').textContent(), /0 de 10 falas escritas pelo programa/);
     await p.locator('#descartar').click();
     await p.getByRole('heading', { name: 'Conferência concluída' }).waitFor();
     const texto = await readFile(arquivo, 'utf8');
     const casos = texto.trim().split('\n').map(JSON.parse);
     assert.deepEqual(casos.map(c => c.situacao), ['aprovado', 'descartado']);
     assert.ok(casos.every(c => c.origem.tipo === 'derivado de histórico, transformado' && !c.elegivel_treino));
+    assert.equal(casos[0].origem.roteiro.trocados, 1);
+    assert.equal(casos[0].origem.roteiro.motivos.dose_trocada, 1);
+    assert.equal(casos[1].origem.roteiro.trocados, 0);
     assert.doesNotMatch(texto, /consulta-inventada-|2000-01-0|Melhora ao|punho direito/);
     assert.deepEqual(erros, []);
     assert.equal(chamadas.length, 2);

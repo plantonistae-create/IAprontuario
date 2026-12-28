@@ -1,14 +1,14 @@
 import { readFile } from 'node:fs/promises';
-import { motivoRecusa } from './conferencia.mjs';
+import { montarBlocos, conferirBloco, falaSegura, EXTENSO, VERSAO_ROTEIRO } from './conferencia.mjs';
 import { fonteDaConta } from './conta.mjs';
-export { fonteDaConta, motivoRecusa };
+export { fonteDaConta };
 import fecharDia from '../../nexa-fechar-dia.js';
 import { CAMPOS, EntradaInvalida, conferirCaso, identificar, validarCaso } from './casos.mjs';
 
 const { norm } = fecharDia;
 const AUSENTE = 'NÃO RELATADO NA CONSULTA';
 // Leitura local do próprio histórico autorizada pelo dono em 28/12/2026.
-export const HISTORICO_REAL_LIGADO = true;
+export const HISTORICO_REAL_LIGADO = false; // aguarda a rodada de proteção
 export const PROCEDENCIA = 'derivado de histórico, transformado';
 export const TIPOS_ERRO = ['faltou', 'sobrou', 'trocou número/dose', 'trocou lado', 'trocou negativa', 'outro'];
 
@@ -87,7 +87,6 @@ function suspeito(registro) {
     || identificadores.some(id => valor.includes(id)))));
 }
 
-const EXTENSO = { um: 1, uma: 1, dois: 2, duas: 2, três: 3, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100 };
 const extenso = Object.keys(EXTENSO).join('|');
 const tempo = new RegExp(`\\b(\\d+(?:[.,]\\d+)?|(?:${extenso})(?: e (?:${extenso}))?)\\s*(segundos?|minutos?|horas?|dias?|semanas?|mês|meses|anos?|min|h|d)\\b`, 'giu');
 const faixas = [[0, 1], [2, 5], [6, 11], [12, 17], [18, 29], [30, 39], [40, 49], [50, 59], [60, 69], [70, 79], [80, 89], [90, 99], [100, 130]];
@@ -254,10 +253,6 @@ export function prepararHistorico(registros, quantidade = 5) {
   return { candidatos, recusados };
 }
 
-export function conversaContemFatos(prontuario, conversa) {
-  return motivoRecusa(prontuario, conversa) === null;
-}
-
 const CAMPOS_RESUMO = [...CAMPOS, 'hipotese_diagnostica', 'orientacoes_alta', 'sugestoes_perguntas', 'exame_fisico', 'sinais_vitais', 'conduta'];
 
 export function resumirHistorico(registros, dia = new Date().toLocaleDateString('sv-SE')) {
@@ -293,9 +288,10 @@ export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer
   const prontos = [];
   const motivos = recusados ? { preparacao: recusados } : {};
   if (!candidatos.length) return { prontos, recusados, motivos };
+  const roteiros = candidatos.map(c => montarBlocos(c.prontuario));
   let resultado;
   try {
-    resultado = await gerar({ fatos: candidatos.map(c => ({ ...c.prontuario })), quantidade: candidatos.length, signal });
+    resultado = await gerar({ roteiros, quantidade: candidatos.length, signal });
     conferirCancelamento();
   } catch {
     conferirCancelamento();
@@ -305,14 +301,33 @@ export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer
     let motivo = 'formato_ou_identificacao';
     try {
       const resposta = Array.isArray(resultado?.casos) && resultado.casos.length <= candidatos.length ? resultado.casos[i] : null;
-      if (!objeto(resposta) || Object.keys(resposta).length !== 1 || typeof resposta.conversa !== 'string' || temIdentificacao(resposta.conversa)) throw new Error();
-      const caso = validarCaso({ conversa: resposta.conversa, prontuario: candidato.prontuario });
-      motivo = motivoRecusa(caso.prontuario, caso.conversa);
-      if (motivo) throw new Error();
+      const blocos = roteiros[i];
+      const falas = objeto(resposta) && Object.keys(resposta).length === 1
+        && Array.isArray(resposta.blocos) && resposta.blocos.length <= blocos.length ? resposta.blocos : [];
+      const trocas = {};
+      const substituicoes = [];
+      const pares = blocos.map((bloco, pos) => {
+        const fala = falas[pos];
+        const erro = fala && [fala.medico, fala.paciente].some(t => typeof t === 'string' && temIdentificacao(t))
+          ? 'formato_ou_identificacao' : conferirBloco(bloco, fala);
+        if (!erro) return fala;
+        trocas[erro] = (trocas[erro] || 0) + 1;
+        substituicoes.push({ n: bloco.n, motivo: erro });
+        return falaSegura(bloco);
+      });
+      const trocados = substituicoes.length;
+      if (trocados > blocos.length / 2) {
+        motivo = Object.keys(trocas).sort((a, b) => trocas[b] - trocas[a])[0];
+        throw new Error();
+      }
+      const conversa = ['MÉDICO: Olá!', ...pares.flatMap(f => ['MÉDICO: ' + f.medico.trim(), 'PACIENTE: ' + f.paciente.trim()])].join('\n');
+      if (temIdentificacao(conversa)) throw new Error();
+      const caso = validarCaso({ conversa, prontuario: candidato.prontuario });
       if (prontos.some(p => p.original.conversa === caso.conversa)) { motivo = 'repetida'; throw new Error(); }
       const alertas = conferirCaso(caso);
       prontos.push({ original: caso, sugerido: caso, campos_ajustados: [], alertas_original: alertas, alertas_sugerido: alertas,
-        contagem_por_tipo: candidato.contagem_por_tipo });
+        contagem_por_tipo: candidato.contagem_por_tipo,
+        roteiro: { versao: VERSAO_ROTEIRO, total: blocos.length, trocados, motivos: trocas, substituicoes } });
     } catch {
       recusados++;
       const tipo = motivo || 'formato_ou_identificacao';

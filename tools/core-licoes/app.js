@@ -169,7 +169,7 @@ function aplicar(visao) {
   }
   $('titulo-espera').textContent = estado === 'cancelando' ? 'Encerrando o processo local…' : 'Criando consultas fictícias…';
   if (estado === 'pronto') {
-    $('contador').textContent = 'Caso ' + (visao.revisados + 1) + ' de ' + visao.total + ' · ' + visao.revisados + ' conferidos';
+    $('contador').textContent = 'Caso ' + (visao.revisados + 1) + ' de ' + visao.total + ' · ' + visao.revisados + ' conferidos' + (visao.atual.roteiro ? ' · ' + visao.atual.roteiro.trocados + ' de ' + visao.atual.roteiro.total + ' falas escritas pelo programa' : '');
     if (atual?.id !== visao.atual.id) {
       preencher(visao.atual);
       window.scrollTo(0, 0);

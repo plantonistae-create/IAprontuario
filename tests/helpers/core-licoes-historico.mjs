@@ -1,40 +1,9 @@
 // Modelo falso só para as consultas inventadas do teste. Sem MLX ou rede.
-export function conversaFiel(fatos) {
-  const falas = [
-    fatos.queixa_principal,
-    fatos.hda,
-    fatos.comorbidades,
-    fatos.antecedentes,
-    `Tomo ${fatos.medicacoes}`,
-    `Tenho alergia a ${fatos.alergias}`,
-    `Sou ${fatos.meta_sexo === 'FEMININO' ? 'mulher' : 'homem'}`,
-    `Tenho ${fatos.meta_idade_anos} anos`,
-  ];
-  return ['MÉDICO: O que aconteceu?', ...falas.map(fala => `PACIENTE: ${fala}`)].join('\n');
-}
+import { falaSegura } from '../../tools/core-licoes/conferencia.mjs';
 
-export const gerarConversasFalsas = async ({ fatos }) => ({
-  casos: fatos.map(fato => ({ conversa: conversaFiel(fato) })),
+export const gerarConversasFalsas = async ({ roteiros }) => ({
+  casos: roteiros.map(roteiro => ({ blocos: roteiro.map(falaSegura) })),
 });
-
-export const conversaNatural = `MÉDICO: Boa tarde, como está se sentindo?
-PACIENTE: Boa tarde, estou com uma dor no punho esquerdo.
-MÉDICO: Pode me dizer há quanto tempo está com essa dor?
-PACIENTE: Há 6 dias.
-MÉDICO: A dor piora ao dobrar o punho?
-PACIENTE: Sim, piora.
-MÉDICO: Tem febre?
-PACIENTE: Não, nego febre.
-MÉDICO: Sua idade é 43 anos e é do sexo feminino.
-PACIENTE: Correto.
-MÉDICO: Tem algum problema de saúde crônico?
-PACIENTE: Tenho hipertensão.
-MÉDICO: E algum antecedente cirúrgico ou traumatológico?
-PACIENTE: Há 8 anos, fraturei o antebraço esquerdo.
-MÉDICO: Usa algum medicamento?
-PACIENTE: Uso enalapril 2,5 mg.
-MÉDICO: Tem alergia a algum medicamento?
-PACIENTE: Tenho alergia à dipirona, com coceira.`;
 
 // Respostas de Auth e PostgREST inteiramente inventadas.
 export function fetchContaFalsa(registros, chamadas = []) {

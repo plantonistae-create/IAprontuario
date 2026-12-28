@@ -9,7 +9,7 @@ export const MAX_CAMPO = 3000;
 export class EntradaInvalida extends Error {}
 
 const padroesIdentificacao = [
-  ['Possível nome próprio depois de paciente, dona ou seu', /\b(?:paciente|Paciente|PACIENTE|dona|Dona|DONA|seu|Seu|SEU)[ \t]+(?:chamad[oa][ \t]+)?\p{Lu}[\p{L}'’-]+/u],
+  ['Possível nome próprio depois de paciente, dona ou seu', /\b(?:(?:paciente|Paciente|PACIENTE)[ \t]+(?!(?:REFERE|RELATA|APRESENTA|INFORMA|NEGA|AFIRMA|TEM|TEVE|SENTE|DE|COM|SEM|USA|TOMA)\b)|(?:dona|Dona|DONA|seu|Seu|SEU)[ \t]+)(?:chamad[oa][ \t]+)?\p{Lu}[\p{L}'’-]+/u],
   ['Possível nome próprio depois de paciente, dona ou seu', /\b(?:paciente|dona|seu)[ \t]+(?:ana|maria|jo[aã]o|jos[eé]|joana|joaquim|pedro|paulo|lucas|carlos|francisco|ant[oô]nio|fernanda|juliana|mariana|beatriz|roberto|j[uú]lia|gabriel)\b/iu],
   ['Possível CPF', /(?<!\d)\d{3}[.\s-]?\d{3}[.\s-]?\d{3}[-.\s]?\d{2}(?!\d)/u],
   ['Possível CPF', /\bCPF\s*[:=]?\s*\d/iu],

@@ -5,13 +5,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
-  compararHistorico, prepararHistorico, conversaContemFatos, gerarDoHistorico,
-  fonteDaConta, fonteInventada, HISTORICO_REAL_LIGADO, PROCEDENCIA, motivoRecusa, resumirHistorico,
+  compararHistorico, prepararHistorico, gerarDoHistorico,
+  fonteDaConta, fonteInventada, HISTORICO_REAL_LIGADO, PROCEDENCIA, resumirHistorico,
 } from '../tools/core-licoes/historico.mjs';
 import { criarGuarda, impressao } from '../tools/core-licoes/guarda.mjs';
 import { registroDaDecisao } from '../tools/core-licoes/servidor.mjs';
 import { criarGeradorLocal } from '../tools/core-licoes/modelo.mjs';
-import { conversaFiel, gerarConversasFalsas, conversaNatural, fetchContaFalsa } from './helpers/core-licoes-historico.mjs';
+import { gerarConversasFalsas, fetchContaFalsa } from './helpers/core-licoes-historico.mjs';
+
+import { montarBlocos, conferirBloco, falaSegura, VERSAO_ROTEIRO } from '../tools/core-licoes/conferencia.mjs';
+import { identificar } from '../tools/core-licoes/casos.mjs';
 
 const registro = (antes, depois) => ({ fields: { hda: depois }, processing_meta: { originalNexaFields: { hda: antes } } });
 const sinal = () => new AbortController().signal;
@@ -96,26 +99,70 @@ test('recusa sem combinação de consultas distintas e compatíveis', async () =
   assert.deepEqual(resultado, { prontos: [], recusados: 2, motivos: { preparacao: 2 } });
 });
 
-test('conversa deve trazer dose com o remédio, número, lado, alergia, negativa e piora', async () => {
-  const { candidatos: [{ prontuario }] } = prepararHistorico(await fonteInventada());
-  const conversa = conversaFiel(prontuario);
-  assert.equal(conversaContemFatos(prontuario, conversa), true);
-  for (const [de, para] of [
-    ['Enalapril 2,5 mg', 'Enalapril'], ['Enalapril 2,5 mg', 'Outro 2,5 mg'], ['2,5 mg', '25 mg'],
-    ['há 6 dias', 'há dias'], ['punho esquerdo', 'punho direito'], ['antebraço esquerdo', 'antebraço'],
-    ['Dipirona (coceira)', 'Dipirona'], ['Tenho alergia a Dipirona (coceira)', 'Tomo Dipirona (coceira)'],
-    ['Nega febre', 'Tenho febre'], ['Nega febre', ''], ['Nega febre.', 'Nega febre?'], ['Piora ao dobrar', 'Melhora ao dobrar'],
-  ]) {
-    assert.equal(conversaContemFatos(prontuario, conversa.replaceAll(de, para)), false, de + ' → ' + para);
+test('roteiro divide HDA em caixa alta, listas, medicamentos, alergias e metadados na ordem', () => {
+  const prontuario = {
+    queixa_principal: 'Dor em punho esquerdo',
+    hda: 'PACIENTE REFERE DOR EM PUNHO ESQUERDO HÁ 3 DIAS, ASSOCIADA A EDEMA LOCAL, NEGA FEBRE, VÔMITOS E TRAUMA. SEM DEMAIS QUEIXAS.',
+    antecedentes: 'NÃO RELATADO NA CONSULTA', comorbidades: '',
+    medicacoes: 'Losartana 50 mg e hidroclorotiazida 25 mg', alergias: 'Dipirona (coceira e manchas), penicilina (urticária)',
+    meta_idade_anos: '45', meta_sexo: 'FEMININO',
+  };
+  assert.deepEqual(identificar(prontuario.hda), []);
+  assert.ok(identificar('PACIENTE MARIA REFERE DOR').length);
+  const blocos = montarBlocos(prontuario);
+  assert.deepEqual(blocos.map(b => [b.tipo, b.texto]), [
+    ['queixa_principal', prontuario.queixa_principal],
+    ['hda', 'PACIENTE REFERE DOR EM PUNHO ESQUERDO HÁ 3 DIAS, ASSOCIADA A EDEMA LOCAL'],
+    ['hda', 'NEGA FEBRE'], ['hda', 'NEGA VÔMITOS'], ['hda', 'NEGA TRAUMA'],
+    ['fechamento', 'Sem demais queixas'],
+    ['medicacoes', 'Losartana 50 mg'], ['medicacoes', 'hidroclorotiazida 25 mg'],
+    ['alergias', 'Dipirona (coceira e manchas)'], ['alergias', 'penicilina (urticária)'],
+    ['meta_idade_anos', '45 anos'], ['meta_sexo', 'FEMININO'],
+  ]);
+  assert.deepEqual(blocos.map(b => b.n), blocos.map((_, i) => i + 1));
+  assert.deepEqual(blocos[1].elementos.numeros, [{ n: '3', u: 'dia' }]);
+  assert.deepEqual(blocos[1].elementos.lados, ['esquerda']);
+  assert.equal(blocos[2].elementos.polaridade, 'negativa');
+  assert.deepEqual(blocos[2].elementos.sujeito, ['paciente']);
+  for (const b of blocos) assert.equal(conferirBloco(b, falaSegura(b)), null, b.texto);
+  assert.equal(conferirBloco(blocos[1], falaSegura(blocos[0])), 'formato_ou_identificacao');
+  assert.equal(conferirBloco(blocos[0], { ...falaSegura(blocos[0]), extra: 'x' }), 'formato_ou_identificacao');
+  assert.equal(conferirBloco(blocos[5], { n: 6, medico: 'Mais alguma coisa?', paciente: 'Não uso remédio.' }), 'fato_a_mais');
+  const longa = montarBlocos({ hda: 'Nega febre, vômitos, tosse, náusea e trauma. Refere dor e edema e prurido e dispneia.' });
+  assert.equal(longa.length, 7);
+  assert.equal(longa[5].texto, 'Refere dor e edema e prurido');
+  assert.deepEqual(montarBlocos({ hda: 'PACIENTE NEGA FEBRE, TOSSE E VÔMITOS E REFERE DOR.' }).map(b => b.elementos.polaridade),
+    ['negativa', 'negativa', 'negativa', 'positiva']);
+});
+
+test('substitui apenas o bloco ruim; metade aceita, maioria recusa, formato e identificação protegidos', async () => {
+  const gerar = async pedido => {
+    const { casos } = await gerarConversasFalsas(pedido);
+    const med = pedido.roteiros[0].findIndex(b => b.tipo === 'medicacoes');
+    casos[0].blocos[med].paciente = 'Uso enalapril.';
+    casos[0].blocos[0].medico = 'Paciente Maria?';
+    casos[1].blocos = [];
+    return { casos };
+  };
+  const resultado = await gerarDoHistorico({ fonte: fonteInventada, gerar, quantidade: 2, signal: sinal() });
+  assert.equal(resultado.recusados, 1);
+  assert.deepEqual(resultado.motivos, { formato_ou_identificacao: 1 });
+  const [caso] = resultado.prontos;
+  assert.equal(caso.roteiro.versao, VERSAO_ROTEIRO);
+  assert.equal(caso.roteiro.trocados, 2);
+  assert.deepEqual(caso.roteiro.substituicoes.map(t => t.motivo), ['formato_ou_identificacao', 'dose_ausente']);
+  assert.deepEqual(caso.roteiro.motivos, { formato_ou_identificacao: 1, dose_ausente: 1 });
+  assert.match(caso.original.conversa, /Uso Enalapril 2,5 mg/);
+  assert.doesNotMatch(caso.original.conversa, /Maria/);
+  for (const extra of [0, 1]) {
+    const gerar = async p => {
+      const { casos } = await gerarConversasFalsas(p);
+      casos[0].blocos = casos[0].blocos.slice(0, Math.ceil(casos[0].blocos.length / 2) - extra);
+      return { casos };
+    };
+    const r = await gerarDoHistorico({ fonte: fonteInventada, gerar, quantidade: 1, signal: sinal() });
+    assert.equal(r.prontos.length, 1 - extra);
   }
-  for (const extra of ['Tenho febre.', 'Tomo outro remédio 2,5 mg.', 'Tenho alergia a iodo.', 'Dor no punho direito.', 'Tenho 6 anos.', 'Melhora ao dobrar.']) {
-    assert.equal(conversaContemFatos(prontuario, conversa + '\nPACIENTE: ' + extra), false, extra);
-  }
-  const gerar = async ({ fatos }) => ({ casos: [
-    { conversa: conversaFiel(fatos[0]).replace('2,5 mg', '') },
-    { conversa: conversaFiel(fatos[1]), prontuario: fatos[1] },
-  ] });
-  assert.deepEqual(await gerarDoHistorico({ fonte: fonteInventada, gerar, quantidade: 2, signal: sinal() }), { prontos: [], recusados: 2, motivos: { dose_ausente: 1, formato_ou_identificacao: 1 } });
 });
 
 test('fluxo inventado: só fatos transformados ao modelo e só casos novos na guarda; erros não vazam origem', async t => {
@@ -128,12 +175,13 @@ test('fluxo inventado: só fatos transformados ao modelo e só casos novos na gu
     '2000-01-02T00:00:00Z', 'Melhora ao dobrar', 'Melhora ao estender', 'Dor no punho direito há 3 dias', 'SEGREDO FICTICIO'];
   const verificar = texto => { for (const segredo of segredos) assert.ok(!texto.includes(segredo)); };
   const resultado = await gerarDoHistorico({ fonte: async () => registros, quantidade: 2, signal: sinal(), gerar: async pedido => {
-    assert.deepEqual(Object.keys(pedido).sort(), ['fatos', 'quantidade', 'signal']);
-    verificar(JSON.stringify(pedido.fatos));
+    assert.deepEqual(Object.keys(pedido).sort(), ['quantidade', 'roteiros', 'signal']);
+    verificar(JSON.stringify(pedido.roteiros));
     return gerarConversasFalsas(pedido);
   } });
   assert.equal(resultado.recusados, 1);
   assert.equal(resultado.prontos.length, 2);
+  assert.ok(resultado.prontos.every(c => c.roteiro.trocados === 0));
   verificar(JSON.stringify(resultado));
   // O mesmo construtor de decisão e a mesma guarda usados pelo servidor.
   const pasta = await mkdtemp(join(tmpdir(), 'nexa-historico-inventado-'));
@@ -148,7 +196,7 @@ test('fluxo inventado: só fatos transformados ao modelo e só casos novos na gu
   const salvo = JSON.parse(bytes);
   const { impressao_sha256, ...corpo } = salvo;
   assert.equal(impressao_sha256, impressao(corpo));
-  assert.deepEqual(salvo.origem, { tipo: PROCEDENCIA, contagem_por_tipo: atual.contagem_por_tipo });
+  assert.deepEqual(salvo.origem, { tipo: PROCEDENCIA, contagem_por_tipo: atual.contagem_por_tipo, roteiro: atual.roteiro });
   assert.equal(salvo.versoes[0].origem, 'historico_transformado');
   assert.deepEqual(salvo.versoes[0].caso.prontuario, atual.sugerido.prontuario);
   assert.equal(salvo.elegivel_treino, false);
@@ -167,35 +215,89 @@ test('fluxo inventado: só fatos transformados ao modelo e só casos novos na gu
   assert.equal(await readFile(guarda.arquivo, 'utf8'), bytes);
 });
 
-test('conversa natural: elementos, perguntas e respostas e motivos sem texto clínico', async () => {
-  const { candidatos: [{ prontuario }] } = prepararHistorico(await fonteInventada());
-  assert.equal(motivoRecusa(prontuario, conversaNatural), null);
-  for (const [de, para, motivo] of [
-    ['2,5 mg', '25 mg', 'dose_trocada'],
-    ['2,5 mg', '', 'dose_ausente'],
-    ['punho esquerdo', 'punho direito', 'lado_trocado'],
-    ['6 dias', '9 dias', 'numero_trocado'],
-    ['Não, nego febre', 'Tenho febre', 'polaridade_trocada'],
-    ['Tenho alergia à dipirona, com coceira', 'Não tenho alergia', 'polaridade_trocada'],
-    ['Há 8 anos, fraturei o antebraço esquerdo', 'Não lembro', 'fato_ausente'],
-    ['Sim, piora', 'Não, melhora', 'polaridade_trocada'],
-    ['Uso enalapril', 'Minha mãe usa enalapril', 'sujeito_trocado'],
-    ['PACIENTE: Uso enalapril', 'MÃE: Eu tomo enalapril', 'sujeito_trocado'],
-    ['Tem algum problema de saúde crônico?\nPACIENTE: Tenho hipertensão.', 'Tem hipertensão?\nPACIENTE: Não.', 'polaridade_trocada'],
-  ]) assert.equal(motivoRecusa(prontuario, conversaNatural.replace(de, para)), motivo, de);
-  for (const [extra, motivo] of [
-    ['Tomo losartana 1 mg.', 'medicamento_a_mais'], ['Tenho alergia a iodo.', 'alergia_a_mais'],
-    ['Tenho 2 filhos.', 'numero_a_mais'], ['Tenho 6 anos.', 'numero_a_mais'],
-  ]) assert.equal(motivoRecusa(prontuario, conversaNatural + '\nPACIENTE: ' + extra), motivo);
-  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Uso enalapril 2,5 mg.', 'Uso enalapril.\nMÉDICO: Qual a dose?\nPACIENTE: 2,5 mg.')), null);
-  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Uso enalapril 2,5 mg.', 'Uso enalapril.\nMÉDICO: Qual a dose de enalapril?\nPACIENTE: 2,5 miligramas.')), null);
-  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Tenho alergia à dipirona, com coceira.', 'Tenho alergia à dipirona.\nMÉDICO: Qual a reação?\nPACIENTE: Coceira.')), null);
-  const doisRemedios = { ...prontuario, medicacoes: 'Enalapril 2,5 mg e losartana 50 mg' };
-  const conversaDois = conversaNatural.replace('Uso enalapril 2,5 mg.', 'Uso enalapril 2,5 mg e losartana 50 mg.');
-  assert.equal(motivoRecusa(doisRemedios, conversaDois), null);
-  assert.equal(motivoRecusa(doisRemedios, conversaDois.replace('enalapril 2,5 mg e losartana 50 mg', 'enalapril 50 mg e losartana 2,5 mg')), 'dose_trocada');
-  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Não, nego febre.', 'Não.')), null);
-  assert.equal(motivoRecusa(prontuario, conversaNatural.replace('Tem algum problema de saúde crônico?\nPACIENTE: Tenho hipertensão.', 'Tem hipertensão?\nPACIENTE: Sim.')), null);
+const conferir = (tipo, texto, medico, paciente) => {
+  const [bloco] = montarBlocos({ [tipo]: texto });
+  return conferirBloco(bloco, { n: bloco.n, medico, paciente });
+};
+
+test('mutações por bloco: dose, tempo, lado, negativa, remédio, alergia, sujeito e evolução', () => {
+  for (const [tipo, fato, medico, paciente, motivo] of [
+    ['medicacoes', 'Enalapril 2,5 mg', 'Usa algum medicamento?', 'Uso enalapril.', 'dose_ausente'],
+    ['medicacoes', 'Enalapril 2,5 mg', 'Usa algum medicamento?', 'Uso enalapril 25 mg.', 'dose_trocada'],
+    ['medicacoes', 'Enalapril 2,5 mg', 'Usa algum medicamento?', 'Uso losartana 2,5 mg.', 'fato_ausente'],
+    ['medicacoes', 'Enalapril 2,5 mg', 'Usa algum medicamento?', 'Uso enalapril 2,5 mg e losartana.', 'medicamento_a_mais'],
+    ['medicacoes', 'Enalapril 2,5 mg', 'Usa algum medicamento?', 'Minha mãe usa enalapril 2,5 mg.', 'sujeito_trocado'],
+    ['medicacoes', 'Enalapril 2,5 mg', 'Usa enalapril 2,5 mg?', 'Não.', 'polaridade_trocada'],
+    ['hda', 'Dor no punho esquerdo há 6 dias', 'O que sente?', 'Dor no punho direito há 6 dias.', 'lado_trocado'],
+    ['hda', 'Dor no punho esquerdo há 6 dias', 'O que sente?', 'Dor no punho há 6 dias.', 'lado_ausente'],
+    ['hda', 'Dor no punho esquerdo há 6 dias', 'O que sente?', 'Dor no punho esquerdo há 9 dias.', 'numero_trocado'],
+    ['hda', 'Dor no punho esquerdo há 6 dias', 'O que sente?', 'Dor no punho esquerdo.', 'numero_ausente'],
+    ['hda', 'Dor no punho esquerdo', 'O que sente?', 'Dor no punho esquerdo há 6 dias.', 'numero_a_mais'],
+    ['hda', 'Nega febre', 'Nega febre?', 'Sim, tenho febre.', 'polaridade_trocada'],
+    ['hda', 'Nega febre', 'Tem febre?', 'Tenho febre.', 'polaridade_trocada'],
+    ['hda', 'Nega febre', 'Tem febre?', 'Não, tenho febre.', 'polaridade_trocada'],
+    ['hda', 'Nega febre', 'O que sente?', 'Não.', 'fato_ausente'],
+    ['hda', 'Piora ao dobrar', 'Piora ao dobrar?', 'Não, melhora.', 'polaridade_trocada'],
+    ['hda', 'Piora ao dobrar', 'Como está?', 'Melhora ao dobrar.', 'fato_a_mais'],
+    ['hda', 'Piora ao dobrar', 'Como está?', 'Piora ao dobrar, tenho tosse.', 'fato_a_mais'],
+    ['alergias', 'Dipirona (coceira)', 'Tem alergia?', 'Tenho alergia a dipirona.', 'fato_ausente'],
+    ['alergias', 'Dipirona (coceira)', 'Tem alergia?', 'Tenho alergia a dipirona com coceira e iodo.', 'alergia_a_mais'],
+    ['alergias', 'Dipirona (coceira)', 'Tem alergia à dipirona com coceira?', 'Não.', 'polaridade_trocada'],
+    ['alergias', 'Dipirona', 'Tem alergia?', 'Tomo dipirona.', 'medicamento_a_mais'],
+    ['antecedentes', 'Fratura no antebraço esquerdo há 8 anos', 'Algum antecedente?', 'Não lembro.', 'polaridade_trocada'],
+    ['comorbidades', 'Hipertensão', 'Tem hipertensão?', 'Não.', 'polaridade_trocada'],
+    ['meta_idade_anos', '43', 'Qual a sua idade?', 'Tenho 6 anos.', 'numero_trocado'],
+  ]) assert.equal(conferir(tipo, fato, medico, paciente), motivo, paciente);
+  assert.equal(conferir('medicacoes', 'Enalapril 2,5 mg', 'Usa enalapril?', 'Sim, 2,5 miligramas.'), null);
+  assert.equal(conferir('medicacoes', 'Enalapril 2,5 mg', 'Usa enalapril 2,5 mg?', 'Sim.'), null);
+  assert.equal(conferir('antecedentes', 'Fratura no antebraço esquerdo há 8 anos', 'Algum antecedente?', 'Há 8 anos, fraturei o antebraço esquerdo.'), null);
+  assert.equal(conferir('hda', 'Piora ao estender', 'Piora ao estender?', 'Sim, piora quando estendo.'), null);
+  assert.equal(conferir('comorbidades', 'Hipertensão', 'Tem hipertensão?', 'Sim.'), null);
+});
+
+test('trechos do Qwen inventado: negativas e extenso aceitos, acréscimos reais recusados', async () => {
+  const exemplos = JSON.parse(await readFile(new URL('./fixtures/core-licoes-conversas-inventadas.json', import.meta.url), 'utf8'));
+  const trecho = (i, texto, medico, paciente, motivo, tipo = 'hda') => {
+    assert.ok(exemplos[i].c.includes('MÉDICO: ' + medico + '\nPACIENTE: ' + paciente));
+    const b = montarBlocos(exemplos[i].f).find(b => b.tipo === tipo && b.texto === texto);
+    assert.ok(b, texto);
+    assert.equal(conferirBloco(b, { n: b.n, medico, paciente }), motivo, paciente);
+  };
+  trecho(0, 'Nega uso de medicação contínua', 'Usa algum medicamento continuamente?', 'Não, não uso.', null, 'medicacoes');
+  trecho(1, 'Nega falta de ar', 'Compreendo. Você nega falta de ar?', 'Sim, não tenho falta de ar.', null);
+  trecho(2, 'Nega trauma na cabeça', 'Nega trauma na cabeça?', 'Sim, nego.', null);
+  trecho(2, 'Penicilina', 'Tem alergia a algum medicamento?', 'Tenho alergia à Penicilina, com reação de urticária.', 'fato_a_mais', 'alergias');
+  trecho(3, 'Nega rigidez na nuca', 'Nega rigidez na nuca?', 'Sim, não tenho rigidez na nuca.', null);
+  trecho(4, 'Amigdalectomia há 10 anos', 'Alguém da família tem histórico de amigdalectomia?', 'Meu pai teve amigdalectomia há 10 anos.', 'sujeito_trocado', 'antecedentes');
+  trecho(5, 'Nega febre', 'Nega febre?', 'Sim, não tenho febre.', null);
+  const febre = exemplos[1].c.match(/tenho febre de 38,5 graus há dois dias\./)[0];
+  assert.equal(conferir('hda', 'Febre de 38,5 graus há 2 dias', 'Teve febre?', febre), null);
+  trecho(3, 'Cefaleia', 'Boa tarde, como está se sentindo?', 'Boa tarde, estou com uma cefaleia forte, principalmente na região frontal.', 'fato_a_mais', 'queixa_principal');
+  trecho(3, 'Cefaleia', 'Está com algum tipo de melhora ou piora dos sintomas?', 'A cefaleia piorou ao longo do dia.', 'fato_a_mais', 'queixa_principal');
+  assert.ok(conferir('queixa_principal', 'Diarreia', 'Pode tomar um anti-diarréico?', 'Sim, posso tomar.'));
+});
+
+test('vocabulário leigo versionado e números por extenso de um a cem', () => {
+  for (const [clinico, leigo] of [
+    ['Cefaleia', 'dor de cabeça'], ['Êmese', 'vômitos'], ['Dispneia', 'falta de ar'],
+    ['Diarreia', 'intestino solto'], ['Náusea', 'enjoo'], ['Edema', 'inchaço'],
+    ['Disúria', 'ardência para urinar'], ['Odinofagia', 'dor para engolir'],
+    ['Odinofagia', 'dor de garganta'], ['Prurido', 'coceira'], ['Pirexia', 'febre'],
+  ]) assert.equal(conferir('hda', clinico, 'O que sente?', 'Tenho ' + leigo + '.'), null, clinico);
+  for (const [n, escrito] of [[1, 'um'], [2, 'dois'], [17, 'dezessete'], [23, 'vinte e três'], [99, 'noventa e nove'], [100, 'cem']]) {
+    assert.equal(conferir('hda', 'Tosse há ' + n + ' dias', 'Tem tosse?', 'Tenho tosse há ' + escrito + ' dias.'), null, escrito);
+  }
+  assert.equal(conferir('meta_idade_anos', '43', 'Quantos anos você tem?', 'Quarenta e três.'), null);
+  assert.equal(conferir('hda', 'Tosse há 2 dias', 'Tem tosse há quantos dias?', 'Dois.'), null);
+  assert.equal(conferir('medicacoes', 'Enalapril 2,5 mg', 'Toma enalapril em mg?', '2,5.'), null);
+  assert.equal(conferir('hda', 'Nega febre', 'Tem febre?', 'Não.'), null);
+  assert.equal(conferir('hda', 'Nega febre', 'Nega febre?', 'Sim, não tenho.'), null);
+  assert.equal(conferir('hda', 'Nega febre', 'Nega febre?', 'Sim, nego.'), null);
+  assert.equal(conferir('alergias', 'Dipirona (prurido)', 'Tem alergia?', 'Tenho alergia à dipirona, com coceira.'), null);
+  assert.equal(conferir('alergias', 'Dipirona - prurido', 'Tem alergia?', 'Tenho alergia à dipirona, com coceira.'), null);
+  assert.ok(conferir('alergias', 'Prurido', 'Tem alergia?', 'Tenho alergia a coceira.'));
+  assert.ok(conferir('alergias', 'Penicilina', 'Tem alergia?', 'Tenho alergia a penicilina e penicilinas.'));
+  assert.ok(conferir('medicacoes', 'Cefaleia 5 mg', 'Usa algum remédio?', 'Uso dor de cabeça 5 mg.'));
 });
 
 test('conta: login e três GET limitados ao dono, nenhuma escrita ou segredo em erros', async () => {
@@ -297,7 +399,7 @@ test('prepara 600 consultas inventadas em menos de cinco segundos', async () => 
   assert.ok(tempoDistintos < 5000, tempoDistintos + ' ms');
 });
 
-test('adaptador do modelo local envia apenas os fatos transformados e pede somente conversa', async t => {
+test('adaptador do modelo local envia apenas blocos transformados e pede pares numerados', async t => {
   const pasta = await mkdtemp(join(tmpdir(), 'nexa-historico-modelo-falso-'));
   t.after(() => rm(pasta, { recursive: true, force: true }));
   const executavel = join(pasta, 'python-falso');
@@ -305,18 +407,18 @@ test('adaptador do modelo local envia apenas os fatos transformados e pede somen
   await writeFile(join(pasta, 'modelo-falso.cjs'), `
     const assert = require('node:assert/strict');
     const p = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
-    assert.deepEqual(Object.keys(p).sort(), ['fatos', 'instrucao', 'quantidade']);
+    assert.deepEqual(Object.keys(p).sort(), ['instrucao', 'quantidade', 'roteiros']);
     assert.equal(p.quantidade, 1);
-    assert.equal(p.fatos[0].meta_idade_anos, '43');
-    assert.equal(p.fatos[0].medicacoes, 'Enalapril 2,5 mg');
-    assert.match(p.instrucao, /somente uma conversa/);
-    assert.doesNotMatch(JSON.stringify(p.fatos), /consulta-inventada-|Melhora ao|punho direito/);
+    assert.equal(p.roteiros[0].find(b => b.tipo === 'meta_idade_anos').texto, '43 anos');
+    assert.equal(p.roteiros[0].find(b => b.tipo === 'medicacoes').texto, 'Enalapril 2,5 mg');
+    assert.match(p.instrucao, /um item por bloco/);
+    assert.doesNotMatch(JSON.stringify(p.roteiros), /consulta-inventada-|Melhora ao|punho direito/);
     assert.equal(process.env.HF_HUB_OFFLINE, '1');
-    console.log(JSON.stringify({ casos: [{ conversa: 'MÉDICO: Tudo bem?\\nPACIENTE: Sim.' }], versao: 'falso', mlx_lm: 'falso', config_sha256: '0'.repeat(64) }));
+    console.log(JSON.stringify({ casos: [{ blocos: [{ n: 1, medico: 'Tudo bem?', paciente: 'Sim.' }] }], versao: 'falso', mlx_lm: 'falso', config_sha256: '0'.repeat(64) }));
   `);
   await writeFile(executavel, '#!/bin/sh\nexec "' + process.execPath + '" "$(dirname "$0")/modelo-falso.cjs"\n', { mode: 0o700 });
   const { candidatos: [{ prontuario }] } = prepararHistorico(await fonteInventada(), 1);
   const gerar = criarGeradorLocal({ python: executavel, modelo: pasta });
-  const resposta = await gerar({ fatos: [prontuario], quantidade: 1, signal: sinal() });
-  assert.deepEqual(resposta.casos, [{ conversa: 'MÉDICO: Tudo bem?\nPACIENTE: Sim.' }]);
+  const resposta = await gerar({ roteiros: [montarBlocos(prontuario)], quantidade: 1, signal: sinal() });
+  assert.deepEqual(resposta.casos, [{ blocos: [{ n: 1, medico: 'Tudo bem?', paciente: 'Sim.' }] }]);
 });

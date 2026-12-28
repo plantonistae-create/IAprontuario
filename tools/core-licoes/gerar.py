@@ -26,8 +26,8 @@ def main():
         sampler = make_sampler(temp=0.7, top_p=0.9)
         casos = []
         for i in range(pedido["quantidade"]):
-            if "fatos" in pedido:
-                mensagem = pedido["instrucao"] + "\nFatos da consulta fictícia: " + json.dumps(pedido["fatos"][i], ensure_ascii=False)
+            if "roteiros" in pedido:
+                mensagem = pedido["instrucao"] + "\nBlocos da consulta fictícia: " + json.dumps(pedido["roteiros"][i], ensure_ascii=False)
             else:
                 mensagem = (
                     pedido["instrucao"]
@@ -44,7 +44,11 @@ def main():
             texto = mlx_lm.generate(m, tok, prompt=chat, max_tokens=1800, sampler=sampler, verbose=False)
             inicio, fim = texto.find("{"), texto.rfind("}")
             try:
-                casos.append(json.loads(texto[inicio:fim + 1]))
+                resposta = json.loads(texto[inicio:fim + 1])
+                if "roteiros" in pedido and (not isinstance(resposta, dict)
+                        or set(resposta) != {"blocos"} or not isinstance(resposta["blocos"], list)):
+                    resposta = None
+                casos.append(resposta)
             except json.JSONDecodeError:
                 casos.append(None)  # o servidor recusa e conta; os outros casos seguem
     with open(os.path.join(modelo, "config.json"), "rb") as f:

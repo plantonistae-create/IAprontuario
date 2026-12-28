@@ -29,7 +29,7 @@ const ROTULOS_RECUSA = {
   lado_trocado: 'com lado trocado', lado_ausente: 'sem lado', numero_trocado: 'com número trocado',
   numero_ausente: 'sem número', numero_a_mais: 'com número a mais', polaridade_trocada: 'com afirmação ou negativa trocada',
   sujeito_trocado: 'com sujeito trocado', fato_ausente: 'com fato faltando',
-  alergia_a_mais: 'com alergia a mais', medicamento_a_mais: 'com medicamento a mais',
+  fato_a_mais: 'com fato a mais', alergia_a_mais: 'com alergia a mais', medicamento_a_mais: 'com medicamento a mais',
 };
 function descreverRecusas(total, motivos) {
   const detalhes = Object.entries(motivos).map(([tipo, n]) => n + ' ' + ROTULOS_RECUSA[tipo]);
@@ -280,7 +280,7 @@ export function registroDaDecisao(atual, procedencia, { acao, caso }) {
   return {
     esquema: ESQUEMA,
     id: atual.id,
-    origem: atual.contagem_por_tipo ? { tipo: PROCEDENCIA, contagem_por_tipo: atual.contagem_por_tipo } : procedencia,
+    origem: atual.contagem_por_tipo ? { tipo: PROCEDENCIA, contagem_por_tipo: atual.contagem_por_tipo, roteiro: atual.roteiro } : procedencia,
     classe: 'desenvolvimento',
     elegivel_treino: false,
     elegivel_prova: false,
