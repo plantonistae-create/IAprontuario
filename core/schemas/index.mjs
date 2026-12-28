@@ -7,3 +7,4 @@ export * from './qc-flags.mjs';
 export * from './manifests.mjs';
 export * from './authorized-manifest.mjs';
 export * from './radar-record.mjs';
+export * from './assessment-record.mjs';

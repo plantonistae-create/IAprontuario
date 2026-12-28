@@ -4476,12 +4476,12 @@ async function processAudio(){
     if(usaDitas){
       // Reconhecido na fala, ainda NÃO confirmado pelo médico. O registro diz se a transcrição atribuiu a fala a ele. A frase ouvida fica só na tela, nunca é salva.
       hypothesisReview={...hypothesisReview,source:'speech_recognized',cid_automatico:'fala',diagnosticos:ditas.map(({nome,cid})=>({nome,cid}))};
-      lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'spoken_assessment_recognized',confirmed:false,speaker_labelled:ditas.map(x=>x.medico),source:consulta.VERSAO,previous_cids:[],resulting_cids:ditas.map(x=>x.cid)}];
+      lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'spoken_assessment_recognized',confirmed:false,speaker_labelled:ditas.map(x=>x.medico),source:consulta.VERSAO,previous_cids:[],resulting_cids:ditas.map(x=>x.cid),itens:ditas.map(({nome,cid})=>({nome,cid}))}];
       updateHypothesisReviewUI();
     }
     if(sintomas.length){
       hypothesisReview={...hypothesisReview,source:'complaint_symptoms',cid_automatico:'sintoma',diagnosticos:sintomas.map(({nome,cid})=>({nome,cid}))};
-      lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'complaint_symptoms_prefilled',confirmed:false,source:consulta.VERSAO,previous_cids:[],resulting_cids:sintomas.map(x=>x.cid)}];
+      lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'complaint_symptoms_prefilled',confirmed:false,source:consulta.VERSAO,previous_cids:[],resulting_cids:sintomas.map(x=>x.cid),itens:sintomas.map(({nome,cid})=>({nome,cid}))}];
       updateHypothesisReviewUI();
     }
     window.dispatchEvent(new CustomEvent('nexa:hipoteses-ditas',{detail:{itens:usaDitas?ditas:[],sintomas:sintomas.map(x=>x.nome)}}));
@@ -5829,7 +5829,7 @@ window.nexaClinicalBridge18101={
   }),
   // Principal primeiro, depois os complementares. Escolha do médico; o CID confirmado continua sendo o do principal.
   diagnosticos:()=>structuredClone(hypothesisReview?.diagnosticos||[]),
-  setDiagnosticos:lista=>{const antes=(hypothesisReview?.diagnosticos||[]).map(x=>x.cid||'');hypothesisReview={...hypothesisReview,cid_automatico:'',diagnosticos:(lista||[]).map(x=>({nome:String(x?.nome||'').trim().slice(0,160),cid:String(x?.cid||'').trim().toUpperCase().slice(0,12)})).filter(x=>x.nome)};lastProcessedMeta=lastProcessedMeta||{};lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'physician_diagnoses_changed',source:'commercial41',previous_cids:antes,resulting_cids:hypothesisReview.diagnosticos.map(x=>x.cid)}];updateHypothesisReviewUI();nexaPersistSessionSoon()},
+  setDiagnosticos:lista=>{const antes=(hypothesisReview?.diagnosticos||[]).map(x=>x.cid||'');hypothesisReview={...hypothesisReview,cid_automatico:'',diagnosticos:(lista||[]).map(x=>({nome:String(x?.nome||'').trim().slice(0,160),cid:String(x?.cid||'').trim().toUpperCase().slice(0,12)})).filter(x=>x.nome)};lastProcessedMeta=lastProcessedMeta||{};lastProcessedMeta.assessment_reviews=[...(lastProcessedMeta.assessment_reviews||[]),{at:new Date().toISOString(),actor_user_id:currentProf?.id||null,action:'physician_diagnoses_changed',source:'commercial41',previous_cids:antes,resulting_cids:hypothesisReview.diagnosticos.map(x=>x.cid),itens:hypothesisReview.diagnosticos.map(({nome,cid})=>({nome,cid}))}];updateHypothesisReviewUI();nexaPersistSessionSoon()},
   setSuggestedCid:cid=>{lastProcessedMeta=lastProcessedMeta||{};lastProcessedMeta.suggestedCid=String(cid||'').trim().toUpperCase();nexaPersistSessionSoon();return lastProcessedMeta.suggestedCid},
   setAssessment:(text,cid='')=>{
     const value=String(text||'').trim(),code=String(cid||'').trim().toUpperCase(),field=ta('hipotese_diagnostica');
