@@ -5,7 +5,7 @@ import { basename, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { documentationSchema, TEXT_API_CONTRACT, validateCoreTextResponse } from '../../supabase/functions/_shared/nexa-core-text-adapter.mjs';
 import { funcoes, markdown } from './relatorio.mjs';
-import { SPEAKERS_OFFLINE_VERSION, SpeakersOfflineAuditSchema } from '../../core/schemas/radar-record.mjs';
+import { SPEAKERS_OFFLINE_VERSION, SpeakersOfflineAuditSchema, OFFLINE_PIPELINE_VERSION } from '../../core/schemas/radar-record.mjs';
 import { assertValid } from '../../core/schemas/engine.mjs';
 import { quemFalou, quemFalouPorVoz, segmentosSite, semVoz, comPapeis, medirQuemFalou } from './quem-falou.mjs';
 import { lerWav, somarRuido, niveisRuido } from './wav.mjs';
@@ -160,10 +160,90 @@ function respostaSite(docs, revisao, transcript, cfg) {
     provider: 'nexa-core',
     model: basename(cfg.pesos) + ' + ' + basename(cfg.modelo),
     stages: ['transcription', 'documentation'],
-    pipeline_version: 'core-offline/1',
+    pipeline_version: OFFLINE_PIPELINE_VERSION,
     ...(cfg.transcript ? { transcript: transcript.slice(0, 150000), transcript_source: 'server_transcription', transcript_is_training_label: false } : {}),
     style_source: 'none', style_example_count: 0,
   };
+}
+
+// A tela e o ensaio usam exatamente os mesmos pedidos e a mesma conferência.
+function transcreverConsulta(arq, cfg, rodar) {
+  rodar('transcricao', cfg.whisper, ['-m', cfg.pesos, '-l', 'pt', '-t', '4', '-f', arq('consulta.wav'), '-oj', '-of', arq('whisper'), ...(cfg.gpu ? [] : ['-ng'])]);
+  const raw = ler(arq('whisper.json'));
+  if (raw.params?.language !== 'pt' || raw.params?.translate !== false || !Array.isArray(raw.transcription)) throw new Error('Transcrição fora do formato Whisper em português.');
+  const transcricao = raw.transcription.map(s => s.text.trim()).filter(Boolean).join('\n');
+  if (!transcricao.trim()) throw new Error('Transcrição vazia.');
+  fs.writeFileSync(arq('transcricao.txt'), transcricao);
+  return { raw, transcricao };
+}
+
+function identificarConsulta(wav, raw, cfg, identificarVoz = quemFalouPorVoz) {
+  try {
+    return { linhas: identificarVoz(wav, raw, { python: cfg.python }) };
+  } catch {
+    return { linhas: semVoz(raw), aviso: 'Comparação de voz indisponível. Todos os papéis ficaram incertos.' };
+  }
+}
+
+const prepararPares = (texto, id) => separar(texto).map((pares, i) => ({ id: id + '#' + i, pares }));
+
+function gerarLeitura(arq, cfg, rodar, pedidos, pedacos, fatos, soFatos) {
+  const prefixo = soFatos ? '' : fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
+    '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
+  const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao-pares.txt'), 'utf8') : '';
+  const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: prefixoFatos + numerar(p.pares) }))] : pedidos;
+  fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo: fatos ? '' : prefixo }), ...entradas.map(p => JSON.stringify(p))].join('\n') + '\n');
+  rodar('prontuario', cfg.python, [join(aqui, '../core-texto-local/gerar.py'), cfg.modelo, arq('pedidos.jsonl'), arq('gerado.jsonl')]);
+  const gerados = fs.readFileSync(arq('gerado.jsonl'), 'utf8').trim().split('\n');
+  if (gerados.length !== entradas.length) throw Error('Quantidade de respostas fora do esperado.');
+  return gerados;
+}
+
+function conferirLeitura(pedacos, gerados, transcricao, aoMontar, aoConferir = () => {}) {
+  const saidas = gerados.map(JSON.parse);
+  if (saidas.length !== pedacos.length || saidas.some((s, i) => s.id !== pedacos[i].id || typeof s.texto !== 'string')) throw Error('Respostas dos pedaços fora do esperado.');
+  aoConferir();
+  const audit = prontuarioPorFatos(pedacos.map((p, i) => ({ ...p, saida: saidas[i].texto })), transcricao, aoMontar);
+  return { audit, saidas };
+}
+
+export function processarConsulta({ pasta, cfg, somenteTexto, executar = executarLocal, identificarVoz = quemFalouPorVoz, progresso = () => {} }) {
+  const arq = nome => join(pasta, nome);
+  const tempos = {};
+  let etapa, inicio;
+  function passar(nome) {
+    if (etapa) tempos[etapa] = Number(((performance.now() - inicio) / 1000).toFixed(3));
+    etapa = nome;
+    inicio = performance.now();
+    progresso(etapa, { ...tempos });
+  }
+  const rodar = (nome, comando, args) => {
+    const r = executar({ etapa: nome, comando, args, pasta });
+    if (!r.sucesso) throw Error('Falha no modelo local. Confira os caminhos e tente novamente.');
+  };
+  passar('transcricao');
+  const { raw, transcricao } = transcreverConsulta(arq, cfg, rodar);
+  passar('quem_falou');
+  let { linhas, aviso } = somenteTexto ? { linhas: quemFalou(transcricao) } : identificarConsulta(fs.readFileSync(arq('consulta.wav')), raw, cfg, identificarVoz);
+  // Sem nenhuma voz separada, os papéis incertos não ajudam: segue só pelo texto.
+  const semPapeis = !somenteTexto && linhas.every(l => l.papel === 'INCERTO');
+  if (semPapeis) {
+    linhas = quemFalou(transcricao);
+    aviso ||= 'Não deu para separar as vozes. Usei só o texto da conversa.';
+  }
+  passar('leitura');
+  const pedacos = prepararPares(somenteTexto || semPapeis ? transcricao : comPapeis(linhas), 'inventado-voz');
+  const gerados = gerarLeitura(arq, cfg, rodar, [], pedacos, true, true);
+  passar('conferencia');
+  const { audit } = conferirLeitura(pedacos, gerados, transcricao, () => passar('montagem'));
+  passar(null);
+  const tipos = { medication_missing: 'remédio ausente', volume_missing: 'volume ausente',
+    quantity_missing: 'quantidade ausente', frequency_missing: 'frequência ausente', reported_name_changed: 'nome alterado' };
+  const avisos = [...(aviso ? [aviso] : []), ...audit.revisao.avisos,
+    ...audit.revisao.medication_review.alerts.map(a => 'Confira ' + a.reported_name + ': ' + (tipos[a.code] || 'medicação') + '.')];
+  if (audit.auditoria.descartes.length) avisos.push(audit.auditoria.descartes.length + ' trecho(s) da leitura recusado(s). Confira possíveis faltas.');
+  return { transcricao, conversa: linhas.map(({ texto, papel }) => ({ texto, papel })),
+    prontuario: audit.resposta.result, frases: audit.auditoria.frases, avisos: [...new Set(avisos)], tempos };
 }
 
 export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identificar = false, ruido = null, fatos = false, soFatos = false, identificarVoz = quemFalouPorVoz }) {
@@ -205,26 +285,16 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
         fs.writeFileSync(arq('consulta.wav'), wav);
         r.ruido = resultado.medicao;
       }
-      rodar('transcricao', cfg.whisper, ['-m', cfg.pesos, '-l', 'pt', '-t', '4', '-f', arq('consulta.wav'), '-oj', '-of', arq('whisper'), ...(cfg.gpu ? [] : ['-ng'])]);
-      const raw = ler(arq('whisper.json'));
-      if (raw.params?.language !== 'pt' || raw.params?.translate !== false || !Array.isArray(raw.transcription)) throw new Error('Transcrição fora do formato Whisper em português.');
-      r.transcricao = raw.transcription.map(s => s.text.trim()).filter(Boolean).join('\n');
-      if (!r.transcricao.trim()) throw new Error('Transcrição vazia.');
-      fs.writeFileSync(arq('transcricao.txt'), r.transcricao);
+      const { raw, transcricao } = transcreverConsulta(arq, cfg, rodar);
+      r.transcricao = transcricao;
       r.transcricao_erros = erros(c.esperado.transcricao, () => plano(r.transcricao));
       const pedidos = soFatos ? [] : [{ id: c.id, resto: r.transcricao }];
       if (identificar) {
         etapa = 'quem_falou';
         const somenteTexto = quemFalou(r.transcricao);
         r.quem_falou_texto = { origem: 'inferencia_textual', confirmado_pelo_medico: false, linhas: somenteTexto, medida: medirQuemFalou(somenteTexto, c.falas) };
-        let linhas, aviso;
         const inicioVoz = performance.now();
-        try {
-          linhas = identificarVoz(wav, raw, { python: cfg.python });
-        } catch {
-          linhas = semVoz(raw);
-          aviso = 'Comparação de voz indisponível. Todos os papéis ficaram incertos.';
-        }
+        const { linhas, aviso } = identificarConsulta(wav, raw, cfg, identificarVoz);
         r.etapas.quem_falou = { sucesso: !aviso, segundos: Number(((performance.now() - inicioVoz) / 1000).toFixed(3)), ...(aviso ? { mensagem: aviso } : {}) };
         const texto = comPapeis(linhas);
         r.quem_falou = { schema_version: SPEAKERS_OFFLINE_VERSION, sintetico: true, classe: 'desenvolvimento', elegivel_avaliacao: false, elegivel_treino: false, origem: 'inferencia_voz_texto', confirmado_pelo_medico: false, linhas, medida: medirQuemFalou(linhas, c.falas), ...(aviso ? { aviso } : {}) };
@@ -238,21 +308,11 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
         fs.writeFileSync(arq('transcricao-com-papeis.txt'), texto);
         if (!soFatos) pedidos.push({ id: c.id + '-com-papeis', resto: texto });
       }
-      const pedacos = fatos ? separar(r.quem_falou ? comPapeis(r.quem_falou.linhas) : r.transcricao).map((pares, i) => ({ id: c.id + '#' + i, pares })) : [];
+      const pedacos = fatos ? prepararPares(r.quem_falou ? comPapeis(r.quem_falou.linhas) : r.transcricao, c.id) : [];
       let gerados = [];
       try {
         etapa = 'prontuario';
-        // Mesmo prefixo, mesmo modelo, uma carga para as duas entradas.
-        const prefixo = soFatos ? '' : fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
-          '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
-        const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao-pares.txt'), 'utf8') : '';
-        // Instruções distintas no mesmo processo: o modo inteiro mantém exatamente
-        // seu pedido usual, e todos os pedaços usam a instrução de fatos.
-        const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: prefixoFatos + numerar(p.pares) }))] : pedidos;
-        fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo: fatos ? '' : prefixo }), ...entradas.map(p => JSON.stringify(p))].join('\n') + '\n');
-        rodar('prontuario', cfg.python, [join(aqui, '../core-texto-local/gerar.py'), cfg.modelo, arq('pedidos.jsonl'), arq('gerado.jsonl')]);
-        gerados = fs.readFileSync(arq('gerado.jsonl'), 'utf8').trim().split('\n');
-        if (gerados.length !== entradas.length) throw Error('Quantidade de respostas fora do esperado.');
+        gerados = gerarLeitura(arq, cfg, rodar, pedidos, pedacos, fatos, soFatos);
         for (const [i, pedido] of pedidos.entries()) {
           const variante = i > 0;
           const resultado = variante ? (r.com_quem_falou = { campos_nao_atendidos: [...campos] }) : r;
@@ -290,11 +350,11 @@ export function ensaiar({ casos, pasta, cfg, executar = executarLocal, identific
         const v = r.por_fatos = {};
         try {
           etapa = 'prontuario_fatos';
-          const saidas = gerados.slice(pedidos.length).map(JSON.parse);
-          if (saidas.length !== pedacos.length || saidas.some((s, i) => s.id !== pedacos[i].id || typeof s.texto !== 'string')) throw Error('Respostas dos pedaços fora do esperado.');
-          etapa = 'conferir_montar_fatos';
-          const t0 = performance.now();
-          const audit = prontuarioPorFatos(pedacos.map((p, i) => ({ ...p, saida: saidas[i].texto })), r.transcricao);
+          let t0;
+          const { audit, saidas } = conferirLeitura(pedacos, gerados.slice(pedidos.length), r.transcricao, undefined, () => {
+            etapa = 'conferir_montar_fatos';
+            t0 = performance.now();
+          });
           r.etapas[etapa] = { sucesso: true, segundos: Number(((performance.now() - t0) / 1000).toFixed(3)) };
           gravar(arq('fatos-audit.json'), audit.auditoria);
           gravar(arq('fatos-cru.json'), audit.cru);

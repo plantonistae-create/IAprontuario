@@ -31,7 +31,7 @@ export function revisar(o,fala){
 const SINONIMO=[[/febre/,'febre'],[/falta de ar|dispneia/,'falta de ar'],[/vomit/,'vômito'],[/diarr/,'diarreia'],[/tosse/,'tosse'],[/sangue|sangramento/,'sangue'],[/dor no peito|dor toracica/,'dor no peito'],[/alerg/,'alergia'],[/secrec/,'secreção'],[/mancha/,'manchas']];
 const NEG=/^\s*(?:nao|nenhum[a]?|nem|nunca|nego|tambem nao|nada)\b/;
 export function negativas(o,fala){
- const linhas=sem(fala).split('\n').map(l=>{const i=l.indexOf(':');return{med:/^\s*medic/.test(l.slice(0,i)),t:l.slice(i+1)}}),av=[];
+ const linhas=sem(fala).split('\n').map(l=>{const i=l.indexOf(':');return{med:/^\s*medic/.test(l.slice(0,i))||(i<0||/^\s*incerto/.test(l.slice(0,i)))&&/\?\s*$/.test(l),t:l.slice(i+1)}}),av=[];
  const hda=sem(o.hda).split(/[.;]/).filter(x=>/^\s*nega\b/.test(x)||/, nega\b/.test(x)).map(x=>x.slice(x.indexOf('nega'))).join(' . ');
  for(const [re,nome] of SINONIMO){
   const texto=nome==='alergia'?(/^nega/.test(sem(o.alergias).trim())?'nega alergia':''):hda;

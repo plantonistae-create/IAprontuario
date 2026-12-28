@@ -233,3 +233,27 @@ export const SpeakersOfflineLiveSchema = defineSchema({ name: 'offline-speakers-
   });
 } });
 export const validateSpeakersOfflineLive = o => validate(SpeakersOfflineLiveSchema, o);
+
+// Revisão de uma consulta inventada falada. Somente contagens, tempos e
+// opções; nenhuma evidência textual, identidade ou autorização de treino.
+export const VOICE_TEST_VERSION = 'nexa-core-offline-voice-test-v1';
+export const OFFLINE_PIPELINE_VERSION = 'core-offline/1';
+export const VOICE_TEST_FIELDS = ['queixa_principal', 'hda', 'comorbidades', 'antecedentes', 'medicacoes', 'alergias'];
+export const VOICE_TEST_STAGES = ['transcricao', 'quem_falou', 'leitura', 'conferencia', 'montagem'];
+const VoiceCountsSchema = defineSchema({ nested: true, name: 'voice-test-counts', version: VOICE_TEST_VERSION,
+  fields: { certo: { ...INT, max: 1 }, faltou: { ...INT, max: 1 }, errado: { ...INT, max: 1 } },
+  refine(o, err) { if (o.certo + o.faltou + o.errado !== 1) err('certo', 'ONE_RATING_REQUIRED'); },
+});
+export const VoiceTestSchema = defineSchema({ name: 'offline-voice-test', version: VOICE_TEST_VERSION, fields: {
+  por_campo: { type: 'schema', schema: defineSchema({ nested: true, name: 'voice-test-fields', version: VOICE_TEST_VERSION,
+    fields: Object.fromEntries(VOICE_TEST_FIELDS.map(k => [k, { type: 'schema', schema: VoiceCountsSchema }])) }) },
+  tempos: { type: 'schema', schema: defineSchema({ nested: true, name: 'voice-test-times', version: VOICE_TEST_VERSION,
+    fields: { audio: { type: 'number', min: 0, max: 480 }, ...Object.fromEntries(VOICE_TEST_STAGES.map(k => [k, { type: 'number', min: 0 }])) } }) },
+  versao_pipeline: { type: 'string', equals: OFFLINE_PIPELINE_VERSION },
+  versao_fatos: { type: 'string', equals: FACTS_AUDIT_VERSION },
+  somente_texto: { type: 'boolean' }, whisper_gpu: { type: 'boolean' },
+  sintetico: { type: 'boolean', equals: true },
+  elegivel_avaliacao: { type: 'boolean', equals: false },
+  elegivel_treino: { type: 'boolean', equals: false },
+} });
+export const validateVoiceTest = o => validate(VoiceTestSchema, o);

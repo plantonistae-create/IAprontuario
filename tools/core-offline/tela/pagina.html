@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>NEXA — Teste de voz local</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topo"><div class="topo-interior">
+    <strong class="marca">NEXA</strong><span>Teste de voz local</span>
+    <span class="local">Sem OpenAI</span><button id="sair" class="secundario">Sair</button>
+  </div></header>
+  <main>
+    <section class="painel" id="gravador">
+      <h1>Grave uma consulta inventada</h1>
+      <p class="aviso"><strong>Só consulta inventada. Não use com paciente.</strong></p>
+      <label><input type="checkbox" id="confirmar"> Confirmo que a consulta é inventada.</label>
+      <label><input type="checkbox" id="somente-texto"> Eu fiz os dois papéis</label>
+      <p class="discreto">Marque se for falar como médico e paciente. O NEXA vai identificar os papéis pelo texto.</p>
+      <div class="medicao">
+        <div><output id="tempo">00:00</output> <span class="discreto">/ 08:00</span></div>
+        <label for="nivel" class="nivel">Microfone <meter id="nivel" min="0" max="1" value="0"></meter></label>
+      </div>
+      <div class="acoes">
+        <button class="principal" id="gravar" disabled>Gravar</button>
+        <button class="secundario" id="parar" disabled>Parar</button>
+        <button class="secundario" id="ouvir" disabled>Ouvir de novo</button>
+        <button class="perigo" id="apagar" disabled>Apagar</button>
+      </div>
+      <p id="mensagem" role="status" aria-live="polite"></p>
+      <section id="progresso" hidden>
+        <h2>Processamento no Mac</h2>
+        <ol id="etapas"></ol>
+      </section>
+    </section>
+    <section class="painel" id="resultado" hidden>
+      <h2>Prontuário</h2>
+      <p class="discreto">Texto sugerido. Toque em uma frase para conferir a fala que a sustenta. Avalie cada campo.</p>
+      <div id="campos"></div>
+      <section id="avisos" hidden><h2>Confira</h2><div id="lista-avisos"></div></section>
+      <details id="conversa"><summary>Conversa — papéis estimados</summary><ol id="falas"></ol></details>
+      <div class="acoes"><button id="salvar" class="principal" disabled>Salvar avaliação</button></div>
+      <p class="discreto">A avaliação guarda apenas contagens, tempos, versão e opções.</p>
+      <section class="guardar">
+        <h2>Guardar para melhorar o NEXA</h2>
+        <label><input type="checkbox" id="confirmar-guarda"> Confirmo que é uma consulta inventada e autorizo guardar a conversa, o prontuário e as notas.</label>
+        <button id="guardar" class="secundario" disabled>Guardar esta consulta inventada para melhorar o NEXA</button>
+        <p class="discreto">Opcional. O áudio será descartado. A consulta guardada fica fora do treino.</p>
+      </section>
+      <p id="retorno" role="status"></p>
+    </section>
+    <p id="fim" class="painel" hidden>Teste encerrado. Feche esta aba. Para testar novamente, abra o atalho.</p>
+  </main>
+</body>
+</html>

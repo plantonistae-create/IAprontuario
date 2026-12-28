@@ -193,3 +193,20 @@ test('auditoria offline de fatos conserva o nome ouvido com sugestão incerta e 
   assert.equal(auditoria.elegivel_treino,false);
   assert.equal(auditoria.elegivel_avaliacao,false);
 });
+
+test('offline voice test accepts only counts and times for invented development cases', async () => {
+  const { VOICE_TEST_FIELDS, VOICE_TEST_STAGES, VOICE_TEST_VERSION, OFFLINE_PIPELINE_VERSION,
+    FACTS_AUDIT_VERSION, validateVoiceTest } = await import('../../core/schemas/radar-record.mjs');
+  const registro = {
+    schema_version: VOICE_TEST_VERSION, versao_pipeline: OFFLINE_PIPELINE_VERSION, versao_fatos: FACTS_AUDIT_VERSION,
+    por_campo: Object.fromEntries(VOICE_TEST_FIELDS.map(k => [k, { certo: 0, faltou: 1, errado: 0 }])),
+    tempos: { audio: 480, ...Object.fromEntries(VOICE_TEST_STAGES.map(k => [k, 1])) },
+    somente_texto: true, whisper_gpu: false, sintetico: true, elegivel_avaliacao: false, elegivel_treino: false,
+  };
+  assert.equal(validateVoiceTest(registro).ok, true);
+  for (const extra of [{ transcricao: 'fala inventada' }, { elegivel_treino: true },
+    { elegivel_avaliacao: true }, { sintetico: false }, { tempos: { ...registro.tempos, audio: 481 } },
+    { por_campo: { ...registro.por_campo, hda: { certo: 1, faltou: 1, errado: 0 } } }]) {
+    assert.equal(validateVoiceTest({ ...registro, ...extra }).ok, false);
+  }
+});

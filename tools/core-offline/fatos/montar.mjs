@@ -172,8 +172,9 @@ export function montar(conferencia) {
     revisao: { avisos: [...revisar(docs, transcricao), ...avisos.map(a => a.motivo)], medication_review: reviewMedicationVolume(transcricao, docs.medicacoes.replace(/\s*\[[^\]]+\?\]/g,'')) } };
 }
 
-export function prontuarioPorFatos(pedacos, transcricao) {
+export function prontuarioPorFatos(pedacos, transcricao, aoMontar = () => {}) {
   const conferencia = conferir(pedacos, transcricao);
+  aoMontar();
   const { cru, resposta, frases_cruas, frases, avisos, revisao } = montar(conferencia);
   const auditoria = assertValid(FactsOfflineAuditSchema, { schema_version: FACTS_AUDIT_VERSION, sintetico: true, classe: 'desenvolvimento',
     elegivel_avaliacao: false, elegivel_treino: false, confirmado_pelo_medico: false, transcricao_sha256: sha256(conferencia.transcricao),
