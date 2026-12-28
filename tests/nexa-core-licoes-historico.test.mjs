@@ -6,15 +6,16 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
   compararHistorico, prepararHistorico, gerarDoHistorico,
-  fonteDaConta, fonteInventada, HISTORICO_REAL_LIGADO, PROCEDENCIA, resumirHistorico,
+  fonteDaConta, fonteInventada, RESUMO_REAL_LIGADO, CASOS_REAIS_LIGADOS, PROCEDENCIA, resumirHistorico,
 } from '../tools/core-licoes/historico.mjs';
 import { criarGuarda, impressao } from '../tools/core-licoes/guarda.mjs';
-import { registroDaDecisao } from '../tools/core-licoes/servidor.mjs';
+import { exigirHistoricoReal, lerResumoHistorico, registroDaDecisao } from '../tools/core-licoes/servidor.mjs';
 import { criarGeradorLocal } from '../tools/core-licoes/modelo.mjs';
 import { gerarConversasFalsas, fetchContaFalsa } from './helpers/core-licoes-historico.mjs';
 
 import { montarBlocos, conferirBloco, falaSegura, VERSAO_ROTEIRO } from '../tools/core-licoes/conferencia.mjs';
 import { identificar } from '../tools/core-licoes/casos.mjs';
+import { motivoTexto, palavrasFrequentes } from '../tools/core-licoes/filtro-historico.mjs';
 
 const registro = (antes, depois) => ({ fields: { hda: depois }, processing_meta: { originalNexaFields: { hda: antes } } });
 const sinal = () => new AbortController().signal;
@@ -83,18 +84,18 @@ test('suspeita em qualquer campo do final ou do original recusa a consulta intei
     const registros = await fonteInventada();
     const campos = lado === 'final' ? registros[0].fields : registros[0].processing_meta.originalNexaFields;
     campos.exame_fisico = 'Paciente Maria (nome inventado para testar)';
-    assert.deepEqual(prepararHistorico(registros), { candidatos: [], recusados: 2 });
+    assert.deepEqual(prepararHistorico(registros), { candidatos: [], recusados: 2, motivos: { nome_proprio: 1, preparacao: 1 } });
   }
 });
 
 test('recusa sem combinação de consultas distintas e compatíveis', async () => {
   const registros = await fonteInventada();
-  assert.deepEqual(prepararHistorico(registros.slice(0, 1)), { candidatos: [], recusados: 1 });
+  assert.deepEqual(prepararHistorico(registros.slice(0, 1)), { candidatos: [], recusados: 1, motivos: { preparacao: 1 } });
   const duplicada = structuredClone(registros);
   duplicada[1].id = duplicada[0].id;
-  assert.deepEqual(prepararHistorico(duplicada), { candidatos: [], recusados: 2 });
+  assert.deepEqual(prepararHistorico(duplicada), { candidatos: [], recusados: 2, motivos: { preparacao: 2 } });
   registros[1].processing_meta.originalNexaFields.hda = registros[1].fields.hda.replace('5 dias', '2 dias');
-  assert.deepEqual(prepararHistorico(registros), { candidatos: [], recusados: 2 });
+  assert.deepEqual(prepararHistorico(registros), { candidatos: [], recusados: 2, motivos: { preparacao: 2 } });
   const resultado = await gerarDoHistorico({ fonte: async () => registros, gerar: () => assert.fail('Não deve chamar o modelo'), quantidade: 2, signal: sinal() });
   assert.deepEqual(resultado, { prontos: [], recusados: 2, motivos: { preparacao: 2 } });
 });
@@ -140,7 +141,6 @@ test('substitui apenas o bloco ruim; metade aceita, maioria recusa, formato e id
     const { casos } = await gerarConversasFalsas(pedido);
     const med = pedido.roteiros[0].findIndex(b => b.tipo === 'medicacoes');
     casos[0].blocos[med].paciente = 'Uso enalapril.';
-    casos[0].blocos[0].medico = 'Paciente Maria?';
     casos[1].blocos = [];
     return { casos };
   };
@@ -149,9 +149,9 @@ test('substitui apenas o bloco ruim; metade aceita, maioria recusa, formato e id
   assert.deepEqual(resultado.motivos, { formato_ou_identificacao: 1 });
   const [caso] = resultado.prontos;
   assert.equal(caso.roteiro.versao, VERSAO_ROTEIRO);
-  assert.equal(caso.roteiro.trocados, 2);
-  assert.deepEqual(caso.roteiro.substituicoes.map(t => t.motivo), ['formato_ou_identificacao', 'dose_ausente']);
-  assert.deepEqual(caso.roteiro.motivos, { formato_ou_identificacao: 1, dose_ausente: 1 });
+  assert.equal(caso.roteiro.trocados, 1);
+  assert.deepEqual(caso.roteiro.substituicoes.map(t => t.motivo), ['dose_ausente']);
+  assert.deepEqual(caso.roteiro.motivos, { dose_ausente: 1 });
   assert.match(caso.original.conversa, /Uso Enalapril 2,5 mg/);
   assert.doesNotMatch(caso.original.conversa, /Maria/);
   for (const extra of [0, 1]) {
@@ -197,7 +197,8 @@ test('fluxo inventado: só fatos transformados ao modelo e só casos novos na gu
   const { impressao_sha256, ...corpo } = salvo;
   assert.equal(impressao_sha256, impressao(corpo));
   assert.deepEqual(salvo.origem, { tipo: PROCEDENCIA, contagem_por_tipo: atual.contagem_por_tipo, roteiro: atual.roteiro });
-  assert.equal(salvo.versoes[0].origem, 'historico_transformado');
+  assert.equal(salvo.versoes.length, 1);
+  assert.equal(salvo.versoes[0].origem, 'medico');
   assert.deepEqual(salvo.versoes[0].caso.prontuario, atual.sugerido.prontuario);
   assert.equal(salvo.elegivel_treino, false);
   assert.equal(salvo.elegivel_avaliacao, false);
@@ -301,7 +302,8 @@ test('vocabulário leigo versionado e números por extenso de um a cem', () => {
 });
 
 test('conta: login e três GET limitados ao dono, nenhuma escrita ou segredo em erros', async () => {
-  assert.equal(HISTORICO_REAL_LIGADO, true);
+  assert.equal(RESUMO_REAL_LIGADO, true);
+  assert.equal(CASOS_REAIS_LIGADOS, false);
   const registros = Array.from({ length: 650 }, (_, i) => ({ ...registro('Tosse', 'Tosse com catarro'), id: 'inventado-' + i }));
   const chamadas = [];
   const conta = fonteDaConta({ fetch: fetchContaFalsa(registros, chamadas) });
@@ -421,4 +423,96 @@ test('adaptador do modelo local envia apenas blocos transformados e pede pares n
   const gerar = criarGeradorLocal({ python: executavel, modelo: pasta });
   const resposta = await gerar({ roteiros: [montarBlocos(prontuario)], quantidade: 1, signal: sinal() });
   assert.deepEqual(resposta.casos, [{ blocos: [{ n: 1, medico: 'Tudo bem?', paciente: 'Sim.' }] }]);
+});
+
+test('proteção: resumo real liberado, geração real bloqueada e leitura retorna apenas contagens', async () => {
+  assert.doesNotThrow(() => exigirHistoricoReal(true));
+  assert.throws(() => exigirHistoricoReal(false), /desligada/);
+  const registros = await fonteInventada();
+  registros[0].fields.hda += ' Nome fictício secreto.';
+  const resumo = await lerResumoHistorico(async () => registros, sinal());
+  assert.equal(resumo.consultas_lidas, 2);
+  assert.deepEqual(Object.keys(resumo).sort(), ['consultas_lidas', 'gerado_em', 'por_campo']);
+  assert.doesNotMatch(JSON.stringify(resumo), /secreto|consulta-inventada|punho/);
+});
+
+test('proteção: vocabulário e identificação independem de caixa, acento e frequência', async () => {
+  const frequentes = new Set(['inventadopolis', 'inventadinho', 'maria', 'joao', 'xilofantico']);
+  for (const [texto, motivo] of [
+    ['Refere dor e MARIA acompanhou', 'nome_proprio'], ['Refere dor e maria acompanhou', 'nome_proprio'],
+    ['Refere dor e JOÃO acompanhou', 'nome_proprio'], ['Refere dor e joao acompanhou', 'nome_proprio'],
+    ['A mãe inventadinho relata dor', 'titulo_parentesco'], ['O filho inventadinho relata dor', 'titulo_parentesco'],
+    ['O dr. inventadinho refere dor', 'titulo_parentesco'], ['A SRA. INVENTADINHO refere dor', 'titulo_parentesco'],
+    ['Mora em inventadopolis', 'local'], ['Trabalha em inventadopolis', 'local'],
+    ['Na empresa inventadopolis', 'local'], ['No bairro inventadopolis', 'local'],
+    ['Refere dor em 12/03/2001', 'data_completa'], ['Telefone (00) 99999-0000', 'telefone'],
+    ['RG 12.345.678-9', 'documento'], ['Paciente de 90 anos', 'idade'], ['Noventa e dois anos', 'idade'],
+  ]) assert.equal(motivoTexto(texto, frequentes), motivo, texto);
+  assert.equal(motivoTexto('Refere dor xilofântico', new Set()), 'palavra_incomum');
+  assert.equal(motivoTexto('Refere dor XILOFANTICO', frequentes), null);
+  assert.equal(motivoTexto('Reflexo cremastérico', new Set()), null);
+  assert.equal(motivoTexto('Mãe usa enalapril', new Set()), null);
+  assert.equal(motivoTexto('Dor há cinco dias', new Set()), null);
+  assert.equal(motivoTexto('90', new Set(), 'meta_idade_anos'), 'idade');
+  assert.equal(motivoTexto('89', new Set(), 'meta_idade_anos'), null);
+
+  for (const campo of ['fields', 'original']) {
+    const registros = await fonteInventada();
+    const alvo = campo === 'fields' ? registros[0].fields : registros[0].processing_meta.originalNexaFields;
+    alvo.hda += ' Xilofântico.';
+    const preparado = prepararHistorico(registros);
+    assert.equal(preparado.candidatos.length, 0);
+    assert.equal(preparado.motivos.palavra_incomum, 1);
+    assert.doesNotMatch(JSON.stringify(preparado), /xilofântico/i);
+  }
+});
+
+test('proteção: cinco consultas distintas, não cinco ocorrências ou cópias', async () => {
+  const exemplo = { id: 'inventado-0', fields: { hda: 'xilofântico '.repeat(8) }, processing_meta: { originalNexaFields: { hda: 'XILOFÂNTICO' } } };
+  const registros = Array.from({ length: 4 }, (_, i) => ({ ...exemplo, id: 'inventado-' + i }));
+  assert.equal(palavrasFrequentes([...registros, exemplo]).has('xilofantico'), false);
+  assert.equal(palavrasFrequentes([...registros, { ...exemplo, id: 'inventado-4' }]).has('xilofantico'), true);
+  const consultas = await fonteInventada();
+  consultas[0].fields.hda += ' Xilofântico.';
+  // As consultas que não têm correção também contam na frequência da leitura.
+  const apoio = Array.from({ length: 4 }, (_, i) => ({ id: 'apoio-' + i, fields: { hda: 'Xilofântico' } }));
+  assert.equal(prepararHistorico([...consultas, ...apoio]).candidatos.length, 2);
+});
+
+test('proteção: conversa gerada com nome, local ou palavra rara recusa o caso inteiro', async () => {
+  for (const [texto, motivo] of [['Refere dor e maria chegou.', 'nome_proprio'], ['Mora em inventadopolis.', 'local'], ['Xilofântico.', 'palavra_incomum'], ['Tenho 92 anos.', 'idade']]) {
+    const resultado = await gerarDoHistorico({ fonte: fonteInventada, quantidade: 2, signal: sinal(), gerar: async pedido => {
+      const { casos } = await gerarConversasFalsas(pedido);
+      casos[0].blocos[0].paciente = texto;
+      return { casos };
+    } });
+    assert.equal(resultado.prontos.length, 1);
+    assert.deepEqual(resultado.motivos, { [motivo]: 1 });
+    assert.doesNotMatch(JSON.stringify(resultado), new RegExp(texto.replace('.', ''), 'i'));
+  }
+});
+
+test('proteção: descarte histórico sem conteúdo, correção e aprovação só com versão final; ditada mantém histórico', async t => {
+  const { prontos } = await gerarDoHistorico({ fonte: fonteInventada, gerar: gerarConversasFalsas, quantidade: 1, signal: sinal() });
+  const atual = { id: randomUUID(), ...prontos[0] };
+  const procedencia = { tipo: PROCEDENCIA };
+  const pasta = await mkdtemp(join(tmpdir(), 'nexa-licoes-protecao-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const guarda = criarGuarda(pasta);
+  guarda.acrescentar(registroDaDecisao(atual, procedencia, { acao: 'descartar', caso: atual.sugerido }));
+  const descarte = JSON.parse(await readFile(guarda.arquivo, 'utf8'));
+  assert.deepEqual(descarte, { id: atual.id, situacao: 'descartado', dia: new Date().toLocaleDateString('sv-SE'), blocos: atual.roteiro.total });
+  const editado = structuredClone(atual.sugerido);
+  editado.prontuario.hda = 'Dor no punho esquerdo.';
+  editado.conversa = 'MÉDICO: Qual a queixa?\nPACIENTE: Dor no punho esquerdo.';
+  guarda.acrescentar(registroDaDecisao(atual, procedencia, { acao: 'corrigir', caso: editado }));
+  const linhas = (await readFile(guarda.arquivo, 'utf8')).trim().split('\n');
+  const corrigido = JSON.parse(linhas[1]);
+  assert.deepEqual(corrigido.versoes, [{ versao: 3, origem: 'medico', caso: editado, campos_alterados: ['conversa', 'hda'] }]);
+  assert.doesNotMatch(linhas[1], /Piora ao dobrar/);
+  assert.throws(() => registroDaDecisao(atual, procedencia, { acao: 'corrigir', caso: { ...editado, conversa: editado.conversa + ' Maria.' } }), /proteção/);
+  const aprovado = registroDaDecisao(atual, procedencia, { acao: 'aprovar', caso: atual.sugerido });
+  assert.deepEqual(aprovado.versoes, [{ versao: 3, origem: 'medico', caso: atual.sugerido }]);
+  const ditada = registroDaDecisao(atual, { licao: 'Lição inventada' }, { acao: 'corrigir', caso: editado });
+  assert.deepEqual(ditada.versoes.map(v => v.caso), [atual.original, atual.sugerido, editado]);
 });

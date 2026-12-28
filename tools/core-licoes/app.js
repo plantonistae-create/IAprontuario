@@ -99,6 +99,7 @@ function atualizarBotoes() {
   $('gerar').disabled = ocupado;
   $('historico-real').disabled = ocupado;
   $('ler-conta').disabled = ocupado;
+  $('gerar-conta').disabled = ocupado;
   $('sair-conta').disabled = ocupado;
   $('historico-inventado').disabled = ocupado;
   $('cancelar').disabled = ocupado || estado === 'cancelando';
@@ -123,6 +124,7 @@ function preencher(caso) {
     $('original').append(p);
   }
   $('detalhes').open = false;
+  $('aviso-historico').hidden = !caso.contagem_por_tipo;
   $('titulo-original').textContent = caso.contagem_por_tipo ? 'Ver prontuário transformado' : 'Ver prontuário original do modelo';
 }
 
@@ -133,7 +135,12 @@ function aplicar(visao) {
   $('revisao').hidden = estado !== 'pronto';
   $('concluido').hidden = estado !== 'fim';
   $('pasta').textContent = 'Pasta de guarda · ' + visao.pasta;
-  $('estado-historico').textContent = visao.historico_real_ligado ? 'Leitura do histórico disponível.' : 'Leitura do histórico real desligada.';
+  $('historico-real').hidden = !visao.resumo_real_ligado && !visao.casos_reais_ligados;
+  $('historico-real').textContent = visao.casos_reais_ligados ? 'Usar meu histórico' : 'Ler histórico e ver os erros';
+  $('ler-conta').hidden = !visao.resumo_real_ligado;
+  $('gerar-conta').hidden = !visao.casos_reais_ligados;
+  $('explica-casos-reais').hidden = !visao.casos_reais_ligados;
+  $('estado-historico').textContent = visao.casos_reais_ligados ? 'Leitura do histórico disponível.' : visao.resumo_real_ligado ? 'Disponível apenas o resumo de erros.' : 'Leitura do histórico real desligada.';
   conectada = visao.conta_conectada;
   contaEmUso = visao.conta_em_uso;
   $('sessao-conta').hidden = !conectada && !contaEmUso;
@@ -167,7 +174,9 @@ function aplicar(visao) {
       }
     }
   }
-  $('titulo-espera').textContent = estado === 'cancelando' ? 'Encerrando o processo local…' : 'Criando consultas fictícias…';
+  $('titulo-espera').textContent = estado === 'cancelando' ? 'Encerrando o processo local…' : visao.somente_resumo ? 'Lendo histórico…' : 'Criando consultas fictícias…';
+  $('texto-espera').textContent = visao.somente_resumo ? 'Estamos contando os erros nas consultas.' : 'O modelo é carregado quando necessário. Esta etapa pode levar alguns minutos.';
+  $('cancelar').textContent = visao.somente_resumo ? 'Cancelar leitura' : 'Cancelar geração';
   if (estado === 'pronto') {
     $('contador').textContent = 'Caso ' + (visao.revisados + 1) + ' de ' + visao.total + ' · ' + visao.revisados + ' conferidos' + (visao.atual.roteiro ? ' · ' + visao.atual.roteiro.trocados + ' de ' + visao.atual.roteiro.total + ' falas escritas pelo programa' : '');
     if (atual?.id !== visao.atual.id) {
@@ -185,7 +194,7 @@ function aplicar(visao) {
     atual = undefined;
     conferindo = false;
   }
-  mostrarMensagem(['erro', 'cancelado', 'pronto'].includes(estado) ? visao.mensagem : '');
+  mostrarMensagem(['erro', 'cancelado', 'pronto', 'ocioso'].includes(estado) ? visao.mensagem : '');
   atualizarBotoes();
   clearTimeout(poll);
   if (['gerando', 'cancelando'].includes(estado)) poll = setTimeout(consultar, 750);
@@ -236,7 +245,7 @@ $('form-conta').addEventListener('submit', evento => {
   if (!conectada) Object.assign(dados, { email: $('email-conta').value, senha: $('senha-conta').value });
   $('senha-conta').value = '';
   contaEmUso = true;
-  acao('historico-real', dados);
+  acao(evento.submitter?.id === 'gerar-conta' ? 'historico-real' : 'resumo-real', dados);
 });
 $('sair-conta').addEventListener('click', () => {
   $('form-conta').reset();

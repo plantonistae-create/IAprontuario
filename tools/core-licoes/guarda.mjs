@@ -38,8 +38,10 @@ export function criarGuarda(pasta = PASTA_PADRAO) {
   const arquivo = join(real, 'casos.jsonl');
 
   function acrescentar(registro) {
-    // Cada decisão é uma linha íntegra, com todas as versões e sua impressão.
-    const assinado = { ...registro, impressao_sha256: impressao(registro) };
+    // O descarte histórico guarda somente os quatro metadados de descarte.
+    // As demais decisões mantêm a impressão de integridade do registro.
+    const assinado = registro.situacao === 'descartado' && Object.hasOwn(registro, 'blocos')
+      ? registro : { ...registro, impressao_sha256: impressao(registro) };
     const bytes = Buffer.from(JSON.stringify(assinado) + '\n', 'utf8');
     exigirFora(realpathSync(real));
     const fd = openSync(arquivo, constants.O_RDWR | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW, 0o600);

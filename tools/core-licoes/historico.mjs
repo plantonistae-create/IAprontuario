@@ -3,12 +3,14 @@ import { montarBlocos, conferirBloco, falaSegura, EXTENSO, VERSAO_ROTEIRO } from
 import { fonteDaConta } from './conta.mjs';
 export { fonteDaConta };
 import fecharDia from '../../nexa-fechar-dia.js';
-import { CAMPOS, EntradaInvalida, conferirCaso, identificar, validarCaso } from './casos.mjs';
+import { palavrasFrequentes, motivoTexto } from './filtro-historico.mjs';
+import { CAMPOS, EntradaInvalida, conferirCaso, validarCaso } from './casos.mjs';
 
 const { norm } = fecharDia;
 const AUSENTE = 'NÃO RELATADO NA CONSULTA';
 // Leitura local do próprio histórico autorizada pelo dono em 28/12/2026.
-export const HISTORICO_REAL_LIGADO = false; // aguarda a rodada de proteção
+export const RESUMO_REAL_LIGADO = true;
+export const CASOS_REAIS_LIGADOS = false; // só o dono pode ligar após revisar
 export const PROCEDENCIA = 'derivado de histórico, transformado';
 export const TIPOS_ERRO = ['faltou', 'sobrou', 'trocou número/dose', 'trocou lado', 'trocou negativa', 'outro'];
 
@@ -74,17 +76,19 @@ export async function fonteInventada() {
   }
 }
 
-const temIdentificacao = texto => identificar(texto).length
-  || /\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\S+@\S+\.\S+/iu.test(texto);
-
-function suspeito(registro) {
-  // As datas e os identificadores estruturados nunca entram nos fatos. Checa todo
-  // texto dos dois prontuários, inclusive campos que o gerador não aproveita.
-  const textos = [...Object.values(registro.fields), ...Object.values(registro.processing_meta.originalNexaFields)];
+function motivoRegistro(registro, frequentes) {
+  const campos = [registro.fields, registro.processing_meta.originalNexaFields];
   const identificadores = [registro.id, registro.user_id, registro.created_at, registro.updated_at]
     .filter(v => typeof v === 'string' && v.length >= 8);
-  return textos.some(valor => objeto(valor) || Array.isArray(valor) || (typeof valor === 'string' && (temIdentificacao(valor)
-    || identificadores.some(id => valor.includes(id)))));
+  for (const [campo, valor] of campos.flatMap(Object.entries)) {
+    if (objeto(valor) || Array.isArray(valor) || typeof valor === 'string' && identificadores.some(id => valor.includes(id))) return 'formato_ou_identificacao';
+    if (campo === 'meta_idade_anos' && Number(valor) > 89) return 'idade';
+    if (typeof valor === 'string') {
+      const motivo = motivoTexto(valor, frequentes, campo);
+      if (motivo) return motivo;
+    }
+  }
+  return null;
 }
 
 const extenso = Object.keys(EXTENSO).join('|');
@@ -161,7 +165,7 @@ function transformar(prontuario) {
     novo.meta_idade_anos = String(trocarIdade(idade));
   }
   // Usa o contrato do gerador, antes de enviar qualquer fato ao modelo.
-  return validarCaso({ conversa: 'MÉDICO: Tudo bem?\nPACIENTE: Sim.', prontuario: novo }).prontuario;
+  return validarCaso({ conversa: 'MÉDICO: Tudo bem?\nPACIENTE: Sim.', prontuario: novo }, { historico: true }).prontuario;
 }
 
 const complementos = ['antecedentes', 'comorbidades', 'alergias', 'medicacoes', 'hda'];
@@ -194,14 +198,17 @@ function contar(mudancas) {
   return contagem;
 }
 
-export function prepararHistorico(registros, quantidade = 5) {
+export function prepararHistorico(registros, quantidade = 5, frequentes = palavrasFrequentes(registros)) {
   let recusados = 0;
+  const motivos = {};
+  const recusar = motivo => { recusados++; motivos[motivo] = (motivos[motivo] || 0) + 1; };
   const seguros = [];
   for (const registro of registros) {
     const mudancas = compararRegistro(registro);
     if (!mudancas?.length) continue;
+    const motivo = motivoRegistro(registro, frequentes);
+    if (motivo) { recusar(motivo); continue; }
     try {
-      if (suspeito(registro)) throw new EntradaInvalida('Possível identificação.');
       const prontuario = prontuarioFinal(registro.fields);
       if (!mudancas.some(m => CAMPOS.includes(m.campo))) throw new EntradaInvalida('Sem correção nos campos do gerador.');
       seguros.push({ id: registro.id, mudancas: mudancas.filter(m => CAMPOS.includes(m.campo)), prontuario,
@@ -209,7 +216,7 @@ export function prepararHistorico(registros, quantidade = 5) {
         vazios: new Set(CAMPOS.filter(k => vazio(prontuario[k]))),
       });
     } catch {
-      recusados++;
+      recusar('preparacao');
     }
   }
   const candidatos = [];
@@ -238,6 +245,7 @@ export function prepararHistorico(registros, quantidade = 5) {
       for (const combinado of combinar(base, outra)) {
         try {
           const prontuario = transformar(combinado);
+          if (Object.entries(prontuario).some(([campo, texto]) => motivoTexto(texto, frequentes, campo))) continue;
           const chave = assinatura(prontuario);
           if (criados.has(chave) || existentes.has(chave)) continue;
           criados.add(chave);
@@ -248,9 +256,9 @@ export function prepararHistorico(registros, quantidade = 5) {
       if (pronto) break;
     }
     if (pronto) candidatos.push(pronto);
-    else recusados++;
+    else recusar('preparacao');
   }
-  return { candidatos, recusados };
+  return { candidatos, recusados, motivos };
 }
 
 const CAMPOS_RESUMO = [...CAMPOS, 'hipotese_diagnostica', 'orientacoes_alta', 'sugestoes_perguntas', 'exame_fisico', 'sinais_vitais', 'conduta'];
@@ -273,12 +281,13 @@ export function resumirHistorico(registros, dia = new Date().toLocaleDateString(
 export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer = () => {} }) {
   const conferirCancelamento = () => { if (signal.aborted) throw new EntradaInvalida('Geração cancelada.'); };
   conferirCancelamento();
-  let preparados;
+  let preparados, frequentes;
   try {
     const registros = await fonte(signal);
     conferirCancelamento();
     aoLer(resumirHistorico(registros));
-    preparados = prepararHistorico(registros, quantidade);
+    frequentes = palavrasFrequentes(registros);
+    preparados = prepararHistorico(registros, quantidade, frequentes);
   } catch {
     conferirCancelamento();
     throw new EntradaInvalida('Não foi possível ler ou preparar as consultas. Confira a origem e a pasta de guarda.');
@@ -286,7 +295,7 @@ export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer
   const { candidatos } = preparados;
   let { recusados } = preparados;
   const prontos = [];
-  const motivos = recusados ? { preparacao: recusados } : {};
+  const { motivos } = preparados;
   if (!candidatos.length) return { prontos, recusados, motivos };
   const roteiros = candidatos.map(c => montarBlocos(c.prontuario));
   let resultado;
@@ -304,12 +313,19 @@ export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer
       const blocos = roteiros[i];
       const falas = objeto(resposta) && Object.keys(resposta).length === 1
         && Array.isArray(resposta.blocos) && resposta.blocos.length <= blocos.length ? resposta.blocos : [];
+      // Uma fala com possível identificação ou palavra incomum recusa o caso inteiro.
+      for (const [pos, fala] of falas.entries()) {
+        for (const texto of [fala?.medico, fala?.paciente]) {
+          if (typeof texto !== 'string') continue;
+          const recusa = motivoTexto(texto, frequentes, blocos[pos]?.tipo);
+          if (recusa) { motivo = recusa; throw new Error(); }
+        }
+      }
       const trocas = {};
       const substituicoes = [];
       const pares = blocos.map((bloco, pos) => {
         const fala = falas[pos];
-        const erro = fala && [fala.medico, fala.paciente].some(t => typeof t === 'string' && temIdentificacao(t))
-          ? 'formato_ou_identificacao' : conferirBloco(bloco, fala);
+        const erro = conferirBloco(bloco, fala);
         if (!erro) return fala;
         trocas[erro] = (trocas[erro] || 0) + 1;
         substituicoes.push({ n: bloco.n, motivo: erro });
@@ -321,8 +337,9 @@ export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer
         throw new Error();
       }
       const conversa = ['MÉDICO: Olá!', ...pares.flatMap(f => ['MÉDICO: ' + f.medico.trim(), 'PACIENTE: ' + f.paciente.trim()])].join('\n');
-      if (temIdentificacao(conversa)) throw new Error();
-      const caso = validarCaso({ conversa, prontuario: candidato.prontuario });
+      const recusa = conversa.split('\n').map(t => motivoTexto(t, frequentes)).find(Boolean);
+      if (recusa) { motivo = recusa; throw new Error(); }
+      const caso = validarCaso({ conversa, prontuario: candidato.prontuario }, { historico: true });
       if (prontos.some(p => p.original.conversa === caso.conversa)) { motivo = 'repetida'; throw new Error(); }
       const alertas = conferirCaso(caso);
       prontos.push({ original: caso, sugerido: caso, campos_ajustados: [], alertas_original: alertas, alertas_sugerido: alertas,

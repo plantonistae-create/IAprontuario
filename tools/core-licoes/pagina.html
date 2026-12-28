@@ -34,14 +34,14 @@
         </div>
       </form>
       <div class="acoes">
-        <button type="button" class="secundario" id="historico-real">Usar meu histórico</button>
+        <button type="button" class="secundario" id="historico-real" hidden>Ler histórico e ver os erros</button>
         <button type="button" class="principal" id="historico-inventado">Testar com consultas inventadas</button>
       </div>
       <p id="estado-historico" class="atalhos"></p>
       <form id="form-conta" hidden>
         <h2>Seu histórico NEXA</h2>
         <p>Lemos até 600 consultas recentes da sua conta e comparamos o texto original com as correções.</p>
-        <p>O texto é tratado neste Mac. O resumo guarda apenas contagens de erros por campo, para o Codex e o Claude. Casos transformados só são guardados após sua conferência.</p>
+        <p>O texto é tratado neste Mac. O resumo guarda apenas contagens de erros por campo, para o Codex e o Claude. <span id="explica-casos-reais" hidden>Casos transformados só são guardados após sua conferência.</span></p>
         <p>O login é feito no NEXA. A sessão fica na memória e é esquecida ao sair ou encerrar o servidor.</p>
         <div id="credenciais">
           <label for="email-conta">E-mail do NEXA</label>
@@ -49,12 +49,15 @@
           <label for="senha-conta">Senha do NEXA</label>
           <input id="senha-conta" name="password" type="password" autocomplete="current-password" required>
         </div>
-        <div class="acoes"><button id="ler-conta" class="principal" type="submit">Ler histórico e gerar casos</button></div>
+        <div class="acoes">
+          <button id="ler-conta" class="principal" type="submit" hidden>Ler histórico e ver os erros</button>
+          <button id="gerar-conta" class="principal" type="submit" hidden>Ler histórico e gerar casos</button>
+        </div>
       </form>
     </section>
     <section id="espera" class="painel" hidden>
       <h1 id="titulo-espera">Criando consultas fictícias…</h1>
-      <p>O modelo é carregado quando necessário. Esta etapa pode levar alguns minutos.</p>
+      <p id="texto-espera">O modelo é carregado quando necessário. Esta etapa pode levar alguns minutos.</p>
       <div class="progresso"><span></span></div>
       <button id="cancelar" class="secundario">Cancelar geração</button>
     </section>
@@ -67,6 +70,7 @@
           <p>Leia a conversa e confira se o prontuário corresponde ao que foi dito.</p>
         </div>
       </div>
+      <aside class="aviso" id="aviso-historico" hidden>Este caso partiu de uma consulta real transformada. Se reconhecer alguém, descarte.</aside>
       <div class="grade">
         <section class="painel caso">
           <h2>Conversa</h2>

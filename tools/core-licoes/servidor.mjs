@@ -4,10 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EntradaInvalida, conferirCaso, prepararCasos, validarCaso, validarPedido, validarQuantidade } from './casos.mjs';
+import { CAMPOS, EntradaInvalida, conferirCaso, prepararCasos, validarCaso, validarPedido, validarQuantidade } from './casos.mjs';
 import { criarGuarda, ESQUEMA, PASTA_PADRAO } from './guarda.mjs';
 import { criarGeradorLocal, INSTRUCAO, TEMPO_LIMITE_MS } from './modelo.mjs';
-import { fonteDaConta, fonteInventada, gerarDoHistorico, HISTORICO_REAL_LIGADO, PROCEDENCIA } from './historico.mjs';
+import { fonteDaConta, fonteInventada, gerarDoHistorico, RESUMO_REAL_LIGADO, CASOS_REAIS_LIGADOS, PROCEDENCIA, resumirHistorico } from './historico.mjs';
+import { motivoTexto } from './filtro-historico.mjs';
+import { palavrasDoTexto } from './palavras.mjs';
 
 const arquivos = new Map([
   ['', ['pagina.html', 'text/html; charset=utf-8']],
@@ -24,6 +26,9 @@ const cabecalhos = {
 };
 
 const ROTULOS_RECUSA = {
+  nome_proprio: 'com possível nome próprio', titulo_parentesco: 'com possível nome após título ou parentesco',
+  local: 'com possível local identificável', palavra_incomum: 'com palavra incomum', idade: 'com idade acima de 89 anos',
+  data_completa: 'com data completa', documento: 'com possível documento', telefone: 'com possível telefone',
   preparacao: 'na preparação', formato_ou_identificacao: 'com formato inválido ou possível identificação',
   repetida: 'repetidas', dose_ausente: 'sem dose', dose_trocada: 'com dose trocada',
   lado_trocado: 'com lado trocado', lado_ausente: 'sem lado', numero_trocado: 'com número trocado',
@@ -73,6 +78,7 @@ export async function iniciarServidor({
   const conta = fonteDaConta({ fetch: buscar });
   let resumo = null;
   let rodadaReal = false;
+  let somenteResumo = false;
   const token = randomBytes(32).toString('hex');
   const prefixo = '/' + token + '/';
   let origem;
@@ -90,7 +96,7 @@ export async function iniciarServidor({
     const atual = estado === 'pronto' ? casos[indice] : null;
     return {
       estado, mensagem, pasta: guarda.pasta,
-      historico_real_ligado: HISTORICO_REAL_LIGADO,
+      resumo_real_ligado: RESUMO_REAL_LIGADO, casos_reais_ligados: CASOS_REAIS_LIGADOS, somente_resumo: somenteResumo,
       conta_conectada: conta.conectada(), conta_em_uso: rodadaReal && !!tarefa, resumo,
       total: casos.length,
       revisados: indice,
@@ -98,11 +104,12 @@ export async function iniciarServidor({
     };
   }
 
-  function iniciarGeracao(novoPedido, historico = false, real = false) {
+  function iniciarGeracao(novoPedido, historico = false, real = false, apenasResumo = false) {
     if (tarefa || estado === 'pronto') throw new EntradaInvalida('Conclua ou descarte os casos atuais antes de gerar outros.');
-    pedido = historico ? { quantidade: validarQuantidade(novoPedido.quantidade) } : validarPedido(novoPedido);
+    pedido = apenasResumo ? {} : historico ? { quantidade: validarQuantidade(novoPedido.quantidade) } : validarPedido(novoPedido);
     casos = [];
     rodadaReal = real;
+    somenteResumo = apenasResumo;
     if (real) resumo = null;
     indice = 0;
     procedencia = undefined;
@@ -122,9 +129,18 @@ export async function iniciarServidor({
               delete novoPedido.email;
             }
           }
+          if (apenasResumo) {
+            const valor = await lerResumoHistorico(conta.ler, controlador.signal);
+            if (controlador.signal.aborted) return;
+            guarda.guardarResumo(valor);
+            resumo = valor;
+            estado = 'ocioso';
+            mensagem = 'Leitura concluída. Resumo dos erros guardado.';
+            return;
+          }
           const { prontos, recusados, motivos } = await gerarDoHistorico({
             fonte: real ? conta.ler : fonte, gerar, quantidade: pedido.quantidade, signal: controlador.signal,
-            aoLer: valor => { if (real) { guarda.guardarResumo(valor); resumo = valor; } },
+            aoLer: valor => { if (real && RESUMO_REAL_LIGADO) { guarda.guardarResumo(valor); resumo = valor; } },
           });
           if (controlador.signal.aborted) return;
           casos = prontos.map(caso => ({ id: randomUUID(), ...caso }));
@@ -192,6 +208,7 @@ export async function iniciarServidor({
     } catch {
       throw new Error('Não foi possível guardar a decisão. Preserve o arquivo de casos, confira o espaço e as permissões da pasta. A decisão não avançou.');
     }
+    if (procedencia?.tipo === PROCEDENCIA) casos[indice] = null;
     indice++;
     if (indice === casos.length) {
       estado = 'fim';
@@ -221,8 +238,11 @@ export async function iniciarServidor({
       const dados = await lerJson(req);
       if (rota === 'api/gerar') iniciarGeracao(dados);
       else if (rota === 'api/historico-inventado') iniciarGeracao(dados, true);
-      else if (rota === 'api/historico-real') {
-        if (!HISTORICO_REAL_LIGADO) throw new EntradaInvalida('Leitura do histórico real desligada');
+      else if (rota === 'api/resumo-real') {
+        exigirHistoricoReal(true);
+        iniciarGeracao(dados, true, true, true);
+      } else if (rota === 'api/historico-real') {
+        exigirHistoricoReal(false);
         iniciarGeracao(dados, true, true);
       } else if (rota === 'api/sair') {
         conta.sair();
@@ -238,8 +258,8 @@ export async function iniciarServidor({
       } else if (rota === 'api/cancelar') cancelar();
       else if (rota === 'api/revisar') decidir(dados);
       else if (rota === 'api/conferir') {
-        casoAtual(dados.id);
-        return responder(res, 200, { alertas: conferirCaso(validarCaso(dados.caso)) });
+        const atual = casoAtual(dados.id);
+        return responder(res, 200, { alertas: conferirCaso(validarRevisao(atual, procedencia, dados.caso)) });
       } else return responder(res, 404, { erro: 'Página inexistente.' });
       return responder(res, 200, visao());
     } catch (erro) {
@@ -265,22 +285,56 @@ export async function iniciarServidor({
   };
 }
 
+export function exigirHistoricoReal(apenasResumo) {
+  if (apenasResumo ? !RESUMO_REAL_LIGADO : !CASOS_REAIS_LIGADOS) {
+    throw new EntradaInvalida(apenasResumo ? 'Leitura do histórico real desligada.' : 'Geração de casos do histórico real desligada.');
+  }
+}
+
+export async function lerResumoHistorico(fonte, signal) {
+  const registros = await fonte(signal);
+  if (signal.aborted) throw new EntradaInvalida('Leitura cancelada.');
+  return resumirHistorico(registros);
+}
+
+function validarRevisao(atual, procedencia, caso) {
+  const historico = procedencia?.tipo === PROCEDENCIA;
+  const versao = validarCaso(caso, { historico });
+  if (historico) {
+    // As palavras que já passaram pela leitura são permitidas apenas neste caso.
+    const palavrasSeguras = new Set([atual.sugerido.conversa, ...Object.values(atual.sugerido.prontuario)].flatMap(palavrasDoTexto));
+    const textos = [...versao.conversa.split('\n').map(t => ['conversa', t]), ...Object.entries(versao.prontuario)];
+    if (textos.some(([campo, texto]) => motivoTexto(texto, palavrasSeguras, campo))) {
+      throw new EntradaInvalida('Há texto que não passou pelas regras de proteção. Confira a edição ou descarte o caso.');
+    }
+  }
+  return versao;
+}
+
 export function registroDaDecisao(atual, procedencia, { acao, caso }) {
   if (!['aprovar', 'corrigir', 'descartar'].includes(acao)) throw new EntradaInvalida('Escolha uma decisão válida.');
+  const historico = procedencia?.tipo === PROCEDENCIA;
+  const situacao = { aprovar: 'aprovado', corrigir: 'corrigido_e_aprovado', descartar: 'descartado' }[acao];
+  if (historico && acao === 'descartar') {
+    return { id: atual.id, situacao, dia: new Date().toLocaleDateString('sv-SE'), blocos: atual.roteiro.total };
+  }
   let versaoMedico;
   let alertasMedico;
   if (acao !== 'descartar') {
-    versaoMedico = validarCaso(caso);
+    versaoMedico = validarRevisao(atual, procedencia, caso);
     const igual = JSON.stringify(versaoMedico) === JSON.stringify(atual.sugerido);
     if (acao === 'aprovar' && !igual) throw new EntradaInvalida('Há alterações. Use Corrigir e aprovar.');
-    alertasMedico = conferirCaso(versaoMedico);
+    if (!historico) alertasMedico = conferirCaso(versaoMedico);
   }
 
-  const situacao = { aprovar: 'aprovado', corrigir: 'corrigido_e_aprovado', descartar: 'descartado' }[acao];
+  const camposAlterados = historico && acao === 'corrigir' ? [
+    ...(versaoMedico.conversa !== atual.sugerido.conversa ? ['conversa'] : []),
+    ...CAMPOS.filter(campo => versaoMedico.prontuario[campo] !== atual.sugerido.prontuario[campo]),
+  ] : undefined;
   return {
     esquema: ESQUEMA,
     id: atual.id,
-    origem: atual.contagem_por_tipo ? { tipo: PROCEDENCIA, contagem_por_tipo: atual.contagem_por_tipo, roteiro: atual.roteiro } : procedencia,
+    origem: historico ? { tipo: PROCEDENCIA, contagem_por_tipo: atual.contagem_por_tipo, roteiro: atual.roteiro } : procedencia,
     classe: 'desenvolvimento',
     elegivel_treino: false,
     elegivel_prova: false,
@@ -288,8 +342,9 @@ export function registroDaDecisao(atual, procedencia, { acao, caso }) {
     revisado_por: 'medico',
     data: new Date().toISOString(),
     situacao,
-    versoes: [
-      { versao: 1, origem: atual.contagem_por_tipo ? 'historico_transformado' : 'modelo', caso: atual.original, alertas: atual.alertas_original },
+    versoes: historico ? [{ versao: 3, origem: 'medico', caso: versaoMedico,
+      ...(camposAlterados ? { campos_alterados: camposAlterados } : {}) }] : [
+      { versao: 1, origem: 'modelo', caso: atual.original, alertas: atual.alertas_original },
       { versao: 2, origem: 'regras_fixas', caso: atual.sugerido, campos_ajustados: atual.campos_ajustados, alertas: atual.alertas_sugerido },
       ...(versaoMedico ? [{ versao: 3, origem: 'medico', caso: versaoMedico, alertas: alertasMedico }] : []),
     ],

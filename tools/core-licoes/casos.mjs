@@ -23,13 +23,13 @@ const padroesIdentificacao = [
   ['Possível nome de hospital', /\bhospital[ \t]+(?:municipal|estadual|regional|universit[aá]rio|geral|s[aã]o|santa|santo|(?:da|do|das|dos|de)[ \t]+\p{L}+|albert|s[ií]rio)\b|\bsanta casa\b/iu],
 ];
 
-export function identificar(texto) {
+export function identificar(texto, { historico = false } = {}) {
   const normalizado = String(texto).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '');
-  return [...new Set(padroesIdentificacao.filter(([, padrao]) => padrao.test(normalizado)).map(([aviso]) => aviso))];
+  return [...new Set(padroesIdentificacao.filter(([aviso, padrao]) => !(historico && aviso.includes('nome próprio')) && padrao.test(normalizado)).map(([aviso]) => aviso))];
 }
 
-function exigirSemIdentificacao(texto) {
-  const avisos = identificar(texto);
+function exigirSemIdentificacao(texto, opcoes) {
+  const avisos = identificar(texto, opcoes);
   if (avisos.length) throw new EntradaInvalida(avisos.join('. ') + '. Retire os dados identificáveis e tente novamente.');
 }
 
@@ -57,7 +57,7 @@ function chavesExatas(objeto, chaves) {
     && chaves.every(chave => Object.hasOwn(objeto, chave));
 }
 
-export function validarCaso(caso) {
+export function validarCaso(caso, opcoes) {
   if (!chavesExatas(caso, ['conversa', 'prontuario'])) throw new EntradaInvalida('O caso precisa conter conversa e prontuário.');
   if (typeof caso.conversa !== 'string' || !caso.conversa.trim() || caso.conversa.length > MAX_FALA) {
     throw new EntradaInvalida('A conversa deve ter até 10.000 caracteres e não pode estar vazia.');
@@ -84,8 +84,8 @@ export function validarCaso(caso) {
   if (prontuario.meta_idade_anos && (!/^\d{1,3}$/.test(prontuario.meta_idade_anos) || Number(prontuario.meta_idade_anos) > 130)) {
     throw new EntradaInvalida('A idade deve ser um número de anos entre 0 e 130, ou ficar vazia.');
   }
-  exigirSemIdentificacao(conversa);
-  for (const valor of Object.values(prontuario)) exigirSemIdentificacao(valor);
+  exigirSemIdentificacao(conversa, opcoes);
+  for (const valor of Object.values(prontuario)) exigirSemIdentificacao(valor, opcoes);
   return { conversa, prontuario };
 }
 
