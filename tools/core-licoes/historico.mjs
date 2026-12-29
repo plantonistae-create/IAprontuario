@@ -265,7 +265,10 @@ const CAMPOS_RESUMO = [...CAMPOS, 'hipotese_diagnostica', 'orientacoes_alta', 's
 
 export function resumirHistorico(registros, dia = new Date().toLocaleDateString('sv-SE')) {
   const por_campo = {};
+  // Consulta sem mudança não prova acerto: a correção pode ter sido feita fora do NEXA.
+  let corrigidas = 0;
   for (const mudancas of compararHistorico(registros)) {
+    if (mudancas.some(m => CAMPOS_RESUMO.includes(m.campo))) corrigidas++;
     for (const { campo, tipo } of mudancas) {
       if (!CAMPOS_RESUMO.includes(campo)) continue;
       const contagens = por_campo[campo] ??= {};
@@ -278,7 +281,8 @@ export function resumirHistorico(registros, dia = new Date().toLocaleDateString(
   for (const contagens of [...Object.values(por_campo), aproveitamento]) {
     for (const tipo of Object.keys(contagens)) if (contagens[tipo] > 0 && contagens[tipo] < 3) contagens[tipo] = 'menos de 3';
   }
-  return { gerado_em: dia, consultas_lidas: registros.length, por_campo, aproveitamento };
+  const consultas_corrigidas = corrigidas > 0 && corrigidas < 3 ? 'menos de 3' : corrigidas;
+  return { gerado_em: dia, consultas_lidas: registros.length, consultas_corrigidas, por_campo, aproveitamento };
 }
 
 export async function gerarDoHistorico({ fonte, gerar, quantidade, signal, aoLer = () => {} }) {

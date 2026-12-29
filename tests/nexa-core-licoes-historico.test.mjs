@@ -359,7 +359,7 @@ test('resumo só tem dia, total e tipos por campo, com supressão de 1 e 2; guar
     { ...registro('Febre', ''), sem_ia: true },
     { fields: { 'nome-ficticio': 'texto novo' }, processing_meta: { originalNexaFields: { 'nome-ficticio': 'texto anterior' } } }];
   const resumo = resumirHistorico(registros, '2026-12-28');
-  assert.deepEqual(resumo, { gerado_em: '2026-12-28', consultas_lidas: 8,
+  assert.deepEqual(resumo, { gerado_em: '2026-12-28', consultas_lidas: 8, consultas_corrigidas: 6,
     por_campo: { hda: { faltou: 3, sobrou: 'menos de 3', 'trocou lado': 'menos de 3' } }, aproveitamento: { virariam_caso: 0, preparacao: 7 } });
   const pasta = await mkdtemp(join(tmpdir(), 'nexa-resumo-teste-'));
   t.after(() => rm(pasta, { recursive: true, force: true }));
@@ -370,6 +370,16 @@ test('resumo só tem dia, total e tipos por campo, com supressão de 1 e 2; guar
   assert.equal((await stat(caminho)).mode & 0o777, 0o600);
   guarda.guardarResumo(resumirHistorico([], '2026-12-28'));
   assert.equal(JSON.parse(await readFile(caminho, 'utf8')).consultas_lidas, 0);
+});
+
+test('consulta sem correção não conta como acerto nem vira caso', () => {
+  const iguais = Array.from({ length: 5 }, () => registro('Tosse há 3 dias', 'Tosse há 3 dias'));
+  const resumo = resumirHistorico(iguais);
+  assert.equal(resumo.consultas_lidas, 5);
+  assert.equal(resumo.consultas_corrigidas, 0);
+  assert.deepEqual(resumo.por_campo, {});
+  assert.equal(prepararHistorico(iguais).candidatos.length, 0);
+  assert.equal(resumirHistorico([...iguais, registro('Tosse', 'Tosse seca')]).consultas_corrigidas, 'menos de 3');
 });
 
 test('prepara 600 consultas inventadas em menos de cinco segundos', async () => {
@@ -432,7 +442,7 @@ test('proteção: resumo real liberado, geração real bloqueada e leitura retor
   registros[0].fields.hda += ' Nome fictício secreto.';
   const resumo = await lerResumoHistorico(async () => registros, sinal());
   assert.equal(resumo.consultas_lidas, 2);
-  assert.deepEqual(Object.keys(resumo).sort(), ['aproveitamento', 'consultas_lidas', 'gerado_em', 'por_campo']);
+  assert.deepEqual(Object.keys(resumo).sort(), ['aproveitamento', 'consultas_corrigidas', 'consultas_lidas', 'gerado_em', 'por_campo']);
   assert.doesNotMatch(JSON.stringify(resumo), /secreto|consulta-inventada|punho/);
 });
 
