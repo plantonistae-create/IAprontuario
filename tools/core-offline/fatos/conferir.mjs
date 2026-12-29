@@ -2,7 +2,7 @@ import { MEDICAMENTOS } from './lexico-v1.mjs';
 import { nomesOuvidos, termosOuvidos, palavraComum, VERSAO_LEXICO } from './nomes-ouvidos.mjs';
 import Roteiros from '../../../nexa-radar-roteiros.js';
 import { normal, numeros, tokensNumericos } from '../../core-texto-local/numeros.mjs';
-import { lerPares } from './pedacos.mjs';
+import { lerPares, queixaInicial, saidaUmPar } from './pedacos.mjs';
 import { respostaEstavel } from '../../core-texto-local/ajustar.mjs';
 export { normal, numeros };
 
@@ -487,6 +487,7 @@ export function conferir(blocos, original) {
   let parAnterior;
   const dados = blocos.map(b => ({...b, pares: lerPares(b.pares)}));
   const paresTodos = dados.flatMap(b => b.pares);
+  const queixaLida = queixaInicial(paresTodos), umPorVez = dados.length > 1 && dados.every(b => b.pares.length === 1);
   const respostas = paresTodos.map(par => ({par,radicais:radicais(par.r),doPar:radicais(par.p+' '+par.r)}));
   const transcricao = original ?? dados.flatMap(b => b.pares.map(({p,r}) => [p,r].filter(Boolean).join('\n'))).join('\n');
   let proximoId = 1, sujeitoHda = '';
@@ -499,7 +500,7 @@ export function conferir(blocos, original) {
     mae && primeira?.papel !== 'paciente' && /\b(?:ela|ele|bebe|crianca|filh[oa])\b/.test(plano((primeira?.p || '')+' '+(primeira?.r || '')));
   for (const b of dados) {
     const rejeitar = (linha,motivo) => descartes.push({pedaco:b.id, linha, motivo});
-    const lidas = lerSaida(b.saida);
+    const lidas = lerSaida(umPorVez ? saidaUmPar(b.saida,b.pares[0],queixaLida) : b.saida);
     const saidas = redistribuir(lidas,b.pares,rejeitar,(f,motivo) =>
       avisos.push({pedaco:b.id,motivo:motivo+': '+f}));
     for (const s of saidas) if (s.n < 1 || s.n > b.pares.length || !s.valida) rejeitar(s.linha,'Linha de par inválida.');
@@ -800,6 +801,7 @@ export function conferir(blocos, original) {
       if (!doOutro && sintoma && !nega(r) && !incerteza.test(tr) && !/\b(?:acho|talvez|parece)\b/.test(tr)) {
         let complemento = '';
         if (/^qual (?:a |o )?(?:mao|lado)\b/.test(tq) && /^(?:a |o |do lado )?(?:direit[oa]|esquerd[oa])[.! ]*$/.test(tr)) {
+          for (const it of s?.itens || []) if (it.valor === 'nao') rejeitar(it.f,'Negativa não perguntada nesta resposta.');
           complemento = 'na mão '+(tr.includes('direit') ? 'direita' : 'esquerda');
           if (!/\bmao\b/.test(tq)) complemento = 'do lado '+(tr.includes('direit') ? 'direito' : 'esquerdo');
         }

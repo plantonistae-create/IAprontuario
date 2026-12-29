@@ -61,9 +61,22 @@ test('ensaio só por fatos: pedidos, saídas e relatório sem documentação int
   assert.equal(c.resposta_site,undefined);
   const [prefixo,...pedidos] = fs.readFileSync(join(dir,'pedidos.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
   assert.equal(prefixo.prefixo,'');
-  assert.deepEqual(pedidos.map(p => p.id),[c.id+'#0',c.id+'#1']);
+  assert.deepEqual(pedidos.map(p => p.id),pedidos.map((_,n) => c.id+'#'+n));
   assert.deepEqual(fs.readFileSync(join(dir,'gerado.jsonl'),'utf8').trim().split('\n').map(l => JSON.parse(l).id),pedidos.map(p => p.id));
   assert.equal(fs.existsSync(join(dir,'cru.json')),false);
   assert.equal(validateFactsOfflineAudit(JSON.parse(fs.readFileSync(join(dir,'fatos-audit.json')))).ok,true);
   assert.match(fs.readFileSync(join(pasta,'relatorio.md'),'utf8'),/Somente os pedaços de fatos/);
+});
+
+test('uma resposta por vez: contexto da queixa vai no pedido e não volta como fato', async () => {
+  const { pedidoUmPar, saidaUmPar, semQueixa } = await import('../tools/core-offline/fatos/pedacos.mjs');
+  const q = 'Dor na boca do estômago que queima.', par = {p:'Vomitou?',r:'Não vomitei.'};
+  assert.equal(pedidoUmPar('I\n',par,q),'I\nQUEIXA: '+q+'\nP: Vomitou? R: Não vomitei.');
+  assert.equal(pedidoUmPar('',{p:'O que houve?',r:q},q),'P: O que houve? R: '+q);
+  assert.equal(saidaUmPar('paciente | tem: dor na boca do estômago que queima | não tem: vômito',par,q),'1 | paciente | tem: - | não tem: vômito');
+  assert.equal(semQueixa('dor no estômago que queima, quase todo dia',{p:'É todo dia?',r:'Quase todo dia.'},q),'quase todo dia');
+  assert.equal(semQueixa('queimação ao engolir',{p:'E ao engolir?',r:'Queima.'},q),'queimação ao engolir');
+  assert.equal(saidaUmPar('nada | tem: 38 anos | não tem: -',{p:'Idade?',r:'38.'},q),'1 | paciente | tem: 38 anos | não tem: -');
+  assert.equal(saidaUmPar('nada',par,q),'1 | nada');
+  assert.equal(saidaUmPar('',par,q),'');
 });

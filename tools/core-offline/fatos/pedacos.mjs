@@ -53,3 +53,39 @@ export function lerPares(pares) {
     return {p:m[2], r, papel};
   });
 }
+
+// Uma resposta por vez: o modelo não junta nem repete dados de outras respostas.
+// A queixa vai só como contexto; o que vier copiado dela sai em semQueixa.
+export function pedidoUmPar(instrucao, par, queixa = '') {
+  return instrucao + (queixa && par.r !== queixa ? 'QUEIXA: ' + queixa + '\n' : '') + 'P: ' + par.p + ' R: ' + par.r;
+}
+export const queixaInicial = pares => pares.find(({r}) => r)?.r || '';
+
+const vazias = /^(?:com|sem|para|pela|pelo|que|uma|uns|umas|dos|das|nos|nas|esta|estou|mais|muito|pouco|tem|teve|por|meu|minha|dele|dela|ele|ela|voce|dor|uso)$/;
+const conteudo = t => normal(t).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !vazias.test(w));
+const parecida = (a,b) => a === b || Math.min(a.length,b.length) >= 4 && a.slice(0,Math.max(4,Math.min(a.length,b.length)-2)) === b.slice(0,Math.max(4,Math.min(a.length,b.length)-2));
+
+// Tira do item só o pedaço que repete a queixa e não aparece neste par.
+export function semQueixa(item, par, queixa) {
+  if (!queixa || par.r === queixa) return item;
+  const doPar = conteudo(par.p+' '+par.r), daQueixa = conteudo(queixa);
+  return item.split(/,\s+/).filter(t => {
+    const ws = conteudo(t);
+    return !ws.length || ws.some(w => doPar.some(x => parecida(w,x))) || !ws.some(w => daQueixa.some(x => parecida(w,x)));
+  }).join(', ');
+}
+
+// A linha de um par só vem sem número: coloca no formato das demais.
+export function saidaUmPar(saida, par, queixa) {
+  const linha = saida.replace(/<think>[\s\S]*?<\/think>/g,'').split(/\r?\n/).map(l => l.trim()).filter(Boolean)[0] || '';
+  const campos = linha.replace(/^1\s*\|\s*/,'').split('|').map(s => s.trim());
+  if (!linha) return '';
+  if (campos.length === 1) return '1 | nada';
+  if (normal(campos[0]) === 'nada' && campos.slice(1).some(c => /:\s*[^\s-]/.test(c))) campos[0] = 'paciente';
+  return ['1',campos[0],...campos.slice(1).map(c => {
+    const m = c.match(/^([^:]+):\s*(.*)$/);
+    if (!m) return c;
+    const itens = m[2].split(';').map(t => semQueixa(t.trim(),par,queixa)).filter(Boolean);
+    return m[1]+': '+(itens.join('; ') || '-');
+  })].join(' | ');
+}

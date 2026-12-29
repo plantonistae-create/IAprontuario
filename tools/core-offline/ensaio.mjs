@@ -9,7 +9,7 @@ import { SPEAKERS_OFFLINE_VERSION, SpeakersOfflineAuditSchema, OFFLINE_PIPELINE_
 import { assertValid } from '../../core/schemas/engine.mjs';
 import { quemFalou, quemFalouPorVoz, segmentosSite, semVoz, comPapeis, medirQuemFalou } from './quem-falou.mjs';
 import { lerWav, somarRuido, niveisRuido } from './wav.mjs';
-import { separar, numerar } from './fatos/pedacos.mjs';
+import { separar, pedidoUmPar, queixaInicial } from './fatos/pedacos.mjs';
 import { prontuarioPorFatos } from './fatos/montar.mjs';
 
 const aqui = fileURLToPath(new URL('.', import.meta.url));
@@ -185,13 +185,14 @@ function identificarConsulta(wav, raw, cfg, identificarVoz = quemFalouPorVoz) {
   }
 }
 
-const prepararPares = (texto, id) => separar(texto).map((pares, i) => ({ id: id + '#' + i, pares }));
+const prepararPares = (texto, id) => separar(texto, 1).map((pares, i) => ({ id: id + '#' + i, pares }));
 
 function gerarLeitura(arq, cfg, rodar, pedidos, pedacos, fatos, soFatos) {
   const prefixo = soFatos ? '' : fs.readFileSync(join(aqui, '../core-texto-local/instrucao-curta.txt'), 'utf8') +
     '\nA transcrição pode vir sem identificação de falantes. Os papéis indicados são estimativas sem confirmação médica. INCERTO significa que não se sabe quem falou. Use apenas o que a conversa sustenta.\n';
-  const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao-pares.txt'), 'utf8') : '';
-  const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: prefixoFatos + numerar(p.pares) }))] : pedidos;
+  const prefixoFatos = fatos ? fs.readFileSync(join(aqui, 'fatos/instrucao-um-par.txt'), 'utf8') : '';
+  const queixa = queixaInicial(pedacos.flatMap(p => p.pares));
+  const entradas = fatos ? [...pedidos.map(p => ({ ...p, resto: prefixo + p.resto })), ...pedacos.map(p => ({ id: p.id, resto: pedidoUmPar(prefixoFatos, p.pares[0], queixa) }))] : pedidos;
   fs.writeFileSync(arq('pedidos.jsonl'), [JSON.stringify({ prefixo: fatos ? '' : prefixo }), ...entradas.map(p => JSON.stringify(p))].join('\n') + '\n');
   rodar('prontuario', cfg.python, [join(aqui, '../core-texto-local/gerar.py'), cfg.modelo, arq('pedidos.jsonl'), arq('gerado.jsonl')]);
   const gerados = fs.readFileSync(arq('gerado.jsonl'), 'utf8').trim().split('\n');

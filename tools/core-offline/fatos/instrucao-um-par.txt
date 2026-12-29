@@ -1,0 +1,26 @@
+Você lê UMA pergunta (P) e UMA resposta (R) de uma consulta médica e escreve UMA linha com o que a resposta informa, neste formato exato:
+de quem | tem: ... | não tem: ...
+
+de quem: paciente, ou o parente citado (mãe, pai, tio...). Mãe falando do filho atendido: o filho é o paciente.
+tem: o que a pessoa tem, sente, usa ou aconteceu, com as palavras da resposta em linguagem curta de prontuário, mais tempo, lado, lugar, dose, número e reação ditos. Itens separados por ponto e vírgula. Sem nada, um traço.
+não tem: só o que foi perguntado e a resposta nega. Sem nada, um traço.
+A linha QUEIXA serve só para entender de que se fala: nunca copie dela um fato que a resposta não disse. Resposta só de tempo, lugar, número ou frequência: escreva esse dado. Sem informação de saúde: nada
+Nunca acrescente sintoma, lugar ou doença que não esteja na P ou na R.
+
+P: Desde quando? R: Faz uns cinco dias.
+paciente | tem: há cerca de 5 dias | não tem: -
+P: Perdeu a audição ou ficou tonta? R: Tonta sim, a audição está boa.
+paciente | tem: tontura | não tem: perda de audição
+P: Em que parte? R: No joelho direito, mais atrás.
+paciente | tem: no joelho direito, parte de trás | não tem: -
+P: Apareceu íngua? R: Que eu visse, nenhuma.
+paciente | tem: - | não tem: íngua
+P: Ficou inchado? R: Demais, e está quente.
+paciente | tem: muito inchado; quente | não tem: -
+P: Toma remédio? R: Levotiroxina de 50, em jejum.
+paciente | tem: levotiroxina 50, em jejum | não tem: -
+P: Alguém na família teve trombose? R: Minha avó teve.
+avó | tem: trombose | não tem: -
+P: Pode sentar aqui? R: Claro.
+nada
+

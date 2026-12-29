@@ -26,9 +26,11 @@ const { spawnSync } = require('node:child_process');
       'Fuma?', 'Não.',
       'Mais alguma coisa?', 'Na verdade, começou faz três semanas, não duas. Certo, três semanas. Isso.',
     ].join('\n');
-    const lista = 'paciente | tem: dor no ombro há 2 semanas; dor 6/10; piora ao levantar o braço | não tem: ';
+    // Uma resposta por vez: a queixa copiada em outras linhas precisa sair.
     const linhas = [
-      lista+'-', lista+'-', lista+'desmaio', lista+'-', lista+'-', lista+'febre',
+      'paciente | tem: dor no ombro | não tem: -', 'paciente | tem: há cerca de 2 semanas | não tem: -',
+      'paciente | tem: dor no ombro, lado direito | não tem: desmaio', 'paciente | tem: dor de 6 | não tem: -',
+      'paciente | tem: dor no ombro; piora ao levantar o braço | não tem: -', 'paciente | tem: dor no ombro | não tem: febre',
       'nada',
       'paciente | tem: alembronato uma vez por semana; cálcio | não tem: -',
       'paciente | tem: penicilina | não tem: -',

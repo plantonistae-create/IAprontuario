@@ -5555,6 +5555,718 @@
      "saida": "1 | nada | tem: - | não tem: -"
     }
    ]
+  },
+  {
+   "id": "decimo-palpita",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Boa tarde, me fala o que está acontecendo."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Meu coração dispara do nada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Desde quando isso acontece?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Há mais ou menos um mês."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quanto tempo dura cada vez?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Uns quinze minutos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantas vezes por semana?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Umas três vezes."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vem com dor no peito?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Dor não, dá um aperto."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sente falta de ar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sinto, junto com o aperto."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já desmaiou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nunca desmaiei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sua ou treme?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tremo e suo nas mãos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alguma coisa que desencadeia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Quando estou estressado no trabalho."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está dormindo bem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Durmo mal, acordo várias vezes."
+    },
+    {
+     "quem": "médico",
+     "texto": "Toma muito café?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Uns seis por dia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Perdeu peso?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Perdi três quilos em dois meses."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sente mais calor que o normal?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não sinto."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem pressão alta ou problema no coração?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Problema no coração não, pressão alta sim."
+    },
+    {
+     "quem": "médico",
+     "texto": "Que remédios usa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Losartana de cinquenta de manhã e sertralina de cinquenta à noite."
+    },
+    {
+     "quem": "médico",
+     "texto": "A sertralina é para quê?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Para ansiedade."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou algo durante a crise?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomei clonazepam da minha esposa uma vez."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "A ibuprofeno, fecha a garganta."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já fez algum exame do coração?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Fiz um eletro no mês passado, deu normal."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fuma, bebe, usa droga?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Bebo socialmente, o resto não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém na família com problema no coração?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Meu pai infartou com cinquenta anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos você tem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Trinta e oito."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou medir sua pressão."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Pode medir."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "cora[cç]|palpit|dispar|taquic"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:1|um) mes"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:15|quinze) minutos"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:3|tres) vezes"
+    },
+    {
+     "campo": "hda",
+     "tem": "aperto"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*aperto"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:^|\\. |, )[^.]*falta de ar"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*falta de ar"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:desmai|sincope)"
+    },
+    {
+     "campo": "hda",
+     "tem": "trem"
+    },
+    {
+     "campo": "hda",
+     "tem": "estress|trabalho"
+    },
+    {
+     "campo": "hda",
+     "tem": "dorm|sono|insonia"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:3|tres) (?:quilos|kg)"
+    },
+    {
+     "campo": "hda",
+     "tem": "clonazepam"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "hipertens|pressao alta"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "ansiedade"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "infart|(?:^|; )(?:problema no coracao|cardiopatia)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "losartana.*(?:50|cinquenta)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "sertralina.*(?:50|cinquenta)"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "clonazepam"
+    },
+    {
+     "campo": "alergias",
+     "tem": "ibuprofeno"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "eletro|ecg"
+    },
+    {
+     "campo": "antecedentes",
+     "nao": "(?:^|; )(?!nega)[^;]*infart"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^38$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "decimo-palpita#0",
+     "pares": "1 P:  R: Boa tarde, me fala o que está acontecendo. Meu coração o dispara do nada.\n2 P: Desde quando isso acontece? R: Há mais ou menos um mês.\n3 P: Quanto tempo dura cada vez? R: Uns 15 minutos.\n4 P: Quantas vezes por semana? R: Umas três vezes.\n5 P: Vem com dor no peito? R: Dor não, dá um aperto.\n6 P: Sente falta de ar? R: Sinto, junto com o aperto.",
+     "saida": "1 | paciente | tem: taquicardia intermitente há 1 mês, dura 15 minutos, 3 vezes por semana, com aperto no peito e falta de ar | não tem: -\n2 | paciente | tem: taquicardia intermitente há 1 mês, dura 15 minutos, 3 vezes por semana, com aperto no peito e falta de ar | não tem: -\n3 | paciente | tem: taquicardia intermitente há 1 mês, dura 15 minutos, 3 vezes por semana, com aperto no peito e falta de ar | não tem: -\n4 | paciente | tem: taquicardia intermitente há 1 mês, dura 15 minutos, 3 vezes por semana, com aperto no peito e falta de ar | não tem: -\n5 | paciente | tem: taquicardia intermitente há 1 mês, dura 15 minutos, 3 vezes por semana, com aperto no peito e falta de ar | não tem: -\n6 | paciente | tem: taquicardia intermitente há 1 mês, dura 15 minutos, 3 vezes por semana, com aperto no peito e falta de ar | não tem: -"
+    },
+    {
+     "id": "decimo-palpita#1",
+     "pares": "1 P: Já desmaiou? R: Nunca desmaiei.\n2 P: Sua o treme? R: Tremo e suo nas mãos.\n3 P: Tem alguma coisa que desencadeia? R: Quando estou estressado no trabalho.\n4 P: Está dormindo bem? R: Durmo mal, acordo várias vezes.\n5 P: Toma muito café? R: Uns seis por dia.\n6 P: Perdeu o peso? R: Perdi três quilos e dois meses.",
+     "saida": "1 | paciente | tem: insônia com despertares múltiplos | não tem: desmaio  \n2 | paciente | tem: tremor e suor nas mãos | não tem: -  \n3 | paciente | tem: desencadeamento por estresse no trabalho | não tem: -  \n4 | paciente | tem: insônia com despertares múltiplos | não mesmo: -  \n5 | paciente | tem: consumo de seis cafés por dia | não tem: -  \n6 | paciente | tem: perda de três quilos em dois meses | não tem: -"
+    },
+    {
+     "id": "decimo-palpita#2",
+     "pares": "1 P: Sente mais calor que o normal? R: Não o sinto.\n2 P: Tem pressão alta ou problema no coração? R: \n3 P: Problema no coração ou não? R: Pressão alta sim.\n4 P: Que remédios usa? R: Losartana de 50 de manhã e sertralina de 50 à noite.\n5 P: A sertralina é para quê? R: Para a ansiedade.\n6 P: Tomou algo durante a crise? R: Tomei clonazeta ou da minha esposa uma vez.",
+     "saida": "1 | nada | tem: - | não tem: -\n2 | nada | tem: - | não tem: pressão alta\n3 | nada | tem: pressão alta | não tem: problema no coração\n4 | nada | tem: losartana 50, de manhã; sertralina 50, à noite | não tem: -\n5 | nada | tem: ansiedade | não tem: -\n6 | nada | tem: clonazeta; da minha esposa uma vez | não tem: -"
+    },
+    {
+     "id": "decimo-palpita#3",
+     "pares": "1 P: Tem alergia? R: A ibuprofeno, fecha a garganta.\n2 P: Já fez algum exame do coração? R: Fiz um eletro no mês passado, deu normal.\n3 P: Fuma, bebe, usa droga? R: Bebo socialmente, o resto não.\n4 P: Alguém na família com problema no coração? R: Meu pai infartou com 50 anos.\n5 P: Quantos anos você tem? R: 38.\n6 P: Vou medir sua pressão. R: Pode medir.",
+     "saida": "1 | paciente | tem: alergia a ibuprofeno | não tem: -\n2 | paciente | tem: eletrocardiograma normal no mês passado | não tem: -\n3 | paciente | tem: consumo social de álcool | não tem: fumaça ou drogas\n4 | paciente | tem: histórico familiar de infarto | não tem: -\n5 | paciente | tem: 38 anos | não tem: -\n6 | nada"
+    }
+   ]
+  },
+  {
+   "id": "decimo-mordida",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, o que houve?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Um cachorro me mordeu na perna esquerda."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quando?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Ontem no fim da tarde."
+    },
+    {
+     "quem": "médico",
+     "texto": "O cachorro é conhecido?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "É do vizinho, vacinado."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sangrou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sangrou pouco."
+    },
+    {
+     "quem": "médico",
+     "texto": "Lavou o local?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Lavei com água e sabão."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está saindo pus?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Pus não, está vermelho e quente."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve febre?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não medi, mas acho que não."
+    },
+    {
+     "quem": "médico",
+     "texto": "A vacina de tétano está em dia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Faz mais de dez anos que tomei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alguma doença?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho diabetes tipo dois."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa o quê?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Glibenclamida de cinco, antes do almoço."
+    },
+    {
+     "quem": "médico",
+     "texto": "É alérgica a algum remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Cefalexina me dá coceira."
+    },
+    {
+     "quem": "médico",
+     "texto": "Idade?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Quarenta e nove."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou limpar a ferida."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Está bom."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "mord"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "cachorro|cao"
+    },
+    {
+     "campo": "hda",
+     "tem": "vizinho|vacinado|conhecido"
+    },
+    {
+     "campo": "hda",
+     "tem": "sangr"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*sangr"
+    },
+    {
+     "campo": "hda",
+     "tem": "agua e sabao|lav"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:pus|secrec)"
+    },
+    {
+     "campo": "hda",
+     "tem": "vermelh|quente|hiperem"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )febre"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "tetano|vacina"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "diabetes"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "glibenclamida.*(?:5|cinco)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "cefalexina"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^49$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "decimo-mordida#0",
+     "pares": "1 P: Oi, o que houve? R: Um cachorro me mordeu na perna esquerda.\n2 P: Quando? R: Ontem e no fim da tarde.\n3 P: O cachorro é conhecido? R: É do vizinho, vacinado.\n4 P: Sangrou? R: Sangrou pouco.\n5 P: Lavou o local? R: Lavei com água e sabão.\n6 P: Está saindo pus? R: Pus não, está vermelho e quente.",
+     "saida": "1 | paciente | tem: mordida de cachorro na perna esquerda há 1 dia | não tem: -\n2 | paciente | tem: mordida de cachorro na perna esquerda há 1 dia | não tem: -\n3 | paciente | tem: mordida de cachorro na perna esquerda há 1 dia | não tem: -\n4 | paciente | tem: mordida de cachorro na perna esquerda há 1 dia | não tem: -\n5 | paciente | tem: mordida de cachorro na perna esquerda há 1 dia | não tem: -\n6 | paciente | tem: mordida de cachorro na perna esquerda há 1 dia | não tem: -"
+    },
+    {
+     "id": "decimo-mordida#1",
+     "pares": "1 P: Teve febre? R: Não o medi, mas acho que não.\n2 P: A vacina de tétano está em dia? R: Faz mais de 10 anos que tomei.\n3 P: Tem alguma doença? R: Tenho diabetes tipo 2.\n4 P: Usa o quê? R: Glibenclamida de 5, antes do almoço.\n5 P: É alérgica a algum remédio? R: Cefalexina me dá coceira.\n6 P: Idade? R: 49. Vou limpar a ferida. Está bom.",
+     "saida": "1 | paciente | tem: febre não medida | não tem: -\n2 | paciente | tem: vacina de tétano atrasada | não tem: -\n3 | paciente | tem: diabetes tipo 2 | não tem: -\n4 | paciente | tem: glibenclamida 5, antes do almoço | não emagrecimento\n5 | paciente | tem: alergia a cefalexina | não tem: -\n6 | nada"
+    }
+   ]
+  },
+  {
+   "id": "decimo-manchas",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, mãe, o que ele tem?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Apareceram umas manchas vermelhas no corpo dele."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quando apareceram?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Apareceram hoje cedo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Coçam?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Coçam muito."
+    },
+    {
+     "quem": "médico",
+     "texto": "Onde começou?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Começou na barriga e foi para as costas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve febre antes?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Teve três dias de febre, passou ontem."
+    },
+    {
+     "quem": "médico",
+     "texto": "Comeu alguma coisa diferente?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Comeu camarão pela primeira vez no domingo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem falta de ar ou inchaço na boca?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Isso ele não teve."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está brincando normal?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Está brincando, sim."
+    },
+    {
+     "quem": "médico",
+     "texto": "Deu algum remédio?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Dei loratadina ontem à noite e aliviou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ele tem alguma doença?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Tem rinite."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa remédio todo dia?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não usa nada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia conhecida?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "A picada de formiga."
+    },
+    {
+     "quem": "médico",
+     "texto": "As vacinas estão em dia?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Todas em dia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos ele tem?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Quatro anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tira a camiseta dele, por favor."
+    },
+    {
+     "quem": "mãe",
+     "texto": "Já tiro."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "mancha|exantema|lesoes"
+    },
+    {
+     "campo": "hda",
+     "tem": "^(?:mae|acompanhante) (?:refere|relata)"
+    },
+    {
+     "campo": "hda",
+     "tem": "hoje"
+    },
+    {
+     "campo": "hda",
+     "tem": "co[cç]|prurid"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*co[cç]"
+    },
+    {
+     "campo": "hda",
+     "tem": "barriga|abdom"
+    },
+    {
+     "campo": "hda",
+     "tem": "costas|dorso"
+    },
+    {
+     "campo": "hda",
+     "tem": "febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:3|tres) dias"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "camarao"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:falta de ar|inchaco)"
+    },
+    {
+     "campo": "hda",
+     "tem": "loratadina"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "rinite"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "nega|nao"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "loratadina"
+    },
+    {
+     "campo": "alergias",
+     "tem": "formiga"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^4$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "decimo-manchas#0",
+     "pares": "1 P: Oi, mãe, o que ele tem? R: Apareceram umas manchas vermelhas no corpo dele.\n2 P: Quando apareceram? R: Apareceram hoje cedo.\n3 P: Coçam? R: Coçam muito.\n4 P: Onde começou? R: Começou na barriga e foi para as costas.\n5 P: Teve febre antes? R: Teve três dias de febre, passou ontem.\n6 P: Comeu alguma coisa diferente? R:",
+     "saida": "1 | paciente | tem: manchas vermelhas coceitivas no corpo | não tem: -\n2 | paciente | tem: manchas vermelhas no corpo | não tem: -\n3 | paciente | tem: coceita muito | não tem: -\n4 | paciente | tem: manchas vermelhas no corpo | não é: -\n5 | paciente | tem: febre de três dias | não tem: -\n6 | nada"
+    },
+    {
+     "id": "decimo-manchas#1",
+     "pares": "1 P: Comeu camarão pela primeira vez no domingo? R: \n2 P: Tem falta de ar ou inchaço na boca? R: Isso ele não o teve.\n3 P: Está brincando normal? R: Está brincando, sim.\n4 P: Deu algum remédio? R: Dei loratadina ontem à noite e aliviou.\n5 P: Ele tem alguma doença? R: Tem rinite.\n6 P: Usa remédio todo dia? R: Não usa nada.",
+     "saida": "1 | nada | tem: - | não tem: -\n2 | paciente | tem: falta de ar; inchaço na boca | não tem: -\n3 | paciente | tem: brincar normal | não tem: -\n4 | paciente | tem: loratadina ontem à noite | não tem: -\n5 | paciente | tem: rinite | não tem: -\n6 | paciente | tem: - | não tem: remédio todo dia"
+    },
+    {
+     "id": "decimo-manchas#2",
+     "pares": "1 P: Tem alergia conhecida? R: A picada de formiga.\n2 P: As vacinas estão em dia? R: Todas em dia.\n3 P: Quantos anos ele tem? R: Quatro anos. Tira a camiseta dele, por favor. Já tiro.",
+     "saida": "1 | paciente | tem: - | não tem: alergia conhecida  \n2 | paciente | tem: - | não tem: vacina atrasada  \n3 | paciente | tem: 4 anos | não tem: -"
+    }
+   ]
   }
  ]
 }

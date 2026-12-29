@@ -59,18 +59,18 @@ if (etapa === 'audio') {
   const [prefixo, ...pedidos] = fs.readFileSync(args[2], 'utf8').trim().split('\n').map(JSON.parse);
   if (prefixo.prefixo === '') {
     const { conversaFatosFalsa, linhas } = JSON.parse(fs.readFileSync(join(args[1], 'fatos-falsos.json'), 'utf8'));
-    const instrucao = fs.readFileSync(new URL('../../tools/core-offline/fatos/instrucao-pares.txt', import.meta.url), 'utf8');
+    const instrucao = fs.readFileSync(new URL('../../tools/core-offline/fatos/instrucao-um-par.txt', import.meta.url), 'utf8');
     const inteiro = pedidos[0]?.resto.startsWith(instrucao) ? null : pedidos[0];
     const pedacos = inteiro ? pedidos.slice(1) : pedidos;
     const id = inteiro?.id || pedacos[0]?.id.split('#')[0];
-    const pares = p => p.resto.slice(instrucao.length).split('\n').map((l,i) => {
-      const m = l.match(/^(\d+) P: (.*?) R: (.*)$/);
-      if (!m || +m[1] !== i+1) throw Error('Pares sem numeração local');
-      return [m[2],m[3]];
-    });
+    const pares = p => {
+      const m = p.resto.slice(instrucao.length).match(/^(?:QUEIXA: .+\n)?P: (.*?) R: (.*)$/);
+      if (!m) throw Error('Par fora do formato');
+      return [[m[1],m[2]]];
+    };
     if (inteiro && !inteiro.resto.endsWith(conversaFatosFalsa) || pedacos.length < 2 ||
       pedacos.flatMap(pares).flat().filter(Boolean).join('\n') !== conversaFatosFalsa ||
-      pedacos.some((p, i) => p.id !== id + '#' + i || !p.resto.startsWith(instrucao) || pares(p).length > 6) ||
+      pedacos.some((p, i) => p.id !== id + '#' + i || !p.resto.startsWith(instrucao) || pares(p).length > 1) ||
       pedidos.some(p => Object.keys(p).join(',') !== 'id,resto' || p.resto.includes('Referência inventada'))) throw Error('Pedidos dos fatos incorretos.');
     const docs = { queixa_principal: 'Dor no peito', hda: 'Dor no peito.', comorbidades: 'NÃO RELATADO NA CONSULTA', antecedentes: 'NÃO RELATADO NA CONSULTA', medicacoes: 'NÃO RELATADO NA CONSULTA', alergias: 'NÃO RELATADO NA CONSULTA', meta_sexo: 'INDETERMINADO', meta_idade_anos: '' };
     const respostas = linhas || [
@@ -85,7 +85,7 @@ if (etapa === 'audio') {
     let posicao = 0;
     const saidas = pedacos.map(p => ({ id: p.id, segundos: 0.1, texto: pares(p).map((_,i) => {
       const linha = respostas[posicao++];
-      return linha ? (i+1)+' | '+linha : '';
+      return linha || '';
     }).filter(Boolean).join('\n') }));
     fs.writeFileSync(args[3], [...(inteiro ? [{ id: inteiro.id, texto: JSON.stringify(docs), segundos: 0.1 }] : []), ...saidas].map(x => JSON.stringify(x)).join('\n') + '\n');
     console.log('memória máxima MB 12');

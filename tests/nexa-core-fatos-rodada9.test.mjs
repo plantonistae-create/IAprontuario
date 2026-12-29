@@ -236,7 +236,7 @@ test('l√©xico ampliado: todas as falas das quatro fixtures de fatos, sem sugest√
     'sim vastatina':'sinvastatina', 'levou tiroxina':'levotiroxina', amlodipim:'anlodipino',
     sulufa:'sulfa', abeclometasona:'beclometasona', 'buscou pao':'buscopan',
     'um dancetrona':'ondansetrona', enalaprio:'enalapril', adipirona:'dipirona',
-    oxicilina:null, metrazol:null, duvastatina:null, alembronato:'alendronato',
+    oxicilina:null, metrazol:null, duvastatina:null, alembronato:'alendronato', clonazeta:null,
   };
   const t = performance.now();
   for (const fala of falas) for (const achado of nomesOuvidos(fala)) if (!achado.exato) {

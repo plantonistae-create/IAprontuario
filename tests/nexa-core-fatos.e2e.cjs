@@ -25,7 +25,7 @@ const { spawnSync } = require('node:child_process');
     const processos = fs.readFileSync(join(dir, 'processos.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
     assert.deepEqual(processos.map(p => p.etapa), ['audio', 'transcricao', 'prontuario']);
     const audit = JSON.parse(fs.readFileSync(join(dir, 'fatos-audit.json'), 'utf8'));
-    assert.ok(audit.fatos.some(f => f.origem === 'regra' && f.pergunta === 'Teve febre?' && f.linha === 2));
+    assert.ok(audit.fatos.some(f => f.origem === 'regra' && f.pergunta === 'Teve febre?' && f.pedaco.endsWith('#1')));
     assert.ok(audit.avisos.some(a => /resposta sem leitura/i.test(a.motivo)));
     assert.ok(audit.frases.every(f => f.fatos.every(id => audit.fatos.some(a => a.id === id))));
     assert.match(fs.readFileSync(join(saida, 'relatorio.md'), 'utf8'), /Prontuário por fatos com prova/);

@@ -38,7 +38,7 @@ const { spawnSync } = require('node:child_process');
     assert.equal(c.core_text_ajustado,undefined);
     assert.equal(fs.existsSync(join(dir,'resposta-site.json')),false);
     const pedidos = fs.readFileSync(join(dir,'pedidos.jsonl'),'utf8').trim().split('\n').slice(1).map(JSON.parse);
-    assert.deepEqual(pedidos.map(p => p.id),[caso.id+'#0',caso.id+'#1']);
+    assert.deepEqual(pedidos.map(p => p.id),[0,1,2,3,4,5,6].map(n => caso.id+'#'+n));
     const processos = fs.readFileSync(join(dir,'processos.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
     assert.deepEqual(processos.map(p => p.etapa),['audio','transcricao','prontuario']);
     const audit = JSON.parse(fs.readFileSync(join(dir,'fatos-audit.json'),'utf8'));
