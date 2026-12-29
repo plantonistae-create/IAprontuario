@@ -1,7 +1,7 @@
 import { normal } from '../../core-texto-local/numeros.mjs';
 
 // Separa orações sem cortar valores decimais. As provas continuam no par original.
-export const partes = t => t.split(/(?<!\d),|,(?!\d)|;|[.?](?!\d)|\bmas\b|\bpor[eé]m\b|\b[eé] (?:mais|s[oó])\b|\be (?=(?:n[aã]o|nunca|nem)\b|[\p{L} ]{1,30} (?:sim|n[aã]o)\b)/iu).map(t => t.trim().replace(/[.;]+$/, '')).filter(Boolean);
+export const partes = t => t.split(/\s(?=nem (?:tive|teve|tenho|tem|senti|sentiu|sinto|sente) )|(?<!\d),|,(?!\d)|;|[.?](?!\d)|\bmas\b|\bpor[eé]m\b|\b[eé] (?:mais|s[oó])\b|\be (?=(?:n[aã]o|nunca|nem)\b|[\p{L} ]{1,30} (?:sim|n[aã]o)\b)/iu).map(t => t.trim().replace(/[.;]+$/, '')).filter(Boolean);
 const fragmentos = r => partes(r).flatMap(t => t.split(/\s+e\s+/i)).map(t => t.trim()).filter(Boolean);
 const qualificadores = /\b(?:pouco|menos|mais|muito|demais|ate|so|nao|nunca|sem)\b/g;
 const duvida = /\b(?:acho|talvez|parece|quase|nao sei|nao lembro|nao tenho certeza)\b/;
@@ -25,6 +25,9 @@ export function detalheExplicito(trecho, q, r, nega) {
   const t = normal(trecho), resposta = normal(r);
   if (fragmentos(r).length < 2 || /\b(?:se|quando|durante|ou)\b/.test(resposta) || duvida.test(t) ||
       /\b(?:vou|queria)\b/.test(t)) return;
+  // "Nem vomitei nem tive enjoo": as duas negativas são do paciente.
+  const nem = trecho.match(/\bnem (?:tive|teve|tenho|tem|senti|sentiu|sinto|sente) ([\p{L}]+(?: d[aeo] [\p{L}]+)?)$/iu);
+  if (nem && !/^(?:isso|nada|vontade|tempo)\b/i.test(nem[1])) return {valor:'nao',fato:nem[1]};
   const negado = trecho.match(/^(?:n[aã]o (?:o )?(.+)|(.+?) n[aã]o)$/i);
   if (negado && nega(trecho)) {
     const fato = negado[1] || negado[2];
@@ -33,6 +36,7 @@ export function detalheExplicito(trecho, q, r, nega) {
   }
   if (nega(trecho) || duvida.test(resposta) || t.split(' ').length > 12 ||
       /\b(?:medic\w*|remedio|receit\w*|exame|doutor|obrigad\w*|meu|minha|gravid\w*|gesta\w*|amament\w*)\b/.test(t)) return;
+  if (/^(?:hoje |ontem )?(?:fui|foi) .*\bao banheiro$/.test(t)) return {valor:'sim',fato:trecho};
   // Verbos de alimentação, funções, sintomas ou eventos observáveis.
   if (/^(?:(?:esta|estou) )?(?:com|beb|mam|dorm|respir|urin|evacu|and|manc|trem|su|sangr|vomit|engasg|toss|vir|inch|endur|perd|ca|do|ard|coc|latej)(?:a|e|i|o|ou|eu|iu|ei|ando|endo|indo|ava|ia|am|em)\b/.test(t))
     return /^doi$/.test(t) ? undefined : {valor:'sim',fato:trecho.replace(/^d[oó]i\b/i,'dor')};

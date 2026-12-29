@@ -6862,6 +6862,636 @@
      "saida": "nada | tem: - | não tem: -"
     }
    ]
+  },
+  {
+   "id": "quinze-anemia",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "cansa|fraqueza|fadiga"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|dois) meses"
+    },
+    {
+     "campo": "hda",
+     "tem": "pernas"
+    },
+    {
+     "campo": "hda",
+     "tem": "falta de ar|dispneia"
+    },
+    {
+     "campo": "hda",
+     "tem": "ladeira|esforc"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*falta de ar"
+    },
+    {
+     "campo": "hda",
+     "tem": "palpit|coracao"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:9|nove) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "tont"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:desmai|sincope)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*sangue"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:3|tres) quilos"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "mioma"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "ansiedade"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "escitalopram[^;]*(?:10|dez)"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "(?:^|; )sulfato ferroso(?![^;]*(?:interromp|parou|parad|suspen))"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "cesarea"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "(?:5|cinco) cigarros"
+    },
+    {
+     "campo": "alergias",
+     "tem": "cetoprofeno"
+    },
+    {
+     "campo": "alergias",
+     "tem": "coceira"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^41$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "quinze-anemia#0",
+     "pares": "1 P: Bom dia, o que a senhora sente? R: Ando muito cansada e com fraqueza nas pernas.",
+     "saida": "paciente | tem: cansaço; fraqueza nas pernas | não tem: -"
+    },
+    {
+     "id": "quinze-anemia#1",
+     "pares": "1 P: Há quanto tempo? R: Faz uns dois meses.",
+     "saida": "paciente | tem: há cerca de 2 meses | não tem: -"
+    },
+    {
+     "id": "quinze-anemia#2",
+     "pares": "1 P: Tem falta de ar? R: Só quando subo ladeira.",
+     "saida": "paciente | tem: falta de ar com subida de ladeira | não tem: cansaço e fraqueza nas pernas"
+    },
+    {
+     "id": "quinze-anemia#3",
+     "pares": "1 P: Palpitação? R: Às vezes o coração bate forte.",
+     "saida": "paciente | tem: palpitação intermitente | não tem: -"
+    },
+    {
+     "id": "quinze-anemia#4",
+     "pares": "1 P: A menstruação vem muito forte? R: Vem forte e dura nove dias.",
+     "saida": "paciente | tem: menstruação forte; dura 9 dias | não tem: -"
+    },
+    {
+     "id": "quinze-anemia#5",
+     "pares": "1 P: Desmaiou? R: Desmaiar não, mas fico tonta.",
+     "saida": "paciente | tem: tontura | não tem: desmaio"
+    },
+    {
+     "id": "quinze-anemia#6",
+     "pares": "1 P: Sangue nas fezes? R: Nunca vi sangue.",
+     "saida": "paciente | tem: - | não tem: sangue nas fezes"
+    },
+    {
+     "id": "quinze-anemia#7",
+     "pares": "1 P: Emagreceu? R: Perdi três quilos.",
+     "saida": "paciente | tem: perda de três quilos | não tem: emagrecimento"
+    },
+    {
+     "id": "quinze-anemia#8",
+     "pares": "1 P: Tem alguma doença? R: Tenho mioma e ansiedade.",
+     "saida": "paciente | tem: mioma; ansiedade | não tem: -"
+    },
+    {
+     "id": "quinze-anemia#9",
+     "pares": "1 P: Toma algum remédio? R: E se talopra ou dez de manhã e sulfato ferroso, mas parei o ferro porque prendia o intestino.",
+     "saida": "paciente | tem: talopra ou dez de manhã; sulfato ferroso (parado) | não tem: -"
+    },
+    {
+     "id": "quinze-anemia#10",
+     "pares": "1 P: Já operou? R: Fiz uma cesárea.",
+     "saida": "paciente | tem: cesárea | não tem: -"
+    },
+    {
+     "id": "quinze-anemia#11",
+     "pares": "1 P: Tem alergia? R: Tenho acetoprofeno, da coceira.",
+     "saida": "paciente | tem: coceira | não tem: alergia"
+    },
+    {
+     "id": "quinze-anemia#12",
+     "pares": "1 P: Fuma? R: Cinco cigarros por dia.",
+     "saida": "paciente | tem: fuma; 5 cigarros por dia | não tem: -"
+    },
+    {
+     "id": "quinze-anemia#13",
+     "pares": "1 P: Quantos anos? R: Quarenta e um.",
+     "saida": "nada | tem: 41 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "quinze-picada",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "pic|marimbondo|ferroada"
+    },
+    {
+     "campo": "hda",
+     "tem": "pescoco"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:30|meia|trinta)"
+    },
+    {
+     "campo": "hda",
+     "tem": "inch|edema"
+    },
+    {
+     "campo": "hda",
+     "tem": "coc|prurid"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*falta de ar"
+    },
+    {
+     "campo": "hda",
+     "tem": "garganta"
+    },
+    {
+     "campo": "hda",
+     "tem": "olho direito"
+    },
+    {
+     "campo": "hda",
+     "tem": "barriga|abdom"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:enjoo|nausea)"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*garganta"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "abelha"
+    },
+    {
+     "campo": "hda",
+     "tem": "loratadina"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "loratadina"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "asma"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "salbutamol"
+    },
+    {
+     "campo": "alergias",
+     "tem": "inseto"
+    },
+    {
+     "campo": "alergias",
+     "nao": "(?:^|; )remedio"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^22$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "quinze-picada#0",
+     "pares": "1 P: O que aconteceu? R: O marimbondo me picou no pescoço.",
+     "saida": "paciente | tem: picada de marimbondo no pescoço | não tem: -"
+    },
+    {
+     "id": "quinze-picada#1",
+     "pares": "1 P: Que horas foi? R: Faz uma meia hora.",
+     "saida": "paciente | tem: há cerca de 30 minutos | não tem: -"
+    },
+    {
+     "id": "quinze-picada#2",
+     "pares": "1 P: Inchou? R: Inchou bastante e está coçando.",
+     "saida": "paciente | tem: inchaço intenso; coceira | não tem: -"
+    },
+    {
+     "id": "quinze-picada#3",
+     "pares": "1 P: Está com falta de ar? R: Falta de ar não, mas a garganta está arranhando. Inchou a boca ao olho. Meu olho direito começou a inchar.",
+     "saida": "paciente | tem: garganta arranhada; boca inchada ao olho; olho direito inchado | não tem: falta de ar"
+    },
+    {
+     "id": "quinze-picada#4",
+     "pares": "1 P: Apareceu mancha pelo corpo? R: Apareceu na barriga.",
+     "saida": "paciente | tem: mancha na barriga | não tem: mancha pelo corpo"
+    },
+    {
+     "id": "quinze-picada#5",
+     "pares": "1 P: Vomitou? R: Nem vomitei e nem tive enjoo.",
+     "saida": "paciente | tem: - | não tem: vômito"
+    },
+    {
+     "id": "quinze-picada#6",
+     "pares": "1 P: Já teve reação assim antes? R: Há cinco anos fui parar no hospital por causa de abelha.",
+     "saida": "paciente | tem: reação alérgica grave; hospitalização | não tem: picada de marimbondo"
+    },
+    {
+     "id": "quinze-picada#7",
+     "pares": "1 P: Tomou alguma coisa? R: Tomei loratadina antes de vir.",
+     "saida": "paciente | tem: loratadina | não tem: -"
+    },
+    {
+     "id": "quinze-picada#8",
+     "pares": "1 P: Tem asma? R: Tenho asma, sim.",
+     "saida": "paciente | tem: asma | não tem: -"
+    },
+    {
+     "id": "quinze-picada#9",
+     "pares": "1 P: Usa bombinha? R: Uso salbutamol quando preciso.",
+     "saida": "paciente | tem: salbutamol | não tem: bombinha"
+    },
+    {
+     "id": "quinze-picada#10",
+     "pares": "1 P: Tem alergia a remédio? R: Remédio não, só a inseto.",
+     "saida": "paciente | tem: alergia a inseto | não tem: alergia a remédio"
+    },
+    {
+     "id": "quinze-picada#11",
+     "pares": "1 P: Quantos anos tem? R: Vinte e dois.",
+     "saida": "paciente | tem: 22 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "quinze-idoso-queda-confuso",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "confus"
+    },
+    {
+     "campo": "hda",
+     "tem": "ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "nomes"
+    },
+    {
+     "campo": "hda",
+     "tem": "bicho|alucina"
+    },
+    {
+     "campo": "hda",
+     "tem": "37[.,]9"
+    },
+    {
+     "campo": "hda",
+     "tem": "urin[^.]*pouco|pouca urina|diurese"
+    },
+    {
+     "campo": "hda",
+     "tem": "cheiro|odor"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:queda|caiu|cair)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*cabeca"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:quase nao bebe|pouca agua|bebe pouc|ingest)"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:comer|alimenta)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*tosse"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "alzheimer"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao alta|hipertens"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "prostata|hpb"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "donepezila[^;]*(?:10|dez)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "losartana[^;]*(?:50|cinquenta)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "tansulosina"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "amitriptilina"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "infeccao"
+    },
+    {
+     "campo": "alergias",
+     "tem": "sulfa"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^82$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "quinze-idoso-queda-confuso#0",
+     "pares": "1 P: O que houve com o seu pai? R: Ele está confuso desde ontem à tarde.",
+     "saida": "pai | tem: confusão desde ontem à tarde | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#1",
+     "pares": "1 P: Confuso como? R: Trocando os nomes e vendo o bicho na parede.",
+     "saida": "paciente | tem: confusão; confunde nomes; vê bicho na parede | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#2",
+     "pares": "1 P: Teve febre? R: Trinta e sete e nove de noite.",
+     "saida": "paciente | tem: febre de 37,9 °C à noite | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#3",
+     "pares": "1 P: Está urinando bem? R: Urinando pouco e com cheiro forte.",
+     "saida": "paciente | tem: micção escassa; odor forte | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#4",
+     "pares": "1 P: Caiu ou bateu a cabeça? R: Não o caiu nem bateu a cabeça.",
+     "saida": "paciente | tem: confusão desde ontem à tarde | não tem: queda ou batida na cabeça"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#5",
+     "pares": "1 P: Está comendo? R: Comer ele come, mas quase não o bebe água.",
+     "saida": "paciente | tem: come; quase não bebe água | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#6",
+     "pares": "1 P: Tosse? R: Tosse não.",
+     "saida": "paciente | tem: - | não tem: tosse"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#7",
+     "pares": "1 P: Ele já é esquecido? R: Já tem Alzheimer há quatro anos, mas conhece a gente.",
+     "saida": "paciente | tem: confusão; Alzheimer há 4 anos | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#8",
+     "pares": "1 P: Tem outras doenças? R: Pressão alta e próstata aumentada.",
+     "saida": "paciente | tem: pressão alta; próstata aumentada | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#9",
+     "pares": "1 P: Quais remédios ele toma? R: Donepezila 10, losartana 50 e tansulosina.",
+     "saida": "paciente | tem: donepezila 10; losartana 50; tansulosina | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#10",
+     "pares": "1 P: Começou remédio novo? R: Começou a amitriptilina faz uma semana.",
+     "saida": "paciente | tem: amitriptilina, há cerca de 1 semana | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#11",
+     "pares": "1 P: Já teve infecção de urina? R: Teve duas vezes esse ano.",
+     "saida": "paciente | tem: infecção de urina duas vezes esse ano | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#12",
+     "pares": "1 P: Tem alergia? R: A sulfa.",
+     "saida": "paciente | tem: alergia a sulfa | não tem: -"
+    },
+    {
+     "id": "quinze-idoso-queda-confuso#13",
+     "pares": "1 P: Quantos anos ele tem? R: 82.",
+     "saida": "paciente | tem: 82 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "quinze-colica-menstrual",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "colica|dor"
+    },
+    {
+     "campo": "hda",
+     "tem": "barriga|abdom|pelv|ventre"
+    },
+    {
+     "campo": "hda",
+     "tem": "hoje"
+    },
+    {
+     "campo": "hda",
+     "tem": "menstru"
+    },
+    {
+     "campo": "hda",
+     "tem": "todo mes|mensal|meses"
+    },
+    {
+     "campo": "hda",
+     "tem": "pior"
+    },
+    {
+     "campo": "hda",
+     "tem": "pernas"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|[.] )(?:vai para as |dor nas )costas"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*corrimento"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "relac"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:3|tres) vezes"
+    },
+    {
+     "campo": "hda",
+     "tem": "mefenamico"
+    },
+    {
+     "campo": "hda",
+     "tem": "nao (?:passou|melhor)|sem (?:melhora|alivio)"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "(?:^|; )(?!nega)[^;]*(?:anticoncepcional|mefenamico)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "endometriose"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "familiar[^;]*endometriose"
+    },
+    {
+     "campo": "alergias",
+     "tem": "tramadol"
+    },
+    {
+     "campo": "alergias",
+     "tem": "vomit"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^29$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "quinze-colica-menstrual#0",
+     "pares": "1 P: Oi, tudo bem? O que está sentindo? R: Uma cólica muito forte embaixo da barriga.",
+     "saida": "paciente | tem: cólica forte embaixo da barriga | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#1",
+     "pares": "1 P: Desde quando? R: Começou hoje cedo, junto com a menstruação.",
+     "saida": "paciente | tem: desde o início da menstruação; hoje cedo | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#2",
+     "pares": "1 P: Todo mês é assim? R: Dói todo mês, mas hoje está pior.",
+     "saida": "paciente | tem: dores mensais; hoje pior | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#3",
+     "pares": "1 P: Vai para as costas? R: Desce para as pernas.",
+     "saida": "paciente | tem: cólica embaixo da barriga, desce para as pernas | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#4",
+     "pares": "1 P: Tem corrimento? R: Corrimento eu não o tenho.",
+     "saida": "paciente | tem: - | não tem: corrimento"
+    },
+    {
+     "id": "quinze-colica-menstrual#5",
+     "pares": "1 P: Febre? R: Também não.",
+     "saida": "paciente | tem: febre | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#6",
+     "pares": "1 P: Dor na relação? R: Sim, de uns meses para cá.",
+     "saida": "paciente | tem: dor há cerca de meses | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#7",
+     "pares": "1 P: Intestino solto? R: Hoje fui três vezes ao banheiro, meio mole.",
+     "saida": "paciente | tem: evacuação intestinal três vezes, consistência mole | não tem: intestino solto"
+    },
+    {
+     "id": "quinze-colica-menstrual#8",
+     "pares": "1 P: Já tomou alguma coisa? R: Tomei ácido mefenâmico e não o passou.",
+     "saida": "paciente | tem: ácido mefenâmico | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#9",
+     "pares": "1 P: Usa anticoncepcional? R: Não o uso, só camisinha.",
+     "saida": "paciente | tem: - | não tem: anticoncepcional"
+    },
+    {
+     "id": "quinze-colica-menstrual#10",
+     "pares": "1 P: Tem alguma doença? R: Endometriose, descobri ano passado.",
+     "saida": "paciente | tem: endometriose | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#11",
+     "pares": "1 P: Alguém na família tem isso? R: Minha irmã tem.",
+     "saida": "irmã | tem: cólica | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#12",
+     "pares": "1 P: Tem alergia a remédio? R: Tenho a Tramadol, me dá vômito.",
+     "saida": "paciente | tem: alergia ao tramadol; vômito | não tem: -"
+    },
+    {
+     "id": "quinze-colica-menstrual#13",
+     "pares": "1 P: Sua idade? R: 29.",
+     "saida": "paciente | tem: 29 anos | não tem: -"
+    }
+   ]
   }
  ]
 }

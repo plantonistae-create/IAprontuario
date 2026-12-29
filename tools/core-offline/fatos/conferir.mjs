@@ -286,6 +286,8 @@ function polaridadeUmPar(f,q,r,valor) {
     if (/\b(?:agua|liquido)\b/.test(tf) && /\b(?:soro|bebendo|tomando)\b/.test(tr)) return null;
     if (/\bou\b/.test(plano(q)) && !nega(r) && !/^(?:so|apenas|nada)\b/.test(tr)) return null;
     if (/\b(?:so|apenas) (?:no|na|quando|ao|depois)\b/.test(tr)) return null;
+    // Resposta descritiva, sem negação, não prova a ausência do que foi perguntado.
+    if (!nega(r) && !respostaNegativa(r) && !/^(?:so|apenas|nada)\b|\b(?:normal|normais|saudavel|bem|otim[oa]|tranquil[oa])\b/.test(tr)) return null;
     return 'nao';
   }
   if (valor === 'nao' && /\b(?:melhora|melhorou|alivio|aliviou)\b/.test(tf) && /\bnao (?:melhorou|aliviou|adiantou)\b/.test(tr)) return 'nao';
@@ -602,7 +604,9 @@ export function conferir(blocos, original) {
   const primeira = paresTodos.find(({r}) => r);
   const mae = dados.some(b => b.pares.some(p => p.papel === 'mae')) ||
     /\b(?:oi,? mae|sou (?:a )?mae|o que o bebe tem)\b/.test(plano(transcricao));
-  const acompanhante = mae || dados.some(b => b.pares.some(p => /^(?:pai|acompanhante)$/.test(p.papel))) ||
+  // "O que houve com o seu pai?": quem está sendo atendido é o pai, não um familiar.
+  const parenteAtendido = plano(primeira?.p || '').match(/\b(?:houve|aconteceu|acontecendo|foi|esta|sente|sentindo|tem) (?:com )?(?:o |a )?(?:seu |sua )(pai|mae|avo|marido|esposa|irmao|irma|tio|tia)\b(?! del[ea])/)?.[1] || '';
+  const acompanhante = mae || Boolean(parenteAtendido) || dados.some(b => b.pares.some(p => /^(?:pai|acompanhante)$/.test(p.papel))) ||
     /\b(?:oi,? (?:papai|pai|vovo|vo)|sou (?:o |a )?(?:pai|responsavel|acompanhante)|o que (?:ele|ela) tem|o que (?:esta )?acontecendo com (?:ela|ele))\b/.test(plano(transcricao));
   const bebeAtendido = /\bo que (?:o|a) (?:bebe|crianca)\b/.test(plano(primeira?.p || '')) ||
     mae && primeira?.papel !== 'paciente' && /\b(?:ela|ele|bebe|crianca|filh[oa])\b/.test(plano((primeira?.p || '')+' '+(primeira?.r || '')));
@@ -642,8 +646,9 @@ export function conferir(blocos, original) {
         if (s?.itens.length) rejeitar(s.linha,'Resposta a instrução médica sem relato de saúde.');
         continue;
       }
-      const proprioAcompanhante = /^(?:mae|pai|acompanhante)$/.test(papel) || !papel && acompanhante;
-      const parenteQ = tq.match(parentes)?.[1];
+      const proprioAcompanhante = /^(?:mae|pai|acompanhante)$/.test(papel) || (!papel || parenteAtendido) && acompanhante;
+      const parenteDaPergunta = tq.match(parentes)?.[1];
+      const parenteQ = parenteDaPergunta === parenteAtendido ? undefined : parenteDaPergunta;
       const parenteR = tr.match(parentes)?.[1] || tr.match(/\birma([oa]) del[ea]\b/)?.[0];
       const filhoAtendido = bebeAtendido && proprioAcompanhante && /^(?:bebe|filh[oa])$/.test(parenteR || '');
       const sujeito = normal(s?.sujeito || '');
@@ -693,7 +698,7 @@ export function conferir(blocos, original) {
       };
       const usoDeOutro = !proprioAcompanhante && !outro && /^(?:eu )?(?:tomei|usei|passei)\b/.test(tr) && parenteR && /\b(?:do meu|da minha)\b/.test(tr);
       const relatoPaciente = !outro && !autoRelato && (!parenteR || filhoAtendido || usoDeOutro) &&
-        (!sujeito || ['paciente','nada'].includes(sujeito) || bebeAtendido && /^(?:bebe|crianca|filho|filha)$/.test(sujeito));
+        (!sujeito || ['paciente','nada',parenteAtendido].includes(sujeito) || bebeAtendido && /^(?:bebe|crianca|filho|filha)$/.test(sujeito));
       const reacaoDita = reacaoDeclarada(r);
       if (!alergia.test(tq) && relatoPaciente && !incerteza.test(tr) &&
           !/\b(?:acho|talvez|parece)\b/.test(tr) && reacaoDita && reacaoAlergica.test(tr) && partes(r).length === 1) {

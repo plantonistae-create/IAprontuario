@@ -99,6 +99,10 @@ Object.assign(controle,{
   'catorze-tosse-crianca': [16, {hda:'grip',medicacoes:'(?:^|; )paracetamol'}],
   'catorze-dorcostas-peito': [22, {hda:'viagem|nega falta de ar',comorbidades:'trombose'}],
   'catorze-enxaqueca-tontura': [19, {hda:'nega[^.]*tontura'}],
+  'quinze-anemia': [19, {hda:'nega[^.]*(?:emagrec|falta de ar)'}],
+  'quinze-picada': [19, {hda:'nega[^.]*mancha',medicacoes:'loratadina'}],
+  'quinze-idoso-queda-confuso': [21, {antecedentes:'pai: confus'}],
+  'quinze-colica-menstrual': [17, {hda:'nega[^.]*intestino'}],
   'doze-panaricio': [14, {hda:'(?:^|[.] )febre',comorbidades:'(?:^|; )diabetes',alergias:'nega'}],
 });
 
@@ -115,9 +119,9 @@ function verificarOnze(id,d) {
   for (const [campo,lista] of Object.entries(minimos[id])) for (const re of lista) assert.match(normal(d[campo]),new RegExp(re,'i'),id+' '+campo);
 }
 
-test('45 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
+test('49 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
   const casos = ler('um-par');
-  assert.equal(casos.length,45);
+  assert.equal(casos.length,49);
   assert.deepEqual(new Set(casos.map(c => c.id)),new Set(Object.keys(controle)));
   let total=0, pontos=0;
   for (const c of casos) {
@@ -134,8 +138,8 @@ test('45 consultas, critérios originais, proibidos e provas de todas as frases 
     for (const [campo,re] of Object.entries(proibidos)) assert.doesNotMatch(normal(d[campo]),new RegExp(re,'i'),c.id+' '+campo);
     total+=c.esperado.length; pontos+=acertos;
   }
-  assert.equal(total,798);
-  assert.ok(pontos >= 778);
+  assert.equal(total,881);
+  assert.ok(pontos >= 862);
   console.log('Nova:',pontos+'/'+total);
 });
 
@@ -246,11 +250,12 @@ test('1. item inteiro sustentado conserva redação, polaridade e origem do mode
     ['Que horas começou?', 'Às duas da tarde.', 'início às 14h'],
     ['Tem dor ao andar?', 'Dor ao correr.', 'dor ao correr', 'dor ao andar'],
   ]);
-  for (const [fato, valor] of [['odinofagia','sim'],['início às 14h','sim'],['dor ao correr','sim'],['dor ao andar','nao']]) {
+  for (const [fato, valor] of [['odinofagia','sim'],['início às 14h','sim'],['dor ao correr','sim']]) {
     assert.ok(r.auditoria.fatos.some(f => f.fato === fato && f.valor === valor && f.origem === 'modelo'),fato);
   }
-  assert.match(hda(r),/Nega dor ao andar/i);
-  assert.equal(r.auditoria.descartes.length,0);
+  // "Dor ao correr" não nega a dor ao andar: a leitura do modelo é recusada.
+  assert.doesNotMatch(hda(r),/Nega/i);
+  assert.deepEqual(r.auditoria.descartes.map(d => d.linha),['dor ao andar']);
 });
 
 test('2. intervenções com prova explícita registram o motivo', () => {

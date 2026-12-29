@@ -116,3 +116,29 @@ test('redação de intensidade, tempo, vacinação e remédio usado para a queix
   assert.doesNotMatch(docs(r).hda,/remédio/i);
   assert.doesNotMatch(docs(r).medicacoes,/dor/i);
 });
+
+test('resposta descritiva não vira negativa do que foi perguntado', () => {
+  const r = gerar([
+    ['O que sente?','Fraqueza.','fraqueza'],
+    ['Perdeu peso?','Baixei quatro quilos.','perda de quatro quilos','perda de peso'],
+    ['Teve bolinhas no corpo?','Saíram no braço.','bolinhas no braço','bolinhas no corpo'],
+    ['Tem tosse?','Não.','-','tosse'],
+  ]);
+  assert.doesNotMatch(docs(r).hda,/nega[^.]*(?:peso|corpo)/i);
+  prova(r,'hda',/nega tosse/i,'Não.');
+});
+
+test('duas negativas com nem são registradas; "nem tive tempo" não vira sintoma', () => {
+  const r = gerar([['O que sente?','Dor na barriga.','dor na barriga'],['Vomitou?','Nem vomitei nem tive febre.','-','vômito']]);
+  assert.match(docs(r).hda,/nega[^.]*vômito/i); assert.match(docs(r).hda,/nega[^.]*febre/i);
+  const s = gerar([['O que sente?','Dor na barriga.','dor na barriga'],['Vomitou?','Nem vomitei nem tive tempo.','-','vômito']]);
+  assert.doesNotMatch(docs(s).hda,/tempo/i);
+});
+
+test('parente atendido é o paciente; pai dele continua sendo familiar', () => {
+  const montar = pares => prontuarioPorFatos(pares.map(([p,r,saida],i) => ({id:'p#'+i,pares:[{p,r,papel:'paciente'}],saida}))).resposta.result;
+  const mae = montar([['O que aconteceu com a sua mãe?','Ela está tonta desde cedo.','mãe | tem: tontura desde cedo | não tem: -']]);
+  assert.match(mae.hda,/tont/i); assert.doesNotMatch(mae.antecedentes,/mãe/i);
+  const avo = montar([['O que ele sente?','Dor na perna.','paciente | tem: dor na perna | não tem: -'],['E o pai dele, tem alguma doença?','O pai dele tem diabetes.','pai | tem: diabetes | não tem: -']]);
+  assert.doesNotMatch(avo.comorbidades,/diabetes/i);
+});
