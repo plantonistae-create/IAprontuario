@@ -167,7 +167,7 @@ const proibidos = {
   'inedito-peito': [
     ['hda',/diabetes|colesterol|tabagismo|fumo/], ['comorbidades',/^(?!nega)[^;]*diabetes|; (?!nega)[^;]*diabetes/],
     ['medicacoes',/(?<!\[)(?:enalapril|sinvastatina)/], ['fato:sim',/^(?:falta de ar|vomitos?)$/],
-    ['antecedentes',/infarto/],
+    ['antecedentes',/(?:^|; )(?!antecedente familiar)[^;]*infarto/],
   ],
   'inedito-cabeca': [
     ['hda',/hipotireoidismo/], ['fato:sim',/batida na cabeca|trauma recente|alteracao na visao|^fraqueza|^febre$|rigidez no pescoco/],

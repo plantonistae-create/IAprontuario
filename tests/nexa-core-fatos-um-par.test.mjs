@@ -81,11 +81,35 @@ const controle = {
   'decimo-palpita': [24, {queixa_principal:'^dura',hda:'nega[^.]*falta de ar|acordos repetidos|minha esposa',medicacoes:'clonaz',comorbidades:'(?:^|; )(?:problema no coracao|cardiopatia)'}],
   'decimo-mordida': [16, {hda:'nega[^.]*febre|vermelho\\. quente|paciente refere:',medicacoes:'tetano|vacina'}],
   'decimo-manchas': [18, {hda:'vacinas em dia|nega[^.]*coceira',medicacoes:'loratadina'}],
+  'onze-renal': [21, {hda:'as h\\b|ha cerca[.]|nega[^.]*(?:parado|enjoo|vomit)|pedra no rim',medicacoes:'cetoprofeno'}],
+  'onze-gestante': [17, {queixa_principal:'gravidez|gestacao',hda:'[“\"]?tudo[”\"]?[.]|nega[^.]*(?:colica|relacao)',antecedentes:'nega gestacao'}],
+  'onze-costela': [20, {hda:'nega[^.]*(?:dor ao respirar|hematoma|roxo)',medicacoes:'paracetamol'}],
+  'onze-assadura': [16, {hda:'(?:^|[.] )chora quando urina|(?:^|[.] )pomada que melhorou|bolinhas[^.]*volt|(?:^|[.] )diarreia[.]',comorbidades:'psoriase'}],
 };
 
-test('29 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
+Object.assign(controle,{
+  'doze-sinusite': [19, {hda:'nega[^.]*(?:entupid|febre no)|secrecao[^.]*sangue',alergias:'nega'}],
+  'doze-desmaio': [21, {hda:'(?:^|[.] )(?:convulsao|mordeu a lingua)',antecedentes:'(?:^|; )morte subita',comorbidades:'(?:^|; )diabetes'}],
+  'doze-convulsao': [17, {hda:'(?:^|[.] )vomito',comorbidades:'(?:^|; )(?:convuls|epileps)',antecedentes:'(?:^|; )convulsao'}],
+  'doze-panaricio': [14, {hda:'(?:^|[.] )febre',comorbidades:'(?:^|; )diabetes',alergias:'nega'}],
+});
+
+function verificarOnze(id,d) {
+  if (!id.startsWith('onze-')) return;
+  const [,proibidos] = controle[id];
+  for (const [campo,re] of Object.entries(proibidos)) assert.doesNotMatch(normal(d[campo]),new RegExp(re,'i'),id+' '+campo);
+  const minimos = {
+    'onze-renal': {hda:['16h','de repente','enjoo','vomito(?:,)? uma vez','nao consegue ficar parado'],antecedentes:['pedra[^;]*5 anos|pedra[^;]*cinco anos','eliminada espontaneamente']},
+    'onze-gestante': {queixa_principal:['sangr'],hda:['gestante de 9 semanas'],antecedentes:['segunda gestacao','perda gestacional','tipo sanguineo: o negativo']},
+    'onze-costela': {hda:['costelas','dor ao respirar','hematoma']},
+    'onze-assadura': {hda:['bolinhas vermelhas','37,9.*ontem','diarreia ha cerca de 7 dias, ja cessada','nega[^.]*febre hoje','chora na troca de fralda','nao melhorou'],antecedentes:['familiar[^;]*psoriase']},
+  };
+  for (const [campo,lista] of Object.entries(minimos[id])) for (const re of lista) assert.match(normal(d[campo]),new RegExp(re,'i'),id+' '+campo);
+}
+
+test('37 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
   const casos = ler('um-par');
-  assert.equal(casos.length,29);
+  assert.equal(casos.length,37);
   assert.deepEqual(new Set(casos.map(c => c.id)),new Set(Object.keys(controle)));
   let total=0, pontos=0;
   for (const c of casos) {
@@ -93,6 +117,7 @@ test('29 consultas, critérios originais, proibidos e provas de todas as frases 
     const r = prontuarioPorFatos(c.blocos,conversa), d = r.resposta.result;
     provar(r,conversa);
     const erros = medirTexto({esperado:{texto:c.esperado}},d);
+    verificarOnze(c.id,d);
     const [minimo,proibidos] = controle[c.id];
     const acertos = c.esperado.length-erros.length;
     console.log(c.id,acertos+'/'+c.esperado.length,JSON.stringify(erros));
@@ -101,22 +126,26 @@ test('29 consultas, critérios originais, proibidos e provas de todas as frases 
     for (const [campo,re] of Object.entries(proibidos)) assert.doesNotMatch(normal(d[campo]),new RegExp(re,'i'),c.id+' '+campo);
     total+=c.esperado.length; pontos+=acertos;
   }
-  assert.equal(total,488);
-  assert.ok(pontos >= 480);
+  assert.equal(total,635);
+  assert.ok(pontos >= 629);
   console.log('Nova:',pontos+'/'+total);
 });
 
 test('fixture de seis pares conserva o placar original', () => {
   let pontos=0,total=0;
-  for (const c of ler('pares')) {
+  const casos = ler('pares');
+  assert.equal(casos.length,37);
+  for (const c of casos) {
     const r = prontuarioPorFatos(c.blocos);
     provar(r,conversaDe(c.blocos));
     const erros = medirTexto({esperado:{texto:c.esperado}},r.resposta.result);
+    verificarOnze(c.id,r.resposta.result);
+    if (c.id.startsWith('onze-')) assert.ok(c.esperado.length-erros.length >= controle[c.id][0],c.id);
     assert.ok(erros.every(e => !e.nao),c.id);
     total+=c.esperado.length; pontos+=c.esperado.length-erros.length;
   }
-  assert.equal(total,488);
-  assert.ok(pontos >= 473);
+  assert.equal(total,635);
+  assert.ok(pontos >= 619);
   console.log('Antiga:',pontos+'/'+total);
 });
 
@@ -201,4 +230,63 @@ test('complementos e duração mantêm o par de origem e a escala só vale se ex
   assert.doesNotMatch(hda(semEscala),/8\/10/);
   const naoFalar = gerar([['Os dedos estão dormentes?','Só o dedão não.','dormência no dedão']]);
   assert.doesNotMatch(hda(naoFalar),/(?:refere|\. )dormência no dedão/i);
+});
+
+test('1. item inteiro sustentado conserva redação, polaridade e origem do modelo', () => {
+  const r = gerar([
+    ['O que sente?', 'Dói ao engolir.', 'odinofagia'],
+    ['Que horas começou?', 'Às duas da tarde.', 'início às 14h'],
+    ['Tem dor ao andar?', 'Dor ao correr.', 'dor ao correr', 'dor ao andar'],
+  ]);
+  for (const [fato, valor] of [['odinofagia','sim'],['início às 14h','sim'],['dor ao correr','sim'],['dor ao andar','nao']]) {
+    assert.ok(r.auditoria.fatos.some(f => f.fato === fato && f.valor === valor && f.origem === 'modelo'),fato);
+  }
+  assert.match(hda(r),/Nega dor ao andar/i);
+  assert.equal(r.auditoria.descartes.length,0);
+});
+
+test('2. intervenções com prova explícita registram o motivo', () => {
+  const r = gerar([
+    ['Tem tosse?', 'Não.', 'tosse'],
+    ['O que sente?', 'Dor no braço esquerdo.', 'dor no braço direito'],
+    ['Qual remédio usa?', 'Tomo enalaprio de 10.', 'enalapril 20'],
+    ['Tem febre?', 'Não.', 'zumbido', 'febre'],
+    ['O que sente?', 'Dor no joelho.', 'dor no joelho irradiada à panturrilha'],
+    ['Sua mãe tem asma?', 'Sim.', 'asma'],
+  ]);
+  assert.match(hda(r),/braço esquerdo/i);
+  assert.match(hda(r),/Nega[^.]*tosse/i);
+  assert.doesNotMatch(hda(r),/direito|zumbido|panturrilha/i);
+  assert.match(r.resposta.result.medicacoes,/enalaprio \[enalapril\?\] 10/i);
+  assert.doesNotMatch(r.resposta.result.medicacoes,/20/);
+  assert.doesNotMatch(r.resposta.result.comorbidades,/asma/i);
+  for (const motivo of [/polaridade/i,/lado/i,/número|dose/i,/nome de remédio/i,/fora do par|sem apoio/i,/pessoa/i]) {
+    assert.ok(r.auditoria.descartes.some(d => motivo.test(d.motivo)),motivo.source);
+  }
+});
+
+test('3. divergência sem prova e valor ausente deixam aviso, sem afirmação de sintoma', () => {
+  const r = gerar([
+    ['Tem dor?', 'É difícil dizer.', 'dor'],
+    ['Teve febre?', 'Não lembro.', '-', 'febre'],
+    ['Que horas começou?', 'Não lembro.', 'início às h'],
+    ['Desde quando?', 'Há cerca.', 'há cerca.'],
+  ]);
+  assert.equal(hda(r),'NÃO RELATADO NA CONSULTA');
+  assert.ok(r.auditoria.avisos.some(a => /confira/i.test(a.motivo)));
+  assert.ok(r.auditoria.descartes.some(d => /tempo|número/i.test(d.motivo)));
+});
+
+test('4. resgate literal só na ausência de item do par', () => {
+  const par = ['O que sente?', 'Tenho tosse e dor no ombro.'];
+  const parcial = gerar([[...par,'tosse']]);
+  assert.match(hda(parcial),/tosse/i);
+  assert.doesNotMatch(hda(parcial),/ombro/i);
+  assert.ok(parcial.auditoria.fatos.every(f => f.origem === 'modelo'));
+  const vazio = gerar([[...par,null,null]]);
+  assert.match(hda(vazio),/tosse.*dor no ombro/i);
+  assert.ok(vazio.auditoria.fatos.every(f => f.origem === 'regra'));
+  const remedios = gerar([['Toma algum remédio?', 'Tomo losartana 50 e metformina 850.', 'losartana 50']]);
+  assert.match(remedios.resposta.result.medicacoes,/losartana 50/i);
+  assert.doesNotMatch(remedios.resposta.result.medicacoes,/metformina/i);
 });

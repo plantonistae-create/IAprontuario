@@ -72,7 +72,8 @@ function buscar(texto, lexico, maximo = limite, aceitarSufixo = true) {
       const finalIncerto = melhor.dist > limiteNormal && melhor.finalLongo && melhor.dist <= 3.5;
       if (melhor.dist > limiteNormal && !finalIncerto) continue;
       if (melhor.dist > 0 && (conectores.has(partes[0]) || conectores.has(partes.at(-1))) &&
-          !(partes[0] === 'de' && partes.length === 2 && melhor.dist <= 0.4)) continue;
+          !(partes[0] === 'de' && partes.length === 2 && melhor.dist <= 0.4) &&
+          !(partes[0] === 'a' && partes.length === 2 && s.length >= 10 && melhor.dist <= 1 && melhor.nome.startsWith('a'))) continue;
       // Se a distância não separa os dois nomes, guarda só o ouvido.
       // Um prefixo longo pode separar nomes quando o concorrente só
       // compartilha o começo curto. A distância continua limitando a busca.

@@ -248,3 +248,20 @@ test('auditoria offline de fatos conserva a resposta corrigida e a anterior na s
   frase.provas.splice(1,1);
   assert.equal(validateFactsOfflineAudit(recuperado).ok,false);
 });
+
+test('auditoria offline de fatos registra a leitura aceita e intervenção com a prova do par', async () => {
+  const { prontuarioPorFatos } = await import('../../tools/core-offline/fatos/montar.mjs');
+  const { validateFactsOfflineAudit } = await import('../../core/schemas/radar-record.mjs');
+  const blocos = [
+    {id:'inventado#0',pares:[{p:'Que horas começou?',r:'Às duas da tarde.',papel:'paciente'}],saida:'paciente | tem: início às 14h | não tem: -'},
+    {id:'inventado#1',pares:[{p:'Teve tosse?',r:'Não.',papel:'paciente'}],saida:'paciente | tem: tosse | não tem: -'},
+  ];
+  const audit = JSON.parse(JSON.stringify(prontuarioPorFatos(blocos).auditoria));
+  assert.equal(validateFactsOfflineAudit(audit).ok,true);
+  assert.ok(audit.fatos.some(f => f.fato === 'início às 14h' && f.origem === 'modelo' && f.provas.includes('Às duas da tarde.')));
+  assert.ok(audit.fatos.some(f => f.fato === 'tosse' && f.valor === 'nao' && f.origem === 'regra' && f.provas.includes('Não.')));
+  assert.ok(audit.descartes.some(d => d.pedaco === 'inventado#1' && d.linha === 'tosse' && /polaridade/i.test(d.motivo)));
+  assert.equal(audit.elegivel_avaliacao,false);
+  assert.equal(audit.elegivel_treino,false);
+  assert.equal(audit.confirmado_pelo_medico,false);
+});

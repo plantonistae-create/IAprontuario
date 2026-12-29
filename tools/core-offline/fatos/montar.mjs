@@ -68,17 +68,16 @@ function detalhe(f) {
     t = t.replace(/\b(dor [\p{L}]+) queimação\b/iu,'$1 em queimação').replace(/\bnao o passou\b|\bnão o passou\b/gi,'não passou').replace(/^Fez uso de de\b/i,'Tomou de');
     t = t.replace(/\bperdeu três quilos e dois meses\b/gi,'perdeu três quilos em dois meses').replace(/\b(d[ao]) minh[ao] (mãe|pai|esposa|marido|irmã|irmão)\b/gi,'$1 $2').replace(/\b(d[ao]) meu (pai|marido|irmão)\b/gi,'$1 $2');
     if (/\b(?:0|zero) a (?:10|dez)\b/.test(normal((f.pergunta || '')+' '+f.trecho))) t = t.replace(/\bdor de (\d+)(?![\d/])/i,(_,n) => +n <= 10 ? 'dor '+n+'/10' : 'dor de '+n);
-    t = t.replace(/^ilíquida$/i,'líquida').replace(/^xixi normal$/i,'controle urinário preservado')
+    t = t.replace(/^lateja$/i,'latejante').replace(/^não conseguindo\b/i,'não consegue').replace(/^ilíquida$/i,'líquida').replace(/^xixi normal$/i,'controle urinário preservado')
       .replace(/^incomoda luz e barulho$/i,'incômodo com luz e barulho').replace(/^escorrendo de nariz$/i,'coriza')
       .replace(/^reclamação do ouvido/i,'queixa no ouvido').replace(/^vômitos uma vez$/i,'vômito uma vez')
       .replace(/^mais quiet([oa]), mas responde$/i,'está mais quiet$1, mas responde')
       .replace(/\bontem e carregando\b/i,'ontem, ao carregar');
     t = t.replace(/\b(?:faz|há|já são|já tem)\s+([\p{L}\d ]+?)\s+(dias?|horas?|minutos?|semanas?|mes(?:es)?|anos?)\b/giu, m => duracao(m) || m);
   }
-  if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/^torceu o pé/i,'torção do pé').replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^vomitou\b/i, 'vômitos').replace(/^(?:eu )?torci\b/i, 'torção de').replace(/^torção de o\b/i, 'torção do').replace(/lado esquerda/g, 'lado esquerdo');
-  if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/^vômitos uma vez$/i,'vômito uma vez');
+  if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/^torceu o pé/i,'torção do pé').replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^vomitou\b/i, /^vomitou uma vez$/i.test(t) ? 'vômito' : 'vômitos').replace(/^(?:eu )?torci\b/i, 'torção de').replace(/^torção de o\b/i, 'torção do').replace(/lado esquerda/g, 'lado esquerdo');
   if (f.tipo === 'sintoma' && f.valor === 'sim' && f.origem === 'modelo') t = t.replace(/\bcomeçou\b/gi, 'com início').replace(/\bcom fala muito\b/gi, 'ao falar bastante').replace(/\bcólica piora\b/gi, 'cólica com piora').replace(/\bevacuação líquida\b/gi, 'fezes líquidas');
-  if (f.valor === 'nao') return t.replace(/^nega\s+/i, '').replace(/^bateu a cabeça/i,'batida na cabeça').replace(/^fumo$|^fumar?$|^fuma\b.*/i,'tabagismo')
+  if (f.valor === 'nao') return t.replace(/\benchimento\b/gi,'inchaço').replace(/^chora quando urina$/i,'choro ao urinar').replace(/^pomada que melhorou$/i,'melhora com a pomada').replace(/^nega\s+/i, '').replace(/^bateu a cabeça/i,'batida na cabeça').replace(/^fumo$|^fumar?$|^fuma\b.*/i,'tabagismo')
     .replace(/^vomit(?:ar|ou)$/i,'vômitos').replace(/^já teve isso antes$/i,'episódio semelhante anterior');
   if (f.tipo === 'sintoma' && /^(?:vai|irradia) até\b/i.test(f.trecho)) t = t.replace(/\blocalizada na\b/i, 'até a').replace(/\blocalizada no\b/i, 'até o');
   if (f.tipo === 'passado') {
@@ -91,6 +90,9 @@ function detalhe(f) {
     const h = prova.match(horario)?.[0];
     if (h && !horario.test(t)) t += ', ' + h;
   }
+  if (f.tipo === 'alergia') t = t.replace(/^(?:sim,?\s+)?tenho,?\s+(?:a|ao|[àa]s?)?\s*(?=\p{L}{3})/iu,'');
+  if (f.tipo === 'familia') t = t.replace(/^(mae|irmao|irma|avo):/i,(_,p) => ({mae:'mãe',irmao:'irmão',irma:'irmã',avo:'avô ou avó'}[p.toLowerCase()])+':');
+  if (f.tipo === 'sintoma') t = t.replace(/^ralo n([ao])\b/i,'escoriação n$1').replace(/^debateu ou mordida na língua$/i,'abalos ou mordedura de língua');
   if (['remedio','alergia'].includes(f.tipo)) t = t.replace(/^de\s+(?=\p{L})/iu,'');
   if (['remedio','alergia'].includes(f.tipo)) return marcarNomes(t, /^(?:sim|isso|exatamente|correto)[.! ]*$/i.test(f.trecho) ? [f.trecho,f.pergunta || ''] : [f.trecho]);
   if (/^coração dispara do nada$/i.test(t)) return 'palpitações de início súbito';
@@ -165,7 +167,7 @@ export function montar(conferencia) {
   const negativos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'nao');
   if (positivos.length) {
     const candidatos = fatos.filter(f => f.tipo === 'sintoma' && f.valor === 'sim' && !conferencia.tratamentos.has(f.id) &&
-      !conferencia.tempos.has(f.id) && !conferencia.falasIncertas.has(f.id) && queixa(f) &&
+      !conferencia.tempos.has(f.id) && !conferencia.falasIncertas.has(f.id) && queixa(f) && !/^gestante|^gravidez|^gestação/i.test(queixa(f)) &&
       !/^(?:desde quando|ha quanto tempo|faz quanto tempo|quanto tempo dura|quantas vezes)/i.test(normal(f.pergunta || '')));
     const primeiro = candidatos[0];
     const posicao = f => {
@@ -183,7 +185,7 @@ export function montar(conferencia) {
         const anterior = frases.find(a => a.campo === 'hda' && a.fatos.includes(alvo));
         if (anterior) {
           const texto = anterior.texto.replace(/\.$/,'');
-          const detalhe = ', '+minuscula(f.fato);
+          const detalhe = (/^(?:\d+|uma?|duas?|tr[eê]s) vez(?:es)?$/i.test(f.fato) ? ' ' : ', ')+minuscula(f.fato);
           const efeito = /,? e (?:a febre )?baixou$/i;
           anexar(anterior,conferencia.tratamentos.has(alvo) && efeito.test(texto) ?
             texto.replace(efeito,detalhe+(/febre/i.test(fatos.find(a => a.id === alvo)?.pergunta || '') ? ', com redução da febre' : ', e baixou'))+'.' : texto+detalhe+'.',[f]);
@@ -217,6 +219,7 @@ export function montar(conferencia) {
         anterior = frases.find(a => a.campo === 'hda' && /\bfebre\b/i.test(a.texto)) || anterior;
         t = t.replace(/^febre de /i,'temperatura de ');
       }
+      if (/^comecou quando.*sangramento/.test(pergunta)) anterior = frases.find(a => a.campo === 'hda' && /sangramento/i.test(a.texto)) || anterior;
       if (/^onde comecou/.test(pergunta) && /^início na /i.test(t)) anterior = frases.find(a => a.campo === 'hda') || anterior;
       const anteriorFato = fatos.find(a => a.id === anterior?.fatos.at(-1));
       const mesmoPar = anteriorFato?.pedaco === f.pedaco && anteriorFato.linha === f.linha;
@@ -226,7 +229,7 @@ export function montar(conferencia) {
         let base = anterior.texto.replace(/\.$/,'');
         // Complementos de uma pergunta com escala ou de tempo não repetem
         // o nome da queixa. A frase mantém as provas dos dois pares.
-        if (/^na mão (?:direita|esquerda)$/i.test(t) && /\bmão$/i.test(base)) base += ' '+t.split(' ').at(-1);
+        if (/^(?:na )?mão (?:direita|esquerda)$/i.test(t) && /\bmão$/i.test(base)) base += ' '+t.split(' ').at(-1);
         else if (/^ambos os lados$/i.test(t)) base += ' em ambos os lados';
         else if (/^fim da tarde$/i.test(t)) base += ', no fim da tarde';
         else if (/^dura /i.test(t)) base += ', com duração '+t.replace(/^dura /i,'de ');
@@ -283,7 +286,13 @@ export function montar(conferencia) {
     if (new Set(dados.map(f => f.fato)).size === 1) incluir(campo, dados[0].fato, dados);
     else if (dados.length) avisos.push({ motivo: 'Informações diferentes. Confira ' + tipo + '.', fatos: dados.map(f => f.id) });
   }
-  for (const f of fatos.filter(f => f.tipo === 'familia')) avisos.push({ motivo: 'História familiar: ' + detalhe(f), fatos: [f.id], provas: f.provas });
+  for (const f of fatos.filter(f => f.tipo === 'familia')) {
+    // Doença de parente consanguíneo entra identificada; contato doente em casa segue só como aviso.
+    const parente = /^(?:m[aã]e|pai|irm[aã]o?|av[oôó](?: ou avó)?|ti[oa]|filh[oa]|acompanhante):/i.test(f.fato);
+    const herdada = /\b(?:infart|enfart|diabet|pressao alta|hipertens|derrame|avc|cancer|asma|convuls|epileps|morte subita|trombose|lupus|psoriase|enxaqueca|tireoid|glaucoma|cardiopat|problema (?:no coracao|de rim)|doenca renal)/.test(normal(f.fato));
+    if (f.valor === 'sim' && parente && herdada) incluir('antecedentes','Antecedente familiar ('+detalhe(f)+')',[f]);
+    else avisos.push({ motivo: 'História familiar: ' + detalhe(f), fatos: [f.id], provas: f.provas });
+  }
   for (const campo of CAMPOS) {
     const partes = frases.filter(f => f.campo === campo);
     if (partes.length) cru[campo] = partes.map(f => f.texto).join(campo === 'hda' ? ' ' : '; ');

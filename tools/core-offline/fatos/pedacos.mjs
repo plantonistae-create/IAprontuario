@@ -50,6 +50,11 @@ export function repararPares(pares) {
         /\bou\b/.test(normal(a.p)) && /\b(?:ou )?n[aã]o\?$/i.test(b.p) && /\bsim[.! ]*$/i.test(b.r) && normal(a.p).includes(normal(b.p).replace(/\s+(?:ou )?nao\?$/,'')) && normal(a.p).includes(normal(b.r).replace(/\s+sim[.! ]*$/,'')) ||
         !b.r && c?.p && /^(?:comeu|bebeu|usou|tomou) alguma coisa/i.test(a.p) &&
         /^(?:comeu|bebeu|usou|tomou) (?!algum|alguma|o qu[eê])[^?]+\?$/i.test(b.p) && /\b(?:pela primeira vez|ontem|no domingo|na segunda|na ter[cç]a|na quarta|na quinta|na sexta|no s[aá]bado)\b/i.test(b.p));
+    // Uma resposta de tipo sanguíneo pode ter sido pontuada como pergunta.
+    const sangue = (a,b) => a && !a.r && /tipo (?:de sangue|sangu[ií]neo)/i.test(a.p) &&
+      b && !b.r && !b.papel && !b[explicita] && /^(?:ou?|a|b|ab) (?:positivo|negativo)\?$/i.test(b.p);
+    if (sangue(par,seguinte)) return {...par,p:''};
+    if (sangue(anterior,par)) return marcar(par,{p:anterior.p,r:par.p});
     if (resposta(par,seguinte,pares[i+2])) return {...par,p:''};
     if (resposta(anterior,par,seguinte)) return marcar(par,{p:anterior.p,r:[par.p,par.r].filter(Boolean).join(' ')});
     return par;
@@ -99,7 +104,7 @@ export function semQueixa(item, par, queixa) {
 }
 
 // A linha de um par só vem sem número: coloca no formato das demais.
-export function saidaUmPar(saida, par, queixa) {
+export function saidaUmPar(saida, par, queixa, rejeitar = () => {}) {
   const linha = saida.replace(/<think>[\s\S]*?<\/think>/g,'').split(/\r?\n/).map(l => l.trim()).filter(Boolean)[0] || '';
   const campos = linha.replace(/^1\s*\|\s*/,'').split('|').map(s => s.trim());
   if (!linha) return '';
@@ -108,7 +113,11 @@ export function saidaUmPar(saida, par, queixa) {
   return ['1',campos[0],...campos.slice(1).map(c => {
     const m = c.match(/^([^:]+):\s*(.*)$/);
     if (!m) return c;
-    const itens = m[2].split(';').map(t => semQueixa(t.trim(),par,queixa)).filter(Boolean);
+    const itens = m[2].split(';').map(t => {
+      const limpo = semQueixa(t.trim(),par,queixa);
+      if (limpo !== t.trim()) rejeitar(t.trim(),'Assunto fora do par: repetição da queixa.');
+      return limpo;
+    }).filter(Boolean);
     return m[1]+': '+(itens.join('; ') || '-');
   })].join(' | ');
 }
