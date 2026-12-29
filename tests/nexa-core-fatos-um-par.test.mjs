@@ -95,6 +95,10 @@ Object.assign(controle,{
   'treze-queimadura': [17, {hda:'(?:^|[.] )ha cerca de 3 anos|(?:^|[.] )queimadura no rosto',medicacoes:'carbamazepina'}],
   'treze-dente': [16, {hda:'enxofre|(?:^|[.] )olho inchado',alergias:'amoxicilina'}],
   'treze-zoster': [18, {hda:'nega[^.]*catapora|neta',antecedentes:'nega[^;]*catapora'}],
+  'catorze-joelho': [21, {hda:'(?:^|[.] )trav',medicacoes:'proxeno'}],
+  'catorze-tosse-crianca': [16, {hda:'grip',medicacoes:'(?:^|; )paracetamol'}],
+  'catorze-dorcostas-peito': [22, {hda:'viagem|nega falta de ar',comorbidades:'trombose'}],
+  'catorze-enxaqueca-tontura': [19, {hda:'nega[^.]*tontura'}],
   'doze-panaricio': [14, {hda:'(?:^|[.] )febre',comorbidades:'(?:^|; )diabetes',alergias:'nega'}],
 });
 
@@ -111,9 +115,9 @@ function verificarOnze(id,d) {
   for (const [campo,lista] of Object.entries(minimos[id])) for (const re of lista) assert.match(normal(d[campo]),new RegExp(re,'i'),id+' '+campo);
 }
 
-test('41 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
+test('45 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
   const casos = ler('um-par');
-  assert.equal(casos.length,41);
+  assert.equal(casos.length,45);
   assert.deepEqual(new Set(casos.map(c => c.id)),new Set(Object.keys(controle)));
   let total=0, pontos=0;
   for (const c of casos) {
@@ -130,15 +134,15 @@ test('41 consultas, critérios originais, proibidos e provas de todas as frases 
     for (const [campo,re] of Object.entries(proibidos)) assert.doesNotMatch(normal(d[campo]),new RegExp(re,'i'),c.id+' '+campo);
     total+=c.esperado.length; pontos+=acertos;
   }
-  assert.equal(total,716);
-  assert.ok(pontos >= 700);
+  assert.equal(total,798);
+  assert.ok(pontos >= 778);
   console.log('Nova:',pontos+'/'+total);
 });
 
 test('fixture de seis pares conserva o placar original', () => {
   let pontos=0,total=0;
   const casos = ler('pares');
-  assert.equal(casos.length,41);
+  assert.equal(casos.length,45);
   for (const c of casos) {
     const r = prontuarioPorFatos(c.blocos);
     provar(r,conversaDe(c.blocos));
@@ -148,8 +152,8 @@ test('fixture de seis pares conserva o placar original', () => {
     assert.ok(erros.every(e => !e.nao),c.id);
     total+=c.esperado.length; pontos+=c.esperado.length-erros.length;
   }
-  assert.equal(total,716);
-  assert.ok(pontos >= 685);
+  assert.equal(total,798);
+  assert.ok(pontos >= 757);
   console.log('Antiga:',pontos+'/'+total);
 });
 
@@ -305,4 +309,13 @@ test('"Tive quando era criança" confirma; outra doença ou sintoma na resposta 
   const dose = um('Toma o quê?','Duzentos, duas vezes por dia.','paciente | tem: 200 mg, duas vezes por dia | não tem: -');
   assert.match(dose.resposta.result.medicacoes,/^\[nome não ouvido\] Duzentos, duas vezes por dia/);
   assert.match(um('Última crise foi quando?','Faz uns 3 anos.','paciente | tem: há cerca de 3 anos | não tem: -').resposta.result.antecedentes,/última crise há cerca de 3 anos/i);
+});
+
+test('o pai que conta não vira paciente nem familiar; pergunta com duas opções não nega a que ficou sem resposta', () => {
+  const um = (p,r,saida,papel) => prontuarioPorFatos([{id:'x#0',pares:[{p,r,papel}],saida}]);
+  const pai = um('Oi, pai. O que ela tem?','Ela está com uma tosse de cachorro desde a madrugada.','pai | tem: tosse de cachorro desde a madrugada | não tem: -','pai');
+  assert.match(hda(pai),/tosse de cachorro/);
+  const viagem = um('Fez viagem longa ou ficou parada?','Fiquei de cama 10 dias.','paciente | tem: imobilizado por 10 dias | não tem: viagem longa','paciente');
+  assert.match(hda(viagem),/imobilizado por 10 dias/i);
+  assert.doesNotMatch(hda(viagem),/viagem/);
 });

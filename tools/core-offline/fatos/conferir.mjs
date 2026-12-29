@@ -203,7 +203,7 @@ function semProva(f,q,r) {
     !equivalentes.some(a => a[2].test(plano(w)) || normal(a[1]).split(' ').includes(normal(w))) &&
     !numeros(w).length &&
     !(/^(?:interrompid[oa]|suspens[oa])$/.test(normal(w)) && suspenso.test(plano(r))) &&
-    !(/^(?:uso|usou)$/.test(normal(w)) && /\bus[oa]\b/.test(plano(fonte))));
+    !(/^(?:uso|usou)$/.test(normal(w)) && /\b(?:us[oa]|pinguei|pingou|taca|copo)\b/.test(plano(fonte))));
 }
 // Equivalências usadas só para conferir a prova de um item.
 const equivalencias = [
@@ -265,6 +265,8 @@ const equivalencias = [
   [/\b(?:estufad[oa]|incha[cç]o|inchad[oa]|distens[aã]o|distendid[oa])\b/gi,'inchado'],
   [/\b(?:abdominal|abd[oô]men|barriga)\b/gi,'barriga'],
   [/\bgraus?\b/gi,''],
+  [/\b(?:aplica[cç][aã]o|coloquei|colocou|colocar)\b/gi,'colocar'],
+  [/\b(?:imobilizad[oa]|imobiliza[cç][aã]o|acamad[oa]|de cama)\b/gi,'acamado'],
 ];
 function provaClinica(t) {
   for (const [re,texto] of equivalencias) t = t.replace(re,texto);
@@ -312,6 +314,7 @@ function polaridadeUmPar(f,q,r,valor) {
     if (/\banti inflamatorio\b/.test(tf) && /\b(?:diclofenaco|ibuprofeno|cetoprofeno|naproxeno)\b/.test(tr) && !nega(r)) return 'sim';
     if (/\b(?:doenca|remedio|medicacao|problema de saude)\b/.test(tf) && !nega(r)) return null;
     if (/\b(?:agua|liquido)\b/.test(tf) && /\b(?:soro|bebendo|tomando)\b/.test(tr)) return null;
+    if (/\bou\b/.test(plano(q)) && !nega(r) && !/^(?:so|apenas|nada)\b/.test(tr)) return null;
     if (/\b(?:so|apenas) (?:no|na|quando|ao|depois)\b/.test(tr)) return null;
     return 'nao';
   }
@@ -938,7 +941,7 @@ export function conferir(blocos, original) {
           const enumerado = anterior && /^\s*(?:,?\s*e|,|com|\+)\s*$/i.test(r.slice(anterior.fim,d.inicio));
           const t = plano(d.texto);
           if (/\b(?:para (?:a |o )?(?:vizinh\w*|outr\w*|meu|minha)|receit\w*|recomend\w*|pretendo|vou tomar|vou usar)\b/.test(t)) continue;
-          if (!d.exato && !((perguntaRemedio || proprioAcompanhante && /\bdei\b/.test(t)) && (d.sugestoes.length || d.proximos?.length)) || incerteza.test(t) ||
+          if (!d.exato && !((perguntaRemedio || /\btomei\b/.test(t) && d.sugestoes.length === 1 || proprioAcompanhante && /\bdei\b/.test(t)) && (d.sugestoes.length || d.proximos?.length)) || incerteza.test(t) ||
               /\b(?:nao|nunca|nem|sem) (?:o )?(?:tomei|tomou|usei|usou|tomo|toma|uso|usa|dei|deu)\b/.test(t) ||
               /\b(?:alerg\w*|me deu|me da|me causou)\b/.test(t)) continue;
           const passado = /\b(?:tomei|tomou|usei|usou|passei|tomava|usava)\b/.test(t) || /^tomou (?:alguma coisa|algo)\b/.test(tq) && /\bontem\b/.test(t) || enumerado && anterior.passado ||
@@ -1340,7 +1343,7 @@ export function conferir(blocos, original) {
           continue;
         }
         const doOutro = outro || autoRelato && !(valor === 'nao' && respostaNegativa(r) && (doenca.test(tq) || alergia.test(tq) || remedio.test(tq))) ||
-          sujeito && !['paciente','nada'].includes(sujeito) && !(papel === 'paciente' && /\b(?:eu|tenho|sinto|estou|tomo|uso)\b/.test(tr)) && !(bebeAtendido && /^(?:bebe|crianca|filho|filha)$/.test(sujeito));
+          sujeito && !['paciente','nada'].includes(sujeito) && !(proprioAcompanhante && /^(?:pai|mae|acompanhante)$/.test(sujeito) && !parenteR && /^(?:el[ea]|meu filho|minha filha)\b/.test(tr)) && !(papel === 'paciente' && /\b(?:eu|tenho|sinto|estou|tomo|uso)\b/.test(tr)) && !(bebeAtendido && /^(?:bebe|crianca|filho|filha)$/.test(sujeito));
         if (doOutro) {
           const texto = aparar(f,q,r,aviso,tipo);
           const v = polaridade(f,q,r,valor);

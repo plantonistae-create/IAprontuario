@@ -6211,6 +6211,657 @@
      "saida": "nada | tem: - | não tem: -"
     }
    ]
+  },
+  {
+   "id": "catorze-joelho",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "joelho"
+    },
+    {
+     "campo": "hda",
+     "tem": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "inch|edema"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|dois) dias|sabado"
+    },
+    {
+     "campo": "hda",
+     "tem": "gir|torc|entorse|pe preso"
+    },
+    {
+     "campo": "hda",
+     "tem": "estal"
+    },
+    {
+     "campo": "hda",
+     "tem": "manc"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*trav|nao trava"
+    },
+    {
+     "campo": "hda",
+     "tem": "solto|instab|frouxo"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "gelo"
+    },
+    {
+     "campo": "hda",
+     "tem": "naproxeno"
+    },
+    {
+     "campo": "hda",
+     "tem": "alivi|melhor"
+    },
+    {
+     "campo": "hda",
+     "nao": "joelho esquerdo"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "menisco"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "2020"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "rinite"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "naproxeno"
+    },
+    {
+     "campo": "alergias",
+     "tem": "dipirona"
+    },
+    {
+     "campo": "alergias",
+     "tem": "rosto"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "(?:6|seis) meses"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^35$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "catorze-joelho#0",
+     "pares": "1 P: Boa tarde, qual o problema? R: Meu joelho direito inchou depois do futebol.",
+     "saida": "paciente | tem: inchaço no joelho direito após futebol | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#1",
+     "pares": "1 P: Quando foi o jogo? R: Foi no sábado, faz dois dias.",
+     "saida": "paciente | tem: há cerca de 2 dias; sábado | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#2",
+     "pares": "1 P: Como machucou? R: Girei o corpo com o pé preso no chão.",
+     "saida": "paciente | tem: corpo girado com o pé preso no chão | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#3",
+     "pares": "1 P: Ouvi o estalo? R: Ouvi um estalo na hora.",
+     "saida": "paciente | tem: estalo na hora | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#4",
+     "pares": "1 P: Consegue pisar? R: Piso mancando.",
+     "saida": "paciente | tem: dificuldade para pisar; andar com manca | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#5",
+     "pares": "1 P: O joelho trava? R: Trava não, mas parece solto.",
+     "saida": "paciente | tem: joelho direito solto | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#6",
+     "pares": "1 P: Teve febre? R: Febre não.",
+     "saida": "paciente | tem: - | não tem: febre"
+    },
+    {
+     "id": "catorze-joelho#7",
+     "pares": "1 P: Já machucou esse joelho antes? R: Esse nunca, o esquerdo eu operei do menisco em 2020.",
+     "saida": "paciente | tem: joelho direito inchado; joelho esquerdo com histórico de menisco operado em 2020 | não tem: lesão recente no joelho direito"
+    },
+    {
+     "id": "catorze-joelho#8",
+     "pares": "1 P: O que fez para melhorar? R: Coloquei gelo e tomei na Proxeno, aliviou um pouco.",
+     "saida": "paciente | tem: uso de proxeno; aplicação de gelo | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#9",
+     "pares": "1 P: Tem algum problema de saúde? R: Só rinite.",
+     "saida": "paciente | tem: rinite | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#10",
+     "pares": "1 P: Remédio de uso contínuo? R: Nenhum.",
+     "saida": "paciente | tem: - | não tem: remédio de uso contínuo"
+    },
+    {
+     "id": "catorze-joelho#11",
+     "pares": "1 P: Tem alergia a alguma coisa? R: Tenho adipirona, incha o rosto.",
+     "saida": "paciente | tem: alergia à adipirona, incha o rosto | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#12",
+     "pares": "1 P: Fuma? R: Parei faz seis meses.",
+     "saida": "paciente | tem: fumou; parou há 6 meses | não tem: -"
+    },
+    {
+     "id": "catorze-joelho#13",
+     "pares": "1 P: Idade? R: Trinta e cinco.",
+     "saida": "paciente | tem: 35 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "catorze-tosse-crianca",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "tosse"
+    },
+    {
+     "campo": "hda",
+     "tem": "^(?:pai|acompanhante) refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "madrugada"
+    },
+    {
+     "campo": "hda",
+     "tem": "rouc"
+    },
+    {
+     "campo": "hda",
+     "tem": "barulho|estridor"
+    },
+    {
+     "campo": "hda",
+     "tem": "chor"
+    },
+    {
+     "campo": "hda",
+     "tem": "38"
+    },
+    {
+     "campo": "hda",
+     "tem": "beb|liquid"
+    },
+    {
+     "campo": "hda",
+     "tem": "come[^.]*pouco|comendo pouco|apetite|aliment"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*engasg"
+    },
+    {
+     "campo": "hda",
+     "tem": "nariz|coriza|secrecao nasal"
+    },
+    {
+     "campo": "hda",
+     "tem": "paracetamol[^.]*(?:18|dezoito)"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "paracetamol"
+    },
+    {
+     "campo": "hda",
+     "nao": "grip"
+    },
+    {
+     "campo": "alergias",
+     "tem": "corante"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^2"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "catorze-tosse-crianca#0",
+     "pares": "1 P: Oi, pai. O que ela tem? R: Ela está com uma tosse de cachorro desde a madrugada.",
+     "saida": "pai | tem: tosse de cachorro desde a madrugada | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#1",
+     "pares": "1 P: A voz mudou? R: Ficou rouca.",
+     "saida": "paciente | tem: voz rouca | não tem: voz mudada"
+    },
+    {
+     "id": "catorze-tosse-crianca#2",
+     "pares": "1 P: Faz barulho para puxar o ar? R: Faz um barulho quando chora.",
+     "saida": "paciente | tem: tosse com barulho ao choro | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#3",
+     "pares": "1 P: Teve febre? R: Teve 38 ontem.",
+     "saida": "paciente | tem: febre de 38 ontem | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#4",
+     "pares": "1 P: Está bebendo líquido? R: Está bebendo, mas comendo pouco.",
+     "saida": "paciente | tem: bebendo | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#5",
+     "pares": "1 P: Vomitou? R: Não vomitou.",
+     "saida": "paciente | tem: tosse | não tem: vômito"
+    },
+    {
+     "id": "catorze-tosse-crianca#6",
+     "pares": "1 P: Engasgou com alguma coisa? R: Que eu tenha visto, não.",
+     "saida": "paciente | tem: tosse de cachorro desde a madrugada | não tem: engasgo"
+    },
+    {
+     "id": "catorze-tosse-crianca#7",
+     "pares": "1 P: Nariz escogendo? R: Desde quinta.",
+     "saida": "paciente | tem: escorrendo do nariz desde quinta | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#8",
+     "pares": "1 P: Deu algum remédio? R: Dei só paracetamol, 18 gotas.",
+     "saida": "paciente | tem: paracetamol 18 gotas | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#9",
+     "pares": "1 P: Já teve isso antes? R: É a primeira vez.",
+     "saida": "paciente | tem: tosse de cachorro, desde madrugada | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#10",
+     "pares": "1 P: Ela tem alguma doença? R: Nasceu com sopro no coração, já fechou.",
+     "saida": "paciente | tem: sopro no coração, já fechou | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#11",
+     "pares": "1 P: Toma remédio todo dia? R: Não toma.",
+     "saida": "paciente | tem: tosse de cachorro desde a madrugada | não tem: remédio todo dia"
+    },
+    {
+     "id": "catorze-tosse-crianca#12",
+     "pares": "1 P: Alguma alergia? R: Corante vermelho.",
+     "saida": "paciente | tem: alergia a corante vermelho | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#13",
+     "pares": "1 P: Alguém doente em casa? R: A mãe dela está gripada.",
+     "saida": "nada | tem: - | não tem: -"
+    },
+    {
+     "id": "catorze-tosse-crianca#14",
+     "pares": "1 P: Quantos anos? R: Dois anos e meio.",
+     "saida": "paciente | tem: 2 anos e meio | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "catorze-dorcostas-peito",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "peito|torac"
+    },
+    {
+     "campo": "hda",
+     "tem": "pontada|dor"
+    },
+    {
+     "campo": "hda",
+     "tem": "respir"
+    },
+    {
+     "campo": "hda",
+     "tem": "madrugada"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "falta de ar|dispneia"
+    },
+    {
+     "campo": "hda",
+     "tem": "escada|esforc"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:falta de ar|(?<!sangue na )tosse(?! com sangue))"
+    },
+    {
+     "campo": "hda",
+     "tem": "tosse"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*sangue|sem sangue"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:10|dez) dias"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "utero|histerectomia"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "(?:2|duas) semanas"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "lupus"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao alta|hipertens"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "hidroxicloroquina[^;]*(?:400|quatrocentos)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "losartana[^;]*(?:50|cinquenta)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "prednisona[^;]*(?:5|cinco)"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "trombose"
+    },
+    {
+     "campo": "antecedentes",
+     "nao": "(?:^|; )(?!nega|antecedente familiar)[^;]*trombose"
+    },
+    {
+     "campo": "alergias",
+     "tem": "contraste|iod"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "(?:^|; )(?!nega)[^;]*hormonio"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^48$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "catorze-dorcostas-peito#0",
+     "pares": "1 P: Me conta o que houve. R: Senti uma apontada no peito quando respiro.",
+     "saida": "paciente | tem: apontada no peito ao respirar | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#1",
+     "pares": "1 P: Começou quando? R: Começou hoje de madrugada.",
+     "saida": "paciente | tem: hoje de madrugada | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#2",
+     "pares": "1 P: Fica em que lugar? R: Embaixo do peito esquerdo.",
+     "saida": "paciente | tem: embaixo do peito esquerdo | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#3",
+     "pares": "1 P: Vai para algum lugar? R: Não vai para lugar nenhum.",
+     "saida": "paciente | tem: não vai para lugar nenhum | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#4",
+     "pares": "1 P: Falta de ar? R: Um pouco, quando subo a escada.",
+     "saida": "paciente | tem: falta de ar ao subir escada | não tem: falta de ar em repouso"
+    },
+    {
+     "id": "catorze-dorcostas-peito#5",
+     "pares": "1 P: Tosse com sangue? R: Tosse eu tenho, sangue não.",
+     "saida": "paciente | tem: tosse | não tem: sangue na tosse"
+    },
+    {
+     "id": "catorze-dorcostas-peito#6",
+     "pares": "1 P: Perna inchada? R: Nenhuma das duas.",
+     "saida": "paciente | tem: - | não tem: perna inchada"
+    },
+    {
+     "id": "catorze-dorcostas-peito#7",
+     "pares": "1 P: Fez viagem longa ou ficou parada? R: Fiquei de cama 10 dias por causa de uma cirurgia.",
+     "saida": "paciente | tem: imobilizado por 10 dias | não tem: viagem longa"
+    },
+    {
+     "id": "catorze-dorcostas-peito#8",
+     "pares": "1 P: Qual cirurgia? R: Tirei o útero há duas semanas.",
+     "saida": "paciente | tem: cirurgia de retirada de útero há 2 semanas | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#9",
+     "pares": "1 P: Tem alguma doença? R: Tenho lúpus e pressão alta.",
+     "saida": "paciente | tem: lúpus; pressão alta | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#10",
+     "pares": "1 P: O que toma? R: Hidroxicloroquina 400, losartana 50 e predinizona 5.",
+     "saida": "paciente | tem: hidroxicloroquina 400; losartana 50; predinizona 5 | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#11",
+     "pares": "1 P: Alguém na família teve trombose? R: Minha irmã teve na perna.",
+     "saida": "avó | tem: trombose na perna | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#12",
+     "pares": "1 P: Tem alergia a remédio? R: Tenho a contraste iodado.",
+     "saida": "paciente | tem: alergia a contraste iodado | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#13",
+     "pares": "1 P: Usa hormônio? R: Já usei, não o uso mais.",
+     "saida": "paciente | tem: uso passado de hormônio | não tem: -"
+    },
+    {
+     "id": "catorze-dorcostas-peito#14",
+     "pares": "1 P: Quantos anos você tem? R: 48.",
+     "saida": "paciente | tem: 48 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "catorze-enxaqueca-tontura",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "ouvid|audic|zumb"
+    },
+    {
+     "campo": "hda",
+     "tem": "zumb"
+    },
+    {
+     "campo": "hda",
+     "tem": "audic|surd|ouvir"
+    },
+    {
+     "campo": "hda",
+     "tem": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|dois) dias|anteontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "rodando|tontura|vertig"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*tontura"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*dor"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:secrec|saiu)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:pancada|barulho|trauma)"
+    },
+    {
+     "campo": "hda",
+     "tem": "resfriad"
+    },
+    {
+     "campo": "hda",
+     "tem": "gota"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "diabet"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "triglicer"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "gliclazida[^;]*(?:30|trinta)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "fenofibrato[^;]*(?:200|duzentos)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "catarata"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "vinho|alcool"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^73$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "catorze-enxaqueca-tontura#0",
+     "pares": "1 P: Olá, o que trouxe o senhor? R: Meu ouvido está zumbindo e perdi a audição de um lado.",
+     "saida": "paciente | tem: zumbido no ouvido; perda de audição de um lado | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#1",
+     "pares": "1 P: Qual lado? R: Do lado direito.",
+     "saida": "paciente | tem: zumbido no ouvido direito; perda de audição no ouvido direito | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#2",
+     "pares": "1 P: Desde quando? R: Acordei assim anteontem.",
+     "saida": "paciente | tem: há cerca de 2 dias | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#3",
+     "pares": "1 P: Sente tontura? R: Sinto tudo rodando.",
+     "saida": "paciente | tem: tontura | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#4",
+     "pares": "1 P: Dor no ouvido? R: Dor não o sinto.",
+     "saida": "paciente | tem: zumbido; perda de audição de um lado | não tem: dor no ouvido"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#5",
+     "pares": "1 P: Saiu secreção? R: Não o saiu nada.",
+     "saida": "paciente | tem: zumbido; perda de audição de um lado | não tem: secreção"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#6",
+     "pares": "1 P: Levou alguma pancada ou barulho forte? R: Nem pancada nem barulho.",
+     "saida": "paciente | tem: - | não tem: pancada; barulho forte"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#7",
+     "pares": "1 P: Resfriou recentemente? R: Tive um resfriado semana passada.",
+     "saida": "paciente | tem: resfriado semana passada | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#8",
+     "pares": "1 P: Usou cotonete ou gota? R: Pinguei uma gota da farmácia, não o sei o nome.",
+     "saida": "paciente | tem: uso de gota da farmácia | não tem: cotonete"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#9",
+     "pares": "1 P: Tem doença crônica? R: Diabetes e triglicerídeo alto.",
+     "saida": "paciente | tem: diabetes; triglicerídeo alto | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#10",
+     "pares": "1 P: Quais remédios? R: Gliclazida 30 e fenofibrato 200.",
+     "saida": "paciente | tem: gliclazida 30; fenofibrato 200 | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#11",
+     "pares": "1 P: Tem alergia? R: Alergia não o tenho.",
+     "saida": "paciente | tem: zumbido no ouvido; perda de audição de um lado | não tem: alergia"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#12",
+     "pares": "1 P: Já operou alguma coisa? R: Operei à vista de catarata.",
+     "saida": "paciente | tem: catarata operada | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#13",
+     "pares": "1 P: Bebe? R: Uma taça de vinho no domingo.",
+     "saida": "paciente | tem: uso de vinho no domingo | não tem: -"
+    },
+    {
+     "id": "catorze-enxaqueca-tontura#14",
+     "pares": "1 P: Quantos anos? R: 73.",
+     "saida": "nada | tem: - | não tem: -"
+    }
+   ]
   }
  ]
 }
