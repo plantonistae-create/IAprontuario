@@ -216,6 +216,8 @@ export function montar(conferencia) {
       if (/^grudado ao acordar$/i.test(t) && /\bolho\b/.test(normal(f.trecho))) t = 'olho grudado ao acordar';
       if (/^brincando$/i.test(t)) t = 'está brincando';
       if (/^manca$/i.test(t)) t = 'caminha mancando';
+      // Medida sem febre é escrita como temperatura, sem interpretar.
+      t = t.replace(/^febre de (3[56](?:,\d)?|37(?:,[0-4])?)(?![\d,])/i,'temperatura de $1');
       if (/^ouvido normal$/i.test(t) && /\bouco bem\b/.test(normal(f.trecho))) t = 'audição preservada';
       if (/^parou$/i.test(t) && /\bparou quando eu apertei\b/.test(normal(f.trecho))) t = 'parou com compressão';
       const texto = i === 0 ? minuscula(t) : t[0].toUpperCase()+t.slice(1);

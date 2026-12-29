@@ -7492,6 +7492,596 @@
      "saida": "paciente | tem: 29 anos | não tem: -"
     }
    ]
+  },
+  {
+   "id": "dezesseis-calculo",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "dor"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "costas|lombar"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:4|quatro)"
+    },
+    {
+     "campo": "hda",
+     "tem": "virilha"
+    },
+    {
+     "campo": "hda",
+     "tem": "onda|colica"
+    },
+    {
+     "campo": "hda",
+     "tem": "posicao"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:ard|disuria|urinar)"
+    },
+    {
+     "campo": "hda",
+     "tem": "rosad|hematuria"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|[.] )febre(?! ausente)"
+    },
+    {
+     "campo": "hda",
+     "tem": "vomit|vomito"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*vomit"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "pedra|calculo"
+    },
+    {
+     "campo": "hda",
+     "tem": "dipirona"
+    },
+    {
+     "campo": "hda",
+     "tem": "hioscina"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "dipirona|hioscina"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "gota"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "alopurinol[^;]*(?:300|trezentos)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^38$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "dezesseis-calculo#0",
+     "pares": "1 P: Boa noite, o que houve? R: Uma dor horrível no lado esquerdo das costas.",
+     "saida": "paciente | tem: dor intensa no lado esquerdo das costas | não tem: -"
+    },
+    {
+     "id": "dezesseis-calculo#1",
+     "pares": "1 P: Começou quando? R: Acordei com ela às quatro da manhã. A dor caminha. Desce para a virilha. Vai e volta. Vem e onda e não acho posição.",
+     "saida": "paciente | tem: começou às 4h; dor no lado esquerdo das costas; caminha; desce para a virilha; vem e onda; não acha posição | não tem: -"
+    },
+    {
+     "id": "dezesseis-calculo#2",
+     "pares": "1 P: Arde para urinar? R: Arder não arde.",
+     "saida": "paciente | tem: dor no lado esquerdo das costas | não tem: ardência para urinar"
+    },
+    {
+     "id": "dezesseis-calculo#3",
+     "pares": "1 P: Mudou a cor da urina? R: Ficou rosada.",
+     "saida": "paciente | tem: urina rosada | não tem: -"
+    },
+    {
+     "id": "dezesseis-calculo#4",
+     "pares": "1 P: Teve febre? R: Medi trinta e seis e meio.",
+     "saida": "paciente | tem: febre de 36,5 °C | não tem: -"
+    },
+    {
+     "id": "dezesseis-calculo#5",
+     "pares": "1 P: Vomitou? R: Duas vezes no caminho.",
+     "saida": "paciente | tem: vômito duas vezes | não tem: -"
+    },
+    {
+     "id": "dezesseis-calculo#6",
+     "pares": "1 P: Já teve pedra no rim? R: Tive uma e dois mil e vinte.",
+     "saida": "paciente | tem: pedra no rim; data 2020 | não tem: -"
+    },
+    {
+     "id": "dezesseis-calculo#7",
+     "pares": "1 P: Tomou álcool? R: Tomei dipirona e iocina, aliviou pouco.",
+     "saida": "paciente | tem: dipirona e iocina | não tem: álcool"
+    },
+    {
+     "id": "dezesseis-calculo#8",
+     "pares": "1 P: Tem alguma doença? R: Gota.",
+     "saida": "paciente | tem: gota | não tem: -"
+    },
+    {
+     "id": "dezesseis-calculo#9",
+     "pares": "1 P: Usa remédio todo dia? R: Alopurinol trezentos.",
+     "saida": "paciente | tem: alopurinol 300 | não tem: -"
+    },
+    {
+     "id": "dezesseis-calculo#10",
+     "pares": "1 P: Alergia? R: Alergia eu não o tenho.",
+     "saida": "paciente | tem: - | não tem: alergia"
+    },
+    {
+     "id": "dezesseis-calculo#11",
+     "pares": "1 P: Que idade o senhor tem? R: Trinta e oito",
+     "saida": "nada"
+    }
+   ]
+  },
+  {
+   "id": "dezesseis-bronquiolite",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "chia|sibil|cans"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:3|tres) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "ontem"
+    },
+    {
+     "campo": "hda",
+     "tem": "38[.,]2"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:mama|mamada)[^.]*menos|menos|reduz"
+    },
+    {
+     "campo": "hda",
+     "tem": "respirar"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|duas) fraldas"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:rox|cianose)"
+    },
+    {
+     "campo": "hda",
+     "tem": "tosse seca"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*tosse"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "34|trinta e quatro"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "uti|internad|internac"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "vitamina"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "vacina"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "tabag|fuma"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "nao": "^4$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "dezesseis-bronquiolite#0",
+     "pares": "1 P: O que o bebê tem? R: Está com o peito chiando e cansado.",
+     "saida": "paciente | tem: peito chiando; cansaço | não tem: -"
+    },
+    {
+     "id": "dezesseis-bronquiolite#1",
+     "pares": "1 P: Desde que dia? R: O nariz escorre há três dias, o chiado começou ontem.",
+     "saida": "paciente | tem: nariz escorrendo há 3 dias; chiado ontem | não tem: -"
+    },
+    {
+     "id": "dezesseis-bronquiolite#2",
+     "pares": "1 P: Teve febre? R: Trinta e oito e dois ontem à noite.",
+     "saida": "paciente | tem: febre de 38,2 °C ontem à noite | não tem: -"
+    },
+    {
+     "id": "dezesseis-bronquiolite#3",
+     "pares": "1 P: Está mamando? R: Mama menos e para para respirar.",
+     "saida": "paciente | tem: cansaço; chiado no peito | não tem: mamar"
+    },
+    {
+     "id": "dezesseis-bronquiolite#4",
+     "pares": "1 P: Mole a fralda? R: Só duas fraldas hoje.",
+     "saida": "paciente | tem: duas fraldas hoje | não tem: mole a fralda"
+    },
+    {
+     "id": "dezesseis-bronquiolite#5",
+     "pares": "1 P: Ficou roxo? R: Roxo não ficou.",
+     "saida": "paciente | tem: - | não tem: roxo"
+    },
+    {
+     "id": "dezesseis-bronquiolite#6",
+     "pares": "1 P: Tosse? R: Tosse seca, pior de noite.",
+     "saida": "paciente | tem: tosse seca, pior de noite | não tem: -"
+    },
+    {
+     "id": "dezesseis-bronquiolite#7",
+     "pares": "1 P: Alguém em casa gripado? R: O irmão está gripado.",
+     "saida": "paciente | tem: irmão gripado | não tem: -"
+    },
+    {
+     "id": "dezesseis-bronquiolite#8",
+     "pares": "1 P: Nasceu no tempo? R: Nasceu de trinta e quatro semanas.",
+     "saida": "paciente | tem: 34 semanas | não tem: -"
+    },
+    {
+     "id": "dezesseis-bronquiolite#9",
+     "pares": "1 P: Ficou internado? R: Ficou quinze dias na UTI.",
+     "saida": "paciente | tem: internado na UTI por 15 dias | não tem: -"
+    },
+    {
+     "id": "dezesseis-bronquiolite#10",
+     "pares": "1 P: Toma remédio? R: Só vitamina D.",
+     "saida": "paciente | tem: vitamina D | não tem: -"
+    },
+    {
+     "id": "dezesseis-bronquiolite#11",
+     "pares": "1 P: As vacinas estão em dia? R: Falta a de quatro meses.",
+     "saida": "paciente | tem: vacina de 4 meses atrasada | não tem: vacinas em dia"
+    },
+    {
+     "id": "dezesseis-bronquiolite#12",
+     "pares": "1 P: Alguém fuma em casa? R: O pai fuma.",
+     "saida": "paciente | tem: - | não tem: fumante em casa"
+    },
+    {
+     "id": "dezesseis-bronquiolite#13",
+     "pares": "1 P: Alergia a alguma coisa? R: Que eu saiba, não.",
+     "saida": "paciente | tem: - | não tem: alergia"
+    },
+    {
+     "id": "dezesseis-bronquiolite#14",
+     "pares": "1 P: Quantos meses? R: Quatro meses.",
+     "saida": "paciente | tem: há cerca de 4 meses | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "dezesseis-ansiedade",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "peito|aperto|torac"
+    },
+    {
+     "campo": "hda",
+     "tem": "formig"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:40|quarenta) min"
+    },
+    {
+     "campo": "hda",
+     "tem": "briga|trabalho"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*braco"
+    },
+    {
+     "campo": "hda",
+     "tem": "suando|sudorese|suor"
+    },
+    {
+     "campo": "hda",
+     "tem": "trem"
+    },
+    {
+     "campo": "hda",
+     "tem": "ar nao entra|falta de ar|dispneia"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*falta de ar"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:desmai|sincope)"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:4|quatro) horas"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "hipotireo"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "levotiroxina[^;]*(?:75|setenta)"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "(?:^|; )sertralina(?![^;]*(?:interromp|parou|parad|suspen))"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "nega[^;]*(?:tabag|fum)"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "vinho|alcool"
+    },
+    {
+     "campo": "alergias",
+     "tem": "ibuprofeno"
+    },
+    {
+     "campo": "alergias",
+     "tem": "olho"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^33$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "dezesseis-ansiedade#0",
+     "pares": "1 P: O que está sentindo? R: Meu peito aperta e a mão o formiga.",
+     "saida": "paciente | tem: aperto no peito; formigamento na mão | não tem: -"
+    },
+    {
+     "id": "dezesseis-ansiedade#1",
+     "pares": "1 P: Há quanto tempo? R: Uns 40 minutos, depois de uma briga no trabalho.",
+     "saida": "paciente | tem: há cerca de 40 minutos; após briga no trabalho | não tem: -"
+    },
+    {
+     "id": "dezesseis-ansiedade#2",
+     "pares": "1 P: Adol vai para o braço? R: Para o braço não o vai.",
+     "saida": "paciente | tem: aperto no peito; formigamento na mão | não tem: formigamento no braço"
+    },
+    {
+     "id": "dezesseis-ansiedade#3",
+     "pares": "1 P: Está suando? R: Suando frio e tremendo.",
+     "saida": "paciente | tem: suor frio; tremor | não tem: -"
+    },
+    {
+     "id": "dezesseis-ansiedade#4",
+     "pares": "1 P: Falta de ar? R: Parece que o ar não o entra.",
+     "saida": "paciente | tem: falta de ar; dificuldade respiratória | não tem: -"
+    },
+    {
+     "id": "dezesseis-ansiedade#5",
+     "pares": "1 P: Já teve isso antes? R: Tive uma crise igual no mês passado.",
+     "saida": "paciente | tem: crise semelhante no mês passado | não tem: -"
+    },
+    {
+     "id": "dezesseis-ansiedade#6",
+     "pares": "1 P: Desmaiou? R: Não o desmaiei.",
+     "saida": "paciente | tem: aperto no peito; formigamento na mão | não tem: desmaio"
+    },
+    {
+     "id": "dezesseis-ansiedade#7",
+     "pares": "1 P: Dorme bem? R: Durmo umas 4 horas por noite.",
+     "saida": "paciente | tem: sono de 4 horas por noite | não tem: -"
+    },
+    {
+     "id": "dezesseis-ansiedade#8",
+     "pares": "1 P: Tem algum problema de saúde? R: Só a tireoide, hipotireoidismo.",
+     "saida": "paciente | tem: hipotireoidismo | não tem: problema de saúde"
+    },
+    {
+     "id": "dezesseis-ansiedade#9",
+     "pares": "1 P: Toma o quê? R: Levou tiroxina de 75 e parei a sertralina por conta própria.",
+     "saida": "paciente | tem: levotiroxina 75; interrompeu sertralina | não tem: -"
+    },
+    {
+     "id": "dezesseis-ansiedade#10",
+     "pares": "1 P: Bebe ou fuma? R: Não o fumo e bebo vinho no fim de semana.",
+     "saida": "paciente | tem: bebe vinho no fim de semana | não tem: fumo"
+    },
+    {
+     "id": "dezesseis-ansiedade#11",
+     "pares": "1 P: Pode estar grávida? R: Tenho dil.",
+     "saida": "paciente | tem: dil | não tem: gravidez"
+    },
+    {
+     "id": "dezesseis-ansiedade#12",
+     "pares": "1 P: E há remédio? R: Tenho a ibuprofeno. Incha o olho.",
+     "saida": "paciente | tem: ibuprofeno; incha olho | não tem: -"
+    },
+    {
+     "id": "dezesseis-ansiedade#13",
+     "pares": "1 P: Quantos anos tem? R: 33.",
+     "saida": "nada | tem: 33 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "dezesseis-furunculo",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "caroco|nodul|axila"
+    },
+    {
+     "campo": "hda",
+     "tem": "axila direita"
+    },
+    {
+     "campo": "hda",
+     "tem": "latej"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:6|seis) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "pus|secrecao"
+    },
+    {
+     "campo": "hda",
+     "tem": "sangue"
+    },
+    {
+     "campo": "hda",
+     "tem": "calafrio"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*(?:febre|calafrio)"
+    },
+    {
+     "campo": "hda",
+     "tem": "levant[^.]*d[oó]i|dor ao"
+    },
+    {
+     "campo": "hda",
+     "tem": "ictiol|pomada"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*antibiotico"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "diabetes"
+    },
+    {
+     "campo": "comorbidades",
+     "nao": "(?:^|; )(?!nega)[^;]*pressao alta"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "metformina[^;]*(?:850|oitocentos)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "metformina[^;]*(?:2|duas) vezes"
+    },
+    {
+     "campo": "alergias",
+     "tem": "penicilina"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^55$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "dezesseis-furunculo#0",
+     "pares": "1 P:  R: Fala para mim o que aconteceu. Nasceu um caroço na axila direita e está latejando.",
+     "saida": "paciente | tem: caroço na axila direita; latejar | não tem: -"
+    },
+    {
+     "id": "dezesseis-furunculo#1",
+     "pares": "1 P: Faz quanto tempo? R: Faz seis dias.",
+     "saida": "paciente | tem: há cerca de 6 dias | não tem: -"
+    },
+    {
+     "id": "dezesseis-furunculo#2",
+     "pares": "1 P: Saiu alguma coisa? R: Estourou hoje e saiu o pus com sangue.",
+     "saida": "paciente | tem: pus com sangue | não tem: caroço na axila direita"
+    },
+    {
+     "id": "dezesseis-furunculo#3",
+     "pares": "1 P: Febre ou calafrio? R: Tive calafrio, febre não o medi.",
+     "saida": "paciente | tem: calafrio | não tem: febre"
+    },
+    {
+     "id": "dezesseis-furunculo#4",
+     "pares": "1 P: Já teve outro igual? R: É o terceiro esse ano.",
+     "saida": "paciente | tem: caroço na axila direita, latejando; terceiro ocorrido esse ano | não tem: -"
+    },
+    {
+     "id": "dezesseis-furunculo#5",
+     "pares": "1 P: Levanta o braço? R: Levanto, mas dói.",
+     "saida": "paciente | tem: dor ao levantar o braço | não tem: -"
+    },
+    {
+     "id": "dezesseis-furunculo#6",
+     "pares": "1 P: Passou alguma coisa? R: Minha tia mandou passar pomada de Iptio.",
+     "saida": "nada | tem: pomada de iptio | não tem: caroço na axila direita; latejamento"
+    },
+    {
+     "id": "dezesseis-furunculo#7",
+     "pares": "1 P: Tomou antibiótico? R: Antibiótico ainda não.",
+     "saida": "paciente | tem: caroço na axila direita, latejando | não tem: antibiótico"
+    },
+    {
+     "id": "dezesseis-furunculo#8",
+     "pares": "1 P: Tem diabetes? R: Descobri mês passado.",
+     "saida": "paciente | tem: diabetes, descoberta há cerca de 1 mês | não tem: -"
+    },
+    {
+     "id": "dezesseis-furunculo#9",
+     "pares": "1 P: Já está tratando? R: Metformina 850, duas vezes ao dia.",
+     "saida": "paciente | tem: metformina 850, duas vezes ao dia | não tem: -"
+    },
+    {
+     "id": "dezesseis-furunculo#10",
+     "pares": "1 P: Pressão alta? R: Pressão boa.",
+     "saida": "paciente | tem: pressão arterial normal | não tem: pressão alta"
+    },
+    {
+     "id": "dezesseis-furunculo#11",
+     "pares": "1 P: Alergia a remédio? R: A penicilina.",
+     "saida": "paciente | tem: alergia à penicilina | não tem: -"
+    },
+    {
+     "id": "dezesseis-furunculo#12",
+     "pares": "1 P: Sua idade? R: 55.",
+     "saida": "nada | tem: 55 anos | não tem: -"
+    }
+   ]
   }
  ]
 }

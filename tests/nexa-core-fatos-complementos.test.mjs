@@ -142,3 +142,20 @@ test('parente atendido é o paciente; pai dele continua sendo familiar', () => {
   const avo = montar([['O que ele sente?','Dor na perna.','paciente | tem: dor na perna | não tem: -'],['E o pai dele, tem alguma doença?','O pai dele tem diabetes.','pai | tem: diabetes | não tem: -']]);
   assert.doesNotMatch(avo.comorbidades,/diabetes/i);
 });
+
+test('alergia dita com pergunta mal ouvida, medida sem febre e remédio de uso diário', () => {
+  const r = gerar([
+    ['O que sente?','Dor no pé.','dor no pé'],
+    ['E há remédio?','Tenho a dipirona, coceira no corpo.','dipirona; coceira'],
+    ['Teve febre?','Deu trinta e seis e oito.','febre de 36,8 °C'],
+    ['Já está tratando?','Enalapril dez, duas vezes ao dia.','enalapril 10, duas vezes ao dia'],
+  ]);
+  assert.match(docs(r).alergias,/dipirona/i); assert.doesNotMatch(docs(r).medicacoes,/dipirona/i);
+  aviso(r,/confira a alergia/i,'Tenho a dipirona, coceira no corpo.');
+  assert.doesNotMatch(docs(r).hda,/febre de 36/i);
+  assert.match(docs(r).medicacoes,/enalapril 10/i);
+  const uso = gerar([['O que sente?','Dor no pé.','dor no pé'],['Tomou algo?','Tomei a dipirona e deu coceira.','dipirona']]);
+  assert.doesNotMatch(docs(uso).hda,/nega/i);
+  const febre = gerar([['O que sente?','Febre.','febre'],['Quanto deu a febre?','Trinta e oito e meio.','febre de 38,5 °C']]);
+  assert.match(docs(febre).hda,/38,5/);
+});

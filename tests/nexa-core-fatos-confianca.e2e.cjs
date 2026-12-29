@@ -37,7 +37,7 @@ const { spawnSync } = require('node:child_process');
         {campo:'hda',tem:'odinofagia'},
         {campo:'hda',tem:'14h'},
         {campo:'hda',tem:'dor ao correr'},
-        {campo:'hda',tem:'nega[^.]*dor ao andar'},
+        {campo:'hda',nao:'nega[^.]*dor ao andar'},
         {campo:'hda',tem:'nega[^.]*tosse'},
         {campo:'hda',tem:'azia'},
         {campo:'hda',nao:'febre|ombro|tudo|as h\\b'},

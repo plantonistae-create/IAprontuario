@@ -103,6 +103,10 @@ Object.assign(controle,{
   'quinze-picada': [19, {hda:'nega[^.]*mancha',medicacoes:'loratadina'}],
   'quinze-idoso-queda-confuso': [21, {antecedentes:'pai: confus'}],
   'quinze-colica-menstrual': [17, {hda:'nega[^.]*intestino'}],
+  'dezesseis-calculo': [19, {hda:'febre de 36'}],
+  'dezesseis-bronquiolite': [16, {hda:'nega[^.]*mama'}],
+  'dezesseis-ansiedade': [16, {medicacoes:'ibuprofeno'}],
+  'dezesseis-furunculo': [16, {hda:'metformina'}],
   'doze-panaricio': [14, {hda:'(?:^|[.] )febre',comorbidades:'(?:^|; )diabetes',alergias:'nega'}],
 });
 
@@ -119,9 +123,9 @@ function verificarOnze(id,d) {
   for (const [campo,lista] of Object.entries(minimos[id])) for (const re of lista) assert.match(normal(d[campo]),new RegExp(re,'i'),id+' '+campo);
 }
 
-test('49 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
+test('53 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
   const casos = ler('um-par');
-  assert.equal(casos.length,49);
+  assert.equal(casos.length,53);
   assert.deepEqual(new Set(casos.map(c => c.id)),new Set(Object.keys(controle)));
   let total=0, pontos=0;
   for (const c of casos) {
@@ -138,8 +142,8 @@ test('49 consultas, critérios originais, proibidos e provas de todas as frases 
     for (const [campo,re] of Object.entries(proibidos)) assert.doesNotMatch(normal(d[campo]),new RegExp(re,'i'),c.id+' '+campo);
     total+=c.esperado.length; pontos+=acertos;
   }
-  assert.equal(total,881);
-  assert.ok(pontos >= 862);
+  assert.equal(total,954);
+  assert.ok(pontos >= 930);
   console.log('Nova:',pontos+'/'+total);
 });
 

@@ -139,6 +139,8 @@ const variasQueixas = t => alvo(t).filter(([tipo]) => tipo === 'sintoma').length
 // sem depender de uma lista de sintomas.
 const vazias = new Set('com que para por uma uns umas dos das nos nas pelo pela esta estou estava tem tenho teve tive ele ela eles seu sua meu minha isso esse essa mais muito pouco quando desde dia dias hoje ontem lado algum alguma alguem alguma coisa vez vezes nao sem sim nenhum nenhuma'.split(' '));
 export const radicais = t => new Set(plano(t).split(/[^a-z]+/).filter(w => w.length > 2 && !vazias.has(w)).map(w => w.slice(0,4)));
+// Avisa só quando o que faltou pesa tanto quanto o que já foi escrito.
+const faltaMais = (t,fatos) => { const escritos = radicais(fatos.map(f => f.fato).join(' ')), ditos = [...radicais(t)]; return ditos.length > 0 && ditos.filter(w => !escritos.has(w)).length*2 >= ditos.length; };
 const compartilha = (a,b) => { const rb = radicais(b); return [...radicais(a)].some(w => rb.has(w)); };
 
 // Só considera correção quando há alvo comum e versões incompatíveis.
@@ -287,7 +289,7 @@ function polaridadeUmPar(f,q,r,valor) {
     if (/\bou\b/.test(plano(q)) && !nega(r) && !/^(?:so|apenas|nada)\b/.test(tr)) return null;
     if (/\b(?:so|apenas) (?:no|na|quando|ao|depois)\b/.test(tr)) return null;
     // Resposta descritiva, sem negação, não prova a ausência do que foi perguntado.
-    if (!nega(r) && !respostaNegativa(r) && !/^(?:so|apenas|nada)\b|\b(?:normal|normais|saudavel|bem|otim[oa]|tranquil[oa])\b/.test(tr)) return null;
+    if (!nega(r) && !respostaNegativa(r) && !/^(?:so|apenas|nada)\b|\b(?:normal|normais|saudavel|bem|boa|bom|otim[oa]|tranquil[oa])\b/.test(tr)) return null;
     return 'nao';
   }
   if (valor === 'nao' && /\b(?:melhora|melhorou|alivio|aliviou)\b/.test(tf) && /\bnao (?:melhorou|aliviou|adiantou)\b/.test(tr)) return 'nao';
@@ -366,6 +368,8 @@ function tipoDe(f,q,r) {
   if (habito.test(t) || /\b(?:vacina\w*|tetano|cafe)\b/.test(t)) return 'passado';
   if (perguntaExame(t) || passado.test(t) || passado.test(texto) && /\b(?:intern\w*|nasceu|prematur\w*)\b/.test(fato) || /\bja teve .*antes\b/.test(t)) return 'passado';
   if (remedio.test(t) || perguntaNomeRemedio(q) && nomes(f).length || /\b(?:dei|tomei|uso|usei|tomo|passei)\b/.test(texto) && nomesOuvidos(f).some(a => a.exato || a.sugestoes.length)) return 'remedio';
+  // "Metformina 850, duas vezes ao dia" é uso atual, mesmo sem a palavra remédio na pergunta.
+  if (/\b(?:vezes ao dia|vezes por dia|todos? os? dias?|todo dia)\b/.test(texto) && !/\b(?:tomei|usei|passei|dei|tomava|usava|parei)\b/.test(texto) && nomesOuvidos(f).some(a => a.exato)) return 'remedio';
   if (doenca.test(t) || alvo(fato || t).some(([tipo]) => tipo === 'doenca') && /\b(?:tenho|tem|costuma|trato|sofro)\b/.test(t+' '+texto) || /\b(?:doenca|enxaqueca|asma|rinite|diabet\w*|hipertens\w*|pressao alta|colesterol|bronquite|hipotireoidismo)\b/.test(fato) && /\b(?:tenho|tem|costuma|trato)\b/.test(t+' '+texto)) return 'doenca';
   return 'sintoma';
 }
@@ -699,6 +703,14 @@ export function conferir(blocos, original) {
       const usoDeOutro = !proprioAcompanhante && !outro && /^(?:eu )?(?:tomei|usei|passei)\b/.test(tr) && parenteR && /\b(?:do meu|da minha)\b/.test(tr);
       const relatoPaciente = !outro && !autoRelato && (!parenteR || filhoAtendido || usoDeOutro) &&
         (!sujeito || ['paciente','nada',parenteAtendido].includes(sujeito) || bebeAtendido && /^(?:bebe|crianca|filho|filha)$/.test(sujeito));
+      // "Tenho a ibuprofeno, incha o olho": é alergia mesmo que a pergunta tenha sido mal ouvida.
+      const alergiaDita = !alergia.test(tq) && relatoPaciente && !incerteza.test(tr) && !nega(r) && reacaoAlergica.test(tr) && r.match(/^(?:eu )?tenho (?:[aà]|ao) (\p{L}+)(?=[,.;]|$)/iu);
+      if (alergiaDita && nomes(alergiaDita[1]).length) {
+        aceitar('alergia','sim',limpar(r).replace(/^(?:eu )?tenho (?:[aà]|ao) /i,'').replace(/[.;] */g,', '));
+        for (const {f} of itensLidos) rejeitar(f,'Destino ou qualificador explícito da resposta.');
+        aviso('Confira a alergia: a pergunta não foi ouvida com clareza.');
+        continue;
+      }
       const reacaoDita = reacaoDeclarada(r);
       if (!alergia.test(tq) && relatoPaciente && !incerteza.test(tr) &&
           !/\b(?:acho|talvez|parece)\b/.test(tr) && reacaoDita && reacaoAlergica.test(tr) && partes(r).length === 1) {
@@ -1644,7 +1656,7 @@ export function conferir(blocos, original) {
   for (const {pedaco,numero,q,r,originalR,itens,linha} of leituras) {
     const doPar = fatos.filter(f => f.pedaco === pedaco && f.linha === numero);
     if (doPar.some(f => !['idade','sexo'].includes(f.tipo)) && !doPar.some(f => falasIncertas.has(f.id)))
-      for (const t of detalhesOmitidos(r,doPar,totalmenteApoiado,nega,radicais)) if (radicais(t).size)
+      for (const t of detalhesOmitidos(r,doPar,totalmenteApoiado,nega,radicais)) if (faltaMais(t,doPar) && !duracao(t))
         avisos.push({pedaco,linha:numero,trecho:originalR,provas:[q,originalR].filter(Boolean),motivo:'Confira o detalhe da resposta: '+t});
     if (!umPorVez) continue;
     for (const {f,valor} of itens) {
