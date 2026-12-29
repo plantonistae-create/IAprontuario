@@ -1,10 +1,11 @@
 import { MEDICAMENTOS } from './lexico-v1.mjs';
-import { nomesOuvidos, termosOuvidos, palavraComum, VERSAO_LEXICO } from './nomes-ouvidos.mjs';
+import { nomesOuvidos, termosOuvidos, palavraComum, VERSAO_LEXICO, mesmoNome, medicamentosDitos, nomeProposto, nomeCorrespondente, provaMedicamento, doseSemNome } from './nomes-ouvidos.mjs';
 import Roteiros from '../../../nexa-radar-roteiros.js';
 import { normal, numeros, tokensNumericos } from '../../core-texto-local/numeros.mjs';
 import { lerPares, queixaInicial, saidaUmPar, repararPares } from './pedacos.mjs';
+import { detalhesOmitidos, detalheExplicito, partes } from './complementos.mjs';
 import { respostaEstavel } from '../../core-texto-local/ajustar.mjs';
-export { normal, numeros };
+export { normal, numeros, provaMedicamento };
 
 const plano = s => normal(s).replace(/\bnao o (?=(?:[a-z]+(?:ei|ou|iu|ava|ia|ando|endo|indo)|teve|tenho|tem|passa|para|melhora|consigo|consegue|medi|lembro)\b)/g,'nao ').replace(/[^a-z0-9., ]/g,' ').replace(/\s+/g,' ').trim();
 const limpar = s => s.trim().replace(/[.;]+$/, '');
@@ -72,40 +73,11 @@ const nomes = texto => {
   const t = normal(texto);
   return nomesExatos.filter(([,re]) => re.test(t)).map(([n]) => n);
 };
-const mesmoNome = (a,b) => a.nome === b.nome || a.sugestoes.includes(b.nome) || a.proximos?.includes(b.nome) || b.sugestoes.includes(a.nome) || a.nome.endsWith(' '+b.nome) || a.sugestoes.length === 1 && b.sugestoes.length === 1 && a.sugestoes[0] === b.sugestoes[0];
 const avisoNome = (a, avisar) => {
   if (a.sugestoes.length) avisar('Confira o nome ouvido: '+a.ouvido+'. Sugestão: '+a.sugestoes.join(' ou ')+'. ('+VERSAO_LEXICO+')');
   else if (a.proximos?.length) avisar('Confira o nome ouvido: '+a.ouvido+'. Nome incerto.'+
     (a.alternativas?.length ? ' Pode ser '+a.alternativas.join(' ou ')+'?' : '')+' ('+VERSAO_LEXICO+')');
 };
-function medicamentosDitos(r) {
-  const encontrados = nomesOuvidos(r);
-  const inicios = encontrados.map((m,i) => {
-    const anterior = i ? encontrados[i-1].fim : 0;
-    const antes = r.slice(anterior,m.inicio);
-    const separador = [...antes.matchAll(/(?<!\d),|,(?!\d)|;|\. |\s+e\s+/gi)].at(-1);
-    return separador ? anterior+separador.index+separador[0].length : i ? m.inicio : 0;
-  });
-  // "Formoterol com budesonida" é um produto só: os dois nomes têm a mesma prova.
-  const junto = i => i > 0 && i < encontrados.length && /^\s*(?:com|\+)\s+$/i.test(r.slice(encontrados[i-1].fim,encontrados[i].inicio));
-  const de = i => { while (junto(i)) i--; return inicios[i]; }, ate = i => { while (junto(i+1)) i++; return inicios[i+1]; };
-  return encontrados.map((m,i) => ({...m, texto:r.slice(de(i),ate(i)).replace(/[,; ]*\be\s*$/i,'').trim()}));
-}
-function nomeProposto(fato, ditos) {
-  const proposto = nomesOuvidos(fato)[0];
-  if (proposto) return proposto;
-  // Um modelo pode repetir somente a última palavra do nome ouvido.
-  const parcial = ditos.filter(d => d.nome.split(' ').length > 1 && normal(fato).includes(d.nome.split(' ').at(-1)));
-  if (parcial.length === 1) return {...parcial[0], nome:parcial[0].nome.split(' ').at(-1), ouvido:parcial[0].ouvido.split(/\s+/).at(-1)};
-}
-function segmentoMedicamento(fato,r) {
-  const ditos = medicamentosDitos(r);
-  const nome = nomeProposto(fato,ditos);
-  const escolhido = nome && ditos.find(d => mesmoNome(d,nome));
-  return escolhido?.texto || (nome ? '' : r);
-}
-export const provaMedicamento = segmentoMedicamento;
-
 const parentes = /\b(?:meu|minha|seu|sua|o|a) (pai|mae|irma[os]?|av[oó]|ti[oa]|filh[oa]|bebe|namorad[oa]|marido|esposa)\b/;
 const familia = /\b(?:familia(?:r|res)?|alguem (?:doente|gripado|perto|passou)|alguem .*em casa|irma[oa] del[ea])\b/;
 const idade = /\b(?:idade|quantos? (?:anos|meses)|quantas? semanas de vida)\b/;
@@ -113,6 +85,7 @@ const sexo = /\b(?:sexo|masculino ou feminino|feminino ou masculino|menino ou me
 const gestacao = /\b(?:gravid\w*|gesta\w*|amament\w*|menopausa)\b/;
 const habito = /\b(?:fum\w*|tabag\w*|alcool\w*|etili\w*)\b/;
 const remedio = /\b(?:remedio\w*|medicac\w*|medicamento\w*|tom[ao]\w*|bombinha|antibiotico|passou alguma coisa|o que usa|usa o que)\b/;
+const tratamentoPontual = q => /\b(?:tomou|usou|passou)\b/.test(q) && /\b(?:dor|crise|hoje|ontem|agora|recentemente|para melhorar)\b/.test(q);
 const nomesDeSubstancia = new Set(['calcio','ferro','litio','adrenalina','dopamina','vitamina d','insulina']);
 const perguntaNomeRemedio = q => nomes(q).some(n => !nomesDeSubstancia.has(n) || /\b(?:us[ao]\w*|tom[ao]\w*|aplic\w*|medicac\w*|remedio\w*|dose|injecao)\b/.test(plano(q)));
 const avc = /\b(?:avc|derrame|acidente vascular cerebral)\b/;
@@ -135,7 +108,6 @@ const limitacao = /\bnao (?:consig\w*|conseg\w*|quer\w*|aguent\w*)\b/;
 const nega = s => negativa.test(plano(s).replace(persistencia,'').replace(limitacao,''));
 const alvo = t => ALVOS.filter(([, , re]) => re.test(plano(t)));
 const alvoEm = (f,t) => alvo(f).some(a => a[2].test(plano(t)));
-const partes = t => t.split(/(?<!\d),|,(?!\d)|;|[.?](?!\d)|\bmas\b|\bpor[eé]m\b|\b[eé] (?:mais|s[oó])\b|\be (?=(?:n[aã]o|nunca|nem)\b|[\p{L} ]{1,30} (?:sim|n[aã]o)\b)/iu).map(limpar).filter(Boolean);
 const respostaNegativa = r => /^em nenhum momento\b/.test(plano(r)) || /^(?:(?:tambem|que eu saiba|que eu lembre|ate onde sei)[,. ]+)?(?:nao|nunca|nenhum[a]?|nem|nada|isso (?:ele |ela )?nao|de jeito (?:nenhum|algum)|de forma alguma)\b/.test(plano(r)) || /\b(?:que eu lembre|que eu saiba)\s*,?\s*nao\b/.test(plano(r));
 const confirmacaoDireta = r => /^(?:sim|isso|exatamente|correto)[.! ]*$/.test(r);
 const confirmacaoFechada = r => /^(?:sim|isso|exatamente|correto|tenho|tem|tive|teve|uso|tomo)[.! ]*$/.test(r);
@@ -299,11 +271,9 @@ function polaridadeUmPar(f,q,r,valor) {
   if (temaPergunta && respostaFechada && (!temaResposta || partes(r).length === 1)) return 'nao';
   if (temaPergunta && /\b(?:agora|hoje) nao .*mais\b/.test(tr)) return 'nao';
   if (temaPergunta && /\bsaudavel\b/.test(tr) && doenca.test(tf)) return 'nao';
-  if (temaPergunta && (confirmacaoFechada(tr) || /^(?:as vezes|quando|so quando|ao |durante|bastante|pouco|um pouco|demais|os dois|ambos)\b/.test(tr)) && !nega(r)) return 'sim';
+  if (temaPergunta && (confirmacaoFechada(tr) || confirmaComTempo.test(tr) || /^(?:as vezes|quando|so quando|ao |durante|bastante|pouco|um pouco|demais|os dois|ambos)\b/.test(tr)) && !nega(r)) return 'sim';
   // Exige o tema inteiro para distinguir chorar ao urinar de chorar na troca.
   if (valor === 'nao' && temaPergunta && /\b(?:cirurg\w*|oper\w*)\b/.test(tf) && /\b(?:cesareas?|operei|operou|retirada|tirei)\b/.test(tr) && !nega(r)) return 'sim';
-  // "Já teve X?" "Tive quando era criança": afirma, ainda que o modelo negue.
-  if (temaPergunta && confirmaComTempo.test(tr) && !nega(r)) return 'sim';
   const mencoes = partes(r).filter(t => totalmenteApoiado(f,'',t) && (radicais(f).size || alvoEm(f,t)));
   if (mencoes.length) {
     const valores = new Set(mencoes.map(t => nega(t) ? 'nao' : 'sim'));
@@ -524,7 +494,7 @@ function realinhar(saidas, pares) {
 // Só entra aqui quando há sinal de que o modelo leu o bloco como uma lista.
 function redistribuir(saidas, pares, rejeitar, avisar) {
   const validas = saidas.filter(s => s.valida && s.n >= 1 && s.n <= pares.length);
-  if (validas.length !== saidas.length || new Set(validas.map(s => s.n)).size !== validas.length) return realinhar(saidas,pares);
+  if (validas.length !== saidas.length || new Set(validas.map(s => s.n)).size !== validas.length) return saidas;
   const preenchidas = validas.filter(s => s.itens.length);
   const sujeitoDe = s => normal(s.sujeito) === 'nada' ? 'paciente' : normal(s.sujeito);
   const unicos = new Map();
@@ -665,7 +635,7 @@ export function conferir(blocos, original) {
       if (!r) { if (linhas[0]?.itens.length) rejeitar(linhas[0].linha,'Pergunta sem resposta.'); continue; }
       const s = linhas[0], tq = plano(q), tr = plano(r);
       const itensLidos = s?.itens || [];
-      if (umPorVez) leituras.push({pedaco:b.id, q,r,itens:itensLidos,linha:s?.linha});
+      leituras.push({pedaco:b.id, numero:i+1,q,r,originalR,itens:itensLidos,linha:s?.linha});
       if (remedio.test(tq) || alergia.test(tq)) for (const a of [...nomesOuvidos(q), ...nomesOuvidos(r)]) avisoNome(a,aviso);
       if (q && /^(?:certo[,. ]+)?(?:vou|vamos|abra|abre|pode sentar)\b/.test(tq) &&
           /^(?:ta|esta bem|tudo(?: bem)?|certo|pode(?: (?:escutar|examinar|olhar))?|claro|beleza|ok|obrigad[oa])(?:[,. ]+(?:doutor[ a]?|obrigad[oa]|bom))?[.! ]*$/.test(tr)) {
@@ -682,11 +652,17 @@ export function conferir(blocos, original) {
       const autoRelato = proprioAcompanhante && /(?:^|\beu (?:que )?)(?:tenho|uso|tomo|sofro|tive|sou)\b/.test(tr);
       const outro = familia.test(tq) || parenteQ && !(bebeAtendido && /^(?:bebe|filh[oa])$/.test(parenteQ)) ||
         parenteR && !filhoAtendido && /^(?:(?:tambem|ja|so|sempre|nao) )?(?:tem|teve|morreu|faz|fuma|passou|esta|sofre|usa|toma|e|era|foi|caiu|cortou|torceu|bateu|escorregou|tropecou|sentiu)\b/.test(tr.slice(tr.indexOf(parenteR)+parenteR.length).trim()) && !gestacao.test(tq);
+      const doPar = () => fatos.filter(f => f.pedaco === b.id && f.linha === i+1);
       const aceitar = (tipo,valor,f,origem='regra') => {
+        if (/^ha cerca de \d+(?:\.\d+)?$/.test(tokensNumericos(f || '').join(' '))) {
+          const prazo = duracao(r);
+          if (prazo && numeros(prazo)[0] === numeros(f)[0]) f = prazo;
+          else { rejeitar(f,'Tempo sem unidade.'); aviso('Confira a unidade do tempo informado.'); return; }
+        }
         if (!f || /\bas h\b|\bha cerca(?: de)?(?=[.,;]|$)/.test(plano(f)) || /\b(?:as|ha cerca(?: de)?|ha|por cerca(?: de)?|dura(?:cao)?(?: de)?)\s*(?:h|horas?|dias?|minutos?|semanas?|meses?|anos?)?[.! ]*$/i.test(plano(f))) {
           rejeitar(f || originalR,'Tempo ou número sem valor.'); aviso('Confira o tempo ou número informado.'); return;
         }
-        if (fatos.some(a => a.tipo === tipo && a.valor === valor && plano(a.fato) === plano(f) && a.pedaco === b.id && a.linha === i+1)) return;
+        if (doPar().some(a => a.tipo === tipo && a.valor === valor && plano(a.fato) === plano(f))) return;
         if (!sujeitoHda && tipo === 'sintoma' && valor === 'sim') sujeitoHda = papel === 'paciente' ? 'Paciente' : papel === 'mae' || proprioAcompanhante && mae && papel !== 'pai' ? 'Mãe' : proprioAcompanhante ? (papel === 'pai' || /\boi,? (?:papai|pai)\b/.test(plano(transcricao)) ? 'Pai' : 'Acompanhante') : 'Paciente';
         // "Há 6 dias sem ir ao banheiro": a queixa vem antes do tempo.
         if (tipo === 'sintoma') f = f.replace(/^(h[aá] (?:cerca de )?[\p{L}\d]+ (?:horas?|dias?|semanas?|m[eê]s|meses|anos?)) (?=\p{L}{3}.*\p{L})(.+)$/iu,'$2 $1').replace(/ (H)(?=[aá] (?:cerca|\d))/,' h');
@@ -928,11 +904,13 @@ export function conferir(blocos, original) {
         }
       }
       const perguntaRemedio = remedio.test(tq) || perguntaNomeRemedio(q);
+      const perguntouTratamento = perguntaRemedio || /\b(?:usou|aplicou|pomada|o que passou|passou (?:algo|algum|alguma|creme))\b/.test(tq);
       const tratados = new Set();
       let tentativa = false;
-      if ((perguntaRemedio || /\b(?:tom\w*|us[oa]\w*|passei|dei|parei|suspend\w*)\b/.test(tr)) &&
+      if ((perguntouTratamento || /\b(?:tom\w*|us[aoe]\w*|passei|dei|parei|suspend\w*)\b/.test(tr)) &&
           relatoPaciente && !alergia.test(tq) && !/\b(?:acho|talvez|parece|se|para (?:ele|ela))\b/.test(tr)) {
         const ditos = medicamentosDitos(r);
+        for (const d of ditos) if (/^[, ]+sem jejum\b/i.test(r.slice(d.fim))) aviso('Confira a dose: “'+d.ouvido+' sem jejum”. Pode ter sido “cem em jejum”.');
         const medicamentosLidos = itensLidos.flatMap(it => nomesOuvidos(it.f));
         const trouxeRemedio = umPorVez && ditos.some(d => medicamentosLidos.some(n => mesmoNome(n,d)));
         let anterior;
@@ -941,7 +919,7 @@ export function conferir(blocos, original) {
           const enumerado = anterior && /^\s*(?:,?\s*e|,|com|\+)\s*$/i.test(r.slice(anterior.fim,d.inicio));
           const t = plano(d.texto);
           if (/\b(?:para (?:a |o )?(?:vizinh\w*|outr\w*|meu|minha)|receit\w*|recomend\w*|pretendo|vou tomar|vou usar)\b/.test(t)) continue;
-          if (!d.exato && !((perguntaRemedio || /\btomei\b/.test(t) && d.sugestoes.length === 1 || proprioAcompanhante && /\bdei\b/.test(t)) && (d.sugestoes.length || d.proximos?.length)) || incerteza.test(t) ||
+          if (!d.exato && !((perguntouTratamento || /\btomei\b/.test(t) && d.sugestoes.length === 1 || proprioAcompanhante && /\bdei\b/.test(t)) && (d.sugestoes.length || d.proximos?.length)) || incerteza.test(t) ||
               /\b(?:nao|nunca|nem|sem) (?:o )?(?:tomei|tomou|usei|usou|tomo|toma|uso|usa|dei|deu)\b/.test(t) ||
               /\b(?:alerg\w*|me deu|me da|me causou)\b/.test(t)) continue;
           const passado = /\b(?:tomei|tomou|usei|usou|passei|tomava|usava)\b/.test(t) || /^tomou (?:alguma coisa|algo)\b/.test(tq) && /\bontem\b/.test(t) || enumerado && anterior.passado ||
@@ -978,7 +956,8 @@ export function conferir(blocos, original) {
         }
         if (!ditos.length && perguntaRemedio && /^(?:eu )?(?:tomei|usei|passei|tomava|usava)\b/.test(tr) &&
             !incerteza.test(tr) && !/^(?:eu )?(?:tomei|usei|passei|tomava|usava)\s*(?:[,.;]|$|e pare|mas pare)/.test(normal(r))) {
-          const f = aceitar('sintoma','sim',limpar(r).replace(/^(?:eu )?(?:tomei|usei|tomava|usava)\b/i,'Fez uso de'));
+          const f = aceitar('sintoma','sim',limpar(r).replace(/^(?:eu )?(?:tomei|usei|tomava|usava)\b/i,!nomes(q).length && doseSemNome(r,q) ? 'Fez uso de [nome não ouvido]' : 'Fez uso de'));
+          if (f?.fato.includes('[nome não ouvido]')) aviso('Nome do remédio não foi ouvido. Confira: '+r);
           if (f) tratamentos.add(f.id);
           tentativa = true;
         }
@@ -1020,7 +999,7 @@ export function conferir(blocos, original) {
         if (mencaoGestacao) aceitar('passado',nega(mencaoGestacao) ? 'nao' : 'sim','gestação');
         else if (perguntouGestacao && respostaNegativa(r)) aceitar('passado','nao','gestação');
         else if (perguntouGestacao && !perguntouAmamentacao && confirmacaoDireta(tr)) aceitar('passado','sim','Gestação referida');
-        if (!fatos.some(f => f.pedaco === b.id && f.linha === i+1)) aviso('Confira gestação ou amamentação.');
+        if (!doPar().length) aviso('Confira gestação ou amamentação.');
         if (/\bmenopausa\b/.test(tr)) aceitar('passado','sim','Menopausa referida');
         continue;
       }
@@ -1041,7 +1020,7 @@ export function conferir(blocos, original) {
       const aplicado = /\b(?:passou|colocou|aplicou) (?:alg|o que)/.test(tq) && r.match(/^(?:(?:a|o) )?(?:minha|meu) [\p{L}]+ (?:passou|colocou|aplicou) (.{3,40}?)[.! ]*$/iu)?.[1];
       if (aplicado) { aceitar('sintoma','sim','fez uso de '+aplicado); for (const {f} of itensLidos) rejeitar(f,'Cuidado registrado com as palavras da resposta.'); continue; }
       // O nome do remédio pode se perder na escuta. A dose não pode sumir junto.
-      if (remedio.test(tq) && !outro && !autoRelato && !nega(r) && !nomesOuvidos(r).length && /^(?:tomo |uso )?(?:de )?(?:\d+|vinte|trinta|quarenta|cinquenta|cem|cento|duzentos|trezentos|quinhentos)\b.*\b(?:vez|vezes|dia|manha|noite)\b/.test(tr)) {
+      if (!tentativa && remedio.test(tq) && !nomes(q).length && relatoPaciente && !nega(r) && !incerteza.test(tr) && !nomesOuvidos(r).length && doseSemNome(r,q)) {
         aceitar('remedio','sim','[nome não ouvido] '+limpar(r));
         aviso('Nome do remédio não foi ouvido. Confira: '+r);
         for (const {f} of itensLidos) rejeitar(f,'Dose registrada com a própria fala.');
@@ -1133,7 +1112,6 @@ export function conferir(blocos, original) {
       const doOutro = outro || autoRelato || parenteR && !filhoAtendido && !usoDeOutro ||
         sujeito && !['paciente','nada'].includes(sujeito) && !(bebeAtendido && /^(?:bebe|crianca|filho|filha)$/.test(sujeito));
       const sintoma = tipoDe('',q,r) === 'sintoma';
-      const doPar = () => fatos.filter(f => f.pedaco === b.id && f.linha === i+1);
       const correcaoPrazo = correcao && sintoma && tr.match(/^(?:comecou |comecaram )?(?:faz|ha|tem) (.+?)\s*,?\s+nao (?:ou )?(.+?)(?:[.!]|$)/);
       if (!doOutro && correcaoPrazo && !incerteza.test(tr) && !/\b(?:acho|talvez|parece)\b/.test(tr)) {
         const novoPrazo = duracao('há '+correcaoPrazo[1]);
@@ -1243,6 +1221,9 @@ export function conferir(blocos, original) {
           continue;
         }
       }
+      if (!doOutro && sintoma && perguntaTempo.test(tq) && /^(?:uns? |umas? |cerca de )?\d+(?:\.\d+)?[.! ]*$/.test(tokensNumericos(r).join(' '))) {
+        aviso('Confira a unidade do tempo informado.'); continue;
+      }
       if (!doOutro && intervalo && (!q || perguntaTempo.test(tq))) {
         const explicitos = alvo(q).filter(([tipo]) => tipo === 'sintoma');
         if (!explicitos.length && dorGenerica(q)) explicitos.push(['sintoma','dor',/\b(?:dor|doi|doer|doeu)\b/]);
@@ -1323,7 +1304,7 @@ export function conferir(blocos, original) {
         /^(?:bat)/.test(evento) && /\b(?:bat\w*|trauma)\b/.test(plano(f)));
       if (mecanismo) aceitar('sintoma','sim',limpar(r));
       for (let {f,valor} of itens) {
-        if ([...tratados].some(n => nomesOuvidos(f).some(d => d.nome === n || d.sugestoes.includes(n)))) {
+        if ([...tratados].some(n => nomesOuvidos(f).some(d => d.nome === n || d.sugestoes.includes(n) || n.endsWith(' '+d.nome)))) {
           rejeitar(f,nomesOuvidos(f).some(n => medicamentosDitos(r).some(d => mesmoNome(d,n) && d.nome !== n.nome)) ? 'Nome de remédio alterado: mantido o nome ouvido.' : 'Uso e dose registrados com a própria fala.');
           continue;
         }
@@ -1437,7 +1418,7 @@ export function conferir(blocos, original) {
           const ditos = medicamentosDitos(r);
           const nome = nomeProposto(f,ditos);
           const prova = provaMedicamento(f,r);
-          const dito = nome && (ditos.find(d => mesmoNome(d,nome)) || (confirmacaoDireta(tr) && nomesOuvidos(q).find(d => mesmoNome(d,nome))));
+          const dito = nome && (nomeCorrespondente(nome,ditos) || (confirmacaoDireta(tr) && nomeCorrespondente(nome,nomesOuvidos(q))));
           if (!nome) {
             const candidato = plano(f).replace(/^(?:uso de|uso|toma|tomou|pomada de|medicamento|remedio) +/,'').match(/^[a-z]+/)?.[0];
             if (!candidato || palavraComum(candidato) || !new RegExp('\\b'+candidato+'\\b').test(tr)) {
@@ -1449,6 +1430,7 @@ export function conferir(blocos, original) {
           if (nome && prova && suspenso.test(plano(prova))) { aviso('Uso interrompido: '+prova); continue; }
           const literal = dito && nome && dito.nome !== nome.nome ? f.replace(new RegExp('(?<![\\p{L}])'+nome.ouvido+'(?![\\p{L}])','iu'),dito.ouvido) : f;
           texto = aparar(literal,q,prova || r,motivo => { aviso(motivo); if (umPorVez) rejeitar(f,motivo.slice(0,500)); },tipo);
+          if (dito && /^[, ]+sem jejum\b/i.test(r.slice(dito.fim)) && !/\bsem jejum\b/i.test(texto)) texto = texto.replace(/\b(?:em) jejum\b/i,'').trim()+' sem jejum';
           if (dito) { if (literal !== f) rejeitar(f,'Nome de remédio alterado: mantido '+dito.ouvido+'.'); avisoNome(dito,aviso); }
           if (nome && prova && nomesOuvidos(texto).length && !numeros(texto).length && numeros(prova).length) {
             const doseDita = prova.match(quantidade)?.find(t => numeros(t).length && !/^um[a]?$/i.test(t.trim()) && !/\b(?:dias?|anos?|semanas?|meses?|horas?|minutos?|vezes?)\b/.test(plano(t)));
@@ -1532,6 +1514,7 @@ export function conferir(blocos, original) {
         }
         if (!texto) { rejeitar(f,'Fato vazio após conferência.'); aviso('Fato descartado: ficou vazio.'); continue; }
         if (/\b(?:hipotese|suspeita|provavel)\b/.test(plano(texto))) { aviso('Confira o trecho: '+r); continue; }
+        if (tipo === 'remedio' && v === 'nao' && tratamentoPontual(tq)) tipo = 'sintoma';
         if (tipo === 'remedio' && v === 'nao' && itens.some(x => x.valor === 'sim') && !respostaNegativa(r)) continue;
         if (tipo === 'sintoma' && v === 'sim' && /^estou tomando\b/.test(tr) && !/\btomando\b/.test(plano(texto))) texto = 'está tomando '+texto;
         if (tipo === 'sintoma' && /\bmamando\b/.test(tr) && /\bconsumo de leite\b/.test(plano(texto))) texto = 'mamando menos que o normal';
@@ -1539,7 +1522,13 @@ export function conferir(blocos, original) {
           texto += ' '+limpar(r.replace(/[, ]+sim[.! ]*$/i,''));
         }
         if (tipo === 'sintoma' && v === 'nao' && /\bagora nao .*mais\b/.test(tr)) texto += ' atualmente';
-        const alterado = descartes.some(d => d.pedaco === b.id && d.linha === f && /^(?:Número|Lado|Nome de remédio|Unidade de dose|Medida)/.test(d.motivo));
+        if (tipo === 'sintoma' && v === 'sim' && !/\bparece\b/.test(plano(texto))) {
+          const incerto = partes(r).find(t => /^parece\b/.test(plano(t)) && compartilha(t,texto));
+          if (incerto && !partes(r).some(t => t !== incerto && compartilha(t,texto))) {
+            rejeitar(f,'Polaridade incerta: ressalva presente na resposta.'); aviso('Confira a resposta: '+incerto); texto = incerto;
+          }
+        }
+        const alterado = descartes.some(d => d.pedaco === b.id && d.linha === f && /^(?:Número|Lado|Nome de remédio|Unidade de dose|Medida|Polaridade incerta)/.test(d.motivo));
         const novo = aceitar(tipo,v,texto,v === valor && !alterado && !provaContexto ? 'modelo' : 'regra');
         if (novo && provaContexto) novo.provas.push(provaContexto);
         if (tipo === 'remedio' && v === 'sim') {
@@ -1598,17 +1587,17 @@ export function conferir(blocos, original) {
       // Recupera negativas fechadas sem depender da linha do modelo.
       if ((!umPorVez || !doPar().length || /^(?:nao|nunca|nenhum[a]?|nada(?: disso)?|isso (?:ele |ela )?nao|nunca (?:tive|teve|senti|sentiu)|nao[,. ]+nada)[.! ,]*$/.test(tr)) && respostaNegativa(r) && !incerteza.test(tr) && !nega(q) && !outro) {
         if (remedio.test(tq) && /\b(?:remedio\w*|medicac\w*|medicamento\w*)\b/.test(tq) &&
-            !fatos.some(f => f.tipo === 'remedio' && f.pedaco === b.id && f.linha === i+1)) aceitar('remedio','nao','medicações');
+            !doPar().some(f => f.tipo === 'remedio' || tratamentoPontual(tq) && f.tipo === 'sintoma' && f.valor === 'nao')) aceitar(tratamentoPontual(tq) ? 'sintoma' : 'remedio','nao',tratamentoPontual(tq) ? 'uso de remédio nesta ocasião' : 'medicações');
         const alvos = alvo(q.split(/\b(?:junto com|enquanto|por causa de)\b/i)[0]);
         for (const [,nome,re] of alvos) {
-          if (fatos.some(f => f.pedaco === b.id && f.linha === i+1 && re.test(plano(f.fato)))) continue;
+          if (doPar().some(f => re.test(plano(f.fato)))) continue;
           if (partes(r).some(t => re.test(plano(t)) && !nega(t))) continue;
           aceitar(tipoDe(nome,q,r), 'nao',nome);
         }
       }
       if ((confirmacaoFechada(tr) || /^(?:sinto|tenho|tem|tive|teve|sim)[,.]/.test(tr)) && !nega(q) && !outro && !/\b(?:ou|qual|quais|onde|quando|como)\b/.test(tq)) {
         const alvos = alvo(q);
-        if (alvos.length === 1 && !fatos.some(f => f.pedaco === b.id && f.linha === i+1)) aceitar(tipoDe(alvos[0][1],q,r),'sim',alvos[0][1]);
+        if (alvos.length === 1 && !doPar().length) aceitar(tipoDe(alvos[0][1],q,r),'sim',alvos[0][1]);
       }
       // Uma resposta direta sobre remédio pode sobreviver à omissão do modelo.
       // Guarda a fala com nome incerto, nunca o candidato do léxico como fato.
@@ -1629,12 +1618,17 @@ export function conferir(blocos, original) {
           avisoNome(d,aviso);
         }
       }
+      const contraditoria = alvo(q+' '+r).some(([, ,re]) => new Set(partes(r).filter(t => re.test(plano(t))).map(nega)).size > 1);
+      if (umPorVez && relatoPaciente && sintoma && (doPar().length || itensLidos.length) && !correcao && !contraditoria)
+        for (const t of detalhesOmitidos(r,doPar(),totalmenteApoiado,nega,radicais)) {
+          const detalhe = detalheExplicito(t,q,r,nega);
+          if (detalhe && (doPar().length || detalhe.valor === 'nao')) aceitar('sintoma',detalhe.valor,detalhe.fato);
+        }
       // Nenhum fato aproveitado: a fala do paciente entra como foi dita, para
       // a informação não sumir. É literal, então não cria achado.
       const conflitoModelo = umPorVez && itensLidos.some(it => totalmenteApoiado(it.f,q,r) && polaridadeUmPar(it.f,q,r,it.valor) === null);
-      const contraditoria = alvo(q).some(([, ,re]) => new Set(partes(r).filter(t => re.test(plano(t))).map(nega)).size > 1);
       if (!outro && !parenteR && !autoRelato && !conflitoModelo && !contraditoria && !/\b(?:direit\w*).*\bnao\b.*\besquerd\w*|\besquerd\w*.*\bnao\b.*\bdireit\w*/.test(tr) && !incerteza.test(tr) && !respostaNegativa(r) && q.includes('?') && radicais(r).size &&
-          ['sintoma','doenca'].includes(tipoDe('',q,r)) && !fatos.some(f => f.pedaco === b.id && f.linha === i+1) && r.split(/\s+/).length <= 14 &&
+          ['sintoma','doenca'].includes(tipoDe('',q,r)) && !doPar().length && r.split(/\s+/).length <= 14 &&
           !/^(?:t[aá]|certo|obrigad|pode|claro|beleza|ok|bom dia|boa tarde|boa noite)/i.test(r)) {
         if (!termosPergunta.length && linhas.length) aviso('Escrito como o paciente falou: '+r);
         aceitar(tipoDe('',q,r),'sim',limpar(r).replace(/^(?:eu )?(?:sou|tenho) /i,'').replace(/^(?:el[ea] )?(?:est[aáo]u?|t[aá]|t[oô]) (?:com )?/i,'').replace(/\b(3[4-9]|4[0-2]) e (\d)\b(?! )/g,'$1,$2'));
@@ -1642,8 +1636,12 @@ export function conferir(blocos, original) {
       if (!doPar().length && linhas.length && !termosPergunta.length && !/^(?:t[aá]|certo|obrigad[oa]|pode|claro|beleza|ok|bom dia|boa tarde|boa noite)[.! ]*$/i.test(r)) aviso('Confira a resposta sem fato: '+r);
     }
   }
-  for (const {pedaco,q,r,itens,linha} of leituras) {
-    const doPar = fatos.filter(f => f.pedaco === pedaco);
+  for (const {pedaco,numero,q,r,originalR,itens,linha} of leituras) {
+    const doPar = fatos.filter(f => f.pedaco === pedaco && f.linha === numero);
+    if (doPar.some(f => !['idade','sexo'].includes(f.tipo)) && !doPar.some(f => falasIncertas.has(f.id)))
+      for (const t of detalhesOmitidos(r,doPar,totalmenteApoiado,nega,radicais)) if (radicais(t).size)
+        avisos.push({pedaco,linha:numero,trecho:originalR,provas:[q,originalR].filter(Boolean),motivo:'Confira o detalhe da resposta: '+t});
+    if (!umPorVez) continue;
     for (const {f,valor} of itens) {
       if (doPar.some(a => plano(a.fato) === plano(f) && a.valor === valor) || descartes.some(d => d.pedaco === pedaco && (d.linha === f || d.linha === linha))) continue;
       const tipo = tipoDe(f,q,r);
