@@ -7973,6 +7973,914 @@
      "saida": "1 | paciente | tem: - | não tem: -\n2 | paciente | tem: água quente com sal; nimesulida | não tem: -\n3 | paciente | tem: - | não tem: diabetes\n4 | paciente | tem: isotretinoína para espinha | não tem: -\n5 | paciente | tem: alergia ao esparadrapo | não tem: -\n6 | nada"
     }
    ]
+  },
+  {
+   "id": "treze-refluxo-fezes",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Boa noite, o que houve?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Estou sem ir ao banheiro faz seis dias."
+    },
+    {
+     "quem": "médico",
+     "texto": "Dói a barriga?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Dói em cólica e está estufada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está soltando gases?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Solto pouco."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve vômito?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vômito não, só enjoo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Saiu sangue?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Saiu um pouquinho no papel quando fiz força."
+    },
+    {
+     "quem": "médico",
+     "texto": "Isso já aconteceu antes?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sempre fui presa, mas nunca tanto tempo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomei lactulose ontem e não fez efeito."
+    },
+    {
+     "quem": "médico",
+     "texto": "Emagreceu?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, até engordei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alguma doença?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Hipotireoidismo e depressão."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quais remédios usa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Levotiroxina cem em jejum e amitriptilina vinte e cinco à noite."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já operou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Operei de hemorroida em 2018."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém na família teve câncer de intestino?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Minha avó teve."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia a remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nenhuma."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fuma ou bebe?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nem fumo nem bebo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Cinquenta e quatro."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "evacua|banheiro|constipa|intestino|fezes|prisao"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:6|seis) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "colica"
+    },
+    {
+     "campo": "hda",
+     "tem": "estufad|distens"
+    },
+    {
+     "campo": "hda",
+     "tem": "gas(?:es)?\\b|flatos"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "enjoo|nausea"
+    },
+    {
+     "campo": "hda",
+     "tem": "sangue|sangramento"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*sang"
+    },
+    {
+     "campo": "hda",
+     "tem": "lactulose"
+    },
+    {
+     "campo": "hda",
+     "tem": "nao (?:fez efeito|adiantou|melhor|resolveu)|sem (?:efeito|melhora)"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )(?:perda de peso|emagrec)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "hipotireoidismo"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "depress"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "levotiroxina[^;]*(?:100|cem)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "amitriptilina[^;]*(?:25|vinte e cinco)"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "lactulose"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "hemorroid"
+    },
+    {
+     "campo": "antecedentes",
+     "nao": "(?:^|; )(?!nega|antecedente familiar)[^;]*cancer"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "nega[^;]*(?:tabag|fum)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^54$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "treze-refluxo-fezes#0",
+     "pares": "1 P: Boa noite, o que houve? R: Estou sem ir ao banheiro faz seis dias.\n2 P: Dói a barriga? R: Dói e cólica e está estufada.\n3 P: Está soltando gases? R: Solto pouco.\n4 P: Teve vômito? R: Vômito não, só enjoo.\n5 P: Saiu sangue? R: Saiu um pouquinho no papel quando fiz força.\n6 P: Isso já aconteceu antes? R: Sempre fui presa, mas nunca há tanto tempo.",
+     "saida": "1 | paciente | tem: incontinência fecal há 6 dias | não tem: -\n2 | paciente | tem: dor abdominal, cólica, distensão | não tem: -\n3 | paciente | tem: flatulência mínima | não tem: -\n4 | paciente | tem: náusea | não tem: vômito\n5 | paciente | tem: sangramento retal mínimo | não tem: -\n6 | paciente | tem: histórico de constipação crônica | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#1",
+     "pares": "1 P: Tomou alguma coisa? R: Tomei lactulose ontem e não o fez efeito.\n2 P: Emagreceu? R: Não, até engordei.\n3 P: Tem alguma doença? R: Hipotireoidismo e depressão.\n4 P: Quais remédios usa? R: Levou tiroxina sem jejum e amitriptilina 25 à noite.\n5 P: Já operou? R: Operei de hemorroida em 2018.\n6 P: Alguém na família teve câncer de intestino? R: Minha avó teve.",
+     "saida": "1 | paciente | tem: lactulose ontem | não tem: -\n2 | paciente | tem: - | não tem: emagrecimento\n3 | paciente | tem: hipotireoidismo; depressão | não tem: -\n4 | paciente | tem: tiroxina sem jejum; amitriptilina 25 à noite | não tem: -\n5 | paciente | tem: hemorroida operada em 2018 | não tem: -\n6 | avó | tem: câncer de intestino | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#2",
+     "pares": "1 P: Alergia a remédio? R: Nenhuma.\n2 P: Fuma ou bebe? R: Nem fumo, nem bebo.\n3 P: Quantos anos? R: 54.",
+     "saida": "1 | nada | tem: - | não tem: alergia  \n2 | nada | tem: - | não tem: fumo; bebe  \n3 | nada | tem: 54 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "treze-queimadura",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "O que aconteceu com o braço?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Derramei óleo quente nele fritando pastel."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quando foi?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Faz uns quarenta minutos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Qual braço?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "O direito, perto do punho."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fez bolha?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Já levantaram duas bolhas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está doendo muito?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Está ardendo demais, dor oito."
+    },
+    {
+     "quem": "médico",
+     "texto": "Passou alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Minha sogra passou pasta de dente."
+    },
+    {
+     "quem": "médico",
+     "texto": "Lavou com água?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Depois lavei com água fria."
+    },
+    {
+     "quem": "médico",
+     "texto": "Respingou no rosto?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "No rosto não pegou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Consegue mexer a mão?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Consigo mexer normal."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou remédio para dor?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não tomei nada ainda."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sabe da vacina do tétano?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomei ano passado."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem algum problema de saúde?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho epilepsia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Toma o quê?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Carbamazepina duzentos, duas vezes por dia."
+    },
+    {
+     "quem": "médico",
+     "texto": "Última crise foi quando?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Faz uns três anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sulfa, fiquei toda vermelha."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está grávida?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não, uso DIU."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sua idade?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Vinte e sete."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "oleo|queimad"
+    },
+    {
+     "campo": "hda",
+     "tem": "oleo"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:40|quarenta) minutos"
+    },
+    {
+     "campo": "hda",
+     "tem": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "punho"
+    },
+    {
+     "campo": "hda",
+     "tem": "bolhas?"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*bolha"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:dor )?(?:8|oito)"
+    },
+    {
+     "campo": "hda",
+     "tem": "pasta de dente"
+    },
+    {
+     "campo": "hda",
+     "tem": "agua"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )(?:rosto|respingou no rosto)"
+    },
+    {
+     "campo": "hda",
+     "tem": "mex|moviment|mobil"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "epilep"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "carbamazepina[^;]*(?:200|duzentos)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "carbamazepina[^;]*(?:2|duas) vezes"
+    },
+    {
+     "campo": "alergias",
+     "tem": "sulfa"
+    },
+    {
+     "campo": "alergias",
+     "tem": "vermelh"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "diu"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "tetano"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^27$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "treze-queimadura#0",
+     "pares": "1 P: O que aconteceu com o braço? R: Derramei óleo quente nele fritando pastel.\n2 P: Quando foi? R: Faz uns 40 minutos.\n3 P: Qual braço? R: O direito, perto do punho.\n4 P: Fez bolha? R: Já levantaram duas bolhas.\n5 P: Está doendo muito? R: Está ardendo demais, dor oito.\n6 P: Passou alguma coisa? R: Minha sogra passou pasta de dente.",
+     "saida": "1 | paciente | tem: queimadura por óleo quente no braço direito perto do punho há 40 minutos; ardor intenso | não tem: bolha; dor\n2 | paciente | tem: queimadura por óleo quente no braço direito perto do punho há 40 minutos; ardor intenso | não tem: bolha; dor\n3 | paciente | tem: queimadura por óleo quente no braço direito perto do punho há 40 minutos; ardor intenso | não tem: bolha; dor\n4 | paciente | tem: queimadura por óleo quente no braço direito perto do punho há 40 minutos; ardor intenso | não tem: bolha; dor\n5 | paciente | tem: queimadura por óleo quente no braço direito perto do punho há 40 minutos; ardor intenso | não tem: bolha; dor\n6 | paciente | tem: queimadura por óleo quente no braço direito perto do punho há 40 minutos; ardor intenso | não tem: bolha; dor"
+    },
+    {
+     "id": "treze-queimadura#1",
+     "pares": "1 P: Lavou com água? R: Depois lavei com água fria.\n2 P: Espingou no rosto? R: No rosto não o pegou.\n3 P: Consegue mexer a mão? R: Consigo mexer normal.\n4 P: Tomou remédio para dor? R: Não o tomei nada ainda.\n5 P: Sabe da vacina do tétano? R: Tomei ano passado.\n6 P: Tem algum problema de saúde? R: Tenho epilepsia.",
+     "saida": "1 | nada | tem: - | não tem: -\n2 | nada | tem: - | não tem: -\n3 | nada | tem: movimento normal | não tem: -\n4 | nada | tem: - | não tem: remédio para dor\n5 | nada | tem: vacina tétano ano passado | não tem: -\n6 | paciente | tem: epilepsia | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#2",
+     "pares": "1 P: Toma o quê? R: Duzentos, duas vezes por dia.\n2 P: Última crise foi quando? R: Faz uns 3 anos.\n3 P: Alergia? R: Sulfa, fiquei toda vermelha.\n4 P: Está grávida? R: Não, uso de o.\n5 P: Sua idade? R: 27.",
+     "saida": "1 | paciente | tem: duzentos, duas vezes por dia | não tem: -\n2 | paciente | tem: crise há 3 anos | não tem: -\n3 | paciente | tem: alergia a sulfa | não tem: -\n4 | paciente | tem: - | não tem: gravidez\n5 | paciente | tem: 27 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "treze-dente",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, mãe, me conta."
+    },
+    {
+     "quem": "mãe",
+     "texto": "Ele está com a bochecha inchada desde ontem."
+    },
+    {
+     "quem": "médico",
+     "texto": "De que lado?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Do lado esquerdo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está com dor de dente?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Reclamou do dente de trás a semana inteira."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve febre?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Trinta e oito e quatro hoje de manhã."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está abrindo a boca?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Abre só um pouco, porque dói."
+    },
+    {
+     "quem": "médico",
+     "texto": "Está comendo?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Só come coisa mole."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem dificuldade para engolir ou respirar?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Não, isso não."
+    },
+    {
+     "quem": "médico",
+     "texto": "O olho inchou?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "O olho está normal."
+    },
+    {
+     "quem": "médico",
+     "texto": "Deu algum remédio?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Dei ibuprofeno, quinze gotas, às seis da manhã."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ele tem alguma doença?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Tem bronquite, faz tempo que não ataca."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa bombinha?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Hoje em dia não usa mais nada."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já foi internado?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Uma vez, por desidratação, com dois anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "A amoxicilina não, a dipirona sim."
+    },
+    {
+     "quem": "médico",
+     "texto": "As vacinas estão em dia?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Falta a de sete anos."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos ele tem?"
+    },
+    {
+     "quem": "mãe",
+     "texto": "Fez oito."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "bochecha|rosto|face|inch"
+    },
+    {
+     "campo": "hda",
+     "tem": "^mae refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "ontem|cerca de 1 dia"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "dente"
+    },
+    {
+     "campo": "hda",
+     "tem": "38[.,]4"
+    },
+    {
+     "campo": "hda",
+     "tem": "abre|abertura|abrir"
+    },
+    {
+     "campo": "hda",
+     "tem": "mole|pastos"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*engolir"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*respir"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )(?:olho inchado|inchaco no olho)"
+    },
+    {
+     "campo": "hda",
+     "tem": "ibuprofeno[^.]*(?:15|quinze)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "bronquite"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "ibuprofeno|(?:^|; )(?!nega)[^;]*bombinha"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "desidrat"
+    },
+    {
+     "campo": "alergias",
+     "tem": "dipirona"
+    },
+    {
+     "campo": "alergias",
+     "nao": "(?:^|; )amoxicilina"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^8$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "treze-dente#0",
+     "pares": "1 P:  R: Oi, mãe, me conta. Ele está com a bochecha inchada desde ontem.\n2 P: De que lado? R: Do lado esquerdo.\n3 P: Está com dor de dente? R: Reclamou do dente de trás a semana inteira.\n4 P: Teve febre? R: Trinta e oito e quatro hoje de manhã.\n5 P: Está abrindo a boca? R: \n6 P: Abre só um pouco, porque dói. R:",
+     "saida": "1 | paciente | tem: inchaço facial esquerdo há 1 dia | não tem: -\n2 | paciente | tem: inchaço facial esquerdo | não tem: -\n3 | paciente | tem: dor de dente de trás há 7 dias | não tem: -\n4 | paciente | tem: febre de 38,4 °C hoje de manhã | não tem: -\n5 | paciente | tem: - | não tem: abre a boca\n6 | paciente | tem: abertura limitada da boca por dor | não tem: -"
+    },
+    {
+     "id": "treze-dente#1",
+     "pares": "1 P: Está comendo? R: Só come coisa mole.\n2 P: Tem dificuldade para encolir ou respirar? R: Não, isso não.\n3 P: O olho enxou? R: O olho está normal.\n4 P: Deu algum remédio? R: Dei ibuprofeno, quinze gotas, às seis da manhã.\n5 P: Ele tem alguma doença? R: Tem bronquite, faz tempo que não o ataca.\n6 P: Usa bombinha? R: Hoje em dia não usa mais nada.",
+     "saida": "1 | paciente | tem: alimentação só com alimentos moles | não tem: dificuldade para encolher ou respirar\n2 | paciente | tem: - | não tem: dificuldade para encolher ou respirar\n3 | paciente | tem: - | não tem: olho enxurro\n4 | paciente | tem: ibuprofeno 15 gotas, às 6h | não tem: -\n5 | paciente | tem: bronquite crônica | não tem: -\n6 | paciente | tem: - | não tem: uso de bombinha"
+    },
+    {
+     "id": "treze-dente#2",
+     "pares": "1 P: Já foi internado? R: Uma vez, por desidratação ou, com dois anos.\n2 P: Tem alergia? R: A amoxicilina não, a dipirona sim.\n3 P: As vacinas estão em dia? R: Falta a de sete anos.\n4 P: Quantos anos ele tem? R: Fez oito.",
+     "saida": "1 | paciente | tem: histórico de desidratação | não tem: -\n2 | paciente | tem: alergia à dipirona | não tem: alergia à amoxicilina\n3 | paciente | tem: vacina de sete anos atrasada | não tem: vacinas em dia\n4 | paciente | tem: 8 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "treze-zoster",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Pode me contar o que está sentindo."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Apareceram umas bolhinhas nas costas que queimam."
+    },
+    {
+     "quem": "médico",
+     "texto": "Há quantos dias?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "As bolhas há dois dias, mas a queimação começou antes, uns cinco dias."
+    },
+    {
+     "quem": "médico",
+     "texto": "É de um lado só?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Só do lado esquerdo, vem até a frente."
+    },
+    {
+     "quem": "médico",
+     "texto": "Coça?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Coçar não coça, dói até com a camisa."
+    },
+    {
+     "quem": "médico",
+     "texto": "Teve febre?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Febre não medi, mas senti um mal-estar."
+    },
+    {
+     "quem": "médico",
+     "texto": "Passou alguma pomada?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Passei aciclovir creme, não resolveu."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já teve catapora?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tive quando era criança."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou a vacina de herpes zóster?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nunca tomei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alguma doença?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho pressão alta e tive câncer de mama em 2016."
+    },
+    {
+     "quem": "médico",
+     "texto": "Ainda faz tratamento?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Já recebi alta."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quais remédios toma?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Anlodipino cinco e hidroclorotiazida vinte e cinco."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém em casa com a mesma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Minha neta está com catapora."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alergia a remédio?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não que eu saiba."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos a senhora tem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Sessenta e oito."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "bolh|vesic|lesoes"
+    },
+    {
+     "campo": "hda",
+     "tem": "costas|dorso"
+    },
+    {
+     "campo": "hda",
+     "tem": "queima|ardor|ardenc"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|dois) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:5|cinco) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:coceira|coca|prurido)"
+    },
+    {
+     "campo": "hda",
+     "tem": "camisa|roupa|toque"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "mal-?\\s?estar"
+    },
+    {
+     "campo": "hda",
+     "tem": "aciclovir"
+    },
+    {
+     "campo": "hda",
+     "tem": "nao (?:resolveu|melhor|adiantou)|sem (?:melhora|resolucao)"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "catapora|varicela"
+    },
+    {
+     "campo": "antecedentes",
+     "nao": "(?:^|; )nega[^;]*catapora"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao alta|hipertens"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "anlodipino[^;]*(?:5|cinco)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "hidroclorotiazida[^;]*25"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "aciclovir"
+    },
+    {
+     "campo": "hda",
+     "nao": "neta"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^68$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "treze-zoster#0",
+     "pares": "1 P:  R: Pode me contar o que está sentindo. Apareceram umas bolinhas nas costas que queimam.\n2 P: Há quantos dias? R: As bolhas há dois dias, mas a queimação começou antes, nos cinco dias.\n3 P: É de um lado só? R: Só do lado esquerdo, vem até a frente.\n4 P: Coça? R: Coçar não o coça, dói até com a camisa.\n5 P: Teve febre? R: Febre não o medi, mas senti o mal-estar.\n6 P: Passou alguma pomada? R: Passei a ciclovir creme, não o resolveu.",
+     "saida": "1 | paciente | tem: bolhas queimantes nas costas há 2 dias; queimação há 5 dias | não tem: coceira\n2 | paciente | tem: bolhas queimantes nas costas há 2 dias; queimação há 5 dias | não tem: febre\n3 | paciente | tem: queimação nas costas, só do lado esquerdo | não tem: coceira\n4 | paciente | tem: queimação nas costas, só do lado esquerdo | não tem: coceira\n5 | paciente | tem: queimação nas costas, só do lado esquerdo | não tem: febre\n6 | paciente | tem: ciclovir creme aplicado | não tem: resolução da queimação"
+    },
+    {
+     "id": "treze-zoster#1",
+     "pares": "1 P: Já teve catapora? R: Tive quando era criança.\n2 P: Tomou a vacina de herpes zoster? R: Nunca tomei.\n3 P: Tem alguma doença? R: Tenho pressão alta e tive câncer de mama em 2016.\n4 P: Ainda faz tratamento? R: Já recebi alta.\n5 P: Quais remédios toma? R: Anlodipino 5 e hidroclorotiazida 25.\n6 P: Alguém em casa com a mesma coisa? R: Minha neta está com catapora.",
+     "saida": "1 | paciente | tem: catapora no passado | não tem: -\n2 | paciente | tem: - | não tem: vacina de herpes zoster\n3 | paciente | tem: pressão alta; câncer de mama em 2016 | não tem: -\n4 | paciente | tem: - | não mesmo: tratamento\n5 | paciente | tem: anlodipino 5; hidroclorotiazida 25 | não tem: -\n6 | neta | tem: catapora | não tem: -"
+    },
+    {
+     "id": "treze-zoster#2",
+     "pares": "1 P: Alergia a remédio? R: Não o que eu saiba.\n2 P: Quantos anos a senhora tem? R: 68.",
+     "saida": "1 | nada | tem: - | não tem: alergia a remédio  \n2 | paciente | tem: 68 anos | não tem: -"
+    }
+   ]
   }
  ]
 }

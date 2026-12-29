@@ -90,6 +90,8 @@ function detalhe(f) {
     const h = prova.match(horario)?.[0];
     if (h && !horario.test(t)) t += ', ' + h;
   }
+  // O ouvido automático põe um "o" que não existe: "não o resolveu".
+  t = t.replace(/(?<!\p{L})(n[aã]o) o (?=(?:fez|\p{L}{2,}(?:ou|eu|iu|ei|edi|aca|oca))(?!\p{L}))/giu,'$1 ');
   if (f.tipo === 'alergia') t = t.replace(/^(?:sim,?\s+)?tenho,?\s+(?:a|ao|[àa]s?)?\s*(?=\p{L}{3})/iu,'');
   if (f.tipo === 'familia') t = t.replace(/^(mae|irmao|irma|avo):/i,(_,p) => ({mae:'mãe',irmao:'irmão',irma:'irmã',avo:'avô ou avó'}[p.toLowerCase()])+':');
   if (f.tipo === 'sintoma') t = t.replace(/^ralo n([ao])\b/i,'escoriação n$1').replace(/^debateu ou mordida na língua$/i,'abalos ou mordedura de língua');

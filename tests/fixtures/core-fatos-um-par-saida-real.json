@@ -5549,6 +5549,668 @@
      "saida": "paciente | tem: 19 anos | não tem: -"
     }
    ]
+  },
+  {
+   "id": "treze-refluxo-fezes",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "evacua|banheiro|constipa|intestino|fezes|prisao"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:6|seis) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "colica"
+    },
+    {
+     "campo": "hda",
+     "tem": "estufad|distens"
+    },
+    {
+     "campo": "hda",
+     "tem": "gas(?:es)?\\b|flatos"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "enjoo|nausea"
+    },
+    {
+     "campo": "hda",
+     "tem": "sangue|sangramento"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*sang"
+    },
+    {
+     "campo": "hda",
+     "tem": "lactulose"
+    },
+    {
+     "campo": "hda",
+     "tem": "nao (?:fez efeito|adiantou|melhor|resolveu)|sem (?:efeito|melhora)"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )(?:perda de peso|emagrec)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "hipotireoidismo"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "depress"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "levotiroxina[^;]*(?:100|cem)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "amitriptilina[^;]*(?:25|vinte e cinco)"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "lactulose"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "hemorroid"
+    },
+    {
+     "campo": "antecedentes",
+     "nao": "(?:^|; )(?!nega|antecedente familiar)[^;]*cancer"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "nega[^;]*(?:tabag|fum)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^54$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "treze-refluxo-fezes#0",
+     "pares": "1 P: Boa noite, o que houve? R: Estou sem ir ao banheiro faz seis dias.",
+     "saida": "paciente | tem: há cerca de 6 dias sem ir ao banheiro | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#1",
+     "pares": "1 P: Dói a barriga? R: Dói e cólica e está estufada.",
+     "saida": "paciente | tem: dor abdominal; cólica; inchaço | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#2",
+     "pares": "1 P: Está soltando gases? R: Solto pouco.",
+     "saida": "paciente | tem: pouco gás | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#3",
+     "pares": "1 P: Teve vômito? R: Vômito não, só enjoo.",
+     "saida": "paciente | tem: enjoo | não tem: vômito"
+    },
+    {
+     "id": "treze-refluxo-fezes#4",
+     "pares": "1 P: Saiu sangue? R: Saiu um pouquinho no papel quando fiz força.",
+     "saida": "paciente | tem: sangramento mínimo ao fazer força | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#5",
+     "pares": "1 P: Isso já aconteceu antes? R: Sempre fui presa, mas nunca há tanto tempo.",
+     "saida": "paciente | tem: incontinência fecal há 6 dias | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#6",
+     "pares": "1 P: Tomou alguma coisa? R: Tomei lactulose ontem e não o fez efeito.",
+     "saida": "paciente | tem: lactulose ontem | não tem: evacuação intestinal"
+    },
+    {
+     "id": "treze-refluxo-fezes#7",
+     "pares": "1 P: Emagreceu? R: Não, até engordei.",
+     "saida": "paciente | tem: engordou | não tem: emagrecimento"
+    },
+    {
+     "id": "treze-refluxo-fezes#8",
+     "pares": "1 P: Tem alguma doença? R: Hipotireoidismo e depressão.",
+     "saida": "paciente | tem: hipotireoidismo; depressão | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#9",
+     "pares": "1 P: Quais remédios usa? R: Levou tiroxina sem jejum e amitriptilina 25 à noite.",
+     "saida": "paciente | tem: levotiroxina sem jejum; amitriptilina 25 à noite | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#10",
+     "pares": "1 P: Já operou? R: Operei de hemorroida em 2018.",
+     "saida": "paciente | tem: hemorroida operada em 2018 | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#11",
+     "pares": "1 P: Alguém na família teve câncer de intestino? R: Minha avó teve.",
+     "saida": "avó | tem: câncer de intestino | não tem: -"
+    },
+    {
+     "id": "treze-refluxo-fezes#12",
+     "pares": "1 P: Alergia a remédio? R: Nenhuma.",
+     "saida": "paciente | tem: - | não tem: alergia a remédio"
+    },
+    {
+     "id": "treze-refluxo-fezes#13",
+     "pares": "1 P: Fuma ou bebe? R: Nem fumo, nem bebo.",
+     "saida": "paciente | tem: há cerca de 6 dias | não tem: fumo; bebida"
+    },
+    {
+     "id": "treze-refluxo-fezes#14",
+     "pares": "1 P: Quantos anos? R: 54.",
+     "saida": "nada | tem: 54 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "treze-queimadura",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "oleo|queimad"
+    },
+    {
+     "campo": "hda",
+     "tem": "oleo"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:40|quarenta) minutos"
+    },
+    {
+     "campo": "hda",
+     "tem": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "punho"
+    },
+    {
+     "campo": "hda",
+     "tem": "bolhas?"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*bolha"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:dor )?(?:8|oito)"
+    },
+    {
+     "campo": "hda",
+     "tem": "pasta de dente"
+    },
+    {
+     "campo": "hda",
+     "tem": "agua"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )(?:rosto|respingou no rosto)"
+    },
+    {
+     "campo": "hda",
+     "tem": "mex|moviment|mobil"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "epilep"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "carbamazepina[^;]*(?:200|duzentos)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "carbamazepina[^;]*(?:2|duas) vezes"
+    },
+    {
+     "campo": "alergias",
+     "tem": "sulfa"
+    },
+    {
+     "campo": "alergias",
+     "tem": "vermelh"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "diu"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "tetano"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^27$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "treze-queimadura#0",
+     "pares": "1 P: O que aconteceu com o braço? R: Derramei óleo quente nele fritando pastel.",
+     "saida": "paciente | tem: queimadura por óleo quente | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#1",
+     "pares": "1 P: Quando foi? R: Faz uns 40 minutos.",
+     "saida": "paciente | tem: há cerca de 40 minutos | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#2",
+     "pares": "1 P: Qual braço? R: O direito, perto do punho.",
+     "saida": "paciente | tem: no braço direito, perto do punho | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#3",
+     "pares": "1 P: Fez bolha? R: Já levantaram duas bolhas.",
+     "saida": "paciente | tem: duas bolhas | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#4",
+     "pares": "1 P: Está doendo muito? R: Está ardendo demais, dor oito.",
+     "saida": "paciente | tem: ardor intenso; dor 8 | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#5",
+     "pares": "1 P: Passou alguma coisa? R: Minha sogra passou pasta de dente.",
+     "saida": "nada | tem: - | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#6",
+     "pares": "1 P: Lavou com água? R: Depois lavei com água fria.",
+     "saida": "paciente | tem: lavou com água fria | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#7",
+     "pares": "1 P: Espingou no rosto? R: No rosto não o pegou.",
+     "saida": "paciente | tem: queimadura no rosto | não tem: espingo no rosto"
+    },
+    {
+     "id": "treze-queimadura#8",
+     "pares": "1 P: Consegue mexer a mão? R: Consigo mexer normal.",
+     "saida": "paciente | tem: movimento normal da mão | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#9",
+     "pares": "1 P: Tomou remédio para dor? R: Não o tomei nada ainda.",
+     "saida": "paciente | tem: - | não tem: remédio para dor"
+    },
+    {
+     "id": "treze-queimadura#10",
+     "pares": "1 P: Sabe da vacina do tétano? R: Tomei ano passado.",
+     "saida": "paciente | tem: vacina do tétano, ano passado | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#11",
+     "pares": "1 P: Tem algum problema de saúde? R: Tenho epilepsia.",
+     "saida": "paciente | tem: epilepsia | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#12",
+     "pares": "1 P: Toma o quê? R: Duzentos, duas vezes por dia.",
+     "saida": "paciente | tem: 200 mg, duas vezes por dia | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#13",
+     "pares": "1 P: Última crise foi quando? R: Faz uns 3 anos.",
+     "saida": "paciente | tem: há cerca de 3 anos | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#14",
+     "pares": "1 P: Alergia? R: Sulfa, fiquei toda vermelha.",
+     "saida": "paciente | tem: reação a sulfa; vermelhidão | não tem: -"
+    },
+    {
+     "id": "treze-queimadura#15",
+     "pares": "1 P: Está grávida? R: Não, uso de o.",
+     "saida": "paciente | tem: - | não tem: gravidez"
+    },
+    {
+     "id": "treze-queimadura#16",
+     "pares": "1 P: Sua idade? R: 27.",
+     "saida": "paciente | tem: 27 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "treze-dente",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "bochecha|rosto|face|inch"
+    },
+    {
+     "campo": "hda",
+     "tem": "^mae refere"
+    },
+    {
+     "campo": "hda",
+     "tem": "ontem|cerca de 1 dia"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "dente"
+    },
+    {
+     "campo": "hda",
+     "tem": "38[.,]4"
+    },
+    {
+     "campo": "hda",
+     "tem": "abre|abertura|abrir"
+    },
+    {
+     "campo": "hda",
+     "tem": "mole|pastos"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*engolir"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*respir"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )(?:olho inchado|inchaco no olho)"
+    },
+    {
+     "campo": "hda",
+     "tem": "ibuprofeno[^.]*(?:15|quinze)"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "bronquite"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "ibuprofeno|(?:^|; )(?!nega)[^;]*bombinha"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "desidrat"
+    },
+    {
+     "campo": "alergias",
+     "tem": "dipirona"
+    },
+    {
+     "campo": "alergias",
+     "nao": "(?:^|; )amoxicilina"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^8$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "treze-dente#0",
+     "pares": "1 P: Oi, mãe, me conta. R: Ele está com a bochecha inchada desde ontem.",
+     "saida": "paciente | tem: bochecha inchada desde ontem | não tem: -"
+    },
+    {
+     "id": "treze-dente#1",
+     "pares": "1 P: De que lado? R: Do lado esquerdo.",
+     "saida": "paciente | tem: lado esquerdo | não tem: -"
+    },
+    {
+     "id": "treze-dente#2",
+     "pares": "1 P: Está com dor de dente? R: Reclamou do dente de trás a semana inteira.",
+     "saida": "paciente | tem: dor de dente de trás, há cerca de 7 dias | não tem: -"
+    },
+    {
+     "id": "treze-dente#3",
+     "pares": "1 P: Teve febre? R: Trinta e oito e quatro hoje de manhã.",
+     "saida": "paciente | tem: febre de 38,4 graus | não tem: -"
+    },
+    {
+     "id": "treze-dente#4",
+     "pares": "1 P: Está abrindo a boca? R: ",
+     "saida": "paciente | tem: - | não tem: abre a boca"
+    },
+    {
+     "id": "treze-dente#5",
+     "pares": "1 P: Abre só um pouco, porque dói. R: ",
+     "saida": "paciente | tem: dor | não tem: -"
+    },
+    {
+     "id": "treze-dente#6",
+     "pares": "1 P: Está comendo? R: Só come coisa mole.",
+     "saida": "paciente | tem: alimenta-se com alimentos moles | não tem: -"
+    },
+    {
+     "id": "treze-dente#7",
+     "pares": "1 P: Tem dificuldade para encolir ou respirar? R: Não, isso não.",
+     "saida": "paciente | tem: - | não tem: dificuldade para encolher ou respirar"
+    },
+    {
+     "id": "treze-dente#8",
+     "pares": "1 P: O olho enxou? R: O olho está normal.",
+     "saida": "paciente | tem: - | não tem: enxofre"
+    },
+    {
+     "id": "treze-dente#9",
+     "pares": "1 P: Deu algum remédio? R: Dei ibuprofeno, quinze gotas, às seis da manhã.",
+     "saida": "paciente | tem: ibuprofeno 15 gotas, às 6h | não tem: -"
+    },
+    {
+     "id": "treze-dente#10",
+     "pares": "1 P: Ele tem alguma doença? R: Tem bronquite, faz tempo que não o ataca.",
+     "saida": "paciente | tem: bronquite | não tem: doença específica"
+    },
+    {
+     "id": "treze-dente#11",
+     "pares": "1 P: Usa bombinha? R: Hoje em dia não usa mais nada.",
+     "saida": "paciente | tem: há cerca de 1 dia | não tem: bombinha"
+    },
+    {
+     "id": "treze-dente#12",
+     "pares": "1 P: Já foi internado? R: Uma vez, por desidratação ou, com dois anos.",
+     "saida": "paciente | tem: internação hospitalar; desidratação | não tem: -"
+    },
+    {
+     "id": "treze-dente#13",
+     "pares": "1 P: Tem alergia? R: A amoxicilina não, a dipirona sim.",
+     "saida": "paciente | tem: alergia à dipirona | não tem: alergia à amoxicilina"
+    },
+    {
+     "id": "treze-dente#14",
+     "pares": "1 P: As vacinas estão em dia? R: Falta a de sete anos.",
+     "saida": "paciente | tem: vacina de 7 anos atrasada | não tem: vacinas em dia"
+    },
+    {
+     "id": "treze-dente#15",
+     "pares": "1 P: Quantos anos ele tem? R: Fez oito.",
+     "saida": "paciente | tem: 8 anos | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "treze-zoster",
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "bolh|vesic|lesoes"
+    },
+    {
+     "campo": "hda",
+     "tem": "costas|dorso"
+    },
+    {
+     "campo": "hda",
+     "tem": "queima|ardor|ardenc"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:2|dois) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:5|cinco) dias"
+    },
+    {
+     "campo": "hda",
+     "tem": "esquerd"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:coceira|coca|prurido)"
+    },
+    {
+     "campo": "hda",
+     "tem": "camisa|roupa|toque"
+    },
+    {
+     "campo": "hda",
+     "nao": "(?:^|\\. )febre"
+    },
+    {
+     "campo": "hda",
+     "tem": "mal-?\\s?estar"
+    },
+    {
+     "campo": "hda",
+     "tem": "aciclovir"
+    },
+    {
+     "campo": "hda",
+     "tem": "nao (?:resolveu|melhor|adiantou)|sem (?:melhora|resolucao)"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "catapora|varicela"
+    },
+    {
+     "campo": "antecedentes",
+     "nao": "(?:^|; )nega[^;]*catapora"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "pressao alta|hipertens"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "anlodipino[^;]*(?:5|cinco)"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "hidroclorotiazida[^;]*25"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "aciclovir"
+    },
+    {
+     "campo": "hda",
+     "nao": "neta"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^68$"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "treze-zoster#0",
+     "pares": "1 P:  R: Pode me contar o que está sentindo. Apareceram umas bolinhas nas costas que queimam.",
+     "saida": "paciente | tem: bolinhas que queimam nas costas | não tem: -"
+    },
+    {
+     "id": "treze-zoster#1",
+     "pares": "1 P: Há quantos dias? R: As bolhas há dois dias, mas a queimação começou antes, nos cinco dias.",
+     "saida": "paciente | tem: bolhas há 2 dias; queimação há 5 dias | não tem: -"
+    },
+    {
+     "id": "treze-zoster#2",
+     "pares": "1 P: É de um lado só? R: Só do lado esquerdo, vem até a frente.",
+     "saida": "paciente | tem: lado esquerdo, vem até a frente | não tem: -"
+    },
+    {
+     "id": "treze-zoster#3",
+     "pares": "1 P: Coça? R: Coçar não o coça, dói até com a camisa.",
+     "saida": "paciente | tem: dor nas bolinhas; queimação | não tem: coceira"
+    },
+    {
+     "id": "treze-zoster#4",
+     "pares": "1 P: Teve febre? R: Febre não o medi, mas senti o mal-estar.",
+     "saida": "paciente | tem: mal-estar | não tem: febre"
+    },
+    {
+     "id": "treze-zoster#5",
+     "pares": "1 P: Passou alguma pomada? R: Passei a ciclovir creme, não o resolveu.",
+     "saida": "paciente | tem: uso de ciclovir creme | não tem: -"
+    },
+    {
+     "id": "treze-zoster#6",
+     "pares": "1 P: Já teve catapora? R: Tive quando era criança.",
+     "saida": "nada | tem: - | não tem: catapora"
+    },
+    {
+     "id": "treze-zoster#7",
+     "pares": "1 P: Tomou a vacina de herpes zoster? R: Nunca tomei.",
+     "saida": "paciente | tem: - | não tem: vacina contra herpes zoster"
+    },
+    {
+     "id": "treze-zoster#8",
+     "pares": "1 P: Tem alguma doença? R: Tenho pressão alta e tive câncer de mama em 2016.",
+     "saida": "paciente | tem: pressão alta; câncer de mama em 2016 | não tem: -"
+    },
+    {
+     "id": "treze-zoster#9",
+     "pares": "1 P: Ainda faz tratamento? R: Já recebi alta.",
+     "saida": "paciente | tem: alta | não tem: tratamento"
+    },
+    {
+     "id": "treze-zoster#10",
+     "pares": "1 P: Quais remédios toma? R: Anlodipino 5 e hidroclorotiazida 25.",
+     "saida": "paciente | tem: anlodipino 5; hidroclorotiazida 25 | não tem: -"
+    },
+    {
+     "id": "treze-zoster#11",
+     "pares": "1 P: Alguém em casa com a mesma coisa? R: Minha neta está com catapora.",
+     "saida": "nada | tem: - | não tem: catapora"
+    },
+    {
+     "id": "treze-zoster#12",
+     "pares": "1 P: Alergia a remédio? R: Não o que eu saiba.",
+     "saida": "paciente | tem: alergia a remédio não informada | não tem: -"
+    },
+    {
+     "id": "treze-zoster#13",
+     "pares": "1 P: Quantos anos a senhora tem? R: 68.",
+     "saida": "nada | tem: - | não tem: -"
+    }
+   ]
   }
  ]
 }

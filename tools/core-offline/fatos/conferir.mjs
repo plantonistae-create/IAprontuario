@@ -128,7 +128,7 @@ function reacaoDeclarada(texto) {
   return frase[1].toLowerCase()+' ('+frase[2]+')';
 }
 const suspenso = /\b(?:parei|parou|suspendi|suspendeu|deixei de tomar|tomava|nao tomo|nao toma)\b/;
-const persistencia = /\b(?:nao (?:o )?(?:desentope|desincha|sara|cicatriza|passa|para|melhora|passou|parou|melhorou)|quase nao|nao quer comer|sem (?:melhora|alivio))\b/g;
+const persistencia = /\b(?:nao (?:o )?(?:desentope|desincha|sara|cicatriza|passa|para|melhora|passou|parou|melhorou)|quase nao|nao quer comer|sem (?:melhora|alivio|ir|evacuar|dormir|comer|jejum|parar|conseguir))\b/g;
 const negativa = /\b(?:nao|nunca|nem|nenhum[a]?|nego|nega|sem|de jeito algum)\b/;
 const incerteza = /\b(?:nao sei|nao lembro|nao tenho certeza|nao medi|nao aferi|talvez|pode ser)\b/;
 const limitacao = /\bnao (?:consig\w*|conseg\w*|quer\w*|aguent\w*)\b/;
@@ -257,6 +257,14 @@ const equivalencias = [
   [/\b(?:evoluiu para|foi para)\b/gi,'foi para'],
   [/\b(?:hematomas?|rox[oa]s?)\b/gi,'roxo'],
   [/\b(?:evidentes|bem)\b/gi,'bem'],
+  [/\b(?:g[aá]s|gases|flatos?|flatul[eê]ncia)\b/gi,'gases'],
+  [/\b(?:sangramento|sangrou|sangrando|saiu sangue)\b/gi,'sangue'],
+  [/\b(?:fazer|fiz|fez|fazendo) for[cç]a\b/gi,'forca'],
+  [/\b(?:mexer|mexe|mexo|mexendo|movimentar|movimento|movimenta[cç][aã]o)\b/gi,'mexer'],
+  [/\b(?:alimenta-se|alimenta|alimentos?|alimenta[cç][aã]o|come|comer|comendo|coisas?)\b/gi,'comer'],
+  [/\b(?:estufad[oa]|incha[cç]o|inchad[oa]|distens[aã]o|distendid[oa])\b/gi,'inchado'],
+  [/\b(?:abdominal|abd[oô]men|barriga)\b/gi,'barriga'],
+  [/\bgraus?\b/gi,''],
 ];
 function provaClinica(t) {
   for (const [re,texto] of equivalencias) t = t.replace(re,texto);
@@ -268,6 +276,8 @@ const totalmenteApoiado = (f,q,r) => !palavrasSemProva(f,q,r).length &&
   numeros(f).every(n => numeros(q+' '+r).includes(n) || horaDita(r)?.startsWith(n+'h') || tempoEquiv(f,plano(r)) || /[,.]/.test(n) && tokensNumericos(r).join(' ').includes(n.replace('.',' e ')));
 
 // Polaridade do modelo só muda com uma resposta inequívoca sobre o mesmo alvo.
+// "Tive quando era criança" confirma; "Tenho tosse" ou "Tive sarampo" falam de outra coisa.
+const confirmaComTempo = /^(?:ja |sim,? )*(?:tive|teve|tenho|tem)(?:[.! ]*$|,? (?:quando (?:era|eu era|crianca|pequen[oa]|nasci)|na infancia|na adolescencia|ha |faz |ontem|hoje|semana passada|(?:no )?(?:ano|mes) passado|as vezes|um pouco|sim\b))/;
 function polaridadeUmPar(f,q,r,valor) {
   const tr = plano(r), tf = plano(f);
   if (incerteza.test(tr) || /\b(?:acho|talvez|parece)\b/.test(tr)) {
@@ -290,6 +300,8 @@ function polaridadeUmPar(f,q,r,valor) {
   if (temaPergunta && (confirmacaoFechada(tr) || /^(?:as vezes|quando|so quando|ao |durante|bastante|pouco|um pouco|demais|os dois|ambos)\b/.test(tr)) && !nega(r)) return 'sim';
   // Exige o tema inteiro para distinguir chorar ao urinar de chorar na troca.
   if (valor === 'nao' && temaPergunta && /\b(?:cirurg\w*|oper\w*)\b/.test(tf) && /\b(?:cesareas?|operei|operou|retirada|tirei)\b/.test(tr) && !nega(r)) return 'sim';
+  // "Já teve X?" "Tive quando era criança": afirma, ainda que o modelo negue.
+  if (temaPergunta && confirmaComTempo.test(tr) && !nega(r)) return 'sim';
   const mencoes = partes(r).filter(t => totalmenteApoiado(f,'',t) && (radicais(f).size || alvoEm(f,t)));
   if (mencoes.length) {
     const valores = new Set(mencoes.map(t => nega(t) ? 'nao' : 'sim'));
@@ -306,7 +318,7 @@ function polaridadeUmPar(f,q,r,valor) {
   if (valor === 'nao' && /\b(?:melhora|melhorou|alivio|aliviou)\b/.test(tf) && /\bnao (?:melhorou|aliviou|adiantou)\b/.test(tr)) return 'nao';
   // Uma negativa genérica não é prova de um detalhe positivo omitido.
   if (valor === 'sim' && temaPergunta && !temaResposta && !partes(r).some(t => !nega(t) && compartilha(f,t)) && !alvoEm(f,r) && !/^(?:sinto|tenho|tem|tive|teve|sim|esta|estou)[,.]/.test(tr) && !confirmacaoFechada(tr) && !numeros(r).length &&
-      !/^(?:quando|ao|so quando|durante|desde|faz|ha|muito|bastante|pouco|um pouco|demais|os dois|ambos)/.test(tr)) return null;
+      !/^(?:quando|ao|so quando|durante|desde|faz|ha|muito|bastante|pouco|um pouco|demais|os dois|ambos)/.test(tr) && !/^[a-z]+ (?:muito|pouco|bastante|demais)[.! ]*$/.test(tr)) return null;
   return valor;
 }
 
@@ -673,6 +685,8 @@ export function conferir(blocos, original) {
         }
         if (fatos.some(a => a.tipo === tipo && a.valor === valor && plano(a.fato) === plano(f) && a.pedaco === b.id && a.linha === i+1)) return;
         if (!sujeitoHda && tipo === 'sintoma' && valor === 'sim') sujeitoHda = papel === 'paciente' ? 'Paciente' : papel === 'mae' || proprioAcompanhante && mae && papel !== 'pai' ? 'Mãe' : proprioAcompanhante ? (papel === 'pai' || /\boi,? (?:papai|pai)\b/.test(plano(transcricao)) ? 'Pai' : 'Acompanhante') : 'Paciente';
+        // "Há 6 dias sem ir ao banheiro": a queixa vem antes do tempo.
+        if (tipo === 'sintoma') f = f.replace(/^(h[aá] (?:cerca de )?[\p{L}\d]+ (?:horas?|dias?|semanas?|m[eê]s|meses|anos?)) (?=\p{L}{3}.*\p{L})(.+)$/iu,'$2 $1').replace(/ (H)(?=[aá] (?:cerca|\d))/,' h');
         const novo = {id:proximoId++,tipo,valor,fato:f,origem,pedaco:b.id,linha:i+1,trecho:originalR,pergunta:q || null,provas:[q,originalR].filter(Boolean),confirmado_pelo_medico:false};
         if (correcao && !outro && !autoRelato && !incerteza.test(tr) &&
             !/\b(?:acho|talvez|parece|tambem|alem)\b/.test(tr) && !/\b(?:agora|hoje) nao .*mais\b/.test(tr)) {
@@ -1012,6 +1026,31 @@ export function conferir(blocos, original) {
         if (intervalo && numeros(intervalo[1]).length === 1) { aceitar('passado','sim','Última menstruação há '+numeros(intervalo[1])[0]+' '+intervalo[2]); continue; }
       }
 
+      // Doença antiga perguntada pelo nome: "Já teve catapora?" "Tive quando era criança."
+      const jaTeve = !outro && !autoRelato && !parenteR && !nega(r) && q.match(/\bj[aá] teve ([\p{L} ]{4,30})\?/iu)?.[1];
+      if (jaTeve && !/\b(?:isso|antes|algo|algum\w*|outr\w+|pedra|calculo)\b/.test(plano(jaTeve)) && !alvo(jaTeve).some(([tipo]) => tipo === 'sintoma') && confirmaComTempo.test(tr)) {
+        const quando = r.replace(/^(?:(?:j[aá]|sim),?\s+)*(?:tive|teve)[ ,.]*/i,'').replace(/[.! ]+$/,'');
+        aceitar('passado','sim',jaTeve.trim()+(quando ? ', '+quando : ''));
+        for (const {f} of itensLidos) rejeitar(f,'Antecedente registrado com as palavras da resposta.');
+        continue;
+      }
+      // Um parente que aplica algo no paciente conta o cuidado do paciente.
+      const aplicado = /\b(?:passou|colocou|aplicou) (?:alg|o que)/.test(tq) && r.match(/^(?:(?:a|o) )?(?:minha|meu) [\p{L}]+ (?:passou|colocou|aplicou) (.{3,40}?)[.! ]*$/iu)?.[1];
+      if (aplicado) { aceitar('sintoma','sim','fez uso de '+aplicado); for (const {f} of itensLidos) rejeitar(f,'Cuidado registrado com as palavras da resposta.'); continue; }
+      // O nome do remédio pode se perder na escuta. A dose não pode sumir junto.
+      if (remedio.test(tq) && !outro && !autoRelato && !nega(r) && !nomesOuvidos(r).length && /^(?:tomo |uso )?(?:de )?(?:\d+|vinte|trinta|quarenta|cinquenta|cem|cento|duzentos|trezentos|quinhentos)\b.*\b(?:vez|vezes|dia|manha|noite)\b/.test(tr)) {
+        aceitar('remedio','sim','[nome não ouvido] '+limpar(r));
+        aviso('Nome do remédio não foi ouvido. Confira: '+r);
+        for (const {f} of itensLidos) rejeitar(f,'Dose registrada com a própria fala.');
+        continue;
+      }
+      const ultima = !outro && !nega(r) && q.match(/(?<!\p{L})[uú]ltima (crise|consulta|interna[cç][aã]o|convuls[aã]o|dose|cirurgia)\b/iu)?.[1];
+      const haTempo = ultima && r.match(/^(?:foi )?(?:faz|h[aá])\s+(?:uns?\s+|umas?\s+)?(?:cerca de\s+)?([\p{L}\d]+ (?:dias?|semanas?|m[eê]s|meses|anos?))[.! ]*$/iu)?.[1];
+      if (haTempo) {
+        aceitar('passado','sim','última '+ultima.toLowerCase()+' há cerca de '+haTempo);
+        for (const {f} of itensLidos) rejeitar(f,'Tempo registrado junto do que foi perguntado.');
+        continue;
+      }
       // "Tive no começo, agora não tenho mais": houve e cessou; nunca é negativa seca.
       if (!outro && !autoRelato && !parenteR && /^(?:sim,? )?(?:eu )?(?:tive|teve|senti|sentiu)(?: so)? (?:no|nos|na|so no) (?:comeco|inicio|primeiros? dias?|primeiro dia)\b.*\b(?:agora|hoje|depois)\b.*\b(?:nao|parou|passou|sumiu)\b/.test(tr) && alvo(q).length === 1) {
         aceitar(alvo(q)[0][0],'sim',alvo(q)[0][1]+' no início do quadro, ausente no momento');
@@ -1285,6 +1324,10 @@ export function conferir(blocos, original) {
           rejeitar(f,nomesOuvidos(f).some(n => medicamentosDitos(r).some(d => mesmoNome(d,n) && d.nome !== n.nome)) ? 'Nome de remédio alterado: mantido o nome ouvido.' : 'Uso e dose registrados com a própria fala.');
           continue;
         }
+        // Pergunta com palavra mal ouvida: a leitura não pode inventar outra no lugar.
+        if (umPorVez && termosPergunta.length && valor === 'nao' && !compartilha(f,r) && palavrasConteudo(f).every(w => !new RegExp('\\b'+plano(w)+'\\b').test(tq)) && !termosPergunta.some(a => a.sugestoes.some(x => compartilha(f,x)))) {
+          rejeitar(f,'Negativa sobre palavra mal ouvida na pergunta.'); continue;
+        }
         let tipo = tipoDe(f,q,r);
         if (valor === 'nao' && /\b(?:melhora|melhorou|alivio|aliviou)\b/.test(plano(f)) && /\bnao (?:melhorou|aliviou|adiantou)\b/.test(tr)) {
           rejeitar(f,'Efeito do tratamento já relatado na resposta.');
@@ -1319,7 +1362,7 @@ export function conferir(blocos, original) {
           rejeitar(f,'Sintoma sem apoio na pergunta ou na resposta.');
           continue;
         }
-        if (alvosFato.length && !alvosFato.some(([, ,re]) => re.test(tq+' '+tr)) &&
+        if (alvosFato.length && !alvosFato.some(([, ,re]) => re.test(tq+' '+tr)) && !(umPorVez && totalmenteApoiado(f,'',r)) &&
             !/^(?:desde quando|ha quanto tempo|qual dos dois|e latejante|vai para|como e)/.test(tq)) {
           aviso('Confira a informação que não aparece claramente na resposta: '+f);
           const conhecido = alvosFato.some(([, ,re]) => re.test(plano(transcricao)));

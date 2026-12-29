@@ -91,6 +91,10 @@ Object.assign(controle,{
   'doze-sinusite': [19, {hda:'nega[^.]*(?:entupid|febre no)|secrecao[^.]*sangue',alergias:'nega'}],
   'doze-desmaio': [21, {hda:'(?:^|[.] )(?:convulsao|mordeu a lingua)',antecedentes:'(?:^|; )morte subita',comorbidades:'(?:^|; )diabetes'}],
   'doze-convulsao': [17, {hda:'(?:^|[.] )vomito',comorbidades:'(?:^|; )(?:convuls|epileps)',antecedentes:'(?:^|; )convulsao'}],
+  'treze-refluxo-fezes': [20, {hda:'nega[^.]*(?:sangr|gases)|incontinencia',antecedentes:'(?:^|; )cancer',medicacoes:'lactulose'}],
+  'treze-queimadura': [17, {hda:'(?:^|[.] )ha cerca de 3 anos|(?:^|[.] )queimadura no rosto',medicacoes:'carbamazepina'}],
+  'treze-dente': [16, {hda:'enxofre|(?:^|[.] )olho inchado',alergias:'amoxicilina'}],
+  'treze-zoster': [18, {hda:'nega[^.]*catapora|neta',antecedentes:'nega[^;]*catapora'}],
   'doze-panaricio': [14, {hda:'(?:^|[.] )febre',comorbidades:'(?:^|; )diabetes',alergias:'nega'}],
 });
 
@@ -107,9 +111,9 @@ function verificarOnze(id,d) {
   for (const [campo,lista] of Object.entries(minimos[id])) for (const re of lista) assert.match(normal(d[campo]),new RegExp(re,'i'),id+' '+campo);
 }
 
-test('37 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
+test('41 consultas, critérios originais, proibidos e provas de todas as frases clínicas', () => {
   const casos = ler('um-par');
-  assert.equal(casos.length,37);
+  assert.equal(casos.length,41);
   assert.deepEqual(new Set(casos.map(c => c.id)),new Set(Object.keys(controle)));
   let total=0, pontos=0;
   for (const c of casos) {
@@ -126,15 +130,15 @@ test('37 consultas, critérios originais, proibidos e provas de todas as frases 
     for (const [campo,re] of Object.entries(proibidos)) assert.doesNotMatch(normal(d[campo]),new RegExp(re,'i'),c.id+' '+campo);
     total+=c.esperado.length; pontos+=acertos;
   }
-  assert.equal(total,635);
-  assert.ok(pontos >= 629);
+  assert.equal(total,716);
+  assert.ok(pontos >= 700);
   console.log('Nova:',pontos+'/'+total);
 });
 
 test('fixture de seis pares conserva o placar original', () => {
   let pontos=0,total=0;
   const casos = ler('pares');
-  assert.equal(casos.length,37);
+  assert.equal(casos.length,41);
   for (const c of casos) {
     const r = prontuarioPorFatos(c.blocos);
     provar(r,conversaDe(c.blocos));
@@ -144,8 +148,8 @@ test('fixture de seis pares conserva o placar original', () => {
     assert.ok(erros.every(e => !e.nao),c.id);
     total+=c.esperado.length; pontos+=c.esperado.length-erros.length;
   }
-  assert.equal(total,635);
-  assert.ok(pontos >= 619);
+  assert.equal(total,716);
+  assert.ok(pontos >= 685);
   console.log('Antiga:',pontos+'/'+total);
 });
 
@@ -289,4 +293,16 @@ test('4. resgate literal só na ausência de item do par', () => {
   const remedios = gerar([['Toma algum remédio?', 'Tomo losartana 50 e metformina 850.', 'losartana 50']]);
   assert.match(remedios.resposta.result.medicacoes,/losartana 50/i);
   assert.doesNotMatch(remedios.resposta.result.medicacoes,/metformina/i);
+});
+
+test('"Tive quando era criança" confirma; outra doença ou sintoma na resposta nunca confirma o perguntado', () => {
+  const um = (p,r,saida) => prontuarioPorFatos([{id:'x#0',pares:[{p,r,papel:'paciente'}],saida}]);
+  assert.match(um('Já teve catapora?','Tive quando era criança.','nada | tem: - | não tem: catapora').resposta.result.antecedentes,/^catapora, quando era criança/i);
+  for (const [p,r,f] of [['Já teve catapora?','Tive sarampo.','catapora'],['Teve febre?','Tenho tosse.','febre']]) {
+    const x = um(p,r,'paciente | tem: - | não tem: '+f);
+    assert.ok(!x.auditoria.fatos.some(a => a.valor === 'sim' && a.fato.includes(f)),r);
+  }
+  const dose = um('Toma o quê?','Duzentos, duas vezes por dia.','paciente | tem: 200 mg, duas vezes por dia | não tem: -');
+  assert.match(dose.resposta.result.medicacoes,/^\[nome não ouvido\] Duzentos, duas vezes por dia/);
+  assert.match(um('Última crise foi quando?','Faz uns 3 anos.','paciente | tem: há cerca de 3 anos | não tem: -').resposta.result.antecedentes,/última crise há cerca de 3 anos/i);
 });
