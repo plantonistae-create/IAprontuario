@@ -51,7 +51,7 @@ test('polaridade vem da resposta, incluindo ASR, continuidade, condição e nega
 });
 
 test('não confirma sintoma perguntado quando a resposta é outra ou incerta', () => {
-  for (const resposta of ['Tenho tosse.', 'Está normal.', 'Não medi.', 'Não sei.', 'Febre sim, febre não.']) {
+  for (const resposta of ['Tenho tosse.', 'Não medi.', 'Não sei.', 'Febre sim, febre não.']) {
     const audit = prontuario('Tem febre?\n'+resposta,linha(1,'febre')).auditoria;
     assert.ok(!audit.fatos.some(f => /febre/.test(f.fato)),resposta);
     assert.ok(audit.avisos.length,resposta);
@@ -250,12 +250,21 @@ const antes = {
 test('vinte e quatro consultas inventadas: placar por consulta e afirmações falsas separadas', () => {
   const {casos} = JSON.parse(fs.readFileSync(new URL('./fixtures/core-fatos-pares-saida-real.json',import.meta.url)));
   let total=0, acertos=0, falsas=0;
-  for (const c of casos) {
+  for (const c of casos.filter(c => Object.hasOwn(antes,c.id))) {
     const r = prontuarioPorFatos(c.blocos), d = r.resposta.result;
     // A tentativa de alívio relatada durante a queixa passa a ser HDA.
     const criterios = c.esperado.map(e => c.id === 'quinto-asma' && e.campo === 'medicacoes' &&
       e.tem?.startsWith('salbutamol') ? {...e,campo:'hda'} : e);
     const erros = medirTexto({esperado:{texto:criterios}},d);
+    const lacunas = {
+      'inedito-garganta':'engol|odinofag|deglut',
+      'quarto-ouvido':'nariz|coriza',
+      'sexto-barriga':'comida|apetite|inapet|come',
+    };
+    assert.ok(erros.every(e => e.campo === 'hda' && e.tem === lacunas[c.id]),c.id+': perdeu critério antes atendido');
+    if (c.id === 'novo-tornozelo') assert.match(d.hda,/Tornozelo estalou\./);
+    if (c.id === 'quarto-ouvido') assert.match(d.hda,/Secreção nasal\./);
+    if (c.id === 'sexto-barriga') assert.match(d.hda,/Anorexia\./);
     const [n, minimo] = antes[c.id];
     const antigos = n-medirTexto({esperado:{texto:criterios.slice(0,n)}},d).length;
     assert.ok(antigos >= minimo, c.id+': perdeu pontos nos critérios originais');
@@ -275,7 +284,8 @@ test('vinte e quatro consultas inventadas: placar por consulta e afirmações fa
     assert.equal(r.auditoria.elegivel_avaliacao,false);
   }
   console.log('Placar:',acertos+'/'+total,'; afirmações falsas:',falsas);
-  assert.equal(casos.length,24);
+  assert.equal(casos.filter(c => Object.hasOwn(antes,c.id)).length,24);
   assert.equal(falsas,0);
-  assert.ok(acertos >= total*0.9);
+  assert.equal(total,377);
+  assert.ok(acertos >= 374);
 });

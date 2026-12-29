@@ -20,12 +20,12 @@ function nominal(t) {
     .replace(/^(?:bati|bateu)\s+(?:com\s+)?(os?|as?)\b/i,(_,a) => 'batida '+em(a))
     .replace(/^(?:torci|torceu)$/i,'torção')
     .replace(/^(?:torci|torceu)\s+(os?|as?)\b/i,(_,a) => 'torção d'+a.toLowerCase())
-    .replace(/^travei\b/i,'travou').replace(/^tropecei\b/i,'tropeçou');
+    .replace(/\be ca[ií](?=\s|$)/gi,'com queda').replace(/^travei\b/i,'travou').replace(/^tropecei\b/i,'tropeçou');
 }
 
 function queixa(f) {
   const texto = nominal(limpar(f.fato)).replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^(?:paciente refere |paciente relata |eu |estou com |sinto |tenho |minha |meu |um[a]? |apareceram |começou com )+/i,'')
-    .replace(/^torceu o |^torci o /i,'torção do ').replace(/^garganta dolorosa/i,'dor de garganta')
+    .replace(/\b(dor [\p{L}]+) queimação\b/iu,'$1 em queimação').replace(/^torceu o |^torci o /i,'torção do ').replace(/^garganta dolorosa/i,'dor de garganta')
     .split(/[,;.]|\b(?:desde|h[aá]|faz|ontem|hoje|anteontem|come[cç]ou|jogando|do lado|quando|que)(?=\s|$)/i)[0].trim().replace(/\s+(?:de|da|do|no|na|em|com|e|que|para)$/i,'');
   if (/^(?:ja |já )?(?:tem|faz|desde|ha|há|uma?|duas?|\d+)\b/i.test(texto)) return '';
   return texto;
@@ -65,11 +65,12 @@ function terceiraPessoa(t, f) {
 function detalhe(f) {
   let t = limpar(f.fato).replace(/\b(?:desde )?anteontem\b/gi, 'há 2 dias');
   if (f.tipo === 'sintoma' && f.valor === 'sim') {
+    t = t.replace(/\b(dor [\p{L}]+) queimação\b/iu,'$1 em queimação').replace(/\bnao o passou\b|\bnão o passou\b/gi,'não passou').replace(/^Fez uso de de\b/i,'Tomou de');
     t = t.replace(/\b(?:faz|há|já são|já tem)\s+([\p{L}\d ]+?)\s+(dias?|horas?|minutos?|semanas?|mes(?:es)?|anos?)\b/giu, m => duracao(m) || m);
   }
   if (f.tipo === 'sintoma' && f.valor === 'sim') t = t.replace(/^torceu o pé/i,'torção do pé').replace(/^reclama(?:ndo)? d([aeo]) /i, (_,g) => g === 'o' ? 'queixa no ' : 'queixa na ').replace(/^vomitou\b/i, 'vômitos').replace(/^(?:eu )?torci\b/i, 'torção de').replace(/^torção de o\b/i, 'torção do').replace(/lado esquerda/g, 'lado esquerdo');
   if (f.tipo === 'sintoma' && f.valor === 'sim' && f.origem === 'modelo') t = t.replace(/\bcomeçou\b/gi, 'com início').replace(/\bcom fala muito\b/gi, 'ao falar bastante').replace(/\bcólica piora\b/gi, 'cólica com piora').replace(/\bevacuação líquida\b/gi, 'fezes líquidas');
-  if (f.valor === 'nao') return t.replace(/^nega\s+/i, '').replace(/^bateu a cabeça/i,'batida na cabeça').replace(/^fumar?$|^fuma\b.*/i,'tabagismo')
+  if (f.valor === 'nao') return t.replace(/^nega\s+/i, '').replace(/^bateu a cabeça/i,'batida na cabeça').replace(/^fumo$|^fumar?$|^fuma\b.*/i,'tabagismo')
     .replace(/^vomit(?:ar|ou)$/i,'vômitos').replace(/^já teve isso antes$/i,'episódio semelhante anterior');
   if (f.tipo === 'sintoma' && /^(?:vai|irradia) até\b/i.test(f.trecho)) t = t.replace(/\blocalizada na\b/i, 'até a').replace(/\blocalizada no\b/i, 'até o');
   if (f.tipo === 'passado') {
@@ -82,7 +83,10 @@ function detalhe(f) {
     const h = prova.match(horario)?.[0];
     if (h && !horario.test(t)) t += ', ' + h;
   }
+  if (['remedio','alergia'].includes(f.tipo)) t = t.replace(/^de\s+(?=\p{L})/iu,'');
   if (['remedio','alergia'].includes(f.tipo)) return marcarNomes(t, /^(?:sim|isso|exatamente|correto)[.! ]*$/i.test(f.trecho) ? [f.trecho,f.pergunta || ''] : [f.trecho]);
+  if (/^(?:hoje|ontem|anteontem)(?: de (?:manhã|tarde|noite))?$/i.test(t) ||
+      /^quase todo dia, principalmente à noite$/i.test(t)) return t;
   return terceiraPessoa(t,f);
 }
 
@@ -93,11 +97,23 @@ export function montar(conferencia) {
   const historia = conferencia.corrigidos;
   const ordem = f => historia.get(f.id)?.[0] || f.id;
   const ativos = conferencia.fatos.filter(f => !conferencia.interrompidos.has(f.id)).sort((a,b) => ordem(a)-ordem(b));
+  const chaveFato = f => {
+    const texto = normal(f.fato);
+    if (f.valor !== 'nao') return texto;
+    if (f.tipo === 'passado' && /^(?:fumo|fuma|fumar|tabagismo)$/.test(texto)) return 'tabagismo';
+    if (f.tipo === 'sintoma') {
+      if (/^(?:vomitos?|vomitar|vomitou)$/.test(texto)) return 'vomito';
+      if (/^(?:dispneia|falta de ar)$/.test(texto)) return 'falta de ar';
+      if (/^(?:cefaleia|dor de cabeca)$/.test(texto)) return 'dor de cabeca';
+      if (/^calafrios?$/.test(texto)) return 'calafrio';
+    }
+    return texto;
+  };
   const repetidos = new Map(), alvosDeTempo = new Set(conferencia.tempos.values());
   const fatos = ativos.filter(f => {
     if (conferencia.tempos.has(f.id) || alvosDeTempo.has(f.id) || conferencia.falasIncertas.has(f.id)) return true;
     const anterior = ativos.find(a => a.id !== f.id && ordem(a) < ordem(f) && a.tipo === f.tipo &&
-      a.valor === f.valor && normal(a.fato) === normal(f.fato) && !conferencia.tempos.has(a.id) && !conferencia.falasIncertas.has(a.id));
+      a.valor === f.valor && chaveFato(a) === chaveFato(f) && !conferencia.tempos.has(a.id) && !conferencia.falasIncertas.has(a.id));
     if (!anterior) return true;
     if (!repetidos.has(anterior.id)) repetidos.set(anterior.id,[]);
     repetidos.get(anterior.id).push(f.id);
@@ -166,12 +182,15 @@ export function montar(conferencia) {
         } else incluir('hda',sujeito+' refere: “'+t+'”.',[f]);
         continue;
       }
-      const t = /^(?:vai para|irradia)/i.test(normal(f.pergunta || '')) && /^vai para /i.test(f.trecho) ? limpar(f.trecho).replace(/^vai para /i,'com irradiação para ') : detalhe(f);
+      let t = /^(?:vai para|irradia)/i.test(normal(f.pergunta || '')) && /^vai para /i.test(f.trecho) ? limpar(f.trecho).replace(/^vai para /i,'com irradiação para ') : detalhe(f);
+      if (conferencia.tratamentos.has(f.id)) t = marcarNomes(t,[f.trecho],true);
       const texto = i === 0 ? minuscula(t) : t[0].toUpperCase()+t.slice(1);
-      const complemento = /^(?:qual (?:o )?dedo|qual (?:a )?m[aã]o|qual (?:o )?lado|desde quando|ha quanto tempo|faz quanto tempo|qual dos dois|e (?:latej|apert|continua)|esta (?:latej|apert)|vai para|melhorou|piora|quanto deu|como e|de 0 a 10|de zero a dez|doi para|tosse seca ou)/i.test(normal(f.pergunta || ''));
+      const complemento = /^(?:qual (?:o )?dedo|qual (?:a )?m[aã]o|qual (?:o )?lado|desde quando|ha quanto tempo|faz quanto tempo|qual dos dois|quando foi|quando aconteceu|e todo dia|com que frequencia|e (?:latej|apert|continua)|esta (?:latej|apert)|vai para|melhorou|piora|quanto deu|como e|de 0 a 10|de zero a dez|doi para|tosse seca ou)/i.test(normal(f.pergunta || ''));
       if (i > 0 && complemento && !conferencia.tratamentos.has(f.id)) {
         const anterior = frases.filter(a => a.campo === 'hda').at(-1);
-        anterior.texto = anterior.texto.replace(/\.$/,'')+', '+minuscula(t)+'.';
+        anterior.texto = anterior.texto.replace(/\.$/,'');
+        if (/^na mão (?:direita|esquerda)$/i.test(t) && /\bmão$/i.test(anterior.texto)) anterior.texto += ' '+t.split(' ').at(-1)+'.';
+        else anterior.texto += ', '+minuscula(t)+'.';
         anterior.fatos.push(...fontesDe([f]).map(a => a.id));
         anterior.provas = [...new Set([...anterior.provas,...fontesDe([f]).flatMap(a => a.provas)])];
       } else {

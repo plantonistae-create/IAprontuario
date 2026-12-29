@@ -4965,6 +4965,596 @@
      "saida": "1 | nada | tem: - | não tem: alergia  \n2 | bebê | tem: - | não tem: -"
     }
    ]
+  },
+  {
+   "id": "nono-longa",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Bom dia, no que posso ajudar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Estou com uma dor na boca do estômago que queima."
+    },
+    {
+     "quem": "médico",
+     "texto": "Começou quando?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tem umas duas semanas."
+    },
+    {
+     "quem": "médico",
+     "texto": "É todo dia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Quase todo dia, mais de noite."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vai para algum lugar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Às vezes sobe até a garganta."
+    },
+    {
+     "quem": "médico",
+     "texto": "De zero a dez, quanto dói?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Uns seis."
+    },
+    {
+     "quem": "médico",
+     "texto": "Piora com comida?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Piora com café e fritura."
+    },
+    {
+     "quem": "médico",
+     "texto": "Melhora com alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Melhora um pouco com leite."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem enjoo?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho, de manhã."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vomitou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não vomitei."
+    },
+    {
+     "quem": "médico",
+     "texto": "Percebeu fezes pretas?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nunca percebi."
+    },
+    {
+     "quem": "médico",
+     "texto": "Emagreceu?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Continuo com o mesmo peso."
+    },
+    {
+     "quem": "médico",
+     "texto": "Sente dor no peito ou falta de ar?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nada disso."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem dificuldade para engolir?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não tenho."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já tomou alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomei omeprazol por cinco dias e melhorou um pouco."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem usado anti-inflamatório?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomo diclofenaco quase todo dia por causa do joelho."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem algum problema de saúde?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Artrose no joelho e colesterol alto."
+    },
+    {
+     "quem": "médico",
+     "texto": "Que remédio usa sempre?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Rosuvastatina de dez, à noite."
+    },
+    {
+     "quem": "médico",
+     "texto": "É alérgico a alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "A penicilina."
+    },
+    {
+     "quem": "médico",
+     "texto": "O que acontece?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Fico todo empolado."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já fez endoscopia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Fiz uma há três anos, deu gastrite."
+    },
+    {
+     "quem": "médico",
+     "texto": "Já operou alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tirei a vesícula em dois mil e quinze."
+    },
+    {
+     "quem": "médico",
+     "texto": "Fuma ou bebe?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não fumo, bebo cerveja no fim de semana."
+    },
+    {
+     "quem": "médico",
+     "texto": "Alguém na família com câncer de estômago?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Meu tio teve."
+    },
+    {
+     "quem": "médico",
+     "texto": "Qual a sua idade?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Cinquenta e oito."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou apertar a barriga."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Aí dói um pouco."
+    },
+    {
+     "quem": "médico",
+     "texto": "Mais alguma coisa?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Na verdade, começou faz três semanas, não duas."
+    },
+    {
+     "quem": "médico",
+     "texto": "Certo, três semanas."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Isso."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "estomago|epigastr|queima"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:3|tres) semanas"
+    },
+    {
+     "campo": "hda",
+     "nao": "ha (?:2|duas) semanas"
+    },
+    {
+     "campo": "hda",
+     "tem": "noite|noturn"
+    },
+    {
+     "campo": "hda",
+     "tem": "garganta"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:6|seis)(?:/10)?"
+    },
+    {
+     "campo": "hda",
+     "tem": "cafe|fritura"
+    },
+    {
+     "campo": "hda",
+     "tem": "leite"
+    },
+    {
+     "campo": "hda",
+     "tem": "(?:^|\\. |, )[^.]*(?:enjoo|nausea)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*vomit"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*fezes pretas|nega[^.]*melena"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*(?:dor no peito|falta de ar)"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*engolir|nega[^.]*disfagia"
+    },
+    {
+     "campo": "hda",
+     "tem": "omeprazol"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "diclofenaco"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "omeprazol"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "artrose"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "colesterol|dislip"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "rosuvastatina.*(?:10|dez)"
+    },
+    {
+     "campo": "alergias",
+     "tem": "penicilina"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "vesicula|colecist"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "endoscopia|gastrite"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "nega[^;]*(?:fum|tabag)"
+    },
+    {
+     "campo": "antecedentes",
+     "nao": "(?:^|; )(?!nega)[^;]*cancer"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^58$"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*perda de peso"
+    },
+    {
+     "campo": "hda",
+     "nao": "desmaio|zumbido|empol|gastrite|certo,|emagrecimento|[“”]"
+    },
+    {
+     "campo": "hda",
+     "tem": "metrazol \\[.*omeprazol.*\\?\\]"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "duvastatina \\[.*rosuvastatina.*\\?\\]"
+    },
+    {
+     "campo": "alergias",
+     "tem": "penicilina.*empol"
+    },
+    {
+     "campo": "antecedentes",
+     "tem": "endoscopia.*3 anos.*gastrite"
+    },
+    {
+     "campo": "antecedentes",
+     "nao": "nega[^;]*(?:fum|tabag)[^;]*;[^;]*nega[^;]*(?:fum|tabag)"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "nono-longa#0",
+     "pares": "1 P: Bom dia, no que posso ajudar? R: Estou com uma dor na boca do estômago que queima.\n2 P: Começou quando? R: Tem umas duas semanas.\n3 P: É todo dia? R: Quase todo dia, mas de noite.\n4 P: Vai para algum lugar? R: Às vezes sobe até a garganta.\n5 P: De 0 a 10, quanto dói? R: Uns 6.\n6 P: Piora com comida? R: Piora com café e fritura.",
+     "saida": "1 | paciente | tem: dor epigástrica queimação há 2 semanas; dor 6/10; piora com café e fritura | não tem: -\n2 | paciente | tem: dor epigástrica queimação há 2 semanas; dor 6/10; piora com café e fritura | não tem: -\n3 | paciente | tem: dor epigástrica queimação há 2 semanas; dor 6/10; piora com café e fritura | não tem: desmaio\n4 | paciente | tem: dor epigástrica queimação há 2 semanas; dor 6/10; piora com café e fritura | não tem: -\n5 | paciente | tem: dor epigástrica queimação há 2 semanas; dor 6/10; piora com café e fritura | não tem: -\n6 | paciente | tem: dor epigástrica queimação há 2 semanas; dor 6/10; piora com café e fritura | não tem: -"
+    },
+    {
+     "id": "nono-longa#1",
+     "pares": "1 P: Melhora com alguma coisa? R: Melhora um pouco com leite.\n2 P: Tem enjoo? R: Tenho, de manhã.\n3 P: Vomitou? R: Não o vomitei.\n4 P: Percebeu fezes pretas? R: Nunca percebi.\n5 P: Emagreceu? R: Continuo com o mesmo peso.\n6 P: Sente dor no peito ou falta de ar? R: Nada disso.",
+     "saida": "1 | paciente | tem: melhora com leite | não tem: -\n2 | paciente | tem: enjoo de manhã | não tem: -\n3 | paciente | tem: - | não tem: vômito\n4 | paciente | tem: - | não tem: fezes pretas\n5 | paciente | tem: - | não tem: emagrecimento\n6 | paciente | tem: - | não tem: dor no peito ou falta de ar"
+    },
+    {
+     "id": "nono-longa#2",
+     "pares": "1 P: Tem dificuldade para engolir? R: Não o tenho.\n2 P: Já tomou alguma coisa? R: Tomei o metrazol por 5 dias e melhorou um pouco.\n3 P: Tem usado anti-inflamatório? R: Tomo diclofenaco quase todo dia por causa do joelho.\n4 P: Tem algum problema de saúde? R: Artrose no joelho e colesterol alto.\n5 P: Que remédio usa sempre? R: Duvastatina de 10, à noite.\n6 P: É alérgico a alguma coisa? R: A penicilina.",
+     "saida": "1 | paciente | tem: - | não tem: dificuldade para engolir  \n2 | paciente | tem: metrazol 5 dias | não tem: -  \n3 | paciente | tem: diclofenaco diário | não tem: -  \n4 | paciente | tem: artrose joelho; colesterol alto | não tem: -  \n5 | paciente | tem: duvastatina 10, à noite | não em: -  \n6 | paciente | tem: alergia a penicilina | não tem: -"
+    },
+    {
+     "id": "nono-longa#3",
+     "pares": "1 P: O que acontece? R: Fico todo empolado.\n2 P: Já fez endoscopia? R: Fiz uma há 3 anos, deu gastrite.\n3 P: Já operou alguma coisa? R: Tirei a vesícula em 2015.\n4 P: Fuma ou bebe? R: Não o fumo, bebo cerveja no fim de semana.\n5 P: Alguém na família com câncer de estômago? R: Meu tio teve.\n6 P: Qual a sua idade? R: 58. Vou apertar a barriga. Aí dói um pouco.",
+     "saida": "1 | paciente | tem: empolamento | não tem: -\n2 | paciente | tem: gastrite | não tem: -\n3 | paciente | tem: cirurgia da vesícula em 2015 | não tem: -\n4 | paciente | tem: cerveja no fim de semana | não tem: fumo\n5 | tio | tem: câncer de estômago | não tem: -\n6 | paciente | tem: dor abdominal | não tem: -"
+    },
+    {
+     "id": "nono-longa#4",
+     "pares": "1 P: Mais alguma coisa? R: Na verdade, começou faz 3 semanas, não ou 2. Certo, 3 semanas. Isso.",
+     "saida": "1 | paciente | tem: zumbido contínuo há 3 semanas | não tem: -"
+    }
+   ]
+  },
+  {
+   "id": "nono-punho",
+   "falas": [
+    {
+     "quem": "médico",
+     "texto": "Oi, o que aconteceu?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Escorreguei no banheiro e caí em cima da mão."
+    },
+    {
+     "quem": "médico",
+     "texto": "Qual mão?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "A direita."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quando foi?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Hoje de manhã."
+    },
+    {
+     "quem": "médico",
+     "texto": "Consegue mexer os dedos?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Mexo, mas o punho não."
+    },
+    {
+     "quem": "médico",
+     "texto": "Inchou?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Inchou bastante e está roxo."
+    },
+    {
+     "quem": "médico",
+     "texto": "Bateu a cabeça?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Não bati."
+    },
+    {
+     "quem": "médico",
+     "texto": "Os dedos estão dormentes?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Só o dedão."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tomou algum remédio para dor?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tomei dipirona e não passou."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem osteoporose?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Tenho, descobri ano passado."
+    },
+    {
+     "quem": "médico",
+     "texto": "Usa alguma medicação?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Alendronato uma vez por semana e cálcio."
+    },
+    {
+     "quem": "médico",
+     "texto": "Tem alergia?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Nenhuma."
+    },
+    {
+     "quem": "médico",
+     "texto": "Quantos anos a senhora tem?"
+    },
+    {
+     "quem": "paciente",
+     "texto": "Setenta e um."
+    },
+    {
+     "quem": "médico",
+     "texto": "Vou pedir para olhar para mim."
+    },
+    {
+     "quem": "paciente",
+     "texto": "Está bem."
+    }
+   ],
+   "esperado": [
+    {
+     "campo": "queixa_principal",
+     "tem": "mao|punho|queda|escorreg"
+    },
+    {
+     "campo": "hda",
+     "tem": "direit"
+    },
+    {
+     "campo": "hda",
+     "tem": "banheiro"
+    },
+    {
+     "campo": "hda",
+     "tem": "hoje"
+    },
+    {
+     "campo": "hda",
+     "tem": "inch|edema"
+    },
+    {
+     "campo": "hda",
+     "tem": "rox|equimose|hematoma"
+    },
+    {
+     "campo": "hda",
+     "tem": "nega[^.]*cabeca"
+    },
+    {
+     "campo": "hda",
+     "nao": "nega[^.]*inch"
+    },
+    {
+     "campo": "hda",
+     "tem": "dedao|polegar"
+    },
+    {
+     "campo": "hda",
+     "tem": "dipirona"
+    },
+    {
+     "campo": "comorbidades",
+     "tem": "osteoporose"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "alendronato"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "calcio"
+    },
+    {
+     "campo": "medicacoes",
+     "nao": "dipirona"
+    },
+    {
+     "campo": "alergias",
+     "tem": "nega"
+    },
+    {
+     "campo": "meta_idade_anos",
+     "tem": "^71$"
+    },
+    {
+     "campo": "hda",
+     "tem": "mao direita, hoje de manha"
+    },
+    {
+     "campo": "hda",
+     "tem": "mexe[r]? os dedos.*nao movimenta o punho"
+    },
+    {
+     "campo": "hda",
+     "nao": "vermelhid|osteoporose|[“”]"
+    },
+    {
+     "campo": "hda",
+     "tem": "inchou bastante e esta roxo"
+    },
+    {
+     "campo": "medicacoes",
+     "tem": "alembronato \\[alendronato\\?\\] uma vez por semana"
+    }
+   ],
+   "blocos": [
+    {
+     "id": "nono-punho#0",
+     "pares": "1 P: Oi, o que aconteceu? R: Escorreguei no banheiro e caí em cima da mão.\n2 P: Qual mão? R: À direita.\n3 P: Quando foi? R: Hoje de manhã.\n4 P: Consegue mexer os dedos? R: Mexo, mas o punho não.\n5 P: Enchou? R: Enchou bastante e está roxo.\n6 P: Bateu a cabeça? R: Não o bati.",
+     "saida": "1 | paciente | tem: escorregão com queda na mão direita, punho não movimenta, inchaço e vermelhidão | não tem: batida na cabeça  \n2 | paciente | tem: - | não tem: -  \n3 | paciente | tem: - | não tem: -  \n4 | paciente | tem: - | não mesmo: -  \n5 | paciente | tem: - | não tem: -  \n6 | nada"
+    },
+    {
+     "id": "nono-punho#1",
+     "pares": "1 P: Os dedos estão dormentes? R: Só o dedão.\n2 P: Tomou algum remédio para dor? R: Tomei de pirona e não o passou.\n3 P: Tem osteoporose? R: Tenho, descobri ano passado.\n4 P: Usa alguma medicação? R: Alembronato uma vez por semana e cálcio.\n5 P: Tem alergia? R: Nenhuma.\n6 P: Quantos anos a senhora tem? R: 71.",
+     "saida": "1 | paciente | tem: dormência no dedão | não tem: -\n2 | paciente | tem: pirona | não tem: -\n3 | paciente | tem: osteoporose | não tem: -\n4 | paciente | tem: alembronato uma vez por semana; cálcio | não tem: -\n5 | paciente | tem: - | não tem: alergia\n6 | nada"
+    },
+    {
+     "id": "nono-punho#2",
+     "pares": "1 P: Vou pedir para olhar para mim. R: Está bem.",
+     "saida": "1 | nada | tem: - | não tem: -"
+    }
+   ]
   }
  ]
 }

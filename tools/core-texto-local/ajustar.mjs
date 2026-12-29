@@ -11,6 +11,14 @@ export function ajustar(o,fala){const r={...o};
  return r}
 // Travas: comparam o texto com a conversa e avisam. Nada é completado por adivinhação; o que não foi dito é retirado e avisado.
 const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Resposta estável a uma pergunta direta de sintoma. O contexto da pergunta
+// é necessário: "normal" sobre uma função preservada pode ser afirmativo.
+export function respostaEstavel(pergunta,resposta){
+ const q=sem(pergunta).trim(),r=sem(resposta).trim();
+ return /^(?:(?:tem|teve|sente|sentiu|esta com|percebeu|notou|emagreceu|perdeu peso|doi|doeu)\b)/.test(q) &&
+  !/\b(?:nao|nunca|nem|sem|ou|qual|como|quanto|quando|piora|melhora)\b/.test(q) &&
+  /^(?:(?:continuo|continua|esta|estou|ficou|permanece|tudo) (?:com )?)?(?:o |a )?(?:mesm[oa]|normal|igual|como sempre)(?: peso| de sempre| ao normal)?[.! ]*$/.test(r);
+}
 export function revisar(o,fala){
  const f=sem(fala),nf=new Set(numeros(f)),av=[];
  for(const m of o.medicacoes.matchAll(/(\d+(?:[.,]\d+)?)\s?(?:mg|mcg|g|ml|ui|gotas|comprimidos?)\b/gi))if(!nf.has(m[1].replace(',','.')))av.push(`dose não dita: ${m[0]}`);
@@ -38,7 +46,7 @@ export function negativas(o,fala){
   if(!re.test(texto))continue;
   let citado=false,negado=false,afirmado=false;
   linhas.forEach((l,i)=>{if(!re.test(l.t))return;citado=true;
-   if(l.med){const r=linhas.slice(i+1).find(x=>!x.med);if(r)(NEG.test(r.t)||/\bnao (?:tenho|tive|teve|senti|apresent)/.test(r.t)?negado=true:afirmado=true)}
+   if(l.med){const r=linhas.slice(i+1).find(x=>!x.med);if(r)(NEG.test(r.t)||respostaEstavel(l.t,r.t)||/\bnao (?:tenho|tive|teve|senti|apresent)/.test(r.t)?negado=true:afirmado=true)}
    else for(const p of l.t.split(/[.,;]|\bmas\b/))if(re.test(p))(/\b(?:nao|nem|sem|nega|nunca)\b/.test(p)?negado=true:afirmado=true)});
   if(!citado)av.push(`negativa inventada: ${nome}`);else if(afirmado&&!negado)av.push(`negativa ao contrário do que foi dito: ${nome}`)}
  return av}
@@ -54,7 +62,7 @@ export function negativasLivres(o,fala){
   let negado=false,afirmado=false;
   frases.forEach((x,i)=>{if(!chave.every(c=>x.includes(c.slice(0,Math.max(4,c.length-2)))))return;
    const resposta=/\?\s*$/.test(x)?frases[i+1]||'':x;
-   if(RESPOSTA_NAO.test(resposta)||/\b(?:nao|nem|sem|nega|nunca)\b/.test(resposta))negado=true;else afirmado=true});
+   if(RESPOSTA_NAO.test(resposta)||/\?\s*$/.test(x)&&respostaEstavel(x,resposta)||/\b(?:nao|nem|sem|nega|nunca)\b/.test(resposta))negado=true;else afirmado=true});
   if(afirmado&&!negado)av.push(`negativa ao contrário do que foi dito: ${item.trim()}`)}
  return av}
 
