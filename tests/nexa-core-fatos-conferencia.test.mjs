@@ -253,8 +253,8 @@ test('vinte e quatro consultas inventadas: placar por consulta e afirmações fa
   for (const c of casos.filter(c => Object.hasOwn(antes,c.id))) {
     const r = prontuarioPorFatos(c.blocos), d = r.resposta.result;
     // A tentativa de alívio relatada durante a queixa passa a ser HDA.
-    const criterios = c.esperado.map(e => c.id === 'quinto-asma' && e.campo === 'medicacoes' &&
-      e.tem?.startsWith('salbutamol') ? {...e,campo:'hda'} : e);
+    const criterios = c.esperado.map(e => e.campo === 'medicacoes' && (c.id === 'quinto-asma' && e.tem?.startsWith('salbutamol') ||
+      c.id === 'sexto-vomito' && e.tem === 'ondansetrona') ? {...e,campo:'hda'} : e);
     const erros = medirTexto({esperado:{texto:criterios}},d);
     const lacunas = {
       'inedito-garganta':'engol|odinofag|deglut',
@@ -264,7 +264,7 @@ test('vinte e quatro consultas inventadas: placar por consulta e afirmações fa
     assert.ok(erros.every(e => e.campo === 'hda' && e.tem === lacunas[c.id]),c.id+': perdeu critério antes atendido');
     if (c.id === 'novo-tornozelo') assert.match(d.hda,/Tornozelo estalou\./);
     if (c.id === 'quarto-ouvido') assert.match(d.hda,/Secreção nasal\./);
-    if (c.id === 'sexto-barriga') assert.match(d.hda,/Anorexia\./);
+    if (c.id === 'sexto-barriga') assert.match(d.hda,/(?:Anorexia|Falta de apetite)\./);
     const [n, minimo] = antes[c.id];
     const antigos = n-medirTexto({esperado:{texto:criterios.slice(0,n)}},d).length;
     assert.ok(antigos >= minimo, c.id+': perdeu pontos nos critérios originais');

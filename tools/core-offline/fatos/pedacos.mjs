@@ -2,6 +2,7 @@ import { normal } from '../../core-texto-local/numeros.mjs';
 
 const rotulo = /^(m[eé]dic[oa]|paciente|m[aã]e|pai|acompanhante|incerto):\s*/i;
 const pergunta = t => t.includes('?');
+const explicita = Symbol('fala médica explícita');
 const falaMedica = t => /^(?:certo[,.! ]+|ent[aã]o[,.! ]+)?(?:vou (?:escutar|examinar|auscultar|pedir|olhar|medir|verificar|dar uma olhada|ver)\b|vamos (?:fazer|examinar|medir|verificar)\b|pode (?:sentar|abrir)|abra |abre |me (?:conte|conta|fala|diga|explique))/i.test(t);
 const fala = texto => {
   const m = texto.match(rotulo);
@@ -23,6 +24,7 @@ export function montarPares(transcricao) {
       // ASR por vezes devolve pergunta e resposta no mesmo trecho.
       const m = incerto && texto.match(/^(.*\?)\s+((?:sim|n[aã]o|nunca|nem|nenhum[a]?|tamb[eé]m|de jeito)\b.*)$/i);
       iniciar(m ? m[1] : texto);
+      if (medico) Object.defineProperty(atual,explicita,{value:true});
       if (m) atual.r = m[2];
     } else {
       if (!atual || atual.r && papel && atual.papel && papel !== atual.papel) iniciar('');
@@ -30,7 +32,28 @@ export function montarPares(transcricao) {
       atual.papel ||= incerto ? '' : papel;
     }
   }
-  return pares;
+  return repararPares(pares).filter(({p,r}) => p || r);
+}
+
+// Repara pontuação da transcrição sem alterar a fala original nem os índices
+// dos blocos de leitura já guardados.
+export function repararPares(pares) {
+  const marcar = (par,alteracoes) => Object.defineProperty({...par,...alteracoes},'reparo',{
+    value:'Confira a separação automática de pergunta e resposta na transcrição.',
+  });
+  return pares.map((par,i) => {
+    const anterior = pares[i-1], seguinte = pares[i+1];
+    const abertura = !par.papel && !par[explicita] && (!par.p ? par.r : !par.r ? par.p : '').match(/^((?:(?:bom dia|boa tarde|boa noite|oi|ol[aá])[,!. ]+)?(?:m[aã]e[, ]+)?(?:me (?:fala|conta|diga)[^.!?]*|conta pra mim|pode falar)[.!?])\s+(.+)$/i);
+    if (abertura) return marcar(par,{p:abertura[1],r:abertura[2]});
+    const resposta = (a,b,c) => a && !a.r && a.p.includes('?') && !a.papel &&
+      b && !b.papel && !b[explicita] && (
+        /\bou\b/.test(normal(a.p)) && /\b(?:ou )?n[aã]o\?$/i.test(b.p) && /\bsim[.! ]*$/i.test(b.r) && normal(a.p).includes(normal(b.p).replace(/\s+(?:ou )?nao\?$/,'')) && normal(a.p).includes(normal(b.r).replace(/\s+sim[.! ]*$/,'')) ||
+        !b.r && c?.p && /^(?:comeu|bebeu|usou|tomou) alguma coisa/i.test(a.p) &&
+        /^(?:comeu|bebeu|usou|tomou) (?!algum|alguma|o qu[eê])[^?]+\?$/i.test(b.p) && /\b(?:pela primeira vez|ontem|no domingo|na segunda|na ter[cç]a|na quarta|na quinta|na sexta|no s[aá]bado)\b/i.test(b.p));
+    if (resposta(par,seguinte,pares[i+2])) return {...par,p:''};
+    if (resposta(anterior,par,seguinte)) return marcar(par,{p:anterior.p,r:[par.p,par.r].filter(Boolean).join(' ')});
+    return par;
+  });
 }
 
 export function separar(transcricao, alvo = 6) {

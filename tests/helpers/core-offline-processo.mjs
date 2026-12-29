@@ -69,7 +69,7 @@ if (etapa === 'audio') {
       return [[m[1],m[2]]];
     };
     if (inteiro && !inteiro.resto.endsWith(conversaFatosFalsa) || pedacos.length < 2 ||
-      pedacos.flatMap(pares).flat().filter(Boolean).join('\n') !== conversaFatosFalsa ||
+      pedacos.flatMap(pares).flat().filter(Boolean).join(' ').replace(/\s+/g,' ') !== conversaFatosFalsa.replace(/\s+/g,' ') ||
       pedacos.some((p, i) => p.id !== id + '#' + i || !p.resto.startsWith(instrucao) || pares(p).length > 1) ||
       pedidos.some(p => Object.keys(p).join(',') !== 'id,resto' || p.resto.includes('Referência inventada'))) throw Error('Pedidos dos fatos incorretos.');
     const docs = { queixa_principal: 'Dor no peito', hda: 'Dor no peito.', comorbidades: 'NÃO RELATADO NA CONSULTA', antecedentes: 'NÃO RELATADO NA CONSULTA', medicacoes: 'NÃO RELATADO NA CONSULTA', alergias: 'NÃO RELATADO NA CONSULTA', meta_sexo: 'INDETERMINADO', meta_idade_anos: '' };

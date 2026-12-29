@@ -74,7 +74,12 @@ function buscar(texto, lexico, maximo = limite, aceitarSufixo = true) {
       if (melhor.dist > 0 && (conectores.has(partes[0]) || conectores.has(partes.at(-1))) &&
           !(partes[0] === 'de' && partes.length === 2 && melhor.dist <= 0.4)) continue;
       // Se a distância não separa os dois nomes, guarda só o ouvido.
-      const ambiguo = finalIncerto || candidatos[1] && (melhor.dist > 0 || candidatos[1].dist === 0) && (candidatos[1].dist-melhor.dist < 1.5 || melhor.dist >= 1.5 && candidatos[1].dist <= 3);
+      // Um prefixo longo pode separar nomes quando o concorrente só
+      // compartilha o começo curto. A distância continua limitando a busca.
+      const prefixo = d => { const nome = som(d.nome); let i = 0; while (i < s.length && s[i] === nome[i]) i++; return i; };
+      const prefixoUnico = melhor.dist <= limiteNormal && prefixo(melhor) >= 6 &&
+        candidatos.slice(1).filter(c => c.dist <= melhor.dist+1).every(c => prefixo(c) <= prefixo(melhor)-2 && c.dist > melhor.dist && distancia(s.slice(-4),som(c.nome).slice(-4)) >= 2);
+      const ambiguo = finalIncerto || !prefixoUnico && candidatos[1] && (melhor.dist > 0 || candidatos[1].dist === 0) && (candidatos[1].dist-melhor.dist < 1.5 || melhor.dist >= 1.5 && candidatos[1].dist <= 3);
       if (ambiguo && s.length < 7) continue;
       const proximos = ambiguo ? candidatos.filter(c => c.dist-melhor.dist < 1.5 || c.dist <= 3).map(c => chave(c.nome)) : [];
       // Candidatos distantes ou com o mesmo final podem orientar a revisão,
