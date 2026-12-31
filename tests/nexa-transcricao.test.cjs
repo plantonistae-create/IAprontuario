@@ -5,7 +5,9 @@ function mundo({autorizada=['a'],conta='a',marcar=true}={}){
  const span={append:x=>{m.linha=x;x.remove=()=>{m.linha=null};x.getClientRects=()=>[1]}},rot={querySelector:q=>q==='span'?span:m.linha},caixa={checked:false,closest:()=>rot}
  const w={currentProf:conta?{id:conta}:null,addEventListener:(n,f)=>(ev[n]??=[]).push(f)}
  const sb={rpc:async(n,a)=>{chamadas.push([n,a]);if(n.endsWith('_ativa'))return m.falhaAtiva?{error:{}}:{data:autorizada.includes(a.p_owner)};if(m.falha)return{error:{}};return{data:{ok:m.existe.has(a.p_consulta)}}}}
- vm.runInNewContext(src,{window:w,sb,navigator:{onLine:true},MutationObserver:class{observe(){}},document:{body:{},getElementById:()=>caixa,createElement:()=>({dataset:{}}),addEventListener:(n,f)=>doc[n]=f},Map,String,Object})
+ w.nexaClinicalSupabase18101=sb
+ // A auditoria troca window.sb por uma conexão sem login: usar essa aqui tem de quebrar o teste.
+ vm.runInNewContext(src,{window:w,sb:{rpc:async()=>{throw new Error('conexão sem login')}},navigator:{onLine:true},MutationObserver:class{observe(){}},document:{body:{},getElementById:()=>caixa,createElement:()=>({dataset:{}}),addEventListener:(n,f)=>doc[n]=f},Map,String,Object})
  m.w=w;m.T=w.nexaTranscricao;m.dispara=async n=>{for(const f of ev[n]||[])f();await passo()};m.marcar=v=>{caixa.checked=v;doc.change({target:caixa})};m.guardou=()=>chamadas.filter(c=>c[0].endsWith('_guardar'));m.pronto=passo().then(()=>marcar&&m.marcar(true));return m}
 test('conta sem autorização: não pede, não guarda e não muda o aviso',async()=>{const m=mundo({autorizada:[]});await m.pronto;const p={transcript:'x'};m.T.receber(p,'c1');assert.equal(m.T.ativa(),false);assert.equal(p.transcript,'x');assert.equal(m.guardou().length,0);assert.equal(m.linha,null)})
 test('espera a consulta existir no servidor e então guarda uma vez',async()=>{const m=mundo();await m.pronto;const p={transcript:'FALA',transcript_source:'server_transcription'};m.T.receber(p,'c1');await passo();assert.equal('transcript' in p,false);assert.equal(m.T.pendentes(),1)

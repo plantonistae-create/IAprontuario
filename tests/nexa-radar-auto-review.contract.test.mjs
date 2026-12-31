@@ -11,7 +11,7 @@ for(const token of [
   'nexaExamOptional','nexa:radar-state','review','consult'
 ]) assert.ok(code.includes(token),`missing ${token}`);
 
-assert.ok(loader.includes('nexa-radar-auto-review-v18.12.js?v=20261228-transcricao'),'v18.12 module must be loaded with the current cache bust');
+assert.ok(loader.includes('nexa-radar-auto-review-v18.12.js?v=20261230-transcricao'),'v18.12 module must be loaded with the current cache bust');
 assert.ok(engine.includes('pressao')&&engine.includes('por')&&engine.includes('talvez'),'engine must accept spoken blood pressure using "por" and retain uncertainty markers');
 assert.ok(engine.includes('\\s+e\\s+meio'),'engine must recognize spoken half-degree temperature');
 assert.ok(code.includes("item.status==='confirm'"),'ambiguous Radar state must remain visible for confirmation');
