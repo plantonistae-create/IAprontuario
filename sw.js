@@ -1,6 +1,6 @@
 /* release commercial-411 (hotfix: caixa alta e Radar): byte change forces browsers to install this worker; activate purges every cache */
-const CACHE_NAME="nexa-v18-15-0-20261228-transcricao-ui";
-const HOTFIX_URL="./nexa-hotfix.js?v=20261228-transcricao";
+const CACHE_NAME="nexa-v18-15-0-20261230-transcricao-ui";
+const HOTFIX_URL="./nexa-hotfix.js?v=20261230-transcricao";
 const INDEX_URL="./index.html";
 
 async function injectHotfix(response){

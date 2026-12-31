@@ -4,7 +4,8 @@
 'use strict'
 let dono=null,ligada=false,conferida=false,enviando=false,avisado=false
 const fila=new Map(),conta=()=>String(window.currentProf?.id||'')
-const banco=()=>{try{return sb}catch{return null}}
+/* window.sb é trocado pelos módulos da auditoria por uma conexão sem o login do médico (401): usar sempre a conexão clínica. */
+const banco=()=>window.nexaClinicalSupabase18101||null
 const ativa=()=>ligada&&!!dono&&dono===conta()
 /* Quem marca o consentimento precisa ver que a transcrição será guardada. A tela remonta o rótulo: por isso a linha é conferida de novo a cada uso. */
 const caixa=()=>document.getElementById('consent'),rotulo=()=>caixa()?.closest('label')

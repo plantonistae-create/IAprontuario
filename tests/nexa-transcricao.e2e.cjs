@@ -7,7 +7,8 @@ const width=Number(process.argv[2])||1440,mobile=width<700
  try{for(const autorizada of [true,false]){
   const p=await h.open(browser,port,{width,height:mobile?844:975},mobile?{isMobile:true,hasTouch:true}:{})
   await p.waitForFunction(()=>document.body.classList.contains('commercial41')&&window.nexaTranscricao)
-  await p.evaluate(ok=>{window.__t=[];window.__transcricao=(n,a)=>{if(n==='nexa_transcricao_ativa')return{data:ok};window.__t.push(a);return{data:{ok:true}}}
+  // Como no site: a auditoria troca window.sb por uma conexão sem login, que o banco recusa.
+  await p.evaluate(ok=>{window.__semLogin=0;window.sb={...window.sb,rpc:async()=>{window.__semLogin++;return{data:null,error:{code:'42501',message:'permission denied'}}}};window.__t=[];window.__transcricao=(n,a)=>{if(n==='nexa_transcricao_ativa')return{data:ok};window.__t.push(a);return{data:{ok:true}}}
    const f=window.fetch;window.fetch=async(u,i)=>{const r=await f(u,i);if(!String(u).includes('process-consultation'))return r;window.__pediu=new Headers(i.headers).get('x-nexa-capture-transcript');const d=await r.json();if(window.__pediu==='1'){d.transcript='MÉDICO: O que houve? PACIENTE: FALA SINTÉTICA.';d.transcript_source='server_transcription'}return new Response(JSON.stringify(d),{status:200,headers:{'content-type':'application/json'}})}
    window.dispatchEvent(new Event('nexa:encounter-started'))},autorizada)
   await novoAtendimento(p)
@@ -18,6 +19,7 @@ const width=Number(process.argv[2])||1440,mobile=width<700
   if(autorizada){await p.waitForFunction(()=>window.__t.length>0);const [a]=await p.evaluate(()=>window.__t);assert.match(a.p_texto,/FALA SINTÉTICA/);assert.match(a.p_consulta,/^[0-9a-f-]{36}$/)}
   else{await p.waitForTimeout(800);assert.equal(await p.evaluate(()=>window.__t.length),0);assert.equal(await p.evaluate(()=>window.__pediu),null)}
   assert.doesNotMatch(await p.evaluate(()=>JSON.stringify([window.collect(),window.lastProcessedMeta,{...localStorage}])),/FALA SINTÉTICA/)
+  assert.equal(await p.evaluate(()=>window.__semLogin),0)
   assert.deepEqual(p.__errs,[]);await p.context().close()
  }console.log('PASS transcrição',width)}finally{await browser.close();server.close()}
 })().catch(e=>{console.error('FAIL',e);process.exit(1)})
