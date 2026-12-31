@@ -10,11 +10,15 @@ import { criarGeradorLocal, INSTRUCAO, TEMPO_LIMITE_MS } from './modelo.mjs';
 import { fonteDaConta, fonteInventada, gerarDoHistorico, RESUMO_REAL_LIGADO, CASOS_REAIS_LIGADOS, PROCEDENCIA, resumirHistorico } from './historico.mjs';
 import { motivoTexto } from './filtro-historico.mjs';
 import { palavrasDoTexto } from './palavras.mjs';
+import { criarRevisao } from './revisao.mjs';
 
 const arquivos = new Map([
   ['', ['pagina.html', 'text/html; charset=utf-8']],
   ['app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['estilo.css', ['estilo.css', 'text/css; charset=utf-8']],
+  ['revisar', ['revisar.html', 'text/html; charset=utf-8']],
+  ['revisar.js', ['revisar.js', 'text/javascript; charset=utf-8']],
+  ['revisar.css', ['revisar.css', 'text/css; charset=utf-8']],
 ]);
 
 const cabecalhos = {
@@ -76,6 +80,7 @@ export async function iniciarServidor({
 } = {}) {
   const guarda = criarGuarda(pasta);
   const conta = fonteDaConta({ fetch: buscar });
+  const revisao = criarRevisao({ conta: fonteDaConta({ fetch: buscar }), guarda: criarGuarda(pasta, { nome: 'revisoes.jsonl', nomeResumo: 'resumo-revisoes.json' }) });
   let resumo = null;
   let rodadaReal = false;
   let somenteResumo = false;
@@ -227,6 +232,7 @@ export async function iniciarServidor({
       const rota = req.url.slice(prefixo.length);
       if (req.method === 'GET') {
         if (rota === 'api/estado') return responder(res, 200, visao());
+        if (rota === 'api/revisao/estado') return responder(res, 200, revisao.visao());
         if (!arquivos.has(rota)) return responder(res, 404, { erro: 'Página inexistente.' });
         const [nome, tipo] = arquivos.get(rota);
         const corpo = await readFile(new URL(nome, import.meta.url));
@@ -236,6 +242,11 @@ export async function iniciarServidor({
       if (req.method !== 'POST') return responder(res, 405, { erro: 'Método recusado.' });
       if (req.headers.origin !== origem) return responder(res, 403, { erro: 'Origem obrigatória.' });
       const dados = await lerJson(req);
+      const passo = /^api\/revisao\/(entrar|experimentar|decidir|pular|voltar|sair)$/.exec(rota)?.[1];
+      if (passo) {
+        await revisao[passo](dados);
+        return responder(res, 200, revisao.visao());
+      }
       if (rota === 'api/gerar') iniciarGeracao(dados);
       else if (rota === 'api/historico-inventado') iniciarGeracao(dados, true);
       else if (rota === 'api/resumo-real') {
@@ -277,6 +288,7 @@ export async function iniciarServidor({
     url, origem, servidor,
     async fechar() {
       conta.sair();
+      revisao.sair();
       cancelar();
       const pendente = tarefa;
       await new Promise(resolve => servidor.close(resolve));
@@ -354,17 +366,19 @@ export function registroDaDecisao(atual, procedencia, { acao, caso }) {
 async function principal() {
   let pasta = PASTA_PADRAO;
   let abrir = false;
+  let tela = '';
   const args = process.argv.slice(2);
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--pasta' && args[i + 1] && !args[i + 1].startsWith('--')) pasta = args[++i];
     else if (args[i] === '--abrir') abrir = true;
-    else throw new Error('Uso: node servidor.mjs [--pasta caminho] [--abrir]');
+    else if (args[i] === '--revisar') tela = 'revisar';
+    else throw new Error('Uso: node servidor.mjs [--pasta caminho] [--abrir] [--revisar]');
   }
   const app = await iniciarServidor({ pasta });
-  console.log('Gerador local de casos sintéticos\nAbra este endereço no navegador:\n' + app.url);
+  console.log((tela ? 'Revisão das consultas' : 'Gerador local de casos sintéticos') + '\nAbra este endereço no navegador:\n' + app.url + tela);
   console.log('Mantenha esta janela aberta enquanto estiver usando o gerador. Ctrl+C para encerrar.');
   if (abrir) {
-    const navegador = spawn('open', [app.url], { stdio: 'ignore' });
+    const navegador = spawn('open', [app.url + tela], { stdio: 'ignore' });
     navegador.on('error', () => console.log('Abra o endereço acima manualmente.'));
   }
   for (const sinal of ['SIGINT', 'SIGTERM']) {

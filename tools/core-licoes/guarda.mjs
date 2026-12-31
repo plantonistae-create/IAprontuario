@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  constants, closeSync, fstatSync, fsyncSync, mkdirSync, openSync, readSync,
+  constants, closeSync, fstatSync, fsyncSync, mkdirSync, openSync, readFileSync, readSync,
   realpathSync, writeSync, writeFileSync, renameSync, unlinkSync,
 } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -29,13 +29,13 @@ function exigirFora(caminho) {
   }
 }
 
-export function criarGuarda(pasta = PASTA_PADRAO) {
+export function criarGuarda(pasta = PASTA_PADRAO, { nome = 'casos.jsonl', nomeResumo = 'resumo-erros.json' } = {}) {
   const absoluta = resolve(pasta);
   exigirFora(caminhoRealPossivel(absoluta));
   mkdirSync(absoluta, { recursive: true, mode: 0o700 });
   const real = realpathSync(absoluta);
   exigirFora(real);
-  const arquivo = join(real, 'casos.jsonl');
+  const arquivo = join(real, nome);
 
   function acrescentar(registro) {
     // O descarte histórico guarda somente os quatro metadados de descarte.
@@ -63,7 +63,7 @@ export function criarGuarda(pasta = PASTA_PADRAO) {
   }
   function guardarResumo(resumo) {
     exigirFora(realpathSync(real));
-    const destino = join(real, 'resumo-erros.json');
+    const destino = join(real, nomeResumo);
     const temporario = join(real, '.resumo-' + randomUUID());
     try {
       writeFileSync(temporario, JSON.stringify(resumo, null, 2) + '\n', { flag: 'wx', mode: 0o600, flush: true });
@@ -72,7 +72,12 @@ export function criarGuarda(pasta = PASTA_PADRAO) {
       try { unlinkSync(temporario); } catch (erro) { if (erro.code !== 'ENOENT') throw erro; }
     }
   }
-  return { pasta: real, arquivo, acrescentar, guardarResumo };
+  function ler() {
+    let texto;
+    try { texto = readFileSync(arquivo, 'utf8'); } catch (erro) { if (erro.code === 'ENOENT') return []; throw erro; }
+    return texto.split('\n').filter(Boolean).map(linha => JSON.parse(linha));
+  }
+  return { pasta: real, arquivo, acrescentar, guardarResumo, ler };
 }
 
 // SHA-256 do JSON UTF-8 do registro, antes de acrescentar a própria impressão.

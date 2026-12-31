@@ -1,0 +1,29 @@
+#entrar, #fim { max-width: 640px; margin: 0 auto; }
+#entrar input { margin-bottom: 14px; }
+.andamento { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
+.andamento strong { font-size: 1.25rem; }
+#placar { margin-left: auto; font-size: .9rem; }
+progress { width: 100%; height: 8px; margin: 10px 0 18px; accent-color: #23856e; }
+.conversa { position: sticky; top: 16px; }
+#transcricao { max-height: calc(100vh - 250px); overflow: auto; }
+#transcricao p { margin: 0 0 10px; overflow-wrap: anywhere; }
+#transcricao .medico { color: #5b7672; }
+#transcricao .vazia { background: #fff5e7; border: 1px solid #b78035; border-radius: 8px; padding: 12px; }
+#campos textarea { min-height: 46px; overflow: hidden; resize: none; line-height: 1.45; }
+#campos .mudou textarea { border-color: #23856e; box-shadow: 0 0 0 2px #9eebd3; }
+#campos .mudou label::after { content: " · corrigido"; color: #216655; font-weight: 500; }
+.barra-acoes { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 0; margin-top: 18px; background: var(--papel); border-top: 1px solid var(--borda); }
+#guardar { margin-left: auto; min-width: 190px; }
+@media (max-width: 680px) {
+  .conversa { position: static; }
+  #transcricao { max-height: 40vh; }
+  .barra-acoes button { flex: 1 1 28%; padding: 12px 8px; }
+  #guardar { flex-basis: 100%; order: -1; margin: 0; }
+  #placar { margin-left: 0; }
+}
+.barra-acoes .secundario { background: #fff; border-color: #8ca8a2; }
+@media (min-width: 1000px) {
+  #revisar .grade { grid-template-columns: 5fr 7fr; }
+  #campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
+  #campos .campo:nth-child(-n+2) { grid-column: 1 / -1; }
+}

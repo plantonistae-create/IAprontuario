@@ -15,7 +15,7 @@ export const PROCEDENCIA = 'derivado de histórico, transformado';
 export const TIPOS_ERRO = ['faltou', 'sobrou', 'trocou número/dose', 'trocou lado', 'trocou negativa', 'outro'];
 
 const objeto = valor => valor && typeof valor === 'object' && !Array.isArray(valor);
-const vazio = texto => !norm(texto) || norm(texto) === norm(AUSENTE);
+export const vazio = texto => !norm(texto) || norm(texto) === norm(AUSENTE);
 const lados = /\b(?:direit[oa]s?|esquerd[oa]s?)\b/giu;
 const doses = /\d+(?:\s*[.,/\-]\s*\d+|\s+\d+)*(?:\s*(?:mg|mcg|µg|g|ml|ui|gotas?|comprimidos?|c[aá]psulas?)\b)?/giu;
 const negativas = /\b(?:n[aã]o|nega[ms]?|negou|sem|nem|nunca|nenhum[as]?)\b/giu;
@@ -28,7 +28,7 @@ function contido(menor, maior) {
   return i === menor.length && menor.length < maior.length;
 }
 
-function tipoErro(antes, depois) {
+export function tipoErro(antes, depois) {
   if (vazio(antes)) return 'faltou';
   if (vazio(depois)) return 'sobrou';
   // Só classifica trocas quando o restante do texto é equivalente.

@@ -1,0 +1,12 @@
+[
+  {"id":"inventada-1","quando":"2026-12-29T14:10:00Z",
+   "transcricao":"MÉDICO: O que te trouxe aqui?\nPACIENTE: Dor de garganta e febre faz dois dias.\nMÉDICO: Toma algum remédio todo dia?\nPACIENTE: Tomo levotiroxina de cinquenta, pra tireoide.\nMÉDICO: Tem alergia?\nPACIENTE: A dipirona.",
+   "original":{"queixa_principal":"DOR DE GARGANTA","hda":"PACIENTE REFERE ODINOFAGIA E FEBRE HÁ CERCA DE 2 DIAS. SEM DEMAIS QUEIXAS.","medicacoes":"LEVOU TIROXINA 50","alergias":"DIPIRONA","comorbidades":"HIPOTIREOIDISMO","antecedentes":"","hipotese_diagnostica":""},
+   "fields":{"queixa_principal":"DOR DE GARGANTA","hda":"PACIENTE REFERE ODINOFAGIA E FEBRE HÁ CERCA DE 2 DIAS. SEM DEMAIS QUEIXAS.","medicacoes":"LEVOU TIROXINA 50","alergias":"DIPIRONA","comorbidades":"HIPOTIREOIDISMO","antecedentes":"","hipotese_diagnostica":"AMIGDALITE"}},
+  {"id":"inventada-2","quando":"2026-12-29T13:32:00Z","transcricao":"MÉDICO: O que está sentindo?\nPACIENTE: Diarreia desde ontem, sem sangue.\nMÉDICO: Vomitou?\nPACIENTE: Não.\nMÉDICO: Alguma doença, remédio, alergia?\nPACIENTE: Nada.",
+   "original":{"queixa_principal":"DIARREIA","hda":"PACIENTE REFERE DIARREIA HÁ CERCA DE 1 DIA, SEM SANGUE. NEGA VÔMITOS. SEM DEMAIS QUEIXAS.","medicacoes":"NEGA","alergias":"NEGA","comorbidades":"NEGA","antecedentes":"","hipotese_diagnostica":""},
+   "fields":{"queixa_principal":"DIARREIA","hda":"PACIENTE REFERE DIARREIA HÁ CERCA DE 1 DIA, SEM SANGUE. NEGA VÔMITOS. SEM DEMAIS QUEIXAS.","medicacoes":"NEGA","alergias":"NEGA","comorbidades":"NEGA","antecedentes":"","hipotese_diagnostica":"GECA"}},
+  {"id":"inventada-3","quando":"2026-12-28T20:05:00Z","transcricao":"",
+   "original":{"queixa_principal":"OBRIGADO","hda":"PACIENTE REFERE LEGENDAS PELA COMUNIDADE. SEM DEMAIS QUEIXAS.","medicacoes":"","alergias":"","comorbidades":"","antecedentes":"","hipotese_diagnostica":""},
+   "fields":{"queixa_principal":"OBRIGADO","hda":"PACIENTE REFERE LEGENDAS PELA COMUNIDADE. SEM DEMAIS QUEIXAS.","medicacoes":"","alergias":"","comorbidades":"","antecedentes":"","hipotese_diagnostica":""}}
+]

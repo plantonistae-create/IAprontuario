@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXA · Revisar consultas</title>
+  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="revisar.css">
+  <script type="module" src="revisar.js"></script>
+</head>
+<body>
+  <header class="topo"><div class="topo-interior"><div class="marca">NEXA</div><div>Revisar consultas</div><span class="local">● No seu Mac</span></div></header>
+  <main>
+    <div id="mensagem" role="alert" hidden></div>
+    <section id="entrar" class="painel" hidden>
+      <h1>Revise as consultas do plantão</h1>
+      <p>Leia o que o NEXA escreveu, corrija o que estiver errado ou reprove o que não presta. Isso ensina o NEXA Core.</p>
+      <form id="form-entrar">
+        <label for="email">E-mail do NEXA</label>
+        <input id="email" name="username" type="email" autocomplete="username" required>
+        <label for="senha">Senha do NEXA</label>
+        <input id="senha" name="password" type="password" autocomplete="current-password" required>
+        <div class="acoes"><button class="principal" type="submit">Abrir minhas consultas</button>
+        <button id="experimentar" class="secundario" type="button">Testar com consultas inventadas</button></div>
+      </form>
+      <p class="atalhos">Abre as 100 consultas mais recentes que você ainda não revisou. O texto fica só neste Mac e o prontuário no NEXA não muda.</p>
+    </section>
+    <section id="revisar" hidden>
+      <div class="andamento"><strong id="contador"></strong><span id="quando"></span><span id="placar"></span></div>
+      <progress id="barra" max="1" value="0" aria-label="Consultas revisadas"></progress>
+      <div class="grade">
+        <section class="painel conversa"><h2>O que foi falado</h2><div id="transcricao" tabindex="0"></div></section>
+        <section class="painel"><h2>O que o NEXA escreveu</h2><div id="campos"></div></section>
+      </div>
+      <div class="barra-acoes">
+        <button id="reprovar" class="perigo" type="button">Reprovar</button>
+        <button id="voltar" class="secundario" type="button">Voltar</button>
+        <button id="pular" class="secundario" type="button">Pular</button>
+        <button id="guardar" class="principal" type="button">Está certo</button>
+      </div>
+    </section>
+    <section id="fim" class="painel" hidden>
+      <h1 id="titulo-fim">Tudo revisado</h1>
+      <p id="texto-fim"></p>
+      <div class="acoes"><button id="voltar-fim" class="secundario" type="button">Voltar à última</button><button id="sair" class="principal" type="button">Sair</button></div>
+    </section>
+  </main>
+</body>
+</html>
